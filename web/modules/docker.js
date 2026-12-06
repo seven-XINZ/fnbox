@@ -214,8 +214,8 @@
       await render();
       await loadOnePanel();
       this.refresh = render;
-      timer = setInterval(() => { if (!document.hidden && tab === 'containers') render().catch(() => {}); }, 5000);
-      return () => clearInterval(timer);
+      const off = FB.onStream('change', () => { if (!document.hidden && tab === 'containers') render().catch(() => {}); });
+      return () => off();
     },
   };
 })();

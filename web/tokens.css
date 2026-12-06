@@ -1,0 +1,68 @@
+/* 飞牛管家唯一设计令牌源（tokens.css）。dark / light / custom 三套，浅色为同 token 反相。 */
+:root {
+  --bg: #0B0F17;
+  --panel: #111725;
+  --card: #161D2E;
+  --line: rgba(255,255,255,.06);
+  --primary: #4C8DFF;
+  --ok: #22C55E;
+  --warn: #F59E0B;
+  --danger: #EF4444;
+  --text: #E6EAF2;
+  --muted: #8A93A6;
+  --dim: #5A6274;
+
+  --radius-lg: 16px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --space: 8px;
+  --font-size: 14px;
+  --line-height: 22px;
+
+  /* 兼容旧组件的别名，值只来自上方令牌 */
+  --bg-soft: #0E1420;
+  --panel-2: rgba(22,32,51,.5);
+  --line-strong: rgba(255,255,255,.12);
+  --accent: var(--primary);
+  --accent-2: #7C5CFF;
+  --green: var(--ok);
+  --amber: var(--warn);
+  --red: var(--danger);
+  --cyan: #22D3EE;
+  --shadow: 0 10px 30px rgba(0,0,0,.35);
+  --sidebar: 228px;
+  --bg-image: none;
+  --bg-opacity: .28;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F5F7FB;
+  --panel: #FFFFFF;
+  --card: #FFFFFF;
+  --line: rgba(15,23,42,.10);
+  --primary: #2563EB;
+  --ok: #16A34A;
+  --warn: #D97706;
+  --danger: #DC2626;
+  --text: #0F172A;
+  --muted: #475569;
+  --dim: #64748B;
+  --bg-soft: #EEF2F8;
+  --panel-2: rgba(255,255,255,.72);
+  --line-strong: rgba(15,23,42,.18);
+  --shadow: 0 10px 30px rgba(15,23,42,.10);
+}
+
+:root[data-theme="custom"] {
+  --bg: #0B0F17;
+  --panel: #111725;
+  --card: #161D2E;
+  --line: rgba(255,255,255,.06);
+  --primary: var(--accent-user, #4C8DFF);
+}
+
+@media (max-width: 1280px) { :root { --sidebar: 212px; } }
+@media (max-width: 1024px) { :root { --sidebar: 0px; } }
+@media (max-width: 768px) { :root { --font-size: 13.5px; --line-height: 21px; } }

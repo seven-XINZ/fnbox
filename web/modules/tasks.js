@@ -96,8 +96,8 @@
       host.querySelector('#tk-refresh').addEventListener('click', load);
       await load();
       this.refresh = load;
-      timer = setInterval(() => { if (!document.hidden) load(); }, 6000);
-      return () => clearInterval(timer);
+      const off = FB.onStream('change', () => { if (!document.hidden) load(); });
+      return () => off();
     },
   };
 })();

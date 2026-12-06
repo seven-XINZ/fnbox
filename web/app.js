@@ -4,7 +4,8 @@
   let CSRF = '';
   let current = null;
   let cleanup = null;
-  let pollTimer = null;
+  let stream = null;
+  const streamHandlers = new Map();
   const state = { session: null, page: 'dashboard', lastDash: null };
 
   const PAGES = {
@@ -22,6 +23,7 @@
     logs: ['日志', '应用日志与系统日志实时跟随'],
     tasks: ['计划任务', 'Cron 定时执行，支持手动触发与输出留存'],
     backups: ['备份同步', 'rsync 任务、执行状态与历史记录'],
+    guard: ['防护名单', '飞牛原生 IP 允许 / 封禁名单，支持批量新增、删除与预演'],
     alerts: ['告警中心', '阈值规则、事件时间线与通知 Webhook'],
     settings: ['设置', '访问密码、fnOS 连接、授权目录与审计'],
   };
@@ -66,8 +68,8 @@
 
   function applyUi(ui) {
     ui = ui || {};
-    document.documentElement.dataset.theme = ui.theme || 'dark';
-    if (ui.accent) document.documentElement.style.setProperty('--accent', ui.accent);
+    document.documentElement.dataset.theme = ['dark','light','custom'].includes(ui.theme) ? ui.theme : 'dark';
+    if (ui.accent) { document.documentElement.style.setProperty('--accent', ui.accent); document.documentElement.style.setProperty('--accent-user', ui.accent); }
     const bg = typeof ui.background === 'string' && ui.background.startsWith('data:image/') ? `url("${ui.background}")` : 'none';
     document.documentElement.style.setProperty('--bg-image', bg);
     document.documentElement.style.setProperty('--bg-opacity', String(Number(ui.backgroundOpacity || 0.28)));
@@ -109,12 +111,27 @@
     if (current && current.onDash) { try { current.onDash(dash); } catch (e) {} }
   }
 
-  function poll() {
-    clearInterval(pollTimer);
-    pollTimer = setInterval(async () => {
-      if (document.hidden) return;
-      try { updatePills(await api('/api/dashboard')); } catch (e) {}
-    }, 6000);
+  function onStream(topic, fn) {
+    const set = streamHandlers.get(topic) || new Set();
+    set.add(fn);
+    streamHandlers.set(topic, set);
+    return () => { set.delete(fn); if (!set.size) streamHandlers.delete(topic); };
+  }
+
+  function emitStream(topic, data) {
+    const set = streamHandlers.get(topic);
+    if (set) for (const fn of [...set]) { try { fn(data); } catch (e) {} }
+  }
+
+  function connectStream() {
+    if (stream) { try { stream.close(); } catch {} }
+    stream = new EventSource(FB.url('/api/stream'));
+    stream.addEventListener('dashboard', (e) => { try { const d = JSON.parse(e.data); updatePills(d); emitStream('dashboard', d); } catch {} });
+    stream.addEventListener('metrics', (e) => { try { emitStream('metrics', JSON.parse(e.data)); } catch {} });
+    stream.addEventListener('change', (e) => { try { const d = JSON.parse(e.data); emitStream('change', d); } catch {} });
+    stream.addEventListener('job', (e) => { try { emitStream('job', JSON.parse(e.data)); } catch {} });
+    stream.addEventListener('hello', () => { emitStream('hello', {}); });
+    stream.onerror = () => { /* EventSource 自动重连，不做整页刷新 */ };
   }
 
   /* ---------------- 路由 ---------------- */
@@ -196,9 +213,9 @@
 
     await go(page, false);
     try { updatePills(await api('/api/dashboard')); } catch (e) {}
-    poll();
+    connectStream();
   }
 
-  window.FB = Object.assign(window.FB || {}, { api, upload, go });
+  window.FB = Object.assign(window.FB || {}, { api, upload, go, onStream, stream: () => stream });
   window.addEventListener('load', init);
 })();

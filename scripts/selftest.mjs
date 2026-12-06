@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { buildCompose, normalizeImage, templateById } from '../server/lib/media.js';
 import { composeFor } from '../server/routes/apps.js';
 import { ONEPANEL_UNINSTALL_INPUT, parseAddress } from '../server/lib/onepanel.js';
+import { normalizeEntry, normalizeList, parseImport } from '../server/lib/guard.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = '/app/fnbox';
@@ -336,11 +337,38 @@ async function main() {
   });
   (rootWrite.status === 403 ? ok : bad)('根目录层写入被拒绝（403）', 'status=' + rootWrite.status);
 
+  const g1 = normalizeEntry('198.51.100.7');
+  const g2 = normalizeEntry('198.51.100.0/24');
+  const g3 = normalizeEntry('2001:db8::1');
+  (g1.ok && g2.ok && !g3.ok ? ok : bad)('防护名单仅接受 IPv4 / CIDR，IPv6 明确拒绝');
+  const gl = normalizeList(['198.51.100.7', '198.51.100.7', 'bad-ip', '2001:db8::1']);
+  (gl.valid.length === 1 && gl.invalid.length === 2 ? ok : bad)('防护名单去重并返回非法项');
+  const gi = parseImport('198.51.100.7\n198.51.100.8, 198.51.100.7');
+  (gi.valid.length === 2 ? ok : bad)('防护名单粘贴导入按行/逗号拆分并去重');
+
+  let sseText = '';
+  try {
+    const ac = new AbortController();
+    const sres = await fetch(`http://127.0.0.1:${port}${BASE}/api/stream`, { headers: authHeaders, signal: ac.signal });
+    const reader = sres.body.getReader();
+    const dec = new TextDecoder();
+    for (let i = 0; i < 12; i++) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      sseText += dec.decode(value, { stream: true });
+      if (sseText.length > 300) break;
+    }
+    ac.abort();
+    (sseText.includes('event: hello') && sseText.includes('event: dashboard') ? ok : bad)('SSE /api/stream 推送 hello + dashboard', 'bytes=' + sseText.length);
+  } catch (e) { bad('SSE /api/stream 推送失败', e.message); }
+
   const dock = await call('GET', '/api/docker', null, authHeaders);
   (dock.status === 200 && dock.data.refresh === 'data-only' ? ok : bad)('Docker 刷新标记为 data-only');
   const aps = await call('GET', '/api/apps', null, authHeaders);
   const apsd = aps.data;
   (aps.status === 200 && Array.isArray(apsd.discovered) && apsd.installPolicy === 'manual' ? ok : bad)('已有项目自动发现 + 手动安装策略', 'discovered=' + (apsd.discovered || []).length);
+  const pre = await call('POST', '/api/apps/preflight', { id: 'emby', port: 18096 }, authHeaders);
+  (pre.status === 200 && Array.isArray(pre.data.checks) && typeof pre.data.canInstall === 'boolean' ? ok : bad)('安装预检 API 返回检查项', 'checks=' + ((pre.data.checks || []).length));
   const one = await fetch(`http://127.0.0.1:${port}${BASE}/api/onepanel`, { headers: authHeaders });
   const oned = await one.json();
   (one.status === 200 && typeof oned.installed === 'boolean' ? ok : bad)('1Panel 实例探测 API', 'installed=' + oned.installed);

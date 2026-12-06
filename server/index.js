@@ -4,9 +4,14 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-import { sendJson, sendError, sendText, readJson, sseStart } from './lib/http.js';
-import { Store, audit, auditList } from './lib/store.js';
-import * as capsLib from './lib/caps.js';
+import { sendJson, sendError, sendText, readJson, sseStart } from './core/http.js';
+import { Store } from './core/store.js';
+import { audit, auditList } from './core/audit.js';
+import * as capsLib from './core/caps.js';
+import * as events from './core/events.js';
+import * as jobs from './core/jobs.js';
+import { buildDashboard } from './core/dashboard.js';
+import { startTelemetry } from './core/telemetry.js';
 import * as proc from './lib/proc.js';
 import { FnOSManager } from './lib/fnosmgr.js';
 import { normalizeRoots, autoRoots, which } from './lib/util.js';
@@ -61,8 +66,11 @@ const ctx = {
   roots: loadRoots,
   caps: () => capsLib.probe(),
   proc,
-  audit: (action, detail) => audit(store, action, detail),
+  audit: (action, detail, meta) => audit(store, action, detail, meta),
   auditList: (n) => auditList(store, n),
+  events,
+  jobs,
+  dashboard: (session) => buildDashboard(ctx, session),
   authEnabled: () => authEnabled(AUTH_FILE),
   json: sendJson,
   error: sendError,
@@ -103,6 +111,8 @@ import mediaRoutes from './routes/media.js';
 import opsRoutes from './routes/ops.js';
 import onepanelRoutes from './routes/onepanel.js';
 import updateRoutes from './routes/update.js';
+import streamRoutes from './routes/stream.js';
+import guardRoutes from './routes/guard.js';
 
 const table = [];
 const modules = [
@@ -126,6 +136,8 @@ const modules = [
   opsRoutes,
   onepanelRoutes,
   updateRoutes,
+  streamRoutes,
+  guardRoutes,
 ];
 
 for (const mod of modules) {
@@ -266,6 +278,7 @@ async function handle(req, res) {
 
     try {
       await route.handler(req, res, params, { qs, session, ctx });
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) ctx.events.publish('change', { method: req.method, path: urlPath, scope: urlPath.split('/')[2] || '', at: Date.now() });
     } catch (e) {
       if (!res.headersSent) sendError(res, e);
       else res.end();
@@ -333,6 +346,7 @@ server.listen(PORT, BIND, () => {
   console.log(`[fnbox] v${PKG.version} listening on http://${BIND}:${PORT} (base ${BASE})`);
   console.log(`[fnbox] data=${DATA_DIR} roots=${ctx.roots().join(':') || '(none)'}`);
   proc.resetPrev();
+  startTelemetry(ctx);
 });
 
 /* 指标采样：每 2 秒，供历史曲线 */

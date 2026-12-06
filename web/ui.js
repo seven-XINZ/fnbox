@@ -279,26 +279,42 @@
   function player(src, title, opts = {}) {
     const old = document.getElementById('fb-player');
     if (old) old.remove();
+    const embed = !!opts.embed;
     const box = el(`<div id="fb-player" class="fb-player">
       <div class="fb-player-head"><span class="fb-player-title">${esc(title || '媒体播放')}</span><span class="spacer" style="flex:1"></span>
-        <button class="btn ico fb-player-full" title="切换全屏">全屏</button>
+        <button class="btn ico fb-player-pip" title="画中画">PiP</button>
+        <button class="btn ico fb-player-full" title="全屏">全屏</button>
         <button class="btn ico fb-player-close" title="关闭">${icon('close', 13)}</button></div>
-      <div class="fb-player-body"><video src="${esc(src)}" controls playsinline preload="metadata" ${opts.audio ? 'audio' : ''}></video></div>
-      <div class="fb-player-tip dim tiny">点击视频可切换全屏 · 小窗不阻塞后台刷新</div>
+      <div class="fb-player-body">${embed
+        ? `<iframe src="${esc(src)}" title="${esc(title || '媒体播放')}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
+        : `<video src="${esc(src)}" controls playsinline preload="metadata" ${opts.audio ? 'audio' : ''}></video>`}</div>
+      <div class="fb-player-tip dim tiny">320×180 小窗 · 单击画面进入全屏（覆盖全部 UI）；浏览器不支持时自动画中画</div>
     </div>`);
     document.body.appendChild(box);
-    const v = box.querySelector('video');
-    const toggle = () => {
-      box.classList.toggle('is-full');
-      const b = box.querySelector('.fb-player-full');
-      if (b) b.textContent = box.classList.contains('is-full') ? '小窗' : '全屏';
+    const media = box.querySelector('video');
+    const full = () => {
+      try {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else box.requestFullscreen();
+      } catch {
+        try { media && media.requestPictureInPicture(); } catch {}
+      }
     };
-    box.querySelector('.fb-player-full').addEventListener('click', toggle);
-    v.addEventListener('click', (e) => { if (e.target === v) toggle(); });
-    box.querySelector('.fb-player-close').addEventListener('click', () => { try { v.pause(); } catch {} box.remove(); });
+    box.querySelector('.fb-player-full').addEventListener('click', full);
+    box.querySelector('.fb-player-pip').addEventListener('click', async () => {
+      try { if (media && document.pictureInPictureElement) await document.exitPictureInPicture(); else if (media) await media.requestPictureInPicture(); }
+      catch { FB.toast('当前浏览器不支持画中画', 'info'); }
+    });
+    box.querySelector('.fb-player-body').addEventListener('click', (e) => { if (e.target === e.currentTarget && embed) full(); });
+    if (media) media.addEventListener('click', (e) => { if (e.target === media) full(); });
+    box.querySelector('.fb-player-close').addEventListener('click', () => { try { media && media.pause(); } catch {} box.remove(); });
+    document.addEventListener('fullscreenchange', () => {
+      const b = box.querySelector('.fb-player-full');
+      if (b) b.textContent = document.fullscreenElement === box ? '退出全屏' : '全屏';
+    });
     document.addEventListener('keydown', function escKey(e) {
-      if (e.key === 'Escape' && document.getElementById('fb-player')) {
-        try { v.pause(); } catch {}
+      if (e.key === 'Escape' && document.getElementById('fb-player') && !document.fullscreenElement) {
+        try { media && media.pause(); } catch {}
         box.remove();
         document.removeEventListener('keydown', escKey);
       }
@@ -306,5 +322,5 @@
     return box;
   }
 
-  window.FB = { url, base: () => APP_BASE, icon, esc, bytes, rate, dur, ago, dateTime, pct, meterClass, levelClass, badge, el, toast, drawer, modal, confirm, sparkline, donut, empty, bar, overlay, player };
+  window.FB = { url, base: () => APP_BASE, icon, esc, bytes, rate, dur, ago, dateTime, pct, meterClass, levelClass, badge, el, toast, drawer, modal, confirm, sparkline, donut, empty, bar, overlay, player, embedPlayer: (src, title) => player(src, title, { embed: true }) };
 })();

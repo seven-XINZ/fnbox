@@ -15,6 +15,8 @@ export class FnOSManager {
     this.lastUse = 0;
     this.lastError = '';
     this.identity = null;
+    // 仅存进程内存：登录时记住 fnOS 账号，供原生防护等本机 RPC 使用；绝不落盘。
+    this.sessionCred = null;
   }
 
   creds() {
@@ -43,6 +45,13 @@ export class FnOSManager {
     return !!(c.host && c.username && c.password);
   }
 
+  effectiveCreds() {
+    const c = this.creds();
+    if (c.host && c.username && c.password) return c;
+    if (this.sessionCred) return { ...this.sessionCred, save: false };
+    return { ...c, host: c.host || this.nativeHost(), save: false };
+  }
+
   /** 原生 fPK 运行在 fnOS 上时，默认用本机 fnOS 私有接口校验账号，无需用户先配“服务账号”。 */
   nativeHost() {
     if (process.env.FNBOX_FNOS_HOST) return String(process.env.FNBOX_FNOS_HOST).trim();
@@ -65,7 +74,7 @@ export class FnOSManager {
   }
 
   async ensure(cfg = null) {
-    const c = cfg || this.creds();
+    const c = cfg || this.effectiveCreds();
     if (!c.host) throw new Error('尚未配置 fnOS 地址');
     if (this.client && this.client.connected && Date.now() - this.lastUse < 90000) {
       this.lastUse = Date.now();
@@ -129,7 +138,7 @@ export class FnOSManager {
         return await fn(cli);
       } catch (e) {
         err = e;
-        const c = this.creds();
+        const c = this.effectiveCreds();
         if (i === 0 && /token|登录|超时|断开|未连接/i.test(String(e.message))) {
           dropToken(this.tokenFile(c));
           try {
@@ -157,6 +166,7 @@ export class FnOSManager {
     await client.connect('main');
     try {
       await client.login(username, password, 'FnBox-Web');
+      this.sessionCred = { host, port: Number(c.port) || 5666, username, password };
       const info = (await client.userInfo()) || {};
       const adminFlag = (obj) => {
         if (!obj || typeof obj !== 'object') return undefined;

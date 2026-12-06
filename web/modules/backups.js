@@ -111,8 +111,8 @@
 
       await load();
       this.refresh = load;
-      timer = setInterval(() => { if (!document.hidden) load(); }, 5000);
-      return () => clearInterval(timer);
+      const off = FB.onStream('change', () => { if (!document.hidden) load(); });
+      return () => off();
     },
   };
 })();

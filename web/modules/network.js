@@ -166,7 +166,7 @@
       renderFirewall();
 
       this.refresh = async () => FB.go('network');
-      timer = setInterval(async () => {
+      const off = FB.onStream('metrics', async () => {
         if (document.hidden) return;
         try {
           const t = await ctx.api('/api/network/traffic');
@@ -176,8 +176,8 @@
           });
           statCards(); renderIfaces();
         } catch (e) {}
-      }, 4000);
-      return () => clearInterval(timer);
+      });
+      return () => off();
     },
   };
 })();

@@ -1,25 +1,5 @@
 :root {
-  --bg: #0a0e17;
-  --bg-soft: #0e1420;
-  --panel: #121a2a;
-  --panel-2: #16203380;
-  --line: rgba(148, 172, 214, 0.14);
-  --line-strong: rgba(148, 172, 214, 0.28);
-  --text: #e8eefc;
-  --muted: #8b9bb8;
-  --dim: #5f6f8d;
-  --accent: #4f8cff;
-  --accent-2: #7c5cff;
-  --green: #34d399;
-  --amber: #fbbf24;
-  --red: #f87171;
-  --cyan: #22d3ee;
-  --radius: 14px;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --sidebar: 228px;
   color-scheme: dark;
-  --bg-image: none;
-  --bg-opacity: 0.28;
 }
 
 * { box-sizing: border-box; }
@@ -589,7 +569,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; gap:
 /* ---------- 小窗 / 全屏播放器 ---------- */
 .fb-player {
   position: fixed; right: 18px; bottom: 18px; z-index: 16000;
-  width: min(460px, calc(100vw - 28px)); background: #05070c;
+  width: 320px; height: auto; background: #05070c;
   border: 1px solid rgba(255,255,255,.16); border-radius: 12px;
   box-shadow: 0 24px 80px rgba(0,0,0,.7); overflow: hidden; color: #fff;
 }
@@ -597,11 +577,11 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; gap:
 .fb-player-title { font-size: 12px; font-weight: 600; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fb-player .btn.ico { min-width: 28px; padding: 4px 8px; font-size: 11px; background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.18); }
 .fb-player-body { background: #000; }
-.fb-player video { display: block; width: 100%; max-height: 62vh; aspect-ratio: 16 / 9; object-fit: contain; background: #000; cursor: zoom-in; }
+.fb-player video, .fb-player iframe { display: block; width: 100%; height: 180px; aspect-ratio: 16 / 9; border: 0; object-fit: contain; background: #000; cursor: zoom-in; }
 .fb-player-tip { padding: 5px 10px; background: rgba(0,0,0,.45); }
 .fb-player.is-full { inset: 0; right: 0; bottom: 0; width: 100vw; height: 100vh; border-radius: 0; border: 0; display: flex; flex-direction: column; }
 .fb-player.is-full .fb-player-body { flex: 1; display: flex; align-items: center; }
-.fb-player.is-full video { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; cursor: zoom-out; }
+.fb-player.is-full video, .fb-player.is-full iframe { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; cursor: zoom-out; }
 .fb-player.is-full .fb-player-head { background: rgba(0,0,0,.8); padding: 10px 16px; }
 .fb-player.is-full .fb-player-tip { display: none; }
 

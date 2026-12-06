@@ -182,6 +182,28 @@
       async function deploy(ds) {
         const app = (data.catalog || []).find((a) => a.id === ds.id);
         if (!app) return;
+        let pre;
+        try { pre = await ctx.api('/api/apps/preflight', { method: 'POST', body: JSON.stringify({ id: ds.id }) }); }
+        catch (e) { FB.toast(e.message, 'err'); return; }
+        const bad = (pre.checks || []).filter((c) => !c.ok);
+        FB.modal({
+          title: '安装预检 · ' + ds.name,
+          body: `<div class="hint dim tiny mb10">先检查 Docker、端口、目录与重复部署；预检不会写入任何文件。未通过项处理后可重新点击安装。</div>
+            <div class="stack gap8">${(pre.checks || []).map((c) => `<div class="row" style="align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--line);border-radius:8px">
+              <span style="color:${c.ok ? 'var(--ok)' : 'var(--danger)'};font-weight:700">${c.ok ? '✓' : '✕'}</span>
+              <div><b>${esc(c.label)}</b><div class="dim tiny">${esc(c.detail || '')}</div></div></div>`).join('')}</div>
+            <div class="hint ${bad.length ? '' : 'dim'} tiny mt10">${bad.length ? '有 ' + bad.length + ' 项未通过；请先处理，再重新预检。' : '预检通过，点击下一步填写配置。'}</div>`,
+          okText: bad.length ? '返回' : '下一步：配置',
+          wide: true,
+          onOk: () => {
+            if (bad.length) { FB.toast('预检未通过：' + bad.map((c) => c.label).join('、'), 'err'); return false; }
+            setTimeout(() => deployConfig(app, ds), 0);
+            return true;
+          },
+        });
+      }
+
+      function deployConfig(app, ds) {
         FB.modal({
           title: '安装 ' + ds.name,
           body: `<div class="hint dim tiny mb10">只有点击「开始安装」才会写入 Compose 并启动；留空的配置项使用 FnBox 默认值。</div>
@@ -241,12 +263,12 @@
       host.querySelectorAll('#ap-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
       panel(data);
       this.refresh = load;
-      timer = setInterval(() => {
+      const off = FB.onStream('change', () => {
         if (document.hidden) return;
         const anyRunning = (data.deployed || []).some((d) => ['deploying', 'stopping', 'removing'].includes(d.status));
         if (anyRunning || tab === 'deployed') load();
-      }, 3000);
-      return () => clearInterval(timer);
+      });
+      return () => off();
     },
   };
 })();

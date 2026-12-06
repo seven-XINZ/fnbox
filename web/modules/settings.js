@@ -85,7 +85,7 @@
                 <label class="fld"><span>刷新间隔（秒）</span><input type="number" id="st-refresh" value="${st.refreshSec}" min="1" max="60" /></label>
                 <label class="fld"><span>操作二次确认</span><br><label class="switch"><input type="checkbox" id="st-confirm" ${st.dangerConfirm ? 'checked' : ''}/><i></i> 危险操作需确认</label></label>
               </div>
-              <label class="fld"><span>界面主题</span><select id="st-theme">${[['dark','深空蓝（默认）'],['anime','二次元'],['minimal','简洁'],['code','代码流'],['neon','霓虹'],['comic','漫画'],['ink','水墨'],['animation','动画'],['glass','毛玻璃'],['custom','自定义']].map(([k,v]) => `<option value="${k}" ${(st.theme || 'dark') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+              <label class="fld"><span>界面主题</span><select id="st-theme">${[['dark','深色（默认）'],['light','浅色（同 token 反相）'],['custom','自定义主题色']].map(([k,v]) => `<option value="${k}" ${(st.theme || 'dark') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
               <div class="fld" style="margin-top:12px"><span>自定义背景图</span>
                 <div class="row"><input type="file" id="st-bg-file" accept="image/*" style="flex:1" /><button class="btn sm ghost" id="st-bg-clear">清除</button></div>
                 <div class="st-bg-preview" id="st-bg-preview"><span class="dim tiny">未设置背景图；建议上传 1600px 以内的 JPG/PNG，客户端会自动压缩。</span></div>

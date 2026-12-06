@@ -206,18 +206,16 @@
 
       this.onDash(d);
 
-      const timer = setInterval(async () => {
-        if (document.hidden) return;
+      const off = FB.onStream('dashboard', async (nd) => {
+        if (document.hidden || !this.root) return;
+        this.onDash(nd);
         try {
-          const nd = await ctx.api('/api/dashboard');
-          this.onDash(nd);
           hist = (await ctx.api('/api/history')).points;
           const ch = host.querySelector('#chart-holder');
           if (ch) ch.innerHTML = dualChart(hist, 600, 190);
         } catch (e) {}
-      }, 3000);
-
-      return () => clearInterval(timer);
+      });
+      return () => off();
     },
   };
 

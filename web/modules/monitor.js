@@ -112,8 +112,8 @@
       await loadMetrics();
       await Promise.all([loadProcs(), loadIo()]);
       this.refresh = async () => { await Promise.all([loadMetrics(), loadProcs(), loadIo()]); };
-      timer = setInterval(() => { if (!document.hidden) { loadMetrics(); loadProcs(); loadIo(); } }, 3000);
-      return () => clearInterval(timer);
+      const off = FB.onStream('metrics', () => { if (!document.hidden) { loadMetrics(); loadProcs(); loadIo(); } });
+      return () => off();
     },
   };
 })();

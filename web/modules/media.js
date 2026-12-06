@@ -184,6 +184,18 @@
 
           ${d.deployments.length ? deploySection(d.deployments) : ''}
 
+          <div class="card mt16 fade-up">
+            <div class="card-head"><div><div class="card-title">媒体小窗播放器</div><div class="card-sub">320×180 悬浮窗；单击画面 requestFullscreen 覆盖全部 UI，失败自动 PiP</div></div>
+              <div class="spacer"></div>${badge('无第三方依赖', 'mute')}</div>
+            <div class="card-body">
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <input id="md-play-url" placeholder="媒体直链或影视页面地址，例如 192.168.3.20:8096/web/index.html" style="flex:1;min-width:240px" />
+                <button class="btn primary" id="md-play-window">${icon('play', 13)} 小窗播放</button>
+              </div>
+              <div class="hint dim tiny mt8">文件管理里的视频/音频预览也使用同一个播放器；点击画面进入真全屏，按 Esc 退出。</div>
+            </div>
+          </div>
+
           <div class="card mt16 fade-up"><div class="card-body" style="padding:16px 20px">
             <div class="row" style="gap:10px;align-items:flex-start">${icon('info', 16)}
               <div class="small dim" style="line-height:1.75">组件目录必须位于「设置 → 存储授权」内；媒体服务器以只读方式挂载媒体文件，下载器/自动化按官方镜像需要写入下载目录。Jellyfin / 官方 Emby 连接 API 后可直接建库并扫描；Plex 需在网页建库后回来扫描；Navidrome、Audiobookshelf、Calibre、qBittorrent、Transmission、Jackett、FlareSolverr、IYUU、MoviePilot V3 安装后直接打开 Web 按官方文档配置。</div>
@@ -192,6 +204,13 @@
         `;
 
         host.querySelector('#md-refresh').addEventListener('click', load);
+        host.querySelectorAll('.js-play').forEach((b) => b.addEventListener('click', () => FB.embedPlayer(b.dataset.url, b.dataset.title + ' · 小窗')));
+        const playInput = host.querySelector('#md-play-url');
+        host.querySelector('#md-play-window').addEventListener('click', () => {
+          const u = playInput.value.trim();
+          if (!u) { FB.toast('请先填写媒体地址', 'info'); return; }
+          FB.embedPlayer(u, '媒体小窗');
+        });
         host.querySelectorAll('#md-filter button').forEach((b) =>
           b.addEventListener('click', () => {
             filter = b.dataset.group;
@@ -329,7 +348,8 @@
           ${conn ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${badge(libs + ' 个媒体库', 'info')}${conn.user && conn.user.admin ? badge('影视管理员', 'ok') : ''}${conn.libraries.slice(0, 3).map((l) => badge(l.name, 'mute')).join('')}</div>` : ''}
           <div class="app-foot">
             ${s.canAdopt ? `<button class="btn sm ghost js-adopt" data-id="${esc(s.containerId)}" data-kind="${esc(s.kind)}">${icon('link', 12)} 接管现有容器</button>` : ''}
-            ${s.installed && s.port ? `<button class="btn sm ghost js-open" data-url="${esc(String(s.url || '').replace('<NAS>', location.hostname))}">${icon('external', 12)} 打开</button>` : ''}
+            ${s.installed && s.port ? `<button class="btn sm ghost js-open" data-url="${esc(String(s.url || '').replace('<NAS>', location.hostname))}">${icon('external', 12)} 打开</button>
+            <button class="btn sm ghost js-play" data-url="${esc(String(s.url || '').replace('<NAS>', location.hostname))}" data-title="${esc(s.name)}">${icon('play', 12)} 小窗</button>` : ''}
             ${s.stack && s.running ? `<button class="btn sm ghost js-stack-check">${icon('check', 12)} 一键自检</button>` : ''}
             ${s.canConnect ? `<button class="btn sm ${s.connected ? 'primary' : 'ghost'} js-connect" data-kind="${esc(s.kind)}" ${!canWrite ? 'disabled' : ''}>${icon('lock', 12)} ${s.connected ? '管理连接' : '连接配置'}</button>` : ''}
             ${s.connected && s.canConnect && s.kind !== 'trim' ? `<button class="btn sm ghost js-scan" data-kind="${esc(s.kind)}" ${!canWrite ? 'disabled' : ''}>${icon('refresh', 12)} 扫描</button>` : ''}
