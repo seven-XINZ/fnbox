@@ -54,7 +54,7 @@ export async function onePanelInfo(reqHost = '', ctx = null) {
   const host = String(reqHost || '').split(':')[0] || '127.0.0.1';
   const rootReady = !!(ctx && rootStatus(ctx.etcDir).configured);
   let version = '';
-  let address = { url: `http://${host}:8090/`, port: 8090 };
+  let address = rootReady ? { url: `http://${host}:8090/`, port: 8090 } : { url: '', port: 8090 };
   if (rootReady) {
     try {
       const v = await runAsRoot(ctx.etcDir, bin, ['version'], { timeout: 12000 });

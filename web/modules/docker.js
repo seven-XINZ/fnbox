@@ -183,7 +183,7 @@
           box.innerHTML = `<div class="card-head"><div><div class="card-title">1Panel 实例</div><div class="card-sub">独立管理 · ${esc(p.version || '已安装')} · 端口 ${p.port}</div></div><div class="spacer"></div>${badge(p.running ? '运行中' : '已停止', p.running ? 'ok' : 'warn')}</div>
             <div class="card-body">
               <div class="row wrap" style="gap:7px">
-                <a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开 1Panel</a>
+                ${p.url ? `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开 1Panel</a>` : `<span class="badge warn">完成 root 授权后显示 1Panel 安全入口</span>`}
                 ${p.running ? `<button class="btn sm ghost" data-op="stop">${icon('pause', 12)} 停止</button><button class="btn sm ghost" data-op="restart">${icon('refresh', 12)} 重启</button>` : `<button class="btn sm" data-op="start">${icon('play', 12)} 启动</button>`}
                 <button class="btn sm ghost" data-op="uninstall" style="color:#ffb0b0">${icon('trash', 12)} 卸载 1Panel</button>
               </div>
