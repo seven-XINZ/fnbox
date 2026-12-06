@@ -10,13 +10,14 @@
   function discoveredCard(x) {
     const running = badge(x.running ? '运行中' : '已停止', x.running ? 'ok' : 'mute');
     const urls = (x.urls || []).map((u) => `<a class="btn sm port-link" href="${esc(u.url)}" target="_blank" rel="noopener">${icon('external', 11)} ${esc(u.label || u.port)}</a>`).join('');
-    return `<div class="app-card discovered-card">
+    const anchor = `app-${x.id || x.name || 'unknown'}`.replace(/[^a-zA-Z0-9_.:-]/g, '-');
+    return `<div class="app-card discovered-card" data-anchor="${esc(anchor)}" id="${esc(anchor)}">
       <div class="app-head"><div class="app-ico">${esc((x.name || '?').slice(0, 1))}</div>
         <div style="min-width:0"><div class="app-name">${esc(x.name)}</div><div class="dim tiny mono">${esc(x.kind === 'compose' ? 'Compose 项目' : x.kind === 'fnos' ? 'fnOS 应用' : 'Docker 容器')}${x.containers ? ' · ' + x.containers + ' 个容器' : ''}</div></div></div>
       <div class="app-desc">${esc(x.status || (x.running ? '运行中' : '已停止'))}${x.composeFile ? '<br><span class="mono tiny">' + esc(x.composeFile) + '</span>' : ''}</div>
       <div class="app-foot">${running}${x.readOnly ? badge('只读纳管', 'info') : badge('自动纳管', 'ok')}
         <div class="spacer" style="flex:1"></div>
-        ${urls || (x.kind !== 'fnos' ? `<button class="btn sm ghost js-goto-docker">${icon('docker', 12)} Docker 详情</button>` : '')}
+        ${urls || ''}${x.kind !== 'fnos' ? `<button class="btn sm ghost js-goto-docker" data-cid="${esc(x.containerId || '')}" data-project="${esc(x.project || x.name || '')}">${icon('docker', 12)} Docker 详情</button>` : ''}
       </div>
     </div>`;
   }
@@ -93,7 +94,11 @@
           const list = (d.discovered || []).filter((x) => !filter || (x.name + ' ' + (x.appName || '')).toLowerCase().includes(filter));
           host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:14px">${onePanelCard()}
             <div class="app-grid">${list.map(discoveredCard).join('') || FB.empty('search', '没有发现项目', '安装 Docker 应用或项目后，FnBox 会自动纳入；也可到「应用目录」手动安装')}</div></div>`;
-          host.querySelectorAll('.js-goto-docker').forEach((b) => b.addEventListener('click', () => FB.go('docker')));
+          host.querySelectorAll('.js-goto-docker').forEach((b) => b.addEventListener('click', () => {
+            const cid = b.dataset.cid;
+            if (cid) FB.goto('/docker', '#container-' + cid);
+            else FB.goto('/docker', '#app-' + encodeURIComponent(b.dataset.project || ''));
+          }));
           const ub = host.querySelector('.js-1panel-uninstall');
           if (ub) ub.addEventListener('click', async () => {
             try {
@@ -137,7 +142,7 @@
         } else if (tab === 'catalog') {
           const list = d.catalog.filter((a) => !filter || a.name.toLowerCase().includes(filter) || (a.category || '').toLowerCase().includes(filter));
           host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px"><div class="app-grid">
-            ${list.map((a) => `<div class="app-card">
+            ${list.map((a) => `<div class="app-card" data-anchor="app-${esc(a.id)}" id="app-${esc(a.id)}">
               <div class="app-head"><div class="app-ico">${esc(a.name.slice(0, 1))}</div>
                 <div style="min-width:0"><div class="app-name">${esc(a.name)}</div><div class="dim tiny">${esc(a.category)}</div></div></div>
               <div class="app-desc">${esc(a.desc)}</div>
@@ -149,7 +154,7 @@
         } else {
           host.querySelector('#ap-panel').innerHTML = d.deployed.length ? `<div class="table-wrap"><table class="tbl"><thead><tr>
             <th>应用</th><th>端口</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody>
-            ${d.deployed.map((x) => `<tr>
+            ${d.deployed.map((x) => `<tr data-anchor="app-${esc(x.id)}" id="app-${esc(x.id)}">
               <td><b>${esc(x.name)}</b> ${x.imageSource === 'community' ? badge('社区镜像', 'warn') : ''}<div class="dim tiny mono">${esc(x.image || '')}</div><div class="dim tiny mono">${esc(x.dir)}</div></td>
               <td>${x.config?.networkMode === 'host' ? badge('host 网络', 'info') : x.port ? `<a class="port-link" target="_blank" rel="noopener" href="${SCHEME}${esc(location.hostname)}:${esc(String(x.port))}/">${icon('external', 10)} ${esc(String(x.port))}</a>` : badge(String(x.port || '—'), 'info')}</td>
               <td>${badge(x.status, x.status === 'running' ? 'ok' : x.status === 'failed' ? 'bad' : 'warn')}</td>
@@ -213,13 +218,18 @@
             <div class="img-source">
               <div class="dim tiny mb8">镜像来源</div>
               <label class="src-opt"><input type="radio" name="dep-src" value="official" checked /> <span><b>官方版</b> <span class="badge ok">推荐</span><div class="dim tiny">模板维护的默认镜像，优先使用官方发布渠道。</div></span></label>
-              <label class="src-opt"><input type="radio" name="dep-src" value="community" /> <span><b>社区版 / 自定义</b> <span class="badge warn">非官方</span><div class="dim tiny">由第三方或社区维护，FnBox 不背书其授权、更新与供应链安全。</div></span></label>
+              <label class="src-opt" ${communities.length ? '' : 'data-disabled="1"'}><input type="radio" name="dep-src" value="community" ${communities.length ? '' : 'disabled'} /> <span><b>社区版</b> <span class="badge warn">非官方</span><div class="dim tiny">${communities.length ? '由第三方或社区维护，FnBox 不背书其授权、更新与供应链安全。' : '该模板暂无社区镜像，仅提供官方来源。'}</div></span></label>
+              <label class="src-opt"><input type="radio" name="dep-src" value="custom" /> <span><b>自定义镜像</b> <span class="badge warn">非官方 · 使用者自担后果</span><div class="dim tiny">必须写完整 repository:tag 或 @sha256；提交前会执行 docker manifest inspect。</div></span></label>
             </div>
             <div id="dep-community" style="display:none">
               <label class="fld"><span>社区镜像</span><select id="dep-community-image">${communities.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}${c.note ? ' · ' + esc(c.note) : ''}</option>`).join('') || '<option value="">无预置社区镜像</option>'}</select></label>
-              ${field('或自定义镜像', 'dep-image', '', '填写完整 repository:tag；自定义镜像同样属于社区/自定义分组。')}
+            </div>
+            <div id="dep-custom" style="display:none">
+              ${field('自定义镜像', 'dep-image', '', '完整 repository:tag 或 repository@sha256:…；不会自动补 latest。', 'placeholder="ghcr.io/owner/image:tag"')}
+            </div>
+            <div id="dep-risk-wrap" style="display:none">
               <label class="risk-ack"><input type="checkbox" id="dep-risk" /> <span>我已了解风险，自行承担后果</span></label>
-              <div class="hint dim tiny">选择社区镜像后必须勾选风险确认；服务端也会再次校验，未勾选会被拒绝。README 不背书第三方授权与供应链。</div>
+              <div class="hint dim tiny">社区/自定义镜像必须勾选风险确认；服务端会二次校验，未勾选返回 403 EIMAGE_CONSENT。README 不背书第三方授权与供应链。</div>
             </div>
             <div class="form-row">
               ${field('宿主端口', 'dep-port', ds.port, 'bridge 模式必填，不能与现有服务冲突；host 模式不映射端口，可留空使用模板默认值。', 'type="number" min="1" max="65535"')}
@@ -238,15 +248,18 @@
           okText: '开始安装',
           wide: true,
           onOk: async (box) => {
-            const source = box.querySelector('input[name="dep-src"]:checked')?.value === 'community' ? 'community' : 'official';
+            const pickedSource = box.querySelector('input[name="dep-src"]:checked')?.value || 'official';
+            const source = ['community', 'custom'].includes(pickedSource) ? pickedSource : 'official';
             const riskAck = !!box.querySelector('#dep-risk')?.checked;
-            if (source === 'community' && !riskAck) { FB.toast('请先勾选社区镜像风险确认', 'err'); return false; }
+            if (source !== 'official' && !riskAck) { FB.toast('请先勾选风险确认', 'err'); return false; }
             const net = box.querySelector('#dep-net').value;
             const port = Number(box.querySelector('#dep-port').value);
             if (net !== 'host' && (!Number.isInteger(port) || port < 1 || port > 65535)) { FB.toast('端口无效', 'err'); return false; }
             const custom = (box.querySelector('#dep-image')?.value || '').trim();
             const picked = box.querySelector('#dep-community-image')?.value || '';
-            const image = source === 'official' ? defaultImage : (custom || picked);
+            const image = source === 'official' ? defaultImage : (source === 'custom' ? custom : picked);
+            if (source === 'custom' && !custom) { FB.toast('请填写自定义镜像 repository:tag', 'err'); return false; }
+            if (source === 'custom' && !/^[a-zA-Z0-9][a-zA-Z0-9._\/-]*:[a-zA-Z0-9_][a-zA-Z0-9._-]{0,127}$/.test(custom) && !/@sha256:[a-f0-9]{64}$/i.test(custom)) { FB.toast('自定义镜像必须包含显式 tag 或完整 sha256 digest', 'err'); return false; }
             if (!image) { FB.toast('缺少镜像地址', 'err'); return false; }
             const config = {
               port: Number.isInteger(port) ? port : 0,
@@ -268,10 +281,14 @@
         const ok = m.box.querySelector('.js-ok');
         const sync = () => {
           const source = m.box.querySelector('input[name="dep-src"]:checked')?.value || 'official';
-          const box = m.box.querySelector('#dep-community');
-          if (box) box.style.display = source === 'community' ? '' : 'none';
+          const communityBox = m.box.querySelector('#dep-community');
+          if (communityBox) communityBox.style.display = source === 'community' ? '' : 'none';
+          const customBox = m.box.querySelector('#dep-custom');
+          if (customBox) customBox.style.display = source === 'custom' ? '' : 'none';
+          const riskBox = m.box.querySelector('#dep-risk-wrap');
+          if (riskBox) riskBox.style.display = source === 'official' ? 'none' : '';
           const risk = m.box.querySelector('#dep-risk');
-          if (ok) ok.disabled = source === 'community' && !(risk && risk.checked);
+          if (ok) ok.disabled = source !== 'official' && !(risk && risk.checked);
         };
         m.box.querySelectorAll('input[name="dep-src"]').forEach((r) => r.addEventListener('change', sync));
         m.box.querySelector('#dep-risk')?.addEventListener('change', sync);

@@ -395,6 +395,101 @@ export const TEMPLATES = [
 
 // 自定义镜像只做展示提示，不做格式拦截；仅移除换行/控制字符，避免破坏 Compose 结构。
 // 任意 registry、路径、tag、digest 或私有镜像名都原样保留，是否可用由 Docker 与用户自行判断。
+/* ------------------------------------------------------------------ */
+/* 镜像来源：官方优先，社区源必须显式授权                               */
+/* ------------------------------------------------------------------ */
+
+const COMMUNITY_IMAGES = {
+  jellyfin: [
+    { name: 'linuxserver/jellyfin', tag: 'latest', note: 'LinuxServer.io 维护的社区构建，含常用编解码组件', license: 'GPL-3.0（镜像内组件各自授权）', risk: '非官方构建，更新节奏与官方不同' },
+  ],
+  emby: [
+    { name: 'amilys/embyserver', tag: 'latest', note: '社区常用的 Emby 服务端构建', license: 'Emby 专有许可 + 社区打包', risk: '可能缺少官方支持，升级前需自行备份' },
+  ],
+  plex: [
+    { name: 'linuxserver/plex', tag: 'latest', note: 'LinuxServer.io 维护的 Plex 社区构建', license: 'Plex 专有许可 + GPL-3.0 打包', risk: '非官方镜像，硬件转码支持取决于宿主' },
+  ],
+  navidrome: [
+    { name: 'linuxserver/navidrome', tag: 'latest', note: 'LinuxServer.io 社区构建', license: 'GPL-3.0', risk: '非官方镜像，配置路径以镜像文档为准' },
+  ],
+  audiobookshelf: [
+    { name: 'linuxserver/audiobookshelf', tag: 'latest', note: 'LinuxServer.io 社区构建', license: 'GPL-3.0', risk: '非官方镜像，升级可能改变目录结构' },
+  ],
+  qbittorrent: [
+    { name: 'linuxserver/qbittorrent', tag: 'latest', note: 'LinuxServer.io 社区构建，WebUI 端口可调', license: 'GPL-2.0', risk: '非官方镜像，PUID/PGID 与目录权限需自行核对' },
+  ],
+  transmission: [
+    { name: 'linuxserver/transmission', tag: 'latest', note: 'LinuxServer.io 社区构建', license: 'GPL-3.0', risk: '非官方镜像，BT 端口与权限需自行核对' },
+  ],
+  jackett: [
+    { name: 'linuxserver/jackett', tag: 'latest', note: 'LinuxServer.io 社区构建', license: 'GPL-2.0', risk: '非官方镜像，索引器兼容性需自行验证' },
+  ],
+  nastool: [
+    { name: 'hsuyelin/nas-tools', tag: 'latest', note: '社区维护的 NAS-Tools 分支', license: 'MIT（以仓库为准）', risk: '分支版本可能与上游行为不同' },
+  ],
+};
+
+/** 为每个模板补齐 officialImage / communityImages / imagePolicy。 */
+for (const tpl of TEMPLATES) {
+  tpl.officialImage = tpl.image;
+  tpl.communityImages = COMMUNITY_IMAGES[tpl.id] || [];
+  tpl.imagePolicy = 'official-first';
+}
+
+export function resolveMediaImage(tpl, opt = {}) {
+  const sourceRaw = String(opt.imageSource || 'official').toLowerCase();
+  const imageSource = ['community', 'custom'].includes(sourceRaw) ? sourceRaw : 'official';
+  const custom = normalizeImage(opt.image);
+  if (imageSource === 'official') {
+    return { ok: true, image: tpl.officialImage || tpl.image, imageSource: 'official', communityNote: '', digest: '' };
+  }
+  if (imageSource === 'custom') {
+    const check = validateImageRef(custom);
+    if (!check.ok) return { ok: false, reason: check.reason, code: 'EIMAGEINVALID' };
+    return { ok: true, image: custom, imageSource: 'custom', communityNote: '自定义镜像：使用者自行确认来源、授权与供应链', license: '', risk: '自定义镜像未经 FnBox 验证', digest: check.digest };
+  }
+  const list = tpl.communityImages || [];
+  const wanted = String(opt.communityImage || '').trim();
+  const hit = wanted ? list.find((x) => `${x.name}:${x.tag}` === wanted || x.name === wanted) : list[0];
+  if (!hit) return { ok: false, reason: '该模板没有可信社区镜像，请使用官方镜像或自定义镜像', code: 'EIMAGE_UNAVAILABLE' };
+  let image = String(hit.name).includes(':') ? String(hit.name) : `${hit.name}:${hit.tag}`;
+  if (wanted && custom) {
+    const check = validateImageRef(custom);
+    if (!check.ok) return { ok: false, reason: check.reason, code: 'EIMAGEINVALID' };
+    image = custom;
+  }
+  const check = validateImageRef(image);
+  return {
+    ok: true,
+    image,
+    imageSource: 'community',
+    communityNote: custom ? '自定义镜像：使用者自行确认来源、授权与供应链' : hit.note || '社区镜像',
+    license: hit?.license || '',
+    risk: hit?.risk || '',
+    digest: check.digest || '',
+  };
+}
+
+/** G1：custom 必须 repo:tag 或 @sha256；不自动补 latest；拒绝空值与控制字符。 */
+export function validateImageRef(raw) {
+  const image = normalizeImage(raw);
+  if (!image) return { ok: false, reason: '镜像地址不能为空', code: 'EIMAGEINVALID' };
+  if (rejectsImageName(String(raw || ''))) return { ok: false, reason: '镜像地址包含换行或控制字符', code: 'EIMAGEINVALID' };
+  if (/\s/.test(image)) return { ok: false, reason: '镜像地址不能包含空白', code: 'EIMAGEINVALID' };
+  if (image.includes('@sha256:')) {
+    const m = /@sha256:([a-f0-9]{64})$/i.exec(image);
+    if (!m) return { ok: false, reason: 'digest 必须是完整 sha256（64 位十六进制）', code: 'EIMAGEINVALID' };
+    return { ok: true, digest: '@sha256:' + m[1].slice(0, 12) };
+  }
+  const m = /^([a-zA-Z0-9][a-zA-Z0-9._\/-]*):([a-zA-Z0-9_][a-zA-Z0-9._-]{0,127})$/.exec(image);
+  if (!m) return { ok: false, reason: '自定义镜像必须写完整 repository:tag，且必须显式提供 tag', code: 'EIMAGEINVALID' };
+  return { ok: true, digest: '' };
+}
+
+export function rejectsImageName(raw) {
+  return /[\u0000-\u001f\u007f]/.test(String(raw || ''));
+}
+
 export function normalizeImage(raw) {
   return String(raw ?? '').replace(/[\u0000-\u001f\u007f]+/g, '').trim().slice(0, 1000);
 }
@@ -422,22 +517,44 @@ export function buildCompose(tpl, opt) {
     components = [],
     image = '',
     images = {},
+    libRoots = {},
+    dirRoots = {},
+    libTypes = [],
   } = opt;
 
   const q = (v) => String(v).replace(/"/g, '\\"');
   const primaryImage = image || tpl.image;
   const img = (id, fallback) => images[id] || fallback;
+  const selectedLibs = (tpl.libs || []).filter((l) => !libTypes.length || libTypes.includes(l.type));
+  const baseForLib = (l) => libRoots[l.type] || mediaRoot;
+  const baseForDir = (d) => dirRoots[d] || mediaRoot;
+  const downloadsRoot = dirRoots.Downloads || mediaRoot;
+
+  // 同一物理目录且所有库都选中时沿用单个 /media；多目录时按库分别挂载。
+  function aggregateMounts(mode = ':ro') {
+    if (!tpl.libs || !tpl.libs.length) {
+      const dirs = ['Movies', 'TV', 'Music'];
+      const mappings = dirs.map((d) => ({ host: path.join(baseForDir(d), d), container: `/media/${d}` }));
+      const same = mappings.every((m) => m.host === path.join(mediaRoot, m.container.split('/').pop()));
+      if (same) return [{ host: mediaRoot, container: '/media', mode }];
+      return mappings;
+    }
+    const allSelected = selectedLibs.length === tpl.libs.length;
+    const sameRoot = selectedLibs.every((l) => baseForLib(l) === mediaRoot);
+    if (allSelected && sameRoot) return [{ host: mediaRoot, container: '/media', mode }];
+    return selectedLibs.map((l) => ({ host: path.join(baseForLib(l), l.dir), container: `/media/${l.dir}`, mode }));
+  }
 
   if (tpl.id === 'mpstack') {
     const list = Array.isArray(components) ? components.map(String) : ['emby', 'qb', 'jackett', 'flare'];
     const has = (id) => list.includes(id);
-    let out = `# 由 FnBox 媒体中心生成：${tpl.name}（seven-XINZ/moviepilot-v3-stack 适配）\nservices:\n  moviepilot:\n    image: ${img('mp', tpl.image)}\n    container_name: fnbox-stack-moviepilot\n    hostname: moviepilot-v3\n    network_mode: host\n    restart: always\n    stdin_open: true\n    tty: true\n    stop_grace_period: 120s\n    volumes:\n      - "${q(mediaRoot)}:/media"\n      - "${q(path.join(configRoot, 'moviepilot'))}:/config"\n      - "${q(path.join(configRoot, 'core'))}:/moviepilot/.cloakbrowser"\n    environment:\n      - "NGINX_PORT=3000"\n      - "PORT=3001"\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
+    let out = `# 由 FnBox 媒体中心生成：${tpl.name}（seven-XINZ/moviepilot-v3-stack 适配）\nservices:\n  moviepilot:\n    image: ${img('mp', tpl.image)}\n    container_name: fnbox-stack-moviepilot\n    hostname: moviepilot-v3\n    network_mode: host\n    restart: always\n    stdin_open: true\n    tty: true\n    stop_grace_period: 120s\n    volumes:\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}      - "${q(path.join(configRoot, 'moviepilot'))}:/config"\n      - "${q(path.join(configRoot, 'core'))}:/moviepilot/.cloakbrowser"\n    environment:\n      - "NGINX_PORT=3000"\n      - "PORT=3001"\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
     if (has('emby')) {
-      out += `  emby:\n    image: ${img('emby', 'emby/embyserver:latest')}\n    container_name: fnbox-stack-emby\n    restart: unless-stopped\n    network_mode: bridge\n    ports:\n      - "8096:8096"\n      - "8920:8920"\n    volumes:\n      - "${q(mediaRoot)}:/media:ro"\n      - "${q(path.join(configRoot, 'emby'))}:/config"\n    environment:\n      - "UID=${puid}"\n      - "GID=${pgid}"\n      - "TZ=${q(timezone)}"\n`;
+      out += `  emby:\n    image: ${img('emby', 'emby/embyserver:latest')}\n    container_name: fnbox-stack-emby\n    restart: unless-stopped\n    network_mode: bridge\n    ports:\n      - "8096:8096"\n      - "8920:8920"\n    volumes:\n${aggregateMounts(':ro').map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}      - "${q(path.join(configRoot, 'emby'))}:/config"\n    environment:\n      - "UID=${puid}"\n      - "GID=${pgid}"\n      - "TZ=${q(timezone)}"\n`;
       if (hardware) out += `    devices:\n      - "/dev/dri:/dev/dri"\n`;
     }
     if (has('qb')) {
-      out += `  qbittorrent:\n    image: ${img('qb', 'lscr.io/linuxserver/qbittorrent:latest')}\n    container_name: fnbox-stack-qbittorrent\n    restart: unless-stopped\n    network_mode: host\n    volumes:\n      - "${q(path.join(configRoot, 'qbittorrent'))}:/config"\n      - "${q(path.join(mediaRoot, 'Downloads'))}:/downloads"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "WEBUI_PORT=18080"\n      - "TORRENTING_PORT=6881"\n`;
+      out += `  qbittorrent:\n    image: ${img('qb', 'lscr.io/linuxserver/qbittorrent:latest')}\n    container_name: fnbox-stack-qbittorrent\n    restart: unless-stopped\n    network_mode: host\n    volumes:\n      - "${q(path.join(configRoot, 'qbittorrent'))}:/config"\n      - "${q(path.join(downloadsRoot, 'Downloads'))}:/downloads"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "WEBUI_PORT=18080"\n      - "TORRENTING_PORT=6881"\n`;
     }
     if (has('jackett')) {
       out += `  jackett:\n    image: ${img('jackett', 'lscr.io/linuxserver/jackett:latest')}\n    container_name: fnbox-stack-jackett\n    restart: unless-stopped\n    network_mode: host\n    volumes:\n      - "${q(path.join(configRoot, 'jackett'))}:/config"\n      - "${q(path.join(configRoot, 'blackhole'))}:/downloads"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "AUTO_UPDATE=true"\n`;
@@ -446,18 +563,18 @@ export function buildCompose(tpl, opt) {
       out += `  flaresolverr:\n    image: ${img('flare', 'ghcr.io/flaresolverr/flaresolverr:latest')}\n    container_name: fnbox-stack-flaresolverr\n    restart: unless-stopped\n    network_mode: host\n    environment:\n      - "LOG_LEVEL=info"\n`;
     }
     if (has('subfinder')) {
-      out += `  subfinder:\n    image: ${img('subfinder', 'gwfooter/subfinder-pro:latest')}\n    container_name: fnbox-stack-subfinder\n    restart: unless-stopped\n    network_mode: bridge\n    ports:\n      - "19040:19040"\n    volumes:\n      - "${q(mediaRoot)}:/media"\n      - "${q(path.join(configRoot, 'subfinder'))}:/config"\n    environment:\n      - "TZ=${q(timezone)}"\n`;
+      out += `  subfinder:\n    image: ${img('subfinder', 'gwfooter/subfinder-pro:latest')}\n    container_name: fnbox-stack-subfinder\n    restart: unless-stopped\n    network_mode: bridge\n    ports:\n      - "19040:19040"\n    volumes:\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}      - "${q(path.join(configRoot, 'subfinder'))}:/config"\n    environment:\n      - "TZ=${q(timezone)}"\n`;
     }
     return out;
   }
 
   if (tpl.id === 'qbittorrent') {
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  qbittorrent:\n    image: ${primaryImage}\n    container_name: fnbox-media-qbittorrent\n    restart: unless-stopped\n    ports:\n      - "${port}:${port}"\n      - "6881:6881"\n      - "6881:6881/udp"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(mediaRoot, 'Downloads'))}:/downloads"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "WEBUI_PORT=${port}"\n      - "TORRENTING_PORT=6881"\n`;
+    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  qbittorrent:\n    image: ${primaryImage}\n    container_name: fnbox-media-qbittorrent\n    restart: unless-stopped\n    ports:\n      - "${port}:${port}"\n      - "6881:6881"\n      - "6881:6881/udp"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(downloadsRoot, 'Downloads'))}:/downloads"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "WEBUI_PORT=${port}"\n      - "TORRENTING_PORT=6881"\n`;
   }
 
   if (tpl.id === 'transmission') {
     const auth = username ? `      - "USER=${q(username)}"\n      - "PASS=${q(password)}"\n` : '';
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  transmission:\n    image: ${primaryImage}\n    container_name: fnbox-media-transmission\n    restart: unless-stopped\n    ports:\n      - "${port}:9091"\n      - "51413:51413"\n      - "51413:51413/udp"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(mediaRoot, 'Downloads'))}:/downloads"\n      - "${q(path.join(configRoot, 'watch'))}:/watch"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "PEERPORT=51413"\n${auth}`;
+    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  transmission:\n    image: ${primaryImage}\n    container_name: fnbox-media-transmission\n    restart: unless-stopped\n    ports:\n      - "${port}:9091"\n      - "51413:51413"\n      - "51413:51413/udp"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(downloadsRoot, 'Downloads'))}:/downloads"\n      - "${q(path.join(configRoot, 'watch'))}:/watch"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "PEERPORT=51413"\n${auth}`;
   }
 
   if (tpl.id === 'jackett') {
@@ -473,25 +590,22 @@ export function buildCompose(tpl, opt) {
   }
 
   if (tpl.id === 'nastool') {
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  nastool:\n    image: ${primaryImage}\n    container_name: fnbox-media-nastool\n    restart: unless-stopped\n    ports:\n      - "${port}:3000"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(mediaRoot)}:/media"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
+    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  nastool:\n    image: ${primaryImage}\n    container_name: fnbox-media-nastool\n    restart: unless-stopped\n    ports:\n      - "${port}:3000"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
   }
 
   if (tpl.id === 'moviepilot') {
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  moviepilot:\n    image: ${primaryImage}\n    container_name: fnbox-media-moviepilot\n    hostname: moviepilot-v3\n    restart: always\n    stop_grace_period: 120s\n    ports:\n      - "${port}:3000"\n      - "${port + 1}:3001"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(configRoot, 'core'))}:/moviepilot/.cloakbrowser"\n      - "${q(mediaRoot)}:/media"\n    environment:\n      - "NGINX_PORT=3000"\n      - "PORT=3001"\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
+    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  moviepilot:\n    image: ${primaryImage}\n    container_name: fnbox-media-moviepilot\n    hostname: moviepilot-v3\n    restart: always\n    stop_grace_period: 120s\n    ports:\n      - "${port}:3000"\n      - "${port + 1}:3001"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(configRoot, 'core'))}:/moviepilot/.cloakbrowser"\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}    environment:\n      - "NGINX_PORT=3000"\n      - "PORT=3001"\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
   }
-
-  const mediaMount = {
-    jellyfin: { host: mediaRoot, container: '/media', mode: ':ro' },
-    emby: { host: mediaRoot, container: '/media', mode: ':ro' },
-    plex: { host: mediaRoot, container: '/media', mode: ':ro' },
-    audiobookshelf: { host: mediaRoot, container: '/media', mode: ':ro' },
-    navidrome: { host: path.join(mediaRoot, 'Music'), container: '/music', mode: ':ro' },
-    calibre: { host: path.join(mediaRoot, 'Books'), container: '/books', mode: ':ro' },
-  }[tpl.id];
 
   const volumes = [];
   for (const v of tpl.volumes) volumes.push(`${path.join(configRoot, v.host)}:${v.container}`);
-  if (mediaMount) volumes.push(`${mediaMount.host}:${mediaMount.container}${mediaMount.mode}`);
+  if (tpl.id === 'navidrome') {
+    volumes.push(`${path.join(libRoots.music || mediaRoot, 'Music')}:/music:ro`);
+  } else if (tpl.id === 'calibre') {
+    volumes.push(`${path.join(libRoots.books || mediaRoot, 'Books')}:/books:ro`);
+  } else if (tpl.libs && tpl.libs.length) {
+    for (const m of aggregateMounts(':ro')) volumes.push(`${m.host}:${m.container}${m.mode}`);
+  }
 
   const env = [];
   for (const key of tpl.env) {

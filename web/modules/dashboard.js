@@ -63,6 +63,36 @@
       r.querySelector('#s-docker .js-badge').innerHTML = badge(dk.available ? `镜像 ${dk.images}` : '未启用', dk.available ? 'info' : 'mute');
       r.querySelector('#s-docker .js-foot').textContent = dk.available ? `Docker ${dk.version} · 停止 ${dk.stopped}` : '未检测到 Docker 守护进程';
       setMeter(r.querySelector('#s-docker'), dk.containers ? (dk.running / dk.containers) * 100 : 0);
+      if (this.paintRings) this.paintRings(d);
+    },
+
+    ring(id, label, value, pct, color, path, anchor) {
+      const p = Math.max(0, Math.min(100, Number(pct) || 0));
+      const r = 40; const c = 2 * Math.PI * r;
+      const dash = c * p / 100;
+      return `<button class="ring-cell" data-goto="${esc(path)}" data-anchor="${esc(anchor)}" title="${esc(label)} ${p}%">
+        <svg class="ring-svg" viewBox="0 0 96 96" aria-hidden="true"><circle class="track" cx="48" cy="48" r="${r}"/><circle class="val" cx="48" cy="48" r="${r}" stroke="${esc(color)}" stroke-dasharray="${dash.toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 48 48)"/><text x="48" y="56" text-anchor="middle">${p}%</text></svg>
+        <span style="min-width:0"><span class="ring-name">${esc(label)}</span><div class="ring-value">${esc(value)}</div></span></button>`;
+    },
+
+    paintRings(d) {
+      const el = this.root && this.root.querySelector('#ring-grid');
+      if (!el || !d) return;
+      const cpu = d.metrics?.cpu?.pct || 0;
+      const mem = d.metrics?.mem?.pct || 0;
+      const disk = d.metrics?.disk?.pct || 0;
+      const load = d.metrics?.load?.pct || d.metrics?.load?.one || 0;
+      const vol = (d.volumes && d.volumes[0]) ? Math.round(((d.volumes[0].used || 0) / Math.max(1, d.volumes[0].total || 1)) * 100) : 0;
+      const ctr = d.docker?.containers ? Math.round((d.docker.running / d.docker.containers) * 100) : 0;
+      el.innerHTML = [
+        this.ring('cpu', 'CPU', cpu + '%', cpu, 'var(--accent)', '/monitor', 'cpu'),
+        this.ring('mem', '内存', (d.metrics?.mem?.usedText || '') || mem + '%', mem, '#22d3ee', '/monitor', 'mem'),
+        this.ring('disk', '磁盘', (d.metrics?.disk?.usedText || '') || disk + '%', disk, '#f59e0b', '/storage', 'vol1'),
+        this.ring('load', '负载', String(d.metrics?.load?.one || '—'), Math.min(100, Number(d.metrics?.load?.one || 0) * 25), '#a78bfa', '/monitor', 'load'),
+        this.ring('vol1', '卷 1', (d.volumes?.[0]?.freeText || d.volumes?.[0]?.free || '—'), vol, '#34d399', '/storage', 'vol1'),
+        this.ring('containers', '容器', (d.docker?.running || 0) + ' / ' + (d.docker?.containers || 0), ctr, '#60a5fa', '/docker', 'containers'),
+      ].join('');
+      el.querySelectorAll('.ring-cell').forEach((b) => b.addEventListener('click', () => FB.goto(b.dataset.goto, '#' + b.dataset.anchor)));
     },
 
     async mount(host, ctx) {
@@ -70,7 +100,8 @@
       const d = ctx.dash || (await ctx.api('/api/dashboard'));
       let hist = (await ctx.api('/api/history')).points;
       host.innerHTML = `
-        <div class="grid g4">
+        <div class="card fade-up"><div class="card-head"><div><div class="card-title">整机负载</div><div class="card-sub">点击圆环定位到对应明细</div></div></div><div class="card-body"><div class="ring-grid" id="ring-grid"></div></div></div>
+        <div class="grid g4 mt16">
           ${statCard('s-cpu', { icon: 'monitor', label: 'CPU 使用率' })}
           ${statCard('s-mem', { icon: 'cpu', label: '内存' })}
           ${statCard('s-disk', { icon: 'storage', label: '存储占用' })}
@@ -130,7 +161,16 @@
           </div>
         </div>`;
 
-      host.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.go(b.dataset.go)));
+      host.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.goto('/' + b.dataset.go, b.dataset.anchor ? '#' + b.dataset.anchor : '')));
+      const dockerCard = host.querySelector('#s-docker');
+      if (dockerCard) {
+        dockerCard.setAttribute('role', 'button');
+        dockerCard.setAttribute('tabindex', '0');
+        dockerCard.dataset.anchor = 'docker-overview';
+        dockerCard.style.cursor = 'pointer';
+        dockerCard.addEventListener('click', () => FB.goto('/docker', '#docker-overview'));
+        dockerCard.addEventListener('keydown', (e) => { if (e.key === 'Enter') FB.goto('/docker', '#docker-overview'); });
+      }
 
       const volList = d.volumes || [];
       // 存储条形
@@ -172,9 +212,9 @@
           const a = await ctx.api('/api/alerts');
           const ev = a.events.slice(0, 4);
           host.querySelector('#alert-list').innerHTML = ev.length
-            ? `<div class="timeline">${ev.map((e) => `<div class="tl-item">
+            ? `<div class="timeline">${ev.map((e) => `<div class="tl-item" data-anchor="alert-${esc(e.id)}" id="alert-${esc(e.id)}">
                 <div class="tl-dot ${FB.levelClass(e.level)}"></div>
-                <div class="grow"><div class="t small">${esc(e.message)}</div><div class="s dim tiny">${FB.ago(e.at)}</div></div>
+                <div class="grow"><div class="row"><div class="t small">${esc(e.message)}</div><div class="spacer" style="flex:1"></div><a class="dim tiny" href="#/alerts#alert-${esc(e.id)}">查看 →</a></div><div class="s dim tiny">${FB.ago(e.at)}</div></div>
               </div>`).join('')}</div>`
             : FB.empty('shield', '暂无告警', '阈值触发后会在这里显示');
         } catch (e) {}

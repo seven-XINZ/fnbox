@@ -1,2 +1,2 @@
-d6897085693686919fd527d081c57eb5c9b9826ae7f20bc1a9572907c33c87a9  dist/fnbox_1.5.0_x86.fpk.tar.gz
-3724b4560b4a3730ab4e71d8fc86764512590bcf6f98124860001481ffdcd6ed  dist/fnbox_1.5.0_arm.fpk.tar.gz
+74eefd1c4c80ce49cbadf6bd8401e40637213029c8b0ccd4dfeae033da8b72fb  dist/fnbox_1.8.0_x86.fpk.tar.gz
+82a36046c9efb61a85a99a8b6f5da3050969430cc0c74704ddd4b157f6bc1418  dist/fnbox_1.8.0_arm.fpk.tar.gz

@@ -18,6 +18,7 @@ const DEFAULTS = {
     refreshSec: 3,
     dangerConfirm: true,
     roots: [],
+    paths: { byTemplate: {} },
     fnos: { host: '', port: 5666, username: '', saveToken: true },
     notify: { webhook: '', onAlert: false },
     catalogAutoUpdate: true,

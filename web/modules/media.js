@@ -335,20 +335,20 @@
       function serviceCard(s) {
         const conn = s.connection;
         const libs = conn ? conn.libraries.length : 0;
-        return `<div class="app-card" style="border-color:${s.running ? 'rgba(52,211,153,.25)' : 'var(--line)'}">
+        return `<div class="app-card" style="border-color:${s.running ? 'rgba(52,211,153,.25)' : 'var(--line)'}" data-anchor="svc-${esc(s.kind)}" id="svc-${esc(s.kind)}">
           <div class="app-head"><div class="app-ico" style="background:${KIND_STYLE[s.kind] || 'var(--accent)'}">${icon(GROUP_ICON[s.group] || 'play', 15)}</div>
             <div style="min-width:0"><div class="app-name">${esc(s.name)}</div>
               <div class="dim tiny">${esc(s.category || '媒体服务')}</div></div>
-            <div class="spacer" style="flex:1"></div>${s.stack ? badge('全栈', 'ok') : ''}${s.adopted ? badge('已接管', 'info') : ''}${s.customImage ? badge('自定义镜像', 'warn') : ''}${badge(s.running ? '运行中' : s.installed ? '已停止' : '未安装', s.running ? 'ok' : s.installed ? 'warn' : 'mute')}</div>
+            <div class="spacer" style="flex:1"></div>${s.stack ? badge('全栈', 'ok') : ''}${s.adopted ? badge('已接管', 'info') : ''}${s.imageSource === 'community' ? badge('社区镜像', 'warn') : ''}${s.customImage ? badge('自定义镜像', 'warn') : ''}${badge(s.running ? '运行中' : s.installed ? '已停止' : '未安装', s.running ? 'ok' : s.installed ? 'warn' : 'mute')}</div>
           <div class="app-desc">${s.port ? '端口 <span class="mono">' + esc(String(s.port)) + '</span>' : '未监听端口'}
             ${conn ? ' · 已连接 <b>' + esc(conn.server && conn.server.name ? conn.server.name : '') + '</b>' : ''}
             ${s.version ? ' · v' + esc(s.version) : ''}</div>
-          ${s.image ? `<div class="dim tiny mono" style="word-break:break-all">镜像 ${esc(s.image)}${s.customImage ? '（自定义）' : ''}</div>` : ''}
+          ${s.image ? `<div class="dim tiny mono" style="word-break:break-all">镜像 ${esc(s.image)}${s.imageDigest ? ' · ' + esc(String(s.imageDigest).slice(0, 12)) : ''}${s.customImage ? '（自定义）' : ''}${s.imageSource === 'community' ? ' · 社区/自定义，FnBox 不背书授权与供应链' : ''}</div>` : ''}
           ${(s.addons || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${s.addons.map((a) => badge('可选 ' + (ADDON_LABEL[a] || a), 'warn')).join('')}</div>` : ''}
           ${conn ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${badge(libs + ' 个媒体库', 'info')}${conn.user && conn.user.admin ? badge('影视管理员', 'ok') : ''}${conn.libraries.slice(0, 3).map((l) => badge(l.name, 'mute')).join('')}</div>` : ''}
           <div class="app-foot">
             ${s.canAdopt ? `<button class="btn sm ghost js-adopt" data-id="${esc(s.containerId)}" data-kind="${esc(s.kind)}">${icon('link', 12)} 接管现有容器</button>` : ''}
-            ${s.installed && s.port ? `<button class="btn sm ghost js-open" data-url="${esc(String(s.url || '').replace('<NAS>', location.hostname))}">${icon('external', 12)} 打开</button>
+            ${s.installed && s.port ? `<button class="btn sm ghost js-open" data-url="${esc(String(s.url || '').replace('<NAS>', location.hostname))}">${icon('external', 12)} 新窗口打开</button>
             <button class="btn sm ghost js-play" data-url="${esc(String(s.url || '').replace('<NAS>', location.hostname))}" data-title="${esc(s.name)}">${icon('play', 12)} 小窗</button>` : ''}
             ${s.stack && s.running ? `<button class="btn sm ghost js-stack-check">${icon('check', 12)} 一键自检</button>` : ''}
             ${s.canConnect ? `<button class="btn sm ${s.connected ? 'primary' : 'ghost'} js-connect" data-kind="${esc(s.kind)}" ${!canWrite ? 'disabled' : ''}>${icon('lock', 12)} ${s.connected ? '管理连接' : '连接配置'}</button>` : ''}
@@ -378,6 +378,19 @@
 
       async function installDrawer(tpl) {
         if (!tpl) return;
+        const pc = await ctx.api(`/api/paths/candidates?tpl=${encodeURIComponent(tpl.id)}`).catch(() => ({ candidates: [], remembered: [] }));
+        const remembered = pc.remembered && pc.remembered.length ? pc.remembered : (pc.defaultPaths || []);
+        const selectedPaths = new Set(remembered);
+        const candidateList = pc.candidates || [];
+        const grouped = {};
+        for (const c of candidateList) (grouped[c.source] = grouped[c.source] || []).push(c);
+        const sourceLabel = { 'docker-root': 'Docker 安装目录', 'compose-dir': 'Compose 项目目录', 'storage-pool': '存储池', appdata: 'FnBox 应用数据', 'media-root': '媒体根目录', settings: '授权目录', manual: '上次选择' };
+        const pathCards = Object.entries(grouped).map(([src, list]) => `<div class="path-group">${esc(sourceLabel[src] || src)}</div><div class="path-cards">${list.map((c) => `
+          <label class="path-card ${selectedPaths.has(c.path) ? 'on' : ''}" data-path="${esc(c.path)}">
+            <div class="row" style="gap:7px"><input type="checkbox" class="mi-path" value="${esc(c.path)}" ${selectedPaths.has(c.path) ? 'checked' : ''} /><b style="font-size:13px">${esc(c.label)}</b></div>
+            <div class="path-main mt6">${esc(c.path)}</div>
+            <div class="path-meta"><span class="badge ${c.exists ? 'ok' : 'warn'}">${c.exists ? '存在' : '可创建'}</span><span class="badge ${c.writable ? 'ok' : 'bad'}">${c.writable ? '可写' : '不可写'}</span><span class="badge mute">${FB.bytes(c.freeBytes || 0)} 可用</span>${c.fsId ? `<span class="badge mute">fs ${esc(String(c.fsId).slice(-6))}</span>` : ''}</div>
+          </label>`).join('')}</div>`).join('');
         const helpRows = tpl.stack
           ? [{ name: 'MoviePilot V3', image: tpl.image, port: '3000 / 3001', note: '总调度：下载器、媒体服务器、索引器、订阅与通知' },
               ...tpl.components.map((c) => ({ name: c.name, image: c.image, port: String(c.port), note: c.note }))]
@@ -385,14 +398,35 @@
         const dr = FB.drawer('安装 ' + tpl.name, `
           ${tpl.id === 'emby' ? `<div class="hint dim tiny" style="margin-bottom:10px">默认推荐官方 <span class="mono">emby/embyserver</span>；也允许 <span class="mono">amilys/embyserver</span> 等社区/改造镜像。FnBox 不拦截任何镜像名，仅提示来源、授权与兼容性风险，请自行确认。</div>` : ''}
           ${tpl.warning ? `<div class="card mb10" style="border-color:rgba(251,191,36,.45)"><div class="card-body small" style="line-height:1.7;color:#fcd34d">${icon('warning', 14)} ${esc(tpl.warning)}</div></div>` : ''}
+          <div class="card mb12"><div class="card-head"><div><div class="card-title">安装目录</div><div class="card-sub">Docker 同级优先 · 可多选 · 不会弹原生输入层</div></div><div class="spacer"></div>${pc.dockerRoot ? `<span class="badge info mono">${esc(pc.dockerRoot)}</span>` : ''}</div><div class="card-body">
+            <div id="mi-paths">${pathCards || '<div class="dim small">未读取到候选目录，请使用下方自定义路径</div>'}</div>
+            <label class="fld mt12"><span>自定义路径 ${tpl.group === 'media' ? '（可填第二个目录）' : ''}</span><input id="mi-custom" placeholder="/vol1/media" autocomplete="off" /><div class="hint dim tiny">不存在会自动创建；系统保护目录会被拒绝。</div></label>
+            <div id="mi-assign" class="path-assign mt12"></div>
+            <div id="mi-crossfs" class="hint dim tiny mt8"></div>
+          </div></div>
           <div class="grid g2">
-            <label class="fld"><span>${tpl.group === 'media' ? '媒体根目录' : '授权工作目录'}（设置 → 存储授权内）</span>
-              <input id="mi-root" list="mi-roots" value="${esc((data.roots || [])[0] || '')}" placeholder="/vol1/1000/media" />
-              <datalist id="mi-roots">${(data.roots || []).map((r) => `<option value="${esc(r)}"></option>`).join('')}</datalist>
-              <div class="hint">${tpl.libs.length ? '会自动创建所选媒体库子目录，并按官方镜像挂载' : tpl.dirs.length ? `会自动创建 ${esc(tpl.dirs.join(' / '))}；配置写入应用私有目录` : '仅用于授权校验，配置写入应用私有目录'}</div></label>
             <label class="fld"><span>宿主 Web 端口</span><input id="mi-port" type="number" value="${tpl.port}" min="1" max="65535" ${tpl.fixedPort ? 'readonly' : ''} /></label>
+            <div class="fld"><span>默认目录</span><div class="small dim" style="line-height:1.6">${pc.dockerRoot ? 'Docker 同级 media 存在时优先；否则使用可用空间最大的可写候选。' : '按可用空间排序。'}</div></div>
           </div>
           ${tpl.id === 'moviepilot' ? `<div class="hint dim tiny">MoviePilot V3 同时使用 Web 端口与 API 端口（自动取 +1），两者都必须空闲；不映射 Docker Socket。</div>` : ''}
+          <div class="card mt12" id="mi-source-card" style="border-color:rgba(251,191,36,.28)"><div class="card-body" style="padding:12px 14px">
+            <div class="small b">镜像来源</div>
+            <div class="row wrap mt8" style="gap:16px">
+              <label class="row" style="gap:7px"><input type="radio" name="mi-source" value="official" checked /><span>官方版 ${badge('推荐', 'ok')}</span></label>
+              <label class="row" style="gap:7px"><input type="radio" name="mi-source" value="community" ${(tpl.communityImages || []).length ? '' : 'disabled'} /><span>社区版 ${(tpl.communityImages || []).length ? badge('非官方 · 使用者自担后果', 'warn') : badge('仅官方', 'mute')}</span></label>
+              <label class="row" style="gap:7px"><input type="radio" name="mi-source" value="custom" /><span>自定义镜像 ${badge('非官方 · 使用者自担后果', 'warn')}</span></label>
+            </div>
+            <div id="mi-custom" class="mt8" style="display:none">
+              <label class="fld"><span>自定义镜像 <span class="dim tiny">完整 repository:tag 或 @sha256，不会自动补 latest</span></span><input id="mi-custom-image" autocomplete="off" placeholder="ghcr.io/owner/image:tag" /></label>
+              <div class="hint dim tiny">提交前服务端执行 docker manifest inspect；失败返回 415 EIMAGEINVALID。</div>
+            </div>
+            <div id="mi-community" class="mt8" style="display:none">
+              ${(tpl.communityImages || []).length ? `<div class="grid g2">${tpl.communityImages.map((x, i) => `<label class="fld"><span><input type="radio" name="mi-community-image" value="${esc(x.name + ':' + x.tag)}" ${i === 0 ? 'checked' : ''} /> ${esc(x.name)}:${esc(x.tag)}</span><div class="hint dim tiny">${esc(x.note)} · ${esc(x.license)} · ${esc(x.risk)}</div></label>`).join('')}</div>` : '<div class="hint dim tiny">该模板暂无可信社区源，仅提供官方镜像；仍可在高级区填写自定义镜像并勾选免责。</div>'}
+            </div>
+            <label class="row mt8" id="mi-risk-wrap" style="gap:7px;display:none"><input type="checkbox" id="mi-risk" /><span class="small">我已了解风险，自行承担后果 <span class="dim tiny">（服务端同样校验，未勾选返回 EIMAGE_CONSENT）</span></span></label>
+            <div class="hint dim tiny mt6">官方镜像：<span class="mono">${esc(tpl.officialImage || tpl.image)}</span></div>
+          </div></div>
+
           ${tpl.stack ? `<div class="b mt8 mb6">全栈包含 MoviePilot V3 <span class="dim tiny">（固定 3000 / 3001）</span></div>
           <div class="row" style="gap:12px 18px;flex-wrap:wrap">
             ${tpl.components.map((c) => `<label class="row" style="gap:6px;align-items:flex-start"><input type="checkbox" class="mi-comp" value="${esc(c.id)}" ${c.default ? 'checked' : ''} /><span>${esc(c.name)} <span class="dim tiny">:${c.port} · ${esc(c.note)}<br>镜像：<span class="mono">${esc(c.image)}</span></span></span></label>`).join('')}
@@ -453,9 +487,73 @@
           <div class="hint dim tiny mt10">镜像：<span class="mono">${esc(tpl.image)}</span>${tpl.docs ? ` · <a href="${esc(tpl.docs)}" target="_blank" rel="noopener">官方文档</a>` : ''}</div>
         `, { wide: true, sub: `${tpl.vendor} · ${tpl.license} · 配置口径以官方文档为准` });
         dr.body.querySelector('#mi-cancel').addEventListener('click', dr.close);
+
+        function pickedPaths() {
+          const list = [...dr.body.querySelectorAll('.mi-path:checked')].map((x) => x.value);
+          const custom = dr.body.querySelector('#mi-custom')?.value.trim();
+          if (custom && !list.includes(custom)) list.push(custom);
+          return list;
+        }
+        function pathFeet() {
+          const map = new Map(candidateList.map((c) => [c.path, c]));
+          const list = pickedPaths();
+          return list.map((p) => map.get(p) || { path: p, fsId: '', freeBytes: 0, exists: true, writable: true });
+        }
+        function refreshAssign() {
+          const box = dr.body.querySelector('#mi-assign');
+          if (!box) return;
+          const feet = pathFeet();
+          if (!feet.length) { box.innerHTML = '<div class="hint dim tiny">请至少选择一个安装目录</div>'; return; }
+          const targets = tpl.libs && tpl.libs.length
+            ? tpl.libs.map((l) => ({ key: l.type, label: `${l.label} /${l.dir}`, cls: 'mi-libroot', kind: 'lib' }))
+            : (tpl.dirs || []).map((d) => ({ key: d, label: d, cls: 'mi-dirroot', kind: 'dir' }));
+          if (!targets.length) { box.innerHTML = ''; return; }
+          const prev = {};
+          box.querySelectorAll('select').forEach((x) => { prev[(x.dataset.kind || '') + ':' + (x.dataset.key || '')] = x.value; });
+          box.innerHTML = `<div class="small b">目录分配 <span class="dim tiny">Movies / TV / Music 可分别挂到不同目录</span></div>` +
+            targets.map((t) => `<div class="path-assign-row"><span class="small">${esc(t.label)}</span><select class="${t.cls}" data-key="${esc(t.key)}" data-kind="${esc(t.kind)}">${feet.map((p) => `<option value="${esc(p.path)}" ${((prev[t.kind + ':' + t.key] || feet[0].path) === p.path) ? 'selected' : ''}>${esc(p.path)}</option>`).join('')}</select></div>`).join('');
+          box.querySelectorAll('select').forEach((x) => x.addEventListener('change', refreshCrossFs));
+          refreshCrossFs();
+        }
+        function refreshCrossFs() {
+          const feet = pathFeet();
+          const downloadSel = dr.body.querySelector('.mi-dirroot[data-key="Downloads"]');
+          const download = downloadSel ? downloadSel.value : feet[0]?.path;
+          const base = candidateList.find((c) => c.path === download);
+          const other = feet.find((p) => p.path !== download && base && base.fsId && p.fsId && p.fsId !== base.fsId);
+          const box = dr.body.querySelector('#mi-crossfs');
+          if (box) box.innerHTML = other ? '<span style="color:var(--amber)">qB/MP 硬链接失效，将走跨盘复制（所选目录不在同一文件系统）。</span>' : '';
+        }
+        function syncSource() {
+          const src = dr.body.querySelector('input[name="mi-source"]:checked')?.value || 'official';
+          const community = dr.body.querySelector('#mi-community');
+          const customBox = dr.body.querySelector('#mi-custom');
+          const riskWrap = dr.body.querySelector('#mi-risk-wrap');
+          const risk = dr.body.querySelector('#mi-risk');
+          const advancedCustom = !!dr.body.querySelector('#mi-image')?.value.trim() || [...dr.body.querySelectorAll('.mi-image')].some((x) => x.value.trim());
+          const needRisk = src === 'community' || src === 'custom' || advancedCustom;
+          if (community) community.style.display = src === 'community' ? '' : 'none';
+          if (customBox) customBox.style.display = src === 'custom' ? '' : 'none';
+          if (riskWrap) riskWrap.style.display = needRisk ? 'flex' : 'none';
+          const go = dr.body.querySelector('#mi-go');
+          if (go) go.disabled = needRisk && !(risk && risk.checked);
+        }
+        dr.body.querySelectorAll('.mi-path').forEach((cb) => cb.addEventListener('change', () => {
+          cb.closest('.path-card')?.classList.toggle('on', cb.checked);
+          refreshAssign();
+        }));
+        dr.body.querySelector('#mi-custom')?.addEventListener('input', () => { refreshAssign(); syncSource(); });
+        dr.body.querySelectorAll('input[name="mi-source"]').forEach((r) => r.addEventListener('change', syncSource));
+        dr.body.querySelector('#mi-risk')?.addEventListener('change', syncSource);
+        dr.body.querySelector('#mi-image')?.addEventListener('input', syncSource);
+        dr.body.querySelector('#mi-custom-image')?.addEventListener('input', syncSource);
+        dr.body.querySelectorAll('.mi-image').forEach((x) => x.addEventListener('input', syncSource));
+        refreshAssign();
+        syncSource();
+
         dr.body.querySelectorAll('.mi-preset').forEach((b) => b.addEventListener('click', () => {
           const el = dr.body.querySelector('#' + b.dataset.fill);
-          if (el) { el.value = b.dataset.value; el.focus(); }
+          if (el) { el.value = b.dataset.value; el.focus(); syncSource(); }
         }));
         dr.body.querySelectorAll('.mi-comp').forEach((cb) => cb.addEventListener('change', () => {
           const jackett = dr.body.querySelector('.mi-comp[value="jackett"]');
@@ -463,7 +561,8 @@
           if (jackett && flare && jackett.checked) flare.checked = true;
         }));
         dr.body.querySelector('#mi-go').addEventListener('click', async () => {
-          const root = dr.body.querySelector('#mi-root').value.trim();
+          const roots = pickedPaths();
+          if (!roots.length) { FB.toast('请至少选择一个安装目录', 'err'); return; }
           const port = Number(dr.body.querySelector('#mi-port').value);
           const libs = [...dr.body.querySelectorAll('.mi-lib:checked')].map((x) => x.value);
           const components = [...dr.body.querySelectorAll('.mi-comp:checked')].map((x) => x.value);
@@ -473,13 +572,30 @@
             const v = x.value.trim();
             if (x.dataset.comp && v) images[x.dataset.comp] = v;
           });
+          const libRoots = {};
+          dr.body.querySelectorAll('.mi-libroot').forEach((x) => { if (x.value) libRoots[x.dataset.key] = x.value; });
+          const dirRoots = {};
+          dr.body.querySelectorAll('.mi-dirroot').forEach((x) => { if (x.value) dirRoots[x.dataset.key] = x.value; });
+          const imageSource = dr.body.querySelector('input[name="mi-source"]:checked')?.value || 'official';
+          const riskAck = !!dr.body.querySelector('#mi-risk')?.checked;
+          const communityImage = dr.body.querySelector('input[name="mi-community-image"]:checked')?.value || '';
+          const customImage = dr.body.querySelector('#mi-custom-image')?.value.trim() || '';
+          if (imageSource === 'custom' && !customImage) { FB.toast('请填写自定义镜像 repository:tag', 'err'); return; }
+          if (imageSource !== 'official' && !riskAck) { FB.toast('社区/自定义镜像必须勾选免责', 'err'); return; }
+          if (imageSource === 'custom' && !/^[a-zA-Z0-9][a-zA-Z0-9._\/-]*:[a-zA-Z0-9_][a-zA-Z0-9._-]{0,127}$/.test(customImage) && !/@sha256:[a-f0-9]{64}$/i.test(customImage)) { FB.toast('自定义镜像必须含显式 tag 或完整 sha256', 'err'); return; }
           const hardware = !!dr.body.querySelector('#mi-hw')?.checked;
           try {
             const r = await ctx.api('/api/media/install', {
               method: 'POST',
               body: JSON.stringify({
                 kind: tpl.id,
-                mediaRoot: root,
+                roots,
+                mediaRoot: roots[0],
+                libRoots,
+                dirRoots,
+                imageSource,
+                riskAck,
+                communityImage,
                 port,
                 libs,
                 hardware,
@@ -490,7 +606,7 @@
                 username: dr.body.querySelector('#mi-user')?.value || '',
                 password: dr.body.querySelector('#mi-pass')?.value || '',
                 components,
-                image,
+                image: imageSource === 'custom' ? customImage : image,
                 images,
                 addons: [...dr.body.querySelectorAll('.mi-addon:checked')].map((x) => x.value),
               }),

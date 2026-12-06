@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 import { sendJson, sendError, sendText, readJson, sseStart } from './core/http.js';
 import { Store } from './core/store.js';
-import { audit, auditList } from './core/audit.js';
+import { audit, auditList, configure as configureAudit } from './core/audit.js';
+import { ApiError, fail, okBody } from './core/errors.js';
 import * as capsLib from './core/caps.js';
 import * as events from './core/events.js';
 import * as jobs from './core/jobs.js';
@@ -66,8 +67,11 @@ const ctx = {
   roots: loadRoots,
   caps: () => capsLib.probe(),
   proc,
-  audit: (action, detail, meta) => audit(store, action, detail, meta),
+  audit: (action, detail, meta = {}) => audit(store, action, detail, meta),
   auditList: (n) => auditList(store, n),
+  ok: (res, data, code) => sendJson(res, { ok: true, data, code: code || undefined }),
+  fail,
+  ApiError,
   events,
   jobs,
   dashboard: (session) => buildDashboard(ctx, session),
@@ -90,6 +94,10 @@ const ctx = {
   hostname: os.hostname,
 };
 
+events.configure({ dataDir: DATA_DIR });
+jobs.configure({ dataDir: DATA_DIR, events });
+configureAudit({ dataDir: DATA_DIR });
+
 /* ---------------- 路由注册 ---------------- */
 import authRoutes from './routes/auth.js';
 import systemRoutes from './routes/system.js';
@@ -108,11 +116,17 @@ import settingsRoutes from './routes/settings.js';
 import fnosRoutes from './routes/fnos.js';
 import checkupRoutes from './routes/checkup.js';
 import mediaRoutes from './routes/media.js';
+import pathsRoutes from './routes/paths.js';
 import opsRoutes from './routes/ops.js';
 import onepanelRoutes from './routes/onepanel.js';
 import updateRoutes from './routes/update.js';
 import streamRoutes from './routes/stream.js';
 import guardRoutes from './routes/guard.js';
+import jobsRoutes from './routes/jobs.js';
+import auditRoutes from './routes/audit.js';
+import mediaOpsRoutes from './routes/mediaops.js';
+import adminOpsRoutes from './routes/adminops.js';
+import orchRoutes from './routes/orch.js';
 
 const table = [];
 const modules = [
@@ -133,11 +147,17 @@ const modules = [
   fnosRoutes,
   checkupRoutes,
   mediaRoutes,
+  pathsRoutes,
   opsRoutes,
   onepanelRoutes,
   updateRoutes,
   streamRoutes,
   guardRoutes,
+  jobsRoutes,
+  auditRoutes,
+  mediaOpsRoutes,
+  adminOpsRoutes,
+  orchRoutes,
 ];
 
 for (const mod of modules) {
@@ -175,7 +195,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const PUBLIC = new Set(['/api/health', '/api/session', '/api/login', '/api/login/key', '/api/logout', '/api/auth/accounts/public', '/api/login/nas/start', '/api/login/nas/oauth', '/api/login/nas/token']);
+const PUBLIC = new Set(['/api/health', '/api/session', '/api/login', '/api/login/key', '/api/logout', '/api/auth/accounts/public', '/api/login/nas/start', '/api/login/nas/oauth', '/api/login/nas/token', '/api/media/webhook']);
 
 function serveStatic(req, res, urlPath) {
   let rel = urlPath;
@@ -250,6 +270,16 @@ async function handle(req, res) {
     // 访问控制：本机密码或 fnOS 管理员账号任一启用，都要求先登录
     const needAuth = (ctx.authEnabled() || ctx.fnos.status().authAvailable || ctx.localAccounts().length > 0) && !PUBLIC.has(urlPath);
     let session = sessionFrom(req);
+    const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!session && bearer) {
+      try {
+        const crypto = await import('node:crypto');
+        const settings = store.get('settings') || {};
+        const hash = crypto.createHash('sha256').update(bearer).digest('hex');
+        const hit = (settings.access?.tokens || []).find((t) => t.hash === hash);
+        if (hit) { hit.lastAt = Date.now(); store.set('settings', settings); session = { sid: 'token:' + hit.id, user: hit.name, role: hit.role, csrf: '', token: true }; }
+      } catch {}
+    }
     if (needAuth && !session) {
       sendJson(res, { ok: false, error: '未登录', code: 'UNAUTHORIZED' }, 401);
       return;
@@ -257,13 +287,17 @@ async function handle(req, res) {
     // CSRF + 角色：写操作需携带会话 token，且只有管理员可执行
     if (session && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const token = req.headers['x-csrf-token'];
-      if (token !== session.csrf) {
+      if (!session.token && !PUBLIC.has(urlPath) && token !== session.csrf) {
         sendJson(res, { ok: false, error: 'CSRF 校验失败，请刷新页面', code: 'CSRF' }, 403);
         return;
       }
       if (session.role !== 'admin') {
-        sendJson(res, { ok: false, error: '当前为只读账号，无法执行写操作', code: 'READONLY' }, 403);
-        return;
+        const candidate = table.find((r) => r.method === req.method && r.re.exec(urlPath));
+        const operatorOk = session.role === 'operator' && candidate && !/delete|prune|uninstall|remove|kick|restore|revoke|stop/i.test(urlPath) && /^\/api\/(jobs|media|services|notify|backupv2\/run|schedules\/[^/]+\/catchup|access\/roles)/.test(urlPath);
+        if (!operatorOk) {
+          sendJson(res, { ok: false, error: '当前角色无权执行该写操作', code: 'READONLY' }, 403);
+          return;
+        }
       }
     }
 
@@ -278,7 +312,23 @@ async function handle(req, res) {
 
     try {
       await route.handler(req, res, params, { qs, session, ctx });
-      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) ctx.events.publish('change', { method: req.method, path: urlPath, scope: urlPath.split('/')[2] || '', at: Date.now() });
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+        ctx.events.publish('change', { method: req.method, path: urlPath, scope: urlPath.split('/')[2] || '', at: Date.now() });
+        // G8：所有写请求自动落一条审计；业务路由可再写带 before/after 的明细。
+        try {
+          const danger = !['POST', 'PUT', 'PATCH'].includes(req.method) || /delete|prune|uninstall|stop|remove|clear/i.test(urlPath);
+          audit(store, `${req.method} ${urlPath}`, '', {
+            who: session?.user || 'unknown',
+            actor: session?.user || 'unknown',
+            ip: req.socket?.remoteAddress || '',
+            ua: String(req.headers['user-agent'] || '').slice(0, 300),
+            target: urlPath,
+            result: res.statusCode < 400 ? 'ok' : 'fail',
+            danger,
+            after: { status: res.statusCode },
+          });
+        } catch {}
+      }
     } catch (e) {
       if (!res.headersSent) sendError(res, e);
       else res.end();

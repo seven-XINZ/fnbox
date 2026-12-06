@@ -86,9 +86,9 @@
           title: '新建备份任务',
           body: `
             <label class="fld"><span>任务名称</span><input type="text" id="bk-name" placeholder="如：照片备份" /></label>
-            <label class="fld"><span>源目录</span><input type="text" id="bk-src" placeholder="/vol1/1000/photos" list="bk-roots" /></label>
-            <label class="fld"><span>目标目录</span><input type="text" id="bk-dst" placeholder="/vol2/backup/photos" list="bk-roots" /></label>
-            <datalist id="bk-roots">${roots.map((r) => `<option value="${esc(r)}">`).join('')}</datalist>
+            <label class="fld"><span>源目录</span><input type="text" id="bk-src" placeholder="/vol1/1000/photos" /></label>
+            <label class="fld"><span>目标目录</span><input type="text" id="bk-dst" placeholder="/vol2/backup/photos" /></label>
+            <div class="hint dim tiny">可用授权目录：${esc(roots.join('、') || '（当前无授权目录）')}</div>
             <label class="fld"><span>排除规则（可选）</span><input type="text" id="bk-ex" placeholder="如：*.tmp 或 node_modules" /></label>
             <label class="switch" style="margin-bottom:12px"><input type="checkbox" id="bk-del" /><i></i> 镜像删除（--delete，危险）</label>
             <div class="hint dim tiny">路径必须在授权目录内：${esc(roots.join('、') || '（当前无授权目录）')}</div>`,

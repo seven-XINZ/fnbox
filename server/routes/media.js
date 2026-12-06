@@ -3,11 +3,16 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { start as startCommand } from '../lib/exec.js';
 import * as dockercli from '../lib/dockercli.js';
+import { candidates as pathCandidates, validateInstallPath, sameFs } from '../lib/pathcatalog.js';
+import { libraryLock } from '../lib/mediaops.js';
+import { isGuarded } from './files.js';
 import {
   TEMPLATES,
   templateById,
   buildCompose,
   normalizeImage,
+  rejectsImageName,
+  resolveMediaImage,
   detectFromContainers,
   matchContainer,
   portOpen,
@@ -300,6 +305,11 @@ async function overview(ctx) {
         customImages,
         addons: dep?.addons || [],
         customImage: Object.keys(customImages).length > 0 || !!((dep?.image || hit?.container?.image) && (dep?.image || hit?.container?.image) !== tpl.image),
+        imageSource: dep?.imageSource || 'official',
+        communityNote: dep?.communityNote || '',
+        imageDigest: dep?.imageDigest || '',
+        officialImage: tpl.officialImage || tpl.image,
+        communityImages: tpl.communityImages || [],
         canCreateLibrary: ['jellyfin', 'emby'].includes(tpl.id),
         canConnect: (tpl.api || 'none') !== 'none',
         connected: !!conn,
@@ -426,14 +436,77 @@ export default function routes(ctx) {
         const tpl = templateById(String(body.kind || ''));
         if (!tpl) throw fail('未知的组件');
         if (!tpl.official && !tpl.allowInstall) throw fail('只允许安装官方版本');
+        const rootMode = process.getuid?.() === 0;
         const roots = ctx.roots();
-        if (!roots.length) throw fail('没有授权目录，请先在「设置 → 存储授权」添加目录');
-        const mediaRoot = path.resolve(String(body.mediaRoot || ''));
-        if (!insideRoots(roots, mediaRoot)) throw fail('目录必须位于授权目录内', 403);
-        if (!fs.existsSync(mediaRoot)) throw fail('目录不存在，请先创建');
-        if (!fs.statSync(mediaRoot).isDirectory()) throw fail('目标不是文件夹');
+        const config = body.config && typeof body.config === 'object' ? body.config : body;
+        if (!rootMode && !roots.length) throw fail('没有授权目录，请先在「设置 → 存储授权」添加目录');
 
-        const image = tpl.id === 'mpstack' ? '' : normalizeImage(body.image);
+        // 目录：支持 roots / mediaRoots 多选，libRoots 把 Movies / TV / Music 分别挂到不同目录。
+        const requested = Array.isArray(config.roots) && config.roots.length
+          ? config.roots
+          : Array.isArray(config.mediaRoots) && config.mediaRoots.length
+            ? config.mediaRoots
+            : [config.mediaRoot || ''];
+        let rootList = requested.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 8);
+        if (!rootList.length) {
+          const cand = await pathCandidates(ctx, tpl.id);
+          rootList = cand.defaultPaths || [];
+        }
+        if (!rootList.length) throw fail('没有可用的安装目录候选', 404);
+        const checked = [];
+        for (const p of rootList) {
+          const v = validateInstallPath(p, roots, { rootMode, isGuarded, allowGuarded: false });
+          if (!v.ok) throw fail(v.reason, /系统保护|授权范围/.test(v.reason) ? 403 : 400);
+          checked.push(v);
+        }
+        const mediaRoots = [...new Set(checked.map((x) => x.path))];
+        const mediaRoot = mediaRoots[0];
+        const libRoots = {};
+        const dirRoots = {};
+        const libRootMap = config.libRoots && typeof config.libRoots === 'object' ? config.libRoots : {};
+        for (const [type, val] of Object.entries(libRootMap)) {
+          if (!val) continue;
+          const v = validateInstallPath(val, roots, { rootMode, isGuarded, allowGuarded: false });
+          if (!v.ok) throw fail(`媒体库目录不可用：${v.reason}`, 400);
+          libRoots[type] = v.path;
+        }
+        const dirRootMap = config.dirRoots && typeof config.dirRoots === 'object' ? config.dirRoots : {};
+        for (const [dir, val] of Object.entries(dirRootMap)) {
+          if (!val) continue;
+          const v = validateInstallPath(val, roots, { rootMode, isGuarded, allowGuarded: false });
+          if (!v.ok) throw fail(`目录不可用：${v.reason}`, 400);
+          dirRoots[dir] = v.path;
+        }
+        const downloadsRoot = dirRoots.Downloads || mediaRoot;
+        let crossFsWarning = '';
+        for (const r of new Set([...mediaRoots, ...Object.values(libRoots), ...Object.values(dirRoots)])) {
+          if (r !== downloadsRoot && !sameFs(r, downloadsRoot)) {
+            crossFsWarning = 'qB/MP 硬链接失效，将走跨盘复制';
+            break;
+          }
+        }
+
+        // 镜像来源：官方优先；社区与自定义必须显式勾选免责，服务端强校验。
+        const imageSourceRaw = String(config.imageSource || body.imageSource || 'official');
+        const riskAck = !!(config.riskAck || body.riskAck);
+        const rawImage = String(config.image || body.image || '');
+        if (rejectsImageName(rawImage)) throw fail('镜像名包含换行或控制字符，已拒绝', 400);
+        for (const [k, v] of Object.entries(config.images && typeof config.images === 'object' ? config.images : {})) {
+          if (rejectsImageName(v)) throw fail(`镜像 ${k} 包含换行或控制字符，已拒绝`, 400);
+        }
+        const custom = normalizeImage(rawImage);
+        const isCustom = !!custom && custom !== tpl.officialImage && custom !== tpl.image;
+        const imageSource = imageSourceRaw === 'custom' ? 'custom' : (imageSourceRaw === 'community' || isCustom ? 'community' : 'official');
+        const resolved = resolveMediaImage(tpl, {
+          imageSource,
+          image: custom,
+          communityImage: config.communityImage || body.communityImage || '',
+        });
+        if (!resolved.ok) throw Object.assign(fail(resolved.reason, resolved.code === 'EIMAGEINVALID' ? 415 : 400), { code: resolved.code });
+        if (imageSource !== 'official' && !riskAck) {
+          throw Object.assign(fail('社区/自定义镜像必须勾选「我已了解风险，自行承担后果」', 403), { code: 'EIMAGE_CONSENT' });
+        }
+        const image = tpl.id === 'mpstack' ? '' : resolved.image;
         const ADDON_KEYS = new Set(['beautify', 'danmaku']);
         const addons = (Array.isArray(body.addons) ? body.addons : [])
           .map((x) => String(x))
@@ -446,6 +519,7 @@ export default function routes(ctx) {
             const v = normalizeImage(src[key]);
             if (v) images[key] = v;
           }
+          images.mp = images.mp || resolved.image;
         } else if (image) {
           images = { primary: image };
         }
@@ -479,12 +553,12 @@ export default function routes(ctx) {
         const libs = Array.isArray(body.libs) ? body.libs.map(String) : tpl.libs.map((l) => l.type);
         const valid = tpl.libs.filter((l) => libs.includes(l.type));
         if (tpl.libs.length && !valid.length) throw fail('至少选择一个媒体库类型');
+        const libTypes = valid.map((l) => l.type);
         for (const l of valid) {
-          const dir = path.join(mediaRoot, l.dir);
-          fs.mkdirSync(dir, { recursive: true });
+          fs.mkdirSync(path.join(libRoots[l.type] || mediaRoot, l.dir), { recursive: true });
         }
         for (const d of tpl.dirs || []) {
-          if (d) fs.mkdirSync(path.join(mediaRoot, d), { recursive: true });
+          if (d) fs.mkdirSync(path.join(dirRoots[d] || mediaRoot, d), { recursive: true });
         }
         if (tpl.id === 'moviepilot' && !(await portFree(port + 1))) throw fail(`MoviePilot API 端口 ${port + 1} 已被占用`, 409);
         if (tpl.id === 'qbittorrent' && !(await portFree(6881))) throw fail('qBittorrent BT 端口 6881 已被占用', 409);
@@ -508,6 +582,9 @@ export default function routes(ctx) {
         const compose = buildCompose(tpl, {
           mediaRoot,
           configRoot,
+          libRoots,
+          dirRoots,
+          libTypes,
           port,
           timezone: String(body.timezone || 'Asia/Shanghai').slice(0, 40),
           puid: Number(body.puid) || 1000,
@@ -535,7 +612,16 @@ export default function routes(ctx) {
           output: '',
           source: 'media',
           mediaRoot,
-          libs: valid.map((l) => l.type),
+          mediaRoots,
+          libRoots,
+          dirRoots,
+          libs: libTypes,
+          imageSource,
+          communityNote: resolved.communityNote || '',
+          imageLicense: resolved.license || '',
+          imageRisk: resolved.risk || '',
+          imageDigest: resolved.digest || '',
+          riskAck: imageSource === 'official' ? false : riskAck,
           components,
           image: image || images.mp || tpl.image,
           images,
@@ -546,13 +632,26 @@ export default function routes(ctx) {
         const list = ctx.store.get('deploy') || [];
         list.unshift(entry);
         ctx.store.set('deploy', list);
-        ctx.audit('安装媒体服务器', `${tpl.name} 端口 ${port}`);
+        // 记忆该模板的目录选择，下次打开回填；随 settings/export 一起迁移。
+        const settings = ctx.store.get('settings') || {};
+        settings.paths = settings.paths || { byTemplate: {} };
+        settings.paths.byTemplate = settings.paths.byTemplate || {};
+        settings.paths.byTemplate[tpl.id] = mediaRoots;
+        ctx.store.set('settings', settings);
+        ctx.audit('安装媒体服务器', `${tpl.name} 端口 ${port} · ${imageSource} · ${resolved.image} · ${mediaRoots.join(':')}`, {
+          uid: process.getuid?.() ?? null,
+          root: rootMode,
+          imageSource,
+          image: resolved.image,
+          communityNote: resolved.communityNote || '',
+          roots: mediaRoots,
+        });
         runDeploy(ctx, entry, 'up');
-        const customCount = Object.values(images).filter(Boolean).length;
-        const imageNotice = customCount
-          ? '安装任务已启动；已填写自定义镜像：FnBox 不拦截镜像名，非官方镜像请自行确认来源、授权和兼容性'
-          : '';
-        ctx.json(res, { ok: true, entry, compose, imageNotice });
+        const imageNotice = imageSource !== 'official'
+          ? '安装任务已启动；社区/自定义镜像：FnBox 不背书第三方授权与供应链，请自行确认来源和兼容性'
+          : crossFsWarning ? '安装任务已启动；' + crossFsWarning
+            : '';
+        ctx.json(res, { ok: true, entry, compose, imageNotice, crossFsWarning, imageSource });
       },
     },
     {
@@ -720,6 +819,11 @@ export default function routes(ctx) {
         const name = String(body.name || '').trim();
         if (!name) throw fail('请填写媒体库名称');
         const type = String(body.type || 'movies');
+        const settings = ctx.store.get('settings') || {};
+        const lock = libraryLock(settings);
+        if (lock.lockedAt && lock.kind && lock.kind !== type) throw fail('媒体库类型创建后不可修改（当前 ' + lock.kind + '）', 409);
+        settings.media = { ...(settings.media || {}), libraryLock: { ...lock, kind: lock.kind || type, metaLang: lock.metaLang || 'zh-CN', adult: lock.adult === true, lockedAt: lock.lockedAt || Date.now() } };
+        ctx.store.set('settings', settings);
         const paths = (Array.isArray(body.paths) ? body.paths : [body.path]).map(String).filter(Boolean);
         if (!paths.length) throw fail('请填写容器内路径');
         for (const p of paths) if (!p.startsWith('/media/')) throw fail('路径必须以 /media/ 开头');

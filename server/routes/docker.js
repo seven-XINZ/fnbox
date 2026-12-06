@@ -83,6 +83,35 @@ export default function routes(ctx) {
     },
     {
       method: 'GET',
+      path: '/api/docker/root',
+      handler: async (req, res) => {
+        const r = await dockercli.rootInfo();
+        ctx.json(res, { ok: true, data: r, ...r });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/docker/df',
+      handler: async (req, res) => {
+        ctx.json(res, { ok: true, df: await dockercli.systemDf(), verbose: await dockercli.systemDfVerbose() });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/docker/config',
+      handler: async (req, res) => ctx.json(res, await dockercli.daemonConfig()),
+    },
+    {
+      method: 'GET',
+      path: '/api/docker/prune/preview',
+      handler: async (req, res, _p, { qs }) => {
+        const kind = String(qs.get('kind') || 'images');
+        const r = await dockercli.prunePreview(kind, { allUnused: qs.get('allUnused') === '1' });
+        ctx.json(res, { ok: true, ...r, generatedAt: Date.now() });
+      },
+    },
+    {
+      method: 'GET',
       path: '/api/docker/:id/detail',
       handler: async (req, res, p) => {
         try {
@@ -132,10 +161,15 @@ export default function routes(ctx) {
       method: 'POST',
       path: '/api/docker/prune',
       handler: async (req, res) => {
+        const started = Date.now();
         const body = await ctx.readJson(req);
-        const r = await dockercli.prune(String(body.kind || 'images'));
-        ctx.audit('Docker 清理', String(body.kind || 'images'));
-        ctx.json(res, { ok: true, ...r });
+        const kind = String(body.kind || '');
+        const r = await dockercli.pruneExecute(kind, body.ids);
+        const detail = `kind=${kind} 请求 ${r.requested} 成功 ${r.succeeded} 失败 ${r.failed} ` +
+          `估算 ${r.reclaimedEstimateBytes}B df差值 ${r.dfDeltaBytes}B 耗时 ${Date.now() - started}ms ` +
+          `items=${(r.results || []).filter((x) => x.ok).map((x) => `${x.name || x.id}(${x.size || x.sizeBytes || 0}B)`).join(',')}`;
+        ctx.audit('Docker 精确清理', detail, { uid: process.getuid?.() ?? null, root: (process.getuid?.() ?? -1) === 0, kind, ids: (body.ids || []).slice(0, 100) });
+        ctx.json(res, { ok: true, ...r, elapsedMs: Date.now() - started });
       },
     },
   ];

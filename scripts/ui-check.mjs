@@ -23,7 +23,7 @@ const VIEWPORTS = [
   { w: 1280, h: 800, mobile: false },
   { w: 1920, h: 1080, mobile: false },
 ];
-const PAGES = ['dashboard', 'guide', 'monitor', 'storage', 'docker', 'apps', 'media', 'ops', 'files', 'users', 'network', 'logs', 'tasks', 'backups', 'guard', 'alerts', 'settings'];
+const PAGES = ['dashboard', 'guide', 'monitor', 'storage', 'docker', 'apps', 'media', 'medialib', 'ops', 'files', 'users', 'network', 'logs', 'tasks', 'backups', 'guard', 'alerts', 'audit', 'settings'];
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -138,6 +138,10 @@ async function checkPage(page, vp, pageName) {
       if (title.clientHeight > fs * 1.6) fails.push(`标题换行：clientHeight=${title.clientHeight}, fontSize=${fs}`);
       if (title.scrollWidth > title.clientWidth + 1 && getComputedStyle(title).overflow !== 'hidden') fails.push('标题未设置省略');
     }
+    if (document.querySelector('datalist')) fails.push('仍存在 datalist 目录选择');
+    for (const t of document.querySelectorAll('table')) {
+      if (!t.closest('.table-wrap') && !t.closest('.wz-table-wrap') && !t.classList.contains('no-wrap')) fails.push(`表格未包 .table-wrap：${String(t.className).slice(0, 30)}`);
+    }
     const cards = document.querySelector('.stat');
     if (cards) {
       const r = cards.getBoundingClientRect();
@@ -152,6 +156,20 @@ async function checkPage(page, vp, pageName) {
 
   await page.screenshot({ path: path.join(OUT, `ui-${vp.w}-${pageName}.png`), fullPage: false });
   if (pageName === 'dashboard') await page.screenshot({ path: path.join(OUT, `ui-${vp.w}.png`), fullPage: false });
+  if (pageName === 'dashboard' && (vp.w === 390 || vp.w === 1280)) {
+    await page.evaluate(() => FB.goto('/docker', '#docker-overview'));
+    await page.waitForTimeout(900);
+    const g = await page.evaluate(() => ({
+      hash: location.hash,
+      flash: !!document.querySelector('[data-anchor="docker-overview"].flash'),
+      right: Math.round((document.querySelector('[data-anchor="docker-overview"]')?.getBoundingClientRect().right || 0)),
+      vw: innerWidth,
+    }));
+    if (!g.hash.includes('#docker-overview')) out.fails.push('FB.goto 未写入锚点：' + g.hash);
+    if (!g.flash) out.fails.push('FB.goto 未触发 .flash 高亮');
+    if (g.right > g.vw + 1) out.fails.push(`跳转目标 right=${g.right} > ${g.vw}`);
+    await page.screenshot({ path: path.join(OUT, `accept-1.6-goto-${vp.w}.png`), fullPage: false });
+  }
   return reportFailures(`${vp.w}×${vp.h} ${pageName}`, out.fails);
 }
 

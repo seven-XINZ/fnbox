@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { sh, which } from './util.js';
 
 let binCache = null;
@@ -20,7 +21,7 @@ export async function dockerBin() {
 async function d(args, opts = {}) {
   const bin = await dockerBin();
   if (!bin) throw Object.assign(new Error('Docker 不可用：未检测到 docker 守护进程'), { status: 503 });
-  const r = await sh(bin, args, { timeout: opts.timeout || 20000, cwd: opts.cwd });
+  const r = await sh(bin, args, { timeout: opts.timeout || 20000, cwd: opts.cwd, maxBuffer: opts.maxBuffer });
   if (!r.ok) throw Object.assign(new Error(r.stderr.trim() || r.stdout.trim() || 'docker 命令失败'), { status: 500 });
   return r.stdout;
 }
@@ -231,13 +232,367 @@ export async function stats(id) {
   }
 }
 
-export async function prune(kind = 'images') {
-  const map = { images: ['image', 'prune', '-f'], builder: ['builder', 'prune', '-f'], volumes: ['volume', 'prune', '-f'], networks: ['network', 'prune', '-f'] };
-  if (!map[kind]) throw Object.assign(new Error('不支持的清理类型'), { status: 400 });
-  const out = await d(map[kind], { timeout: 120000 });
-  cache.clear();
-  return { ok: true, output: out.trim() };
+/* ------------------------------------------------------------------ */
+/* 真实 Docker 根目录、磁盘占用与清理预演                              */
+/* ------------------------------------------------------------------ */
+
+export function parseSize(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s || /^N\/A$/i.test(s)) return 0;
+  const m = s.replace(/,/g, '').match(/([0-9]+(?:\.[0-9]+)?)\s*(B|kB|KB|KiB|MB|MiB|GB|GiB|TB|TiB)?/i);
+  if (!m) return 0;
+  const n = Number(m[1]);
+  const unit = (m[2] || 'B').toLowerCase();
+  const mul = { b: 1, kb: 1000, kib: 1024, mb: 1000 ** 2, mib: 1024 ** 2, gb: 1000 ** 3, gib: 1024 ** 3, tb: 1000 ** 4, tib: 1024 ** 4 }[unit] || 1;
+  return Math.round(n * mul);
 }
+
+export function parseDfRows(text) {
+  const out = { images: [], containers: [], volumes: [], builder: [] };
+  let section = '';
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    if (/Images space usage:/i.test(line)) { section = 'images'; continue; }
+    if (/Containers space usage:/i.test(line)) { section = 'containers'; continue; }
+    if (/Local Volumes space usage:/i.test(line)) { section = 'volumes'; continue; }
+    if (/Build cache usage:/i.test(line)) { section = 'builder'; continue; }
+    if (!section || !line.trim()) continue;
+    if (/^(REPOSITORY|CONTAINER ID|VOLUME NAME|CACHE ID)\b/i.test(line.trim())) continue;
+    const cols = line.trim().split(/\s{2,}/).map((x) => x.trim());
+    if (section === 'images' && cols.length >= 6) {
+      out.images.push({ repo: cols[0], tag: cols[1], id: cols[2], created: cols[3], size: cols[4], sizeBytes: parseSize(cols[4]), containers: Number(cols[7] || 0) });
+    } else if (section === 'containers' && cols.length >= 4) {
+      out.containers.push({ id: cols[0], image: cols[1], command: cols[2], created: cols[3], size: cols[4], sizeBytes: parseSize(cols[4]) });
+    } else if (section === 'volumes' && cols.length >= 3) {
+      out.volumes.push({ name: cols[0], links: Number(cols[1] || 0), size: cols[2], sizeBytes: parseSize(cols[2]) });
+    } else if (section === 'builder' && cols.length >= 6) {
+      out.builder.push({ id: cols[0], type: cols[1], size: cols[2], sizeBytes: parseSize(cols[2]), created: cols[3], lastUsed: cols[4], usage: Number(cols[5] || 0), shared: /true/i.test(cols[6] || '') });
+    }
+  }
+  return out;
+}
+
+export async function systemDf() {
+  const out = await d(['system', 'df', '--format', '{{json .}}'], { timeout: 20000 });
+  const map = {};
+  for (const line of out.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const j = JSON.parse(line);
+      const key = /image/i.test(j.Type) ? 'images' : /container/i.test(j.Type) ? 'containers' : /volume/i.test(j.Type) ? 'volumes' : /build/i.test(j.Type) ? 'builder' : '';
+      if (!key) continue;
+      map[key] = {
+        count: Number(j.TotalCount || 0),
+        active: Number(j.Active || 0),
+        size: j.Size || '0B',
+        sizeBytes: parseSize(j.Size),
+        reclaimable: String(j.Reclaimable || '').replace(/\s*\([^)]*\)\s*/g, '').trim(),
+        reclaimBytes: parseSize(String(j.Reclaimable || '').replace(/\s*\([^)]*\)\s*/g, '')),
+      };
+    } catch {}
+  }
+  return map;
+}
+
+export async function systemDfVerbose() {
+  const out = await d(['system', 'df', '-v'], { timeout: 30000, maxBuffer: 12 * 1024 * 1024 });
+  return parseDfRows(out);
+}
+
+/** 预检自定义/社区镜像：docker manifest inspect；失败返回结构化原因。 */
+export async function manifestInspect(image) {
+  const ref = String(image || '').trim();
+  if (!ref) return { ok: false, code: 'EIMAGEINVALID', reason: '镜像地址为空' };
+  try {
+    const out = await d(['manifest', 'inspect', ref], { timeout: 25000 });
+    let parsed = null;
+    try { parsed = JSON.parse(out); } catch {}
+    const digest = parsed?.manifests?.[0]?.digest || parsed?.config?.digest || '';
+    return { ok: true, image: ref, digest: /^sha256:[a-f0-9]{64}$/i.test(digest) ? digest.slice(0, 19) : (digest || ''), raw: parsed ? 'manifest ok' : out.slice(0, 300) };
+  } catch (e) {
+    return { ok: false, code: 'EIMAGEINVALID', reason: (e.stderr || e.message || 'manifest inspect 失败').toString().slice(0, 500) };
+  }
+}
+
+export async function rootInfo() {
+  return cached('root-info', 10000, async () => {
+    const out = await d(['info', '--format', '{{json .}}']);
+    let info = {};
+    try { info = JSON.parse(out); } catch {}
+    const list = await ps(true);
+    const projects = [];
+    const byProject = new Map();
+    for (const c of list) {
+      if (!c.project) continue;
+      let p = byProject.get(c.project);
+      if (!p) {
+        p = { project: c.project, workingDir: c.workingDir || '', composeFile: c.composeFile || '', containers: 0, running: 0, services: [] };
+        byProject.set(c.project, p);
+        projects.push(p);
+      }
+      p.containers += 1;
+      if (c.running) p.running += 1;
+      if (c.service) p.services.push(c.service);
+      if (!p.workingDir && c.workingDir) p.workingDir = c.workingDir;
+      if (!p.composeFile && c.composeFile) p.composeFile = c.composeFile;
+    }
+    const dockerRoot = info.DockerRootDir || '';
+    return {
+      available: true,
+      dockerRoot,
+      storageDir: dockerRoot ? dockerRoot.replace(/[\\/][^\\/]+$/, '') : '',
+      driver: info.Driver || '',
+      name: info.Name || '',
+      storageDriver: info.Driver || '',
+      composeProjects: projects,
+      info,
+    };
+  });
+}
+
+function isAnonymousVolume(name, labels) {
+  if (labels && Object.prototype.hasOwnProperty.call(labels, 'com.docker.volume.anonymous')) return true;
+  return /^[a-f0-9]{64}$/i.test(String(name || ''));
+}
+
+function ownerOf({ project, labels, name } = {}) {
+  const l = labels || {};
+  if (l['com.docker.compose.project']) return `compose:${l['com.docker.compose.project']}`;
+  if (/1panel/i.test(String(name || ''))) return '1panel';
+  if (l['com.docker.compose.project.working_dir'] && /fnbox/i.test(l['com.docker.compose.project.working_dir'])) return 'fnbox';
+  return 'unknown';
+}
+
+function validIds(kind, ids) {
+  const arr = Array.isArray(ids) ? ids.map(String) : [];
+  if (!arr.length) throw Object.assign(new Error('必须提供要删除的 ids，禁止无 ids 全量清理'), { status: 400, code: 'EIDS_REQUIRED' });
+  if (arr.length > 500) throw Object.assign(new Error('单次最多清理 500 项'), { status: 400 });
+  const re = kind === 'images' ? /^(sha256:)?[a-f0-9]{12,64}$/i
+    : kind === 'networks' ? /^[a-f0-9]{12,64}$/i
+      : kind === 'volumes' ? /^[a-zA-Z0-9_.-]{1,128}$/
+        : /^[a-zA-Z0-9_.-]{1,128}$/;
+  for (const id of arr) {
+    if (!re.test(id)) throw Object.assign(new Error(`无效的清理 ID：${id}`), { status: 400 });
+  }
+  return arr;
+}
+
+/**
+ * 清理预演。只读：不调用任何 prune / rm。
+ */
+export async function prunePreview(kind = 'images', opts = {}) {
+  if (!['images', 'networks', 'volumes', 'builder'].includes(kind)) {
+    throw Object.assign(new Error('不支持的清理类型'), { status: 400 });
+  }
+  const [df, dfv, containers] = await Promise.all([systemDf(), systemDfVerbose(), ps(true)]);
+  const out = { kind, count: 0, reclaimBytes: 0, items: [], df: df[kind === 'builder' ? 'builder' : kind] || null, note: '' };
+
+  if (kind === 'images') {
+    const allUnused = opts.allUnused === true || opts.allUnused === '1' || opts.allUnused === 'true';
+    const rows = await images();
+    const byId = new Map();
+    const usedNames = new Map();
+    for (const c of containers) {
+      if (!c.image) continue;
+      const key = c.image;
+      const list = usedNames.get(key) || [];
+      list.push(c.project || c.name);
+      usedNames.set(key, list);
+    }
+    for (const r of rows) {
+      if (!r.id) continue;
+      let item = byId.get(r.id);
+      if (!item) {
+        item = {
+          id: r.id,
+          name: r.repo === '<none>' || r.tag === '<none>' ? '<none>:<none>' : `${r.repo}:${r.tag}`,
+          size: r.size,
+          sizeBytes: parseSize(r.size),
+          inUse: false,
+          lastUsed: r.created || '',
+          owner: 'unknown',
+          dangling: true,
+          tags: [],
+        };
+        byId.set(r.id, item);
+      }
+      if (r.repo !== '<none>' && r.tag !== '<none>') {
+        item.dangling = false;
+        if (item.name === '<none>:<none>') item.name = `${r.repo}:${r.tag}`;
+        item.tags.push(`${r.repo}:${r.tag}`);
+      }
+      const users = usedNames.get(`${r.repo}:${r.tag}`) || [];
+      if (users.length || Number(r.containers || 0) > 0) item.inUse = true;
+      if (users.length) item.owner = users.map((x) => (/^[a-z0-9_-]+$/i.test(x) ? `compose:${x}` : x)).join(', ');
+    }
+    out.items = [...byId.values()].filter((x) => (allUnused ? !x.inUse : x.dangling));
+    out.note = allUnused ? '包含所有未被引用的镜像（不仅悬空层）' : '默认仅悬空镜像层（dangling）';
+  } else if (kind === 'networks') {
+    const list = await networks();
+    for (const n of list) {
+      if (['bridge', 'host', 'none'].includes(n.name)) continue;
+      if (n.name === '1panel-network' || /^1panel/i.test(n.name)) {
+        // 1Panel 自建网络默认不进入可删候选；确认无用后仍可在终端手工处理。
+        continue;
+      }
+      let detail = null;
+      try {
+        const raw = await d(['network', 'inspect', '--format', '{{json .}}', n.name], { timeout: 10000 });
+        detail = JSON.parse(raw);
+      } catch {}
+      if (detail && Object.keys(detail.Containers || {}).length) continue;
+      const labels = detail?.Labels || {};
+      const owner = ownerOf({ labels, name: n.name });
+      out.items.push({
+        id: n.id,
+        name: n.name,
+        size: '—',
+        sizeBytes: 0,
+        inUse: false,
+        lastUsed: detail?.Created || '',
+        owner,
+        driver: n.driver,
+        scope: n.scope,
+        labels,
+      });
+    }
+  } else if (kind === 'volumes') {
+    const list = await volumes();
+    const dfvMap = new Map((dfv.volumes || []).map((v) => [v.name, v]));
+    for (const v of list) {
+      let detail = null;
+      try {
+        const raw = await d(['volume', 'inspect', v.name], { timeout: 10000 });
+        const arr = JSON.parse(raw);
+        detail = Array.isArray(arr) ? arr[0] : arr;
+      } catch {}
+      const labels = detail?.Labels || {};
+      const name = detail?.Name || v.name;
+      const links = Number(dfvMap.get(name)?.links || 0);
+      if (links > 0) continue;
+      const anonymous = isAnonymousVolume(name, labels);
+      const mount = detail?.Mountpoint || v.mountpoint || '';
+      out.items.push({
+        id: name,
+        name,
+        size: dfvMap.get(name)?.size || '0B',
+        sizeBytes: dfvMap.get(name)?.sizeBytes || 0,
+        inUse: false,
+        lastUsed: detail?.CreatedAt || '',
+        owner: ownerOf({ labels, name }),
+        anonymous,
+        mountpoint: mount,
+        project: labels['com.docker.compose.project'] || '',
+      });
+    }
+  } else {
+    out.items = (dfv.builder || []).map((b) => ({
+      id: b.id,
+      name: `构建缓存 ${b.id}`,
+      size: b.size,
+      sizeBytes: b.sizeBytes,
+      inUse: false,
+      lastUsed: b.lastUsed || b.created || '',
+      owner: 'unknown',
+      cacheType: b.type,
+    }));
+    out.note = '构建缓存与镜像互不影响；只清理勾选的缓存 ID。';
+  }
+
+  out.count = out.items.length;
+  out.reclaimBytes = out.items.reduce((n, x) => n + Number(x.sizeBytes || 0), 0);
+  out.note = out.note || '删除前需逐项勾选；不会执行全量 prune。';
+  return out;
+}
+
+/**
+ * 按 ids 精确执行清理，禁止空 ids。返回逐项结果与 df 前后差值。
+ */
+export async function pruneExecute(kind = 'images', ids = []) {
+  const list = validIds(kind, ids);
+  const before = await systemDf().catch(() => ({}));
+  const preview = await prunePreview(kind === 'builder' ? 'builder' : kind, { allUnused: kind === 'images' ? true : undefined }).catch(() => null);
+  const map = new Map((preview?.items || []).map((x) => [x.id, x]));
+  const results = [];
+  let reclaimedEstimate = 0;
+
+  for (const id of list) {
+    const item = map.get(id);
+    if (!item) {
+      results.push({ id, ok: false, reason: '不在当前预演清单中（可能已被引用或已删除）' });
+      continue;
+    }
+    try {
+      if (kind === 'images') {
+        await d(['image', 'rm', id], { timeout: 30000 });
+      } else if (kind === 'networks') {
+        await d(['network', 'rm', id], { timeout: 30000 });
+      } else if (kind === 'volumes') {
+        const raw = await d(['volume', 'inspect', id], { timeout: 10000 });
+        const arr = JSON.parse(raw);
+        const detail = Array.isArray(arr) ? arr[0] : arr;
+        const links = Number((await systemDfVerbose()).volumes.find((v) => v.name === id)?.links || 0);
+        if (links > 0) throw new Error('卷仍被容器引用，已跳过');
+        await d(['volume', 'rm', id], { timeout: 30000 });
+      } else {
+        // BuildKit 只支持 filter，不支持按 ID 定位的单条 prune 接口；逐条 filter 可避免全量清理。
+        await d(['builder', 'prune', '-f', '--filter', `id=${id}`], { timeout: 60000 });
+      }
+      reclaimedEstimate += Number(item.sizeBytes || 0);
+      results.push({ id, name: item.name, ok: true, size: item.size, sizeBytes: item.sizeBytes || 0 });
+    } catch (e) {
+      results.push({ id, name: item.name, ok: false, reason: String(e.message || e).slice(0, 300), size: item.size });
+    }
+  }
+  cache.clear();
+  const after = await systemDf().catch(() => ({}));
+  const key = kind === 'builder' ? 'builder' : kind;
+  const beforeBytes = Number(before[key]?.sizeBytes || 0);
+  const afterBytes = Number(after[key]?.sizeBytes || 0);
+  const dfDeltaBytes = Math.max(0, beforeBytes - afterBytes);
+  return {
+    ok: true,
+    kind,
+    requested: list.length,
+    succeeded: results.filter((x) => x.ok).length,
+    failed: results.filter((x) => !x.ok).length,
+    results,
+    reclaimedEstimateBytes: reclaimedEstimate,
+    dfDeltaBytes,
+    before: before[key] || null,
+    after: after[key] || null,
+  };
+}
+
+export async function daemonConfig() {
+  const file = '/etc/docker/daemon.json';
+  const socket = process.env.DOCKER_HOST || '/var/run/docker.sock';
+  try {
+    const raw = fs.readFileSync(file, 'utf8');
+    const data = JSON.parse(raw);
+    return {
+      ok: true,
+      file,
+      socket,
+      data,
+      summary: {
+        registryMirrors: data['registry-mirrors'] || [],
+        insecureRegistries: data['insecure-registries'] || [],
+        ipv6: !!data.ipv6,
+        iptables: data.iptables !== false,
+        liveRestore: !!data['live-restore'],
+        logDriver: data['log-driver'] || 'json-file',
+        logMaxSize: data['log-opts']?.['max-size'] || '',
+        logMaxFile: data['log-opts']?.['max-file'] || '',
+        defaultRuntime: data['default-runtime'] || 'runc',
+        nvidia: !!data['default-runtime'] && /nvidia/i.test(data['default-runtime']) || Array.isArray(data.runtimes) && Object.keys(data.runtimes).some((k) => /nvidia/i.test(k)),
+      },
+    };
+  } catch (e) {
+    return { ok: false, file, socket, error: e.code === 'ENOENT' ? '文件不存在，Docker 使用默认配置' : e.message, data: null, summary: null };
+  }
+}
+
 
 export function invalidate() {
   cache.clear();

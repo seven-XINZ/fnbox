@@ -161,7 +161,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- 环形/圆点 ---------- */
 .ring { --p: 0; --c: var(--accent); width: 84px; height: 84px; border-radius: 50%; position: relative;
-  background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255,255,255,.07) 0);
+  background: conic-gradient(from -90deg, var(--c) calc(var(--p) * 1%), rgba(255,255,255,.07) 0);
   display: grid; place-items: center; }
 .ring::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: #101828; }
 .ring > span { position: relative; z-index: 1; font-size: 19px; font-weight: 750; }
@@ -711,3 +711,45 @@ table.tbl { max-width: 100%; }
 @media (max-width: 1180px) {
   .top-pill.hide-sm { display: none; }
 }
+
+/* 1.6.0 定位跳转高亮：不改变布局，仅用外发光与描边提示目标。 */
+.flash {
+  animation: fb-flash 2s ease-out;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+@keyframes fb-flash {
+  0% { box-shadow: 0 0 0 0 rgba(79,140,255,.55); background-color: rgba(79,140,255,.16); }
+  60% { box-shadow: 0 0 0 10px rgba(79,140,255,0); background-color: rgba(79,140,255,.08); }
+  100% { box-shadow: 0 0 0 0 rgba(79,140,255,0); background-color: transparent; }
+}
+.path-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; max-width: 100%; }
+.path-card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2, rgba(255,255,255,.02)); padding: 12px; min-width: 0; cursor: pointer; transition: border-color .15s, background .15s; }
+.path-card:hover { border-color: var(--line-strong); }
+.path-card.on { border-color: var(--accent); background: rgba(79,140,255,.1); }
+.path-card .path-main { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+.path-card .path-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.path-group { margin: 12px 0 6px; font-size: 12px; color: var(--dim); }
+.path-assign { display: grid; gap: 8px; }
+.path-assign-row { display: grid; grid-template-columns: minmax(74px, 1fr) minmax(0, 3fr); align-items: center; gap: 10px; }
+.disk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.disk-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; }
+.disk-item b { display: block; font-size: 18px; margin: 4px 0; }
+.disk-item .dim { font-size: 12px; }
+@media (max-width: 760px) {
+  .path-cards, .disk-grid { grid-template-columns: 1fr; }
+  .path-assign-row { grid-template-columns: 1fr; gap: 4px; }
+}
+
+
+/* 1.8 圆环仪表盘：96/84px，环宽 8，12 点起，butt */
+.ring-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 22px; }
+.ring-cell { display:flex; align-items:center; gap:12px; min-width:0; cursor:pointer; background:transparent; border:0; color:inherit; text-align:left; padding:2px; }
+.ring-svg { width:96px; height:96px; flex:0 0 auto; }
+.ring-svg circle.track { stroke:rgba(255,255,255,.08); stroke-width:8; fill:none; }
+.ring-svg circle.val { stroke:var(--accent); stroke-width:8; fill:none; stroke-linecap:butt; }
+.ring-svg text { fill:var(--text); font-size:22px; font-weight:750; }
+.ring-name { font-size:12px; color:var(--dim); }
+.ring-value { font-size:12px; color:var(--text); margin-top:3px; }
+@media (max-width:520px) { .ring-svg { width:84px; height:84px; } .ring-grid { gap:10px 12px; } .ring-svg text { font-size:19px; } }

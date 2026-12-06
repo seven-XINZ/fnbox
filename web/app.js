@@ -16,6 +16,7 @@
     docker: ['Docker', '容器、镜像、网络、数据卷与日志'],
     apps: ['应用中心', 'fnOS 已装应用、原生系统入口与一键容器部署'],
     media: ['媒体中心', '媒体、下载、索引与自动化组件选配，媒体库创建、扫描与飞牛影视连接'],
+    medialib: ['媒体库', '链路诊断、目录骨架、命名审计、源探测与库存刷新'],
     ops: ['站点运维', '站点、证书、数据库、运行环境、编排模板与安全报表'],
     files: ['文件管理', '浏览、上传、下载、预览、搜索（受授权目录约束）'],
     users: ['用户与权限', 'fnOS 账号、用户组与当前身份'],
@@ -25,6 +26,7 @@
     backups: ['备份同步', 'rsync 任务、执行状态与历史记录'],
     guard: ['防护名单', '飞牛原生 IP 允许 / 封禁名单，支持批量新增、删除与预演'],
     alerts: ['告警中心', '阈值规则、事件时间线与通知 Webhook'],
+    audit: ['审计', '所有写操作 append-only 记录，按天 JSONL 导出'],
     settings: ['设置', '访问密码、fnOS 连接、授权目录与审计'],
   };
 
@@ -161,6 +163,72 @@
     });
   }
 
+  function parseHash() {
+    const raw = String(location.hash || '').replace(/^#\//, '');
+    const [pagePart, ...anchorParts] = raw.split('#');
+    return { page: pagePart, anchor: anchorParts.join('#') };
+  }
+
+  function anchorNode(anchor) {
+    const clean = String(anchor || '').replace(/^#/, '');
+    if (!clean) return null;
+    try {
+      return document.querySelector(`[data-anchor="${clean.replace(/"/g, '\\"')}"]`) || document.getElementById(clean);
+    } catch {
+      return null;
+    }
+  }
+
+  function flashAnchor(anchor, timeout = 3000) {
+    const clean = String(anchor || '').replace(/^#/, '');
+    if (!clean) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const started = Date.now();
+      const reveal = () => {
+        const el = anchorNode(clean);
+        if (!el) return false;
+        if (el.closest('.drawer') || el.closest('.modal')) return false;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+        el.classList.add('flash');
+        setTimeout(() => el.classList.remove('flash'), 2000);
+        resolve(true);
+        return true;
+      };
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (reveal()) return;
+        let stopped = false;
+        const stop = () => { stopped = true; obs.disconnect(); };
+        const obs = new MutationObserver(() => { if (reveal()) stop(); });
+        obs.observe($('#view') || document.body, { childList: true, subtree: true });
+        const tick = () => {
+          if (stopped) return;
+          if (reveal()) { stop(); return; }
+          if (Date.now() - started > timeout) {
+            stop();
+            FB.toast('目标未就绪', 'warn', 4000);
+            resolve(false);
+            return;
+          }
+          setTimeout(tick, 250);
+        };
+        setTimeout(tick, 250);
+      }));
+    });
+  }
+
+  async function goto(path, anchor = '') {
+    let page = String(path || '').replace(/^#\//, '').replace(/^\//, '').split(/[?#]/)[0];
+    const hash = String(anchor || '').replace(/^#/, '');
+    if (!PAGES[page]) page = 'dashboard';
+    const url = '#/' + page + (hash ? '#' + hash : '');
+    try { history.pushState({ page, anchor: hash }, '', url); } catch {}
+    if (page !== state.page) await go(page, false);
+    else paintNav();
+    if (hash) await flashAnchor(hash);
+    return true;
+  }
+
   async function go(page, push) {
     if (!PAGES[page]) page = 'dashboard';
     if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
@@ -191,8 +259,8 @@
   async function init() {
     const qs = new URLSearchParams(location.search);
     const legacy = qs.get('page');
-    const hash = (location.hash || '').replace(/^#\//, '');
-    const page = PAGES[legacy] ? legacy : PAGES[hash] ? hash : 'dashboard';
+    const { page: hashPage } = parseHash();
+    const page = PAGES[legacy] ? legacy : PAGES[hashPage] ? hashPage : 'dashboard';
     try {
       const s = await api('/api/session');
       state.session = s;
@@ -251,15 +319,18 @@
     const tableObs = new MutationObserver(() => wrapTables($('#view')));
     tableObs.observe($('#view'), { childList: true, subtree: true });
     window.addEventListener('hashchange', () => {
-      const p = (location.hash || '').replace(/^#\//, '');
-      if (PAGES[p] && p !== state.page) go(p, false);
+      const { page: p, anchor } = parseHash();
+      if (PAGES[p] && p !== state.page) go(p, false).then(() => { if (anchor) flashAnchor(anchor); });
+      else if (anchor) flashAnchor(anchor);
     });
 
+    const initialAnchor = parseHash().anchor;
     await go(page, false);
+    if (initialAnchor) flashAnchor(initialAnchor);
     try { updatePills(await api('/api/dashboard')); } catch (e) {}
     connectStream();
   }
 
-  window.FB = Object.assign(window.FB || {}, { api, upload, go, onStream, stream: () => stream });
+  window.FB = Object.assign(window.FB || {}, { api, upload, go, goto, flashAnchor, onStream, stream: () => stream });
   window.addEventListener('load', init);
 })();

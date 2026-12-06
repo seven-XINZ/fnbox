@@ -2,16 +2,16 @@
 
 本文只记录 FnBox 安装器实际使用的镜像、端口、卷和环境变量，以及对应的官方文档。默认值来自各项目官方文档，不采用博客文章里的固定端口、`PUID=0`、`SUPERUSER`、`API_TOKEN`、`docker.sock` 或 `/opt/1panel` 路径。
 
-## 官方 vs 社区镜像（1.5.0）
+## 官方 vs 社区镜像（1.6.0）
 
-每个模板在 `data/catalog.json` 都有 `defaultImage`、`communityImages` 与 `imagePolicy: official-first`。安装抽屉只能二选一：
+每个模板在 `data/catalog.json` 都有 `defaultImage`、`communityImages` 与 `imagePolicy: official-first`；1.6.0 在 `server/lib/media.js` 同步补齐 `officialImage` 与社区源的 license/risk。安装抽屉只能二选一：
 
 | 来源 | 默认 | 标记 | 说明 |
 | --- | --- | --- | --- |
 | 官方版 | 是 | 推荐 | 使用模板维护者记录的官方镜像，版本与变量按上游文档 |
 | 社区版 | 否 | 非官方，自担后果 | 使用社区维护或改版镜像，可能包含额外补丁、不同入口或不同环境变量 |
 
-- 选择社区版必须在页面勾选「我已了解风险，自行承担后果」，未勾选时提交按钮置灰；服务端同时校验 `riskAck`，缺失返回 `400 IMAGE_RISK`。
+- 选择社区版必须在页面勾选「我已了解风险，自行承担后果」，未勾选时提交按钮置灰；服务端同时校验 `riskAck`，缺失返回 `403 EIMAGE_CONSENT`。
 - 部署记录写入 `imageSource=official|community`，应用卡片与详情对社区镜像显示黄色「社区镜像」标记，审计同步记录来源。
 - 自定义镜像输入归入「社区 / 自定义」分组，同样需要风险勾选；服务端不按镜像名拦截。
 - **FnBox 不背书任何第三方镜像的软件授权、镜像完整性或供应链安全。** 社区镜像的许可证、更新渠道、构建来源由使用者自行核验；生产环境建议优先官方镜像，或自行构建并固定 digest。
