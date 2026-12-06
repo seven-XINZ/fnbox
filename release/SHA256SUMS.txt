@@ -1,2 +1,2 @@
-3eecdddeb13247ced2f6d4cf0c9a76a886848d06b971da3a806d144bdacdab66  dist/fnbox_1.4.0_x86.fpk
-4b80343e6796a14fb76887c9fef0581e390b65b37c917cbde6e5fc49a670441a  dist/fnbox_1.4.0_arm.fpk
+345326f69b9b767c4a3360c2bd4db50f305185315f4fcd5a524e3e798de55dae  dist/fnbox_1.4.1_x86.fpk
+5584dce4a0969efabfa06fb0007fe9eaf0b285fd7b8093a35fbcdc93bbc13ccc  dist/fnbox_1.4.1_arm.fpk

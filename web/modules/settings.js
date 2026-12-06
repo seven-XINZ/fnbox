@@ -118,15 +118,15 @@
           <div class="card fade-up">
             <div class="card-head"><div><div class="card-title">Root 受控授权</div><div class="card-sub">仅用于 1Panel 启停/卸载等受控动作</div></div><div class="spacer"></div><span id="root-badge" class="badge warn">未设置</span></div>
             <div class="card-body">
-              <div id="root-state" class="small dim">尚未设置 root 凭据；1Panel 管理按钮会保持禁用。</div>
+              <div id="root-state" class="small dim">尚未完成 root 授权；1Panel 管理按钮会保持禁用。密码只用于一次性写入 sudoers 白名单，不保存。</div>
               <label class="fld mt10"><span>root 用户</span><input type="text" id="root-user" value="root" readonly /></label>
-              <label class="fld"><span>root 密码</span><input type="password" id="root-pwd" placeholder="只加密保存在本机，不返回前端" autocomplete="new-password" /></label>
+              <label class="fld"><span>root 密码</span><input type="password" id="root-pwd" placeholder="只用于一次性写入 sudoers 白名单，不保存" autocomplete="new-password" /></label>
               <div class="row wrap">
                 <button class="btn sm primary" id="root-save">${icon('shield', 12)} 保存并启用</button>
                 <button class="btn sm" id="root-test">${icon('check', 12)} 校验 root</button>
                 <button class="btn sm ghost" id="root-clear">清除</button>
               </div>
-              <div class="hint dim tiny mt10">密码使用 AES-256-GCM 加密保存在应用私有目录（600），仅在执行 1Panel 受控命令时读取；不会用于任意 shell。若服务账号无 sudo 权限，会自动回退到 su。</div>
+              <div class="hint dim tiny mt10">密码只用于本次校验并写入 /etc/sudoers.d/fnbox 固定命令白名单，随后不保存；之后受控操作只走 sudo -n，不会用于任意 shell。</div>
             </div>
           </div>
         </div>
@@ -211,7 +211,7 @@
         try {
           const r = await ctx.api('/api/auth/root');
           if (badgeEl) { badgeEl.textContent = r.configured ? '已启用' : '未设置'; badgeEl.className = 'badge ' + (r.configured ? 'ok' : 'warn'); }
-          if (stateEl) stateEl.textContent = r.configured ? `已保存 ${r.username} 凭据 · ${r.updatedAt ? FB.dateTime(r.updatedAt) : ''}。受控 1Panel 操作将自动使用 root 授权。` : '尚未设置 root 凭据；1Panel 管理按钮会保持禁用。';
+          if (stateEl) stateEl.textContent = r.configured ? `已启用 sudoers 白名单 · ${r.updatedAt ? FB.dateTime(r.updatedAt) : ''}。密码未保存，受控操作走 sudo -n。` : '尚未完成 root 授权；1Panel 管理按钮会保持禁用。密码只用于一次性写入 sudoers 白名单，不保存。';
         } catch (e) { if (stateEl) stateEl.textContent = '读取 root 状态失败：' + e.message; }
       }
       host.querySelector('#root-save')?.addEventListener('click', async () => {
@@ -219,7 +219,7 @@
         try {
           await ctx.api('/api/auth/root', { method: 'POST', body: JSON.stringify(body) });
           host.querySelector('#root-pwd').value = '';
-          FB.toast('root 凭据已加密保存'); loadRoot();
+          FB.toast('root 白名单已启用，密码未保存'); loadRoot();
         } catch (e) { FB.toast(e.message, 'err'); }
       });
       host.querySelector('#root-test')?.addEventListener('click', async () => {

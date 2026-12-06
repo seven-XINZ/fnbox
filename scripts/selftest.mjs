@@ -320,12 +320,17 @@ async function main() {
     body: JSON.stringify({ username: 'root', password: 'selftest-root' }),
   });
   const rsetd = await rset.json();
-  (rset.status === 200 && rsetd.configured === true ? ok : bad)('Root 凭据加密保存', rsetd.error || '');
+  (rset.status === 400 && rsetd.code === 'ROOT_INVALID' ? ok : bad)('Root 授权错误密码被拒绝', rsetd.error || '');
   const rget = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/root`, { headers: authHeaders });
   const rgetd = await rget.json();
-  (rget.status === 200 && rgetd.configured === true && !JSON.stringify(rgetd).includes('selftest-root') ? ok : bad)('Root 密码不回显');
+  let leaked = false;
+  try {
+    const marker = fs.readFileSync(path.join(etcDir, 'root-auth.json'), 'utf8');
+    leaked = marker.includes('selftest-root');
+  } catch {}
+  (rget.status === 200 && rgetd.configured === false && !leaked ? ok : bad)('Root 密码不落盘、失败不保留凭据');
   const rclear = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/root`, { method: 'DELETE', headers: authHeaders });
-  (rclear.status === 200 ? ok : bad)('Root 凭据可清除');
+  (rclear.status === 200 ? ok : bad)('Root 授权可清除');
 
   const scopes = await call('GET', '/api/files/scopes', null, authHeaders);
   (scopes.status === 200 && Array.isArray(scopes.data.fnos) && Array.isArray(scopes.data.root) && scopes.data.root.includes('/') ? ok : bad)('文件管理双目录层 API', JSON.stringify(scopes.data).slice(0, 120));

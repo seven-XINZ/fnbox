@@ -112,7 +112,7 @@
             ${row({
               icon: 'shield', title: '⑨ Root 受控授权',
               badge: badge(root.configured ? '已保存' : '未设置', root.configured ? 'ok' : 'warn'),
-              desc: '仅在设置中保存 root 密码，用于 1Panel 启停/卸载等受控动作；密码 AES-256-GCM 加密保存，FnBox 不提供任意 root shell API。',
+              desc: '设置时只把 root 密码用于一次性写入 /etc/sudoers.d/fnbox 固定命令白名单，密码不落盘；之后受控操作只走 sudo -n，FnBox 不提供任意 root shell API。',
               hint: '保存后可点“校验”测试；失败会提示，不会影响其它功能。',
               actions: `<button class="btn sm" data-go="settings">${icon('settings', 12)} 设置 Root</button>`
             })}

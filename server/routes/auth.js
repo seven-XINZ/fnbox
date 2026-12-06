@@ -351,7 +351,7 @@ export default function routes(ctx) {
       path: '/api/auth/root',
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
-        const status = setRootAuth(ctx.etcDir, body);
+        const status = await setRootAuth(ctx.etcDir, body);
         try {
           const test = await testRootAuth(ctx.etcDir);
           ctx.audit('设置 root 授权', '保存后已自动校验 root');
@@ -375,7 +375,7 @@ export default function routes(ctx) {
       method: 'DELETE',
       path: '/api/auth/root',
       handler: async (req, res) => {
-        clearRootAuth(ctx.etcDir);
+        await clearRootAuth(ctx.etcDir);
         ctx.audit('清除 root 授权', '只删除 FnBox 保存的凭据');
         ctx.json(res, { ok: true });
       },

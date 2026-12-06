@@ -1,20 +1,20 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "channel": "stable",
-  "publishedAt": "2026-12-06T18:39:28.455Z",
+  "publishedAt": "2026-12-06T18:44:58.156Z",
   "minVersion": "1.2.0",
   "configSchema": 1,
   "platforms": {
     "x86": {
-      "url": "https://github.com/seven-XINZ/fnbox/releases/download/v1.4.0/fnbox_1.4.0_x86.fpk.tar.gz",
-      "sha256": "3eecdddeb13247ced2f6d4cf0c9a76a886848d06b971da3a806d144bdacdab66",
-      "size": 561640
+      "url": "https://github.com/seven-XINZ/fnbox/releases/download/v1.4.1/fnbox_1.4.1_x86.fpk.tar.gz",
+      "sha256": "345326f69b9b767c4a3360c2bd4db50f305185315f4fcd5a524e3e798de55dae",
+      "size": 562377
     },
     "arm": {
-      "url": "https://github.com/seven-XINZ/fnbox/releases/download/v1.4.0/fnbox_1.4.0_arm.fpk.tar.gz",
-      "sha256": "4b80343e6796a14fb76887c9fef0581e390b65b37c917cbde6e5fc49a670441a",
-      "size": 561617
+      "url": "https://github.com/seven-XINZ/fnbox/releases/download/v1.4.1/fnbox_1.4.1_arm.fpk.tar.gz",
+      "sha256": "5584dce4a0969efabfa06fb0007fe9eaf0b285fd7b8093a35fbcdc93bbc13ccc",
+      "size": 562374
     }
   },
-  "signature": "O86TtLr0CUnWs6wjC9sWgKc4pfoH4VgLJchL+47Lg9uwmywQjIqNv9nbQ+qntH21jAHp2yAY2FYeq8efgVPaDA=="
+  "signature": "U6G9Dry1+3jODbV6LRIMfzUvoJZ8mCMYQHmuZWoCP/w/pgKeztHpTNAvBiPtyFTk93PEL5FFvzkL9lAMc6D0DQ=="
 }

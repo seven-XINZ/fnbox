@@ -187,7 +187,7 @@
                 ${p.running ? `<button class="btn sm ghost" data-op="stop">${icon('pause', 12)} 停止</button><button class="btn sm ghost" data-op="restart">${icon('refresh', 12)} 重启</button>` : `<button class="btn sm" data-op="start">${icon('play', 12)} 启动</button>`}
                 <button class="btn sm ghost" data-op="uninstall" style="color:#ffb0b0">${icon('trash', 12)} 卸载 1Panel</button>
               </div>
-              <div class="hint dim tiny mt10">${rootReady ? 'Root 授权已启用，启停会自动使用受控 root 权限。' : '请先在「设置 → Root 授权」填写 root 密码；否则启停/卸载会被拒绝。'} 卸载只会调用 1Panel 自身卸载脚本，<b>不会删除 Docker 容器、其它应用或数据卷</b>。</div>
+              <div class="hint dim tiny mt10">${rootReady ? 'Root 授权已启用，启停会自动使用受控 root 权限。' : '请先在「设置 → Root 授权」完成一次性授权；否则启停/卸载会被拒绝。'} 卸载只会调用 1Panel 自身卸载脚本，<b>不会删除 Docker 容器、其它应用或数据卷</b>。</div>
             </div>`;
           box.querySelectorAll('[data-op]').forEach((b) => b.addEventListener('click', async () => {
             const action = b.dataset.op;
