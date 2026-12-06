@@ -24,7 +24,7 @@ for (const p of ['x86', 'arm']) {
   if (!fs.existsSync(f)) continue;
   const buf = fs.readFileSync(f);
   platforms[p] = {
-    url: `https://github.com/seven-XINZ/fnbox/releases/download/v${pkg.version}/fnbox_${pkg.version}_${p}.fpk`,
+    url: `https://github.com/seven-XINZ/fnbox/releases/download/v${pkg.version}/fnbox_${pkg.version}_${p}.fpk.tar.gz`,
     sha256: crypto.createHash('sha256').update(buf).digest('hex'),
     size: buf.length,
   };
