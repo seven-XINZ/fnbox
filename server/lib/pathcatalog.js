@@ -80,6 +80,23 @@ function storagePools() {
   return out;
 }
 
+/** 已知媒体根：/volN/<user>/media；只读扫描一层用户目录。 */
+function mediaRoots() {
+  const out = [];
+  for (const pool of storagePools()) {
+    const direct = path.join(pool, 'media');
+    if (isDir(direct)) out.push(direct);
+    try {
+      for (const name of fs.readdirSync(pool)) {
+        if (!/^[0-9]+$/.test(name)) continue;
+        const p = path.join(pool, name, 'media');
+        if (isDir(p)) out.push(p);
+      }
+    } catch {}
+  }
+  return [...new Set(out)];
+}
+
 export async function dockerRootInfo() {
   const info = await dockercli.rootInfo();
   return info;
@@ -125,23 +142,29 @@ export async function candidates(ctx, tplId = '') {
     });
   }
 
-  // 3) 存储池（/vol1、/vol2 …）。
+  // 3) 已知媒体根（/vol1/1000/media 等）。
+  const medias = mediaRoots();
+  for (const p of medias) {
+    uniqPush(map, p, { label: `媒体根 ${p}`, source: 'media-root', rank: 1.5, usedBy: ['媒体库根目录'] });
+  }
+
+  // 4) 存储池（/vol1、/vol2 …）。
   for (const p of storagePools()) {
     if (!isDir(p)) continue;
     uniqPush(map, p, { label: `存储空间 ${p}`, source: 'storage-pool', rank: 3, usedBy: ['存储空间'] });
   }
 
-  // 4) FnBox 应用数据目录。
+  // 5) FnBox 应用数据目录。
   if (ctx.dataDir && isDir(ctx.dataDir)) {
     uniqPush(map, ctx.dataDir, { label: 'FnBox 应用数据', source: 'appdata', rank: 4, usedBy: ['FnBox 应用数据'] });
   }
 
-  // 5) 已授权目录。
+  // 6) 已授权目录。
   for (const r of (ctx.roots ? ctx.roots() : [])) {
     if (isDir(r)) uniqPush(map, r, { label: `授权目录 ${r}`, source: 'settings', rank: 5, usedBy: ['设置 · 授权目录'] });
   }
 
-  // 6) 该模板上次选择的目录（即使已不在授权范围内也展示，便于修正）。
+  // 7) 该模板上次选择的目录（即使已不在授权范围内也展示，便于修正）。
   const settings = ctx.store.get('settings') || {};
   const remembered = settings.paths && settings.paths.byTemplate ? settings.paths.byTemplate[tplId] || [] : [];
   for (const p of Array.isArray(remembered) ? remembered : []) {
@@ -157,11 +180,14 @@ export async function candidates(ctx, tplId = '') {
       return b.freeBytes - a.freeBytes;
     });
 
-  const preferred = siblingMedia && dockerParent && (isDir(siblingMedia) || writable(dockerParent)) ? siblingMedia : '';
+  const siblingOk = siblingMedia && dockerParent && (isDir(siblingMedia) || writable(dockerParent));
+  const preferred = siblingOk && isDir(siblingMedia) ? siblingMedia : (medias[0] || (siblingOk ? siblingMedia : ''));
   const largest = list.filter((x) => x.writable).sort((a, b) => b.freeBytes - a.freeBytes)[0];
   return {
     ok: true,
     dockerRoot,
+    dockerDefault: dockerRoot || '',
+    mediaRoot: preferred || '',
     driver: rootInfo.driver || '',
     storageDir: dockerParent,
     composeProjects: projects,

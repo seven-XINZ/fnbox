@@ -299,6 +299,21 @@ export async function systemDfVerbose() {
   return parseDfRows(out);
 }
 
+/** 预检自定义/社区镜像：docker manifest inspect；失败返回结构化原因。 */
+export async function manifestInspect(image) {
+  const ref = String(image || '').trim();
+  if (!ref) return { ok: false, code: 'EIMAGEINVALID', reason: '镜像地址为空' };
+  try {
+    const out = await d(['manifest', 'inspect', ref], { timeout: 25000 });
+    let parsed = null;
+    try { parsed = JSON.parse(out); } catch {}
+    const digest = parsed?.manifests?.[0]?.digest || parsed?.config?.digest || '';
+    return { ok: true, image: ref, digest: /^sha256:[a-f0-9]{64}$/i.test(digest) ? digest.slice(0, 19) : (digest || ''), raw: parsed ? 'manifest ok' : out.slice(0, 300) };
+  } catch (e) {
+    return { ok: false, code: 'EIMAGEINVALID', reason: (e.stderr || e.message || 'manifest inspect 失败').toString().slice(0, 500) };
+  }
+}
+
 export async function rootInfo() {
   return cached('root-info', 10000, async () => {
     const out = await d(['info', '--format', '{{json .}}']);
@@ -321,9 +336,11 @@ export async function rootInfo() {
       if (!p.workingDir && c.workingDir) p.workingDir = c.workingDir;
       if (!p.composeFile && c.composeFile) p.composeFile = c.composeFile;
     }
+    const dockerRoot = info.DockerRootDir || '';
     return {
       available: true,
-      dockerRoot: info.DockerRootDir || '',
+      dockerRoot,
+      storageDir: dockerRoot ? dockerRoot.replace(/[\\/][^\\/]+$/, '') : '',
       driver: info.Driver || '',
       name: info.Name || '',
       storageDriver: info.Driver || '',

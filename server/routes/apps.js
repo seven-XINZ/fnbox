@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { sh } from '../lib/util.js';
 import { start as startCommand } from '../lib/exec.js';
 import * as dockercli from '../lib/dockercli.js';
+import { validateImageRef } from '../lib/media.js';
 
 const CATALOG_CACHE = { at: 0, data: [] };
 
@@ -205,23 +206,29 @@ function localInstalledApps() {
  * 返回 { imageSource, image, defaultImage, communityImage }，由路由继续做名称校验。
  */
 export function resolveImageChoice(app, raw = {}, riskAck = false, topSource = '') {
-  const imageSource = (topSource === 'community' || raw.imageSource === 'community') ? 'community' : 'official';
-  if (imageSource === 'community' && !(riskAck === true || raw.riskAck === true)) {
-    throw Object.assign(new Error('选择社区/自定义镜像前必须勾选风险确认'), { status: 400, code: 'IMAGE_RISK' });
+  const rawSource = String(topSource || raw.imageSource || 'official').toLowerCase();
+  const imageSource = ['community', 'custom'].includes(rawSource) ? rawSource : 'official';
+  if (imageSource !== 'official' && !(riskAck === true || raw.riskAck === true)) {
+    throw Object.assign(new Error('选择社区/自定义镜像前必须勾选风险确认'), { status: 403, code: 'EIMAGE_CONSENT' });
   }
   const defaultImage = app.defaultImage || app.image || '';
   const communityList = Array.isArray(app.communityImages) ? app.communityImages : [];
   const requestedImage = String(raw.image || '').trim();
-  const fallbackCommunity = communityList[0] && (communityList[0].name || '');
-  const image = imageSource === 'community'
-    ? (requestedImage || fallbackCommunity || defaultImage)
-    : defaultImage;
-  return {
-    imageSource,
-    image,
-    defaultImage,
-    communityImage: communityList[0] || null,
-  };
+  const first = communityList[0];
+  const fallbackCommunity = first ? (String(first.name).includes(':') ? String(first.name) : `${first.name}:${first.tag}`) : '';
+  if (imageSource === 'custom') {
+    const check = validateImageRef(requestedImage);
+    if (!check.ok) throw Object.assign(new Error(check.reason), { status: 415, code: 'EIMAGEINVALID' });
+    return { imageSource: 'custom', image: requestedImage, defaultImage, communityImage: null, customNote: '自定义镜像：使用者自行确认来源、授权与供应链', digest: check.digest };
+  }
+  if (imageSource === 'community') {
+    if (!communityList.length && !requestedImage) throw Object.assign(new Error('该模板没有社区镜像，请使用官方或自定义镜像'), { status: 400, code: 'EIMAGE_UNAVAILABLE' });
+    const image = requestedImage || fallbackCommunity;
+    const check = validateImageRef(image);
+    if (!check.ok) throw Object.assign(new Error(check.reason), { status: 415, code: 'EIMAGEINVALID' });
+    return { imageSource: 'community', image, defaultImage, communityImage: communityList[0] || null, customNote: requestedImage ? '自定义镜像：使用者自行确认来源、授权与供应链' : (communityList[0]?.note || '社区镜像'), digest: check.digest };
+  }
+  return { imageSource: 'official', image: defaultImage, defaultImage, communityImage: communityList[0] || null, customNote: '', digest: '' };
 }
 
 export default function routes(ctx) {
@@ -339,6 +346,18 @@ export default function routes(ctx) {
     },
     {
       method: 'POST',
+      path: '/api/apps/image/verify',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const check = validateImageRef(body.image);
+        if (!check.ok) { ctx.json(res, { ok: false, data: null, code: check.code, message: check.reason, fixHint: '填写完整 repository:tag 或 @sha256:…' }, 415); return; }
+        const verified = await dockercli.manifestInspect(body.image);
+        if (!verified.ok) { ctx.json(res, { ok: false, data: null, code: verified.code, message: verified.reason, fixHint: '确认镜像仓库可访问、镜像存在' }, 415); return; }
+        ctx.json(res, { ok: true, data: { image: body.image, digest: verified.digest || check.digest || '', manifest: verified.raw || '' }, digest: verified.digest || '' });
+      },
+    },
+    {
+      method: 'POST',
       path: '/api/apps/deploy',
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
@@ -379,6 +398,10 @@ export default function routes(ctx) {
         }
         const picked = resolveImageChoice(app, { ...raw, image: safeText(raw.image, 300) }, body.riskAck === true, body.imageSource);
         const imageSource = picked.imageSource;
+        if (imageSource !== 'official') {
+          const verified = await dockercli.manifestInspect(picked.image);
+          if (!verified.ok) throw Object.assign(new Error('镜像预检失败：' + verified.reason), { status: 415, code: 'EIMAGEINVALID' });
+        }
         const cfg = {
           port,
           dataDir,
@@ -409,6 +432,8 @@ export default function routes(ctx) {
           compose,
           image: cfg.image,
           imageSource,
+          imageDigest: picked.digest || '',
+          customNote: picked.customNote || '',
           config: cfg,
           status: 'deploying',
           at: Date.now(),
@@ -419,7 +444,7 @@ export default function routes(ctx) {
         if (dup) throw Object.assign(new Error(`${app.name} 已存在部署记录，请先在列表中停止或移除`), { status: 409 });
         list.unshift(entry);
         ctx.store.set('deploy', list);
-        ctx.audit('部署应用', `${app.name} 端口 ${port} · ${cfg.image}（${imageSource === 'community' ? '社区/自定义' : '官方'}）`, { root: true, imageSource, image: cfg.image });
+        ctx.audit('部署应用', `${app.name} 端口 ${port} · ${cfg.image}（${imageSource === 'custom' ? '自定义' : imageSource === 'community' ? '社区' : '官方'}）`, { root: true, imageSource, image: cfg.image, customNote: picked.customNote || '' });
         runDeploy(ctx, entry, 'up');
         ctx.json(res, { ok: true, entry });
       },

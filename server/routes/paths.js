@@ -9,7 +9,7 @@ export default function routes(ctx) {
       handler: async (req, res, _p, { qs }) => {
         const tplId = String(qs.get('tpl') || '');
         const r = await candidates(ctx, tplId);
-        ctx.json(res, r);
+        ctx.json(res, { ok: true, data: r, ...r });
       },
     },
     {

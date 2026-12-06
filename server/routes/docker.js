@@ -86,7 +86,7 @@ export default function routes(ctx) {
       path: '/api/docker/root',
       handler: async (req, res) => {
         const r = await dockercli.rootInfo();
-        ctx.json(res, { ok: true, ...r });
+        ctx.json(res, { ok: true, data: r, ...r });
       },
     },
     {

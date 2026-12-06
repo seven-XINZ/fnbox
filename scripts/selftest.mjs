@@ -395,7 +395,7 @@ async function main() {
   (off.imageSource === 'official' && off.image === emby.defaultImage ? ok : bad)('官方镜像默认命中 defaultImage', off.image || '');
   let riskErr = null;
   try { resolveImageChoice(emby, {}, false, 'community'); } catch (e) { riskErr = e; }
-  (riskErr && riskErr.code === 'IMAGE_RISK' ? ok : bad)('社区镜像未勾免责被拒', riskErr?.message || '未抛出');
+  (riskErr && riskErr.code === 'EIMAGE_CONSENT' ? ok : bad)('社区镜像未勾免责被拒', riskErr?.message || '未抛出');
   const com = resolveImageChoice(emby, {}, true, 'community');
   (com.imageSource === 'community' && com.image === emby.communityImages[0].name ? ok : bad)('社区镜像命中 communityImages[0]', com.image || '');
   const cus = resolveImageChoice(emby, { image: 'ghcr.io/example/emby:test' }, true, 'community');

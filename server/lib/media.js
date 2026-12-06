@@ -437,16 +437,28 @@ for (const tpl of TEMPLATES) {
 }
 
 export function resolveMediaImage(tpl, opt = {}) {
-  const source = opt.imageSource === 'community' ? 'community' : 'official';
+  const sourceRaw = String(opt.imageSource || 'official').toLowerCase();
+  const imageSource = ['community', 'custom'].includes(sourceRaw) ? sourceRaw : 'official';
   const custom = normalizeImage(opt.image);
-  if (source === 'official') {
-    return { ok: true, image: custom || tpl.officialImage || tpl.image, imageSource: 'official', communityNote: '', digest: '' };
+  if (imageSource === 'official') {
+    return { ok: true, image: tpl.officialImage || tpl.image, imageSource: 'official', communityNote: '', digest: '' };
+  }
+  if (imageSource === 'custom') {
+    const check = validateImageRef(custom);
+    if (!check.ok) return { ok: false, reason: check.reason, code: 'EIMAGEINVALID' };
+    return { ok: true, image: custom, imageSource: 'custom', communityNote: '自定义镜像：使用者自行确认来源、授权与供应链', license: '', risk: '自定义镜像未经 FnBox 验证', digest: check.digest };
   }
   const list = tpl.communityImages || [];
   const wanted = String(opt.communityImage || '').trim();
   const hit = wanted ? list.find((x) => `${x.name}:${x.tag}` === wanted || x.name === wanted) : list[0];
-  if (!hit && !custom) return { ok: false, reason: '该模板没有可信社区镜像，请改用官方镜像或填写自定义镜像', code: 'EIMAGE_UNAVAILABLE' };
-  const image = custom || `${hit.name}:${hit.tag}`;
+  if (!hit) return { ok: false, reason: '该模板没有可信社区镜像，请使用官方镜像或自定义镜像', code: 'EIMAGE_UNAVAILABLE' };
+  let image = String(hit.name).includes(':') ? String(hit.name) : `${hit.name}:${hit.tag}`;
+  if (wanted && custom) {
+    const check = validateImageRef(custom);
+    if (!check.ok) return { ok: false, reason: check.reason, code: 'EIMAGEINVALID' };
+    image = custom;
+  }
+  const check = validateImageRef(image);
   return {
     ok: true,
     image,
@@ -454,8 +466,24 @@ export function resolveMediaImage(tpl, opt = {}) {
     communityNote: custom ? '自定义镜像：使用者自行确认来源、授权与供应链' : hit.note || '社区镜像',
     license: hit?.license || '',
     risk: hit?.risk || '',
-    digest: /@sha256:[a-f0-9]{12}/i.exec(image)?.[0] || '',
+    digest: check.digest || '',
   };
+}
+
+/** G1：custom 必须 repo:tag 或 @sha256；不自动补 latest；拒绝空值与控制字符。 */
+export function validateImageRef(raw) {
+  const image = normalizeImage(raw);
+  if (!image) return { ok: false, reason: '镜像地址不能为空', code: 'EIMAGEINVALID' };
+  if (rejectsImageName(String(raw || ''))) return { ok: false, reason: '镜像地址包含换行或控制字符', code: 'EIMAGEINVALID' };
+  if (/\s/.test(image)) return { ok: false, reason: '镜像地址不能包含空白', code: 'EIMAGEINVALID' };
+  if (image.includes('@sha256:')) {
+    const m = /@sha256:([a-f0-9]{64})$/i.exec(image);
+    if (!m) return { ok: false, reason: 'digest 必须是完整 sha256（64 位十六进制）', code: 'EIMAGEINVALID' };
+    return { ok: true, digest: '@sha256:' + m[1].slice(0, 12) };
+  }
+  const m = /^([a-zA-Z0-9][a-zA-Z0-9._\/-]*):([a-zA-Z0-9_][a-zA-Z0-9._-]{0,127})$/.exec(image);
+  if (!m) return { ok: false, reason: '自定义镜像必须写完整 repository:tag，且必须显式提供 tag', code: 'EIMAGEINVALID' };
+  return { ok: true, digest: '' };
 }
 
 export function rejectsImageName(raw) {
