@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { start as startCommand } from './exec.js';
+import { start as startCommand, killTree } from './exec.js';
 
 /** FnBox 自建栈的 compose 文件是唯一真源；只允许操作 data/stacks 下的文件。 */
 export function stackFile(ctx, id) {
@@ -72,13 +72,15 @@ export async function verifyOnePanel(ctx, { domain, sha256 }) {
 }
 
 /** 执行 compose 子命令，返回输出；调用方负责超时与取消。 */
-export function compose(ctx, file, args, cwd) {
+export function compose(ctx, file, args, cwd, signal) {
   return new Promise((resolve, reject) => {
     const child = startCommand('docker', ['compose', '-f', file, ...args], { cwd, env: process.env });
     let out = '';
-    const timer = setTimeout(() => { try { child.kill('SIGTERM'); } catch {}; reject(Object.assign(new Error('compose 超时'), { code: 'ETIMEDOUT' })); }, 120000);
+    const timer = setTimeout(() => { try { killTree(child); } catch {}; reject(Object.assign(new Error('compose 超时'), { code: 'ETIMEDOUT' })); }, 120000);
     child.stdout.on('data', (d) => (out += d));
     child.stderr.on('data', (d) => (out += d));
+    const onAbort = () => { try { killTree(child); } catch {}; clearTimeout(timer); reject(Object.assign(new Error('已取消'), { code: 'EJOBCANCELED' })); };
+    if (signal) { if (signal.aborted) onAbort(); else signal.addEventListener('abort', onAbort, { once: true }); }
     child.on('error', (e) => { clearTimeout(timer); reject(e); });
     child.on('close', (code) => { clearTimeout(timer); code === 0 ? resolve(out) : reject(Object.assign(new Error(out.slice(-1200) || ('compose exit ' + code)), { code: 'EPERM' })); });
   });
