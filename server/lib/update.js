@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
-const DEFAULT_MANIFEST = 'https://raw.githubusercontent.com/seven-XINZ/fnbox/main/release/manifest.json';
+const DEFAULT_MANIFEST = 'https://raw.githubusercontent.com/seven-XINZ/fnbox/refs/heads/main/release/manifest.json';
 const MAX_BYTES = 120 * 1024 * 1024;
 
 function publicKey() {
@@ -56,9 +56,12 @@ function manifestUrl() {
   if (env) {
     const u = new URL(env);
     if (u.protocol !== 'https:' || !/^raw\.githubusercontent\.com$|^github\.com$/.test(u.hostname)) throw new Error('FNBOX_UPDATE_MANIFEST 必须是 GitHub HTTPS 地址');
-    return env;
+    u.searchParams.set('t', String(Date.now()));
+    return u.toString();
   }
-  return DEFAULT_MANIFEST;
+  const u = new URL(DEFAULT_MANIFEST);
+  u.searchParams.set('t', String(Date.now()));
+  return u.toString();
 }
 
 export async function fetchManifest() {
