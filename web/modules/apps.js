@@ -1,0 +1,252 @@
+(function () {
+  const M = (window.FNBOX_MODULES = window.FNBOX_MODULES || {});
+  const { icon, badge, esc, bytes } = FB;
+  const SCHEME = 'ht' + 'tp://';
+
+  function field(label, id, value, hint, opts = '') {
+    return `<label class="fld"><span>${label}</span><input ${opts} id="${id}" value="${esc(value ?? '')}" /><div class="hint">${hint}</div></label>`;
+  }
+
+  function discoveredCard(x) {
+    const running = badge(x.running ? '运行中' : '已停止', x.running ? 'ok' : 'mute');
+    const urls = (x.urls || []).map((u) => `<a class="btn sm port-link" href="${esc(u.url)}" target="_blank" rel="noopener">${icon('external', 11)} ${esc(u.label || u.port)}</a>`).join('');
+    return `<div class="app-card discovered-card">
+      <div class="app-head"><div class="app-ico">${esc((x.name || '?').slice(0, 1))}</div>
+        <div style="min-width:0"><div class="app-name">${esc(x.name)}</div><div class="dim tiny mono">${esc(x.kind === 'compose' ? 'Compose 项目' : x.kind === 'fnos' ? 'fnOS 应用' : 'Docker 容器')}${x.containers ? ' · ' + x.containers + ' 个容器' : ''}</div></div></div>
+      <div class="app-desc">${esc(x.status || (x.running ? '运行中' : '已停止'))}${x.composeFile ? '<br><span class="mono tiny">' + esc(x.composeFile) + '</span>' : ''}</div>
+      <div class="app-foot">${running}${x.readOnly ? badge('只读纳管', 'info') : badge('自动纳管', 'ok')}
+        <div class="spacer" style="flex:1"></div>
+        ${urls || (x.kind !== 'fnos' ? `<button class="btn sm ghost js-goto-docker">${icon('docker', 12)} Docker 详情</button>` : '')}
+      </div>
+    </div>`;
+  }
+
+  M.apps = {
+    async mount(host, ctx) {
+      let timer = null;
+      let data = null;
+      let onepanel = null;
+      let tab = 'discovered';
+      let filter = '';
+
+      host.innerHTML = `<div class="empty"><div class="icon spin">${icon('refresh', 24)}</div><h4>读取应用与已发现项目…</h4></div>`;
+
+      async function fetchAll() {
+        const [a, p] = await Promise.all([
+          ctx.api('/api/apps'),
+          ctx.api('/api/onepanel').catch(() => ({ installed: false })),
+        ]);
+        data = a;
+        onepanel = p;
+        if (data.discovered && data.discovered.length) tab = 'discovered';
+        else if (data.fnos.available) tab = 'fnos';
+        else tab = 'catalog';
+      }
+
+      try { await fetchAll(); }
+      catch (e) { host.innerHTML = FB.empty('warning', '读取失败', esc(e.message)); return; }
+
+      host.innerHTML = `
+        <div class="grid g4" id="ap-stats"></div>
+        <div class="card mt16 fade-up">
+          <div class="toolbar">
+            <div class="tabs" id="ap-tabs">
+              <button class="tab" data-tab="discovered">已发现</button>
+              <button class="tab" data-tab="fnos">fnOS 应用</button>
+              <button class="tab" data-tab="catalog">应用目录</button>
+              <button class="tab" data-tab="deployed">已部署</button>
+            </div>
+            <div class="spacer"></div>
+            <span class="search">${icon('search', 14)}<input placeholder="搜索应用" id="ap-search" /></span>
+          </div>
+          <div class="card-body" id="ap-policy" style="padding:10px 18px;border-bottom:1px solid var(--line)"></div>
+          <div id="ap-panel"></div>
+        </div>`;
+
+      function stats(d) {
+        const discovered = (d.discovered || []).length;
+        const running = d.docker && d.docker.available ? d.docker.running : '—';
+        return [
+          ['已发现项目', discovered, 'search', 'Docker / Compose / fnOS 自动纳管'],
+          ['fnOS 应用', d.fnos.available ? d.fnos.apps.length : '—', 'apps', d.fnos.available ? '本机已安装' : '未连接 fnOS'],
+          ['应用模板', d.catalog.length, 'docker', '不会自动安装'],
+          ['运行容器', running, 'play', d.docker && d.docker.available ? 'Docker 中' : 'Docker 未启用'],
+        ].map(([l, v, ic, f]) => `<div class="card stat fade-up"><div class="stat-top"><span class="ico">${icon(ic, 15)}</span>${l}</div>
+          <div class="stat-value" style="font-size:26px">${v}</div><div class="stat-foot">${esc(f)}</div></div>`).join('');
+      }
+
+      function onePanelCard() {
+        if (!onepanel || !onepanel.installed) return '';
+        return `<div class="card mb14" style="border-color:rgba(79,140,255,.3)"><div class="card-body" style="padding:13px 16px">
+          <div class="row wrap"><b>1Panel 实例</b>${badge(onepanel.running ? '运行中' : '已停止', onepanel.running ? 'ok' : 'warn')}<span class="dim tiny">${esc(onepanel.version || '')} · 端口 ${onepanel.port}</span>
+          <div class="spacer" style="flex:1"></div><a class="btn sm" href="${esc(onepanel.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开 1Panel</a>
+          <button class="btn sm ghost js-1panel-uninstall" style="color:#ffb0b0">${icon('trash', 12)} 卸载 1Panel</button></div>
+          <div class="hint dim tiny mt8">已自动纳入管理；启停、卸载在 Docker 页的「1Panel 实例」卡片中操作。卸载只针对 1Panel，不影响其它容器。</div>
+        </div></div>`;
+      }
+
+      function panel(d) {
+        host.querySelector('#ap-stats').innerHTML = stats(d);
+        const policy = host.querySelector('#ap-policy');
+        policy.innerHTML = `<span class="dim tiny">${icon('shield', 12)} 初始化不会自动安装任何项目。点击「安装」才会创建 Compose，安装前可填写端口、目录、时区、PUID/PGID、镜像与环境变量。</span>`;
+        if (tab === 'discovered') {
+          const list = (d.discovered || []).filter((x) => !filter || (x.name + ' ' + (x.appName || '')).toLowerCase().includes(filter));
+          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:14px">${onePanelCard()}
+            <div class="app-grid">${list.map(discoveredCard).join('') || FB.empty('search', '没有发现项目', '安装 Docker 应用或项目后，FnBox 会自动纳入；也可到「应用目录」手动安装')}</div></div>`;
+          host.querySelectorAll('.js-goto-docker').forEach((b) => b.addEventListener('click', () => FB.go('docker')));
+          const ub = host.querySelector('.js-1panel-uninstall');
+          if (ub) ub.addEventListener('click', async () => {
+            try {
+              const impact = await ctx.api('/api/onepanel/impact');
+              const cs = (impact.containers || []).map((x) => `<li><b>${esc(x.name)}</b> <span class="dim tiny">${esc(x.image)} · ${esc(x.state)}</span></li>`).join('') || '<li class="dim">未发现 1Panel 专属容器</li>';
+              const deps = (impact.dependent || []).map((x) => `<li><b>${esc(x.name)}</b> <span class="dim tiny">${esc(x.image)} · ${esc(x.state)}</span></li>`).join('') || '<li class="dim">未发现关联依赖</li>';
+              FB.modal({
+                title: '卸载 1Panel（只卸载 1Panel）',
+                body: `<div class="hint" style="line-height:1.7">影响清单（仅展示，不会自动停止其它服务）：</div>
+                  <div class="b mt10">1Panel 自身容器</div><ul class="small dim">${cs}</ul>
+                  <div class="b mt10">可能关联的组件</div><ul class="small dim">${deps}</ul>
+                  <div class="hint dim tiny mt10">${esc(impact.note)}</div>
+                  <label class="fld mt10"><span><input type="checkbox" id="op-ack" /> 我已核对影响清单，确认只卸载 1Panel</span></label>
+                  <label class="fld"><span>确认词</span><input id="op-confirm" placeholder="输入 UNINSTALL_1PANEL" /></label>
+                  <div class="hint dim tiny">需要先在「设置 → Root 授权」配置 root；卸载前会自动备份 1Panel 数据目录。</div>`,
+                okText: '备份并卸载', wide: true,
+                onOk: async (box) => {
+                  if (!box.querySelector('#op-ack').checked) { FB.toast('请先勾选核对确认', 'err'); return false; }
+                  if (box.querySelector('#op-confirm').value.trim() !== 'UNINSTALL_1PANEL') { FB.toast('确认词不正确', 'err'); return false; }
+                  const r = await ctx.api('/api/onepanel/action', { method: 'POST', body: JSON.stringify({ action: 'uninstall', confirm: 'UNINSTALL_1PANEL' }) });
+                  FB.toast('1Panel 已卸载' + (r.backup ? '，备份：' + r.backup.path : ''), 'ok', 7000);
+                  setTimeout(load, 1200); return true;
+                }
+              });
+            } catch (e) { FB.toast(e.message, 'err'); }
+          });
+        } else if (tab === 'fnos') {
+          if (!d.fnos.available) {
+            host.querySelector('#ap-panel').innerHTML = FB.empty('apps', '未连接 fnOS 原生接口', esc(d.fnos.reason || '') + '<br>在「设置 → fnOS 连接」中填写 NAS 地址与账号后，可读取应用商店与系统入口。');
+            return;
+          }
+          const apps = d.fnos.apps.filter((a) => !filter || (a.name || '').toLowerCase().includes(filter) || (a.appName || '').toLowerCase().includes(filter));
+          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px"><div class="app-grid">
+            ${apps.map((a) => `<div class="app-card">
+              <div class="app-head"><div class="app-ico">${esc((a.name || '?').slice(0, 1))}</div>
+                <div style="min-width:0"><div class="app-name">${esc(a.name || a.appName)}</div><div class="dim tiny mono">${esc(a.appName)}</div></div></div>
+              <div class="app-desc">${a.port ? '端口 ' + esc(String(a.port)) : '系统应用'}</div>
+              <div class="app-foot">${badge(a.status || '已安装', a.status === 'running' ? 'ok' : 'mute')}
+                ${a.port ? `<span class="dim tiny">${esc(a.protocol || 'http')}://${esc(a.host || 'NAS')}:${esc(String(a.port))}</span>` : ''}</div>
+            </div>`).join('') || FB.empty('apps', '无匹配应用', '')}</div></div>`;
+        } else if (tab === 'catalog') {
+          const list = d.catalog.filter((a) => !filter || a.name.toLowerCase().includes(filter) || (a.category || '').toLowerCase().includes(filter));
+          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px"><div class="app-grid">
+            ${list.map((a) => `<div class="app-card">
+              <div class="app-head"><div class="app-ico">${esc(a.name.slice(0, 1))}</div>
+                <div style="min-width:0"><div class="app-name">${esc(a.name)}</div><div class="dim tiny">${esc(a.category)}</div></div></div>
+              <div class="app-desc">${esc(a.desc)}</div>
+              <div class="app-foot">${badge('端口 ' + a.port, 'mute')}
+                <div class="spacer" style="flex:1"></div>
+                <button class="btn sm primary js-deploy" data-id="${esc(a.id)}" data-name="${esc(a.name)}" data-port="${a.port}" data-image="${esc(a.image || '')}">${icon('download', 12)} 安装</button></div>
+            </div>`).join('') || FB.empty('apps', '无匹配应用', '')}</div></div>`;
+          host.querySelectorAll('.js-deploy').forEach((b) => b.addEventListener('click', () => deploy(b.dataset)));
+        } else {
+          host.querySelector('#ap-panel').innerHTML = d.deployed.length ? `<div class="table-wrap"><table class="tbl"><thead><tr>
+            <th>应用</th><th>端口</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody>
+            ${d.deployed.map((x) => `<tr>
+              <td><b>${esc(x.name)}</b><div class="dim tiny mono">${esc(x.dir)}</div></td>
+              <td>${x.config?.networkMode === 'host' ? badge('host 网络', 'info') : x.port ? `<a class="port-link" target="_blank" rel="noopener" href="${SCHEME}${esc(location.hostname)}:${esc(String(x.port))}/">${icon('external', 10)} ${esc(String(x.port))}</a>` : badge(String(x.port || '—'), 'info')}</td>
+              <td>${badge(x.status, x.status === 'running' ? 'ok' : x.status === 'failed' ? 'bad' : 'warn')}</td>
+              <td class="dim">${FB.dateTime(x.at)}</td>
+              <td class="right nowrap">
+                <button class="btn sm ghost js-dep-act" data-id="${x.id}" data-act="restart" title="重启">${icon('refresh', 12)}</button>
+                <button class="btn sm ghost js-dep-act" data-id="${x.id}" data-act="down" title="停止">${icon('pause', 12)}</button>
+                <button class="btn sm ghost js-compose" data-id="${x.id}" title="查看 compose">${icon('terminal', 12)}</button>
+                <button class="btn sm ghost js-dep-act" data-id="${x.id}" data-act="remove" style="color:#ffb0b0" title="移除">${icon('trash', 12)}</button>
+              </td></tr>`).join('')}
+            </tbody></table></div>` : FB.empty('docker', '还没有由 FnBox 安装的项目', '到「应用目录」选择项目，点击安装并填写配置');
+          host.querySelectorAll('.js-dep-act').forEach((b) => b.addEventListener('click', async () => {
+            if (b.dataset.act === 'remove') {
+              const ok = await FB.confirm({ title: '移除部署', text: '将执行 compose down 并删除部署记录（数据目录保留）。', okText: '移除' });
+              if (!ok) return;
+            }
+            try { await ctx.api(`/api/apps/deploy/${b.dataset.id}/${b.dataset.act}`, { method: 'POST' }); FB.toast('已提交'); setTimeout(load, 1200); }
+            catch (e) { FB.toast(e.message, 'err'); }
+          }));
+          host.querySelectorAll('.js-compose').forEach((b) => b.addEventListener('click', async () => {
+            try {
+              const r = await ctx.api('/api/apps/' + b.dataset.id + '/compose');
+              const dr = FB.drawer('docker-compose.yml', `<div class="row mb10"><button class="btn sm" id="copy-compose">${icon('external', 12)} 复制</button></div><pre class="code">${esc(r.compose)}</pre>`, { wide: true, sub: r.dir });
+              dr.body.querySelector('#copy-compose').addEventListener('click', () => { navigator.clipboard.writeText(r.compose).then(() => FB.toast('已复制')); });
+            } catch (e) { FB.toast(e.message, 'err'); }
+          }));
+        }
+      }
+
+      async function deploy(ds) {
+        const app = (data.catalog || []).find((a) => a.id === ds.id);
+        if (!app) return;
+        FB.modal({
+          title: '安装 ' + ds.name,
+          body: `<div class="hint dim tiny mb10">只有点击「开始安装」才会写入 Compose 并启动；留空的配置项使用 FnBox 默认值。</div>
+            <div class="form-row">
+              ${field('宿主端口', 'dep-port', ds.port, 'bridge 模式必填，不能与现有服务冲突；host 模式不映射端口，可留空使用模板默认值。', 'type="number" min="1" max="65535"')}
+              ${field('数据目录', 'dep-dir', '', '留空则使用 FnBox 应用私有目录；填写必须是已授权的飞牛目录（如 /vol1/1000/appdata/xxx）。', 'placeholder="留空默认"')}
+            </div>
+            <div class="form-row cols3">
+              ${field('时区', 'dep-tz', 'Asia/Shanghai', '容器 TZ 环境变量，默认 Asia/Shanghai。')}
+              ${field('PUID', 'dep-puid', '1000', '运行用户 UID，默认 1000；留空默认。', 'placeholder="1000"')}
+              ${field('PGID', 'dep-pgid', '1000', '运行用户 GID，默认 1000；留空默认。', 'placeholder="1000"')}
+            </div>
+            <div class="form-row">
+              ${field('镜像', 'dep-image', app.image || '', '留空使用模板镜像；自定义镜像请填写完整 repository:tag。')}
+              ${field('容器名称', 'dep-name', 'fnbox-' + app.id, '留空使用默认名称；只能包含字母、数字、点、下划线、短横线。')}
+            </div>
+            <label class="fld"><span>网络模式</span><select id="dep-net"><option value="bridge">bridge（映射端口）</option><option value="host">host（直接使用宿主网络）</option></select><div class="hint">host 模式不映射端口；需要访问容器 Web 时优先 bridge。</div></label>
+            <label class="fld"><span>附加环境变量</span><textarea id="dep-env" class="code" rows="2" placeholder="每行一个 KEY=VALUE，留空不追加">${esc((app.env || []).join('\n'))}</textarea><div class="hint">每行一个 KEY=VALUE；不要填写密码等敏感信息到模板可见字段。</div></label>`,
+          okText: '开始安装',
+          wide: true,
+          onOk: async (box) => {
+            const net = box.querySelector('#dep-net').value;
+            const port = Number(box.querySelector('#dep-port').value);
+            if (net !== 'host' && (!Number.isInteger(port) || port < 1 || port > 65535)) { FB.toast('端口无效', 'err'); return false; }
+            const config = {
+              port: Number.isInteger(port) ? port : 0,
+              dataDir: box.querySelector('#dep-dir').value.trim(),
+              timezone: box.querySelector('#dep-tz').value.trim() || 'Asia/Shanghai',
+              puid: box.querySelector('#dep-puid').value.trim() || '1000',
+              pgid: box.querySelector('#dep-pgid').value.trim() || '1000',
+              image: box.querySelector('#dep-image').value.trim(),
+              containerName: box.querySelector('#dep-name').value.trim(),
+              networkMode: net,
+              envText: box.querySelector('#dep-env').value,
+            };
+            await ctx.api('/api/apps/deploy', { method: 'POST', body: JSON.stringify({ id: ds.id, config }) });
+            FB.toast('安装任务已启动，正在拉取镜像', 'ok', 5000);
+            setTimeout(load, 1200);
+            return true;
+          },
+        });
+      }
+
+      async function load() {
+        try {
+          const [a, p] = await Promise.all([ctx.api('/api/apps'), ctx.api('/api/onepanel').catch(() => ({ installed: false }))]);
+          data = a; onepanel = p; panel(data);
+        } catch (e) {}
+      }
+
+      host.querySelectorAll('#ap-tabs .tab').forEach((t) => t.addEventListener('click', () => {
+        host.querySelectorAll('#ap-tabs .tab').forEach((x) => x.classList.remove('active'));
+        t.classList.add('active'); tab = t.dataset.tab; panel(data);
+      }));
+      host.querySelector('#ap-search').addEventListener('input', (e) => { filter = e.target.value.trim().toLowerCase(); panel(data); });
+
+      host.querySelectorAll('#ap-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
+      panel(data);
+      this.refresh = load;
+      timer = setInterval(() => {
+        if (document.hidden) return;
+        const anyRunning = (data.deployed || []).some((d) => ['deploying', 'stopping', 'removing'].includes(d.status));
+        if (anyRunning || tab === 'deployed') load();
+      }, 3000);
+      return () => clearInterval(timer);
+    },
+  };
+})();

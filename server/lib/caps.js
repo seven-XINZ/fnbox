@@ -1,0 +1,77 @@
+import fs from 'node:fs';
+import { sh, which } from './util.js';
+
+/**
+ * 能力探测：所有功能在缺依赖时优雅降级，不阻塞启动。
+ */
+const cache = { at: 0, value: null };
+const TTL = 15000;
+
+export async function probe() {
+  const now = Date.now();
+  if (cache.value && now - cache.at < TTL) return cache.value;
+
+  const caps = {
+    docker: null,
+    dockerCompose: false,
+    smartctl: null,
+    rsync: null,
+    sensors: null,
+    ip: !!which('ip'),
+    ss: !!which('ss'),
+    systemctl: !!which('systemctl'),
+    journalctl: !!which('journalctl'),
+    fnos: false,
+    procfs: fs.existsSync('/proc/stat'),
+    sysfs: fs.existsSync('/sys/class'),
+    unixSocket: true,
+    root: typeof process.getuid === 'function' ? process.getuid() === 0 : false,
+  };
+
+  const dockerBin = which('docker');
+  if (dockerBin) {
+    const r = await sh(dockerBin, ['version', '--format', '{{.Server.Version}}'], { timeout: 6000 });
+    if (r.ok) {
+      caps.docker = { bin: dockerBin, version: r.stdout.trim() };
+      const c = await sh(dockerBin, ['compose', 'version', '--format', '{{.Version}}'], { timeout: 6000 });
+      caps.dockerCompose = c.ok && !!c.stdout.trim();
+    } else {
+      caps.docker = { bin: dockerBin, version: null, error: r.stderr.trim().slice(0, 160) };
+    }
+  }
+
+  const smart = which('smartctl');
+  if (smart) {
+    const r = await sh(smart, ['--version'], { timeout: 5000 });
+    if (r.ok) caps.smartctl = { bin: smart, version: r.stdout.split('\n')[0].trim() };
+  }
+
+  const rsync = which('rsync');
+  if (rsync) {
+    const r = await sh(rsync, ['--version'], { timeout: 5000 });
+    if (r.ok) caps.rsync = { bin: rsync, version: r.stdout.split('\n')[0].trim() };
+  }
+
+  // fnOS 私有 WebSocket 端口（默认 5666）是否可达 —— 仅本机探测
+  caps.fnos = fs.existsSync('/usr/trim') || fs.existsSync('/var/apps') || fs.existsSync('/usr/local/apps');
+
+  cache.at = now;
+  cache.value = caps;
+  return caps;
+}
+
+export function invalidate() {
+  cache.at = 0;
+  cache.value = null;
+}
+
+export function summary(caps) {
+  const items = [];
+  items.push({ key: 'docker', label: 'Docker', ok: !!caps.docker && !!caps.docker.version, detail: caps.docker?.version || '未检测到' });
+  items.push({ key: 'smart', label: 'SMART', ok: !!caps.smartctl, detail: caps.smartctl?.version || '未安装 smartctl' });
+  items.push({ key: 'rsync', label: 'rsync', ok: !!caps.rsync, detail: caps.rsync?.version || '未安装' });
+  items.push({ key: 'procfs', label: '/proc', ok: caps.procfs, detail: caps.procfs ? '可用' : '不可用' });
+  items.push({ key: 'sysfs', label: '/sys', ok: caps.sysfs, detail: caps.sysfs ? '可用' : '不可用' });
+  items.push({ key: 'fnos', label: 'fnOS', ok: caps.fnos, detail: caps.fnos ? '原生环境' : '通用 Linux' });
+  return items;
+}

@@ -1,0 +1,46 @@
+name: Bug 报告
+description: 安装、页面或接口异常
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 请先确认使用最新版本，并删除日志中的 token、密码和内网地址。
+  - type: input
+    id: version
+    attributes:
+      label: FnBox 版本
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      options: [x86, ARM, 其他]
+    validations:
+      required: true
+  - type: input
+    id: fnos
+    attributes:
+      label: fnOS 版本
+      placeholder: 1.2.1102
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期与实际
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志
+      description: 请先脱敏
+      render: shell

@@ -1,0 +1,8 @@
+{
+  "defaults": {
+    "run-as": "package"
+  },
+  "username": "fnbox",
+  "groupname": "fnbox",
+  "join-groups": ["disk", "docker"]
+}

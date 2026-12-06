@@ -1,0 +1,26 @@
+[
+  {
+    "stepTitle": "访问密码（可选）",
+    "items": [
+      {
+        "type": "password",
+        "field": "wizard_password",
+        "label": "访问密码",
+        "helpText": "留空表示不启用密码。启用后访问应用需要先登录，建议在多人共用或端口暴露时设置。"
+      },
+      {
+        "type": "tips",
+        "helpText": "密码只保存在应用私有目录中（scrypt 散列，600 权限），不会上传到任何服务器。之后可在应用内「设置 → 访问密码」中修改或关闭。"
+      }
+    ]
+  },
+  {
+    "stepTitle": "数据范围说明",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "应用以独立包用户运行（非 root），文件管理只能访问「应用设置 → 可访问的文件」里授权的目录。<br>Docker、SMART、rsync 能力在本机缺失时会自动降级，不影响其它功能。"
+      }
+    ]
+  }
+]

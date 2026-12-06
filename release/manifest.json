@@ -1,0 +1,20 @@
+{
+  "version": "1.3.3",
+  "channel": "stable",
+  "publishedAt": "2026-12-06T17:56:07.428Z",
+  "minVersion": "1.2.0",
+  "configSchema": 1,
+  "platforms": {
+    "x86": {
+      "url": "https://github.com/seven-XINZ/fnbox/releases/download/v1.3.3/fnbox_1.3.3_x86.fpk",
+      "sha256": "218607bc11f6a6d009dfbc84aa841559b13751bec7309180d6c83cd3ffa20c7b",
+      "size": 544648
+    },
+    "arm": {
+      "url": "https://github.com/seven-XINZ/fnbox/releases/download/v1.3.3/fnbox_1.3.3_arm.fpk",
+      "sha256": "784dce2963730ec8114a7a7d77e6823cdb14f3f162759ef08406761fb946e9a1",
+      "size": 544647
+    }
+  },
+  "signature": "eJtli9CL/Z9gQe2Nf2uhUavMd/S/yY6xQcE/+xcClw6FQUlHxPn3bRhm9pv8qBMVTOvNlh8PFmiSWqub8Z1qAg=="
+}

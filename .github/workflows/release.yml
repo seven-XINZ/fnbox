@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run check
+      - run: npm test
+      - run: npm run release
+      - name: 校验结构
+        run: |
+          node scripts/verify-fpk.mjs dist/fnbox_1.0.0_x86.fpk
+          node scripts/verify-fpk.mjs dist/fnbox_1.0.0_arm.fpk
+      - name: 源码包与校验和
+        run: |
+          sudo apt-get update && sudo apt-get install -y zip
+          zip -qr /tmp/fnbox_1.0.0_src.zip . -x 'dist/*' 'stage/*' 'node_modules/*' '.git/*'
+          mv /tmp/fnbox_1.0.0_src.zip dist/fnbox_1.0.0_src.zip
+          cd dist
+          sha256sum *.fpk *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.fpk
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
+          body: |
+            ## 安装
+            1. 下载对应平台 `.fpk`（x86 / ARM）
+            2. fnOS 应用中心 → 手动安装 → 选择文件
+            3. 打开「飞牛管家」，按需配置 fnOS 连接与存储授权
+
+            媒体中心只提供官方/开源镜像：Jellyfin、官方 Emby、Plex、Navidrome、Audiobookshelf、Calibre-Web。不包含破解或授权绕过版本。

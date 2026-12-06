@@ -1,0 +1,360 @@
+#!/usr/bin/env node
+/**
+ * 实跑自检：临时端口起服务，按网关前缀访问关键接口并做写操作断言。
+ * 用法：npm test
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { buildCompose, normalizeImage, templateById } from '../server/lib/media.js';
+import { composeFor } from '../server/routes/apps.js';
+import { ONEPANEL_UNINSTALL_INPUT, parseAddress } from '../server/lib/onepanel.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const BASE = '/app/fnbox';
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fnbox-test-'));
+const dataDir = path.join(tmpRoot, 'var');
+const etcDir = path.join(tmpRoot, 'etc');
+const authDir = path.join(tmpRoot, 'files');
+fs.mkdirSync(authDir, { recursive: true });
+
+let pass = 0;
+let fail = 0;
+function ok(msg, extra = '') { pass++; console.log(`  ✓ ${msg}${extra ? '  ' + extra : ''}`); }
+function bad(msg, extra = '') { fail++; console.log(`  ✗ ${msg}${extra ? '  ' + extra : ''}`); }
+
+function freePort() {
+  return new Promise((resolve) => {
+    const s = net.createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const p = s.address().port;
+      s.close(() => resolve(p));
+    });
+  });
+}
+
+async function waitHealth(url, tries = 40) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url);
+      if (r.ok) return true;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  return false;
+}
+
+async function call(method, p, body, extraHeaders = {}) {
+  const res = await fetch(`http://127.0.0.1:${port}${BASE}${p}`, {
+    method,
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...extraHeaders },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = null;
+  const text = await res.text();
+  try { data = JSON.parse(text); } catch { data = text.slice(0, 200); }
+  return { status: res.status, data, headers: res.headers };
+}
+
+let port;
+let child;
+
+async function main() {
+  port = await freePort();
+  console.log(`[selftest] 启动服务，端口 ${port}，临时目录 ${tmpRoot}`);
+  child = spawn(process.execPath, [path.join(ROOT, 'server/index.js')], {
+    env: {
+      ...process.env,
+      SS_PORT: String(port),
+      SS_HOST: '127.0.0.1',
+      SS_BASE: BASE,
+      SS_DATA_DIR: dataDir,
+      SS_ETC_DIR: etcDir,
+      SS_AUTH_FILE: path.join(etcDir, 'auth.env'),
+      SS_PATHS_FILE: path.join(etcDir, 'paths.env'),
+      SS_ROOTS: authDir,
+      SS_SOCKETS: '',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let log = '';
+  child.stdout.on('data', (d) => (log += d));
+  child.stderr.on('data', (d) => (log += d));
+
+  const up = await waitHealth(`http://127.0.0.1:${port}${BASE}/api/health`);
+  if (!up) {
+    bad('服务未在超时内就绪');
+    console.log(log);
+    cleanup();
+    return finish();
+  }
+  ok('服务启动并响应 /api/health（含网关前缀剥离）');
+
+  const sess0 = await call('GET', '/api/session');
+  if (sess0.data.authMode === 'open' && sess0.data.role === 'admin') ok('初始为 open 模式，角色 admin');
+  else bad('初始会话字段异常', JSON.stringify(sess0.data).slice(0, 140));
+
+  /* 读接口 */
+  console.log('\n[只读接口]');
+  const gets = [
+    '/api/session', '/api/system', '/api/dashboard', '/api/history', '/api/metrics',
+    '/api/processes', '/api/monitor/io', '/api/storage',
+    '/api/network', '/api/users', '/api/apps', '/api/apps/catalog', '/api/docker',
+    '/api/logs/sources', '/api/checkup', '/api/alerts', '/api/tasks', '/api/backups',
+    '/api/settings', '/api/fnos/status',
+  ];
+  const storage = await call('GET', '/api/storage');
+  const dev = ((storage.data.devices || []).find((x) => x.type === 'disk' && x.name) || {}).name;
+  if (dev) {
+    const sm = await call('GET', '/api/storage/smart?device=' + encodeURIComponent('/dev/' + dev));
+    (sm.status === 200 ? ok : bad)('GET /api/storage/smart', sm.status === 200 ? '' : `status=${sm.status}`);
+  } else {
+    ok('GET /api/storage/smart 跳过（当前无物理磁盘）');
+  }
+
+  for (const p of gets) {
+    const r = await call('GET', p);
+    if (r.status === 200 && (r.data === null || r.data.ok !== false)) ok(`GET ${p}`);
+    else bad(`GET ${p}`, `status=${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  }
+
+  /* 媒体中心 */
+  console.log('\n[媒体中心]');
+  const mo = await call('GET', '/api/media/overview');
+  if (mo.status === 200 && mo.data.ok && Array.isArray(mo.data.services) && mo.data.services.length >= 7) {
+    ok('GET /api/media/overview', `${mo.data.services.length} 个服务，docker=${mo.data.dockerAvailable}`);
+  } else bad('媒体概览结构异常', JSON.stringify(mo.data).slice(0, 160));
+  const mt = await call('GET', '/api/media/templates');
+  const tpls = mt.data.templates || [];
+  const need = ['jellyfin', 'emby', 'plex', 'navidrome', 'audiobookshelf', 'calibre', 'qbittorrent', 'transmission', 'jackett', 'flaresolverr', 'iyuu', 'moviepilot', 'nastool', 'mpstack'];
+  if (mt.status === 200 && tpls.length === 14 && tpls.every((t) => t.official || t.community) && need.every((id) => tpls.some((t) => t.id === id))) ok('GET /api/media/templates', `${tpls.length} 个模板，14 类齐全`);
+  else bad('媒体模板缺失或含未声明来源项', `count=${tpls.length}`);
+
+  const mp = templateById('moviepilot');
+  const mpYaml = buildCompose(mp, { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', port: 3000, timezone: 'Asia/Shanghai', puid: 1000, pgid: 1000 });
+  if (mpYaml.includes('3000:3000') && mpYaml.includes('3001:3001') && mpYaml.includes('stop_grace_period: 120s') && !mpYaml.includes('docker.sock')) ok('MoviePilot V3 Compose', '双端口 / 120s / 无 docker.sock');
+  else bad('MoviePilot V3 Compose 不符合官方口径');
+
+  const qbYaml = buildCompose(templateById('qbittorrent'), { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', port: 8080, timezone: 'Asia/Shanghai', puid: 1000, pgid: 1000 });
+  if (qbYaml.includes('WEBUI_PORT=8080') && qbYaml.includes('6881:6881/udp') && qbYaml.includes('/downloads')) ok('qBittorrent Compose', 'WEBUI 同端口 / TCP+UDP / downloads');
+  else bad('qBittorrent Compose 不符合 LinuxServer 口径');
+
+  const stackYaml = buildCompose(templateById('mpstack'), { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', timezone: 'Asia/Shanghai', puid: 1000, pgid: 1000, components: ['emby', 'qb', 'jackett', 'flare', 'subfinder'] });
+  if (stackYaml.includes('network_mode: host') && stackYaml.includes('image: emby/embyserver:latest') && stackYaml.includes('WEBUI_PORT=18080') && !stackYaml.includes('amilys/embyserver') && !stackYaml.includes('helloz/qbittorrent') && !stackYaml.includes('docker.sock') && !stackYaml.includes('AUTH_SITE')) ok('MoviePilot 全栈 Compose', 'host / 官方 Emby / 官方 qB / 无 AUTH_SITE');
+  else bad('MoviePilot 全栈 Compose 不符合适配口径');
+
+  const customJelly = buildCompose(templateById('jellyfin'), { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', image: 'registry.example.com/team/jellyfin:11' });
+  if (customJelly.includes('image: registry.example.com/team/jellyfin:11')) ok('组件自定义镜像', 'registry.example.com/team/jellyfin:11');
+  else bad('组件自定义镜像未写入 Compose');
+
+  const customStack = buildCompose(templateById('mpstack'), { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', components: ['emby', 'qb'], images: { mp: 'custom/mp:1', emby: 'custom/emby:2' } });
+  if (customStack.includes('image: custom/mp:1') && customStack.includes('image: custom/emby:2') && customStack.includes('image: lscr.io/linuxserver/qbittorrent:latest')) ok('全栈自定义镜像', '按组件覆盖，未填写保留默认');
+  else bad('全栈自定义镜像未按组件生效');
+  const miBad = await call('POST', '/api/media/install', { kind: 'nope' });
+  (miBad.status === 400 ? ok : bad)('未知媒体类型被拒绝（400）', 'status=' + miBad.status);
+  const miOut = await call('POST', '/api/media/install', { kind: 'jellyfin', mediaRoot: '/etc' });
+  (miOut.status === 403 ? ok : bad)('媒体目录越界被拒绝（403）', 'status=' + miOut.status);
+  const anyImage = normalizeImage('bad image;rm');
+  if (anyImage === 'bad image;rm') ok('任意自定义镜像不拦截', '仅提示，不拒绝');
+  else bad('自定义镜像被意外改写', anyImage);
+  const anyYaml = buildCompose(templateById('jellyfin'), { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', image: anyImage });
+  if (anyYaml.includes('image: bad image;rm')) ok('非标准镜像仍写入 Compose', 'bad image;rm');
+  else bad('非标准镜像未写入 Compose');
+  const embyCommunity = normalizeImage('amilys/embyserver:4.8.0.56');
+  if (embyCommunity === 'amilys/embyserver:4.8.0.56') ok('amilys Emby 镜像保留', embyCommunity);
+  else bad('amilys Emby 镜像被改写', embyCommunity);
+  const embyCommunityYaml = buildCompose(templateById('emby'), { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', image: embyCommunity });
+  if (embyCommunityYaml.includes('image: amilys/embyserver:4.8.0.56')) ok('amilys Emby 写入 Compose', '未拦截');
+  else bad('amilys Emby 未写入 Compose');
+  const qbCommunity = normalizeImage('helloz/qbittorrent');
+  if (qbCommunity === 'helloz/qbittorrent') ok('helloz qB 镜像保留', qbCommunity);
+  else bad('helloz qB 镜像被改写', qbCommunity);
+  const qbCommunityYaml = buildCompose(templateById('qbittorrent'), { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', image: qbCommunity });
+  if (qbCommunityYaml.includes('image: helloz/qbittorrent')) ok('helloz qB 写入 Compose', '未拦截');
+  else bad('helloz qB 未写入 Compose');
+  const mc = await call('POST', '/api/media/connect', { kind: 'jellyfin' });
+  (mc.status === 400 ? ok : bad)('连接缺地址/密钥被拒绝（400）', 'status=' + mc.status);
+
+  /* 应用安装配置生成 */
+  console.log('\n[应用安装配置]');
+  const appCfg = { containerName: 'fnbox-demoapp', image: 'ghcr.io/example/demo:1.2', port: 18080, timezone: 'Asia/Shanghai', puid: '1000', pgid: '1000', dataDir: path.join(authDir, 'appdata'), networkMode: 'bridge', envText: 'FOO=bar' };
+  const appYaml = composeFor({ id: 'demoapp', port: 8080, env: ['BASE=1'] }, appCfg, path.join(authDir, 'stacks/demoapp'));
+  const bridgeOk = appYaml.includes('image: ghcr.io/example/demo:1.2') && appYaml.includes('18080:8080') && appYaml.includes('TZ') && appYaml.includes('PUID') && appYaml.includes('FOO=bar') && appYaml.includes('container_name: fnbox-demoapp');
+  (bridgeOk ? ok : bad)('安装向导生成 Compose（bridge/端口/环境/用户）');
+  const hostYaml = composeFor({ id: 'demoapp', port: 8080, env: [] }, { ...appCfg, networkMode: 'host' }, path.join(authDir, 'stacks/demoapp'));
+  (hostYaml.includes('network_mode: host') && !hostYaml.includes('ports:') ? ok : bad)('host 网络模式不映射端口');
+  (ONEPANEL_UNINSTALL_INPUT === 'y\nn\n' ? ok : bad)('1Panel 卸载固定保留数据目录', JSON.stringify(ONEPANEL_UNINSTALL_INPUT));
+  const parsed = parseAddress('面板地址: https://1p.example.com:26911/\n用户: seven', 'nas.local');
+  (parsed.url === 'https://1p.example.com:26911/' && parsed.port === 26911 ? ok : bad)('1Panel 安全入口地址解析', parsed.url);
+
+  /* 站点工坊 */
+  console.log('\n[站点工坊]');
+  const siteRoot = path.join(authDir, 'sites/static');
+  const staticSite = await call('POST', '/api/ops/sites', { name: 'Selftest Static', code: 'selftest-static', domains: ['static.example.com'], mode: 'static', root: siteRoot, ports: [{ port: 18080, ipv6: true }, { port: 18081 }] });
+  const staticConf = staticSite.data.site?.configPath || '';
+  if (staticSite.status === 200 && fs.existsSync(staticConf) && fs.readFileSync(staticConf, 'utf8').includes('listen [::]:18080') && fs.readFileSync(staticConf, 'utf8').includes('listen 18081')) ok('静态站多端口 + IPv6', '18080/18081');
+  else bad('静态站配置未生成多端口/IPv6', `status=${staticSite.status}`);
+
+  const proxySite = await call('POST', '/api/ops/sites', { name: 'Selftest Proxy', code: 'selftest-proxy', domains: ['proxy.example.com'], mode: 'proxy', upstream: 'http://127.0.0.1:8096', proxyWs: true, load: { method: 'least_conn', nodes: [{ address: '127.0.0.1:8096', weight: 3, maxFails: 2, failTimeout: 5, maxConns: 50 }, { address: '127.0.0.1:8097', weight: 1 }] } });
+  const proxyConf = proxySite.data.site?.configPath || '';
+  const proxyText = fs.existsSync(proxyConf) ? fs.readFileSync(proxyConf, 'utf8') : '';
+  if (proxySite.status === 200 && proxyText.includes('least_conn') && proxyText.includes('weight=3') && proxyText.includes('max_fails=2') && proxyText.includes('max_conns=50') && proxyText.includes('Upgrade')) ok('反代负载节点与 WebSocket', 'least_conn / weight / max_fails / max_conns');
+  else bad('反代负载配置不完整', `status=${proxySite.status}`);
+
+  const forwardSite = await call('POST', '/api/ops/sites', { name: 'Selftest Forward', code: 'selftest-forward', mode: 'forward', streams: [{ protocol: 'udp', listen: 15353, target: '127.0.0.1:53' }, { protocol: 'tcp', listen: 13306, target: '127.0.0.1:3306' }] });
+  const forwardConf = forwardSite.data.site?.streamPath || '';
+  const forwardText = fs.existsSync(forwardConf) ? fs.readFileSync(forwardConf, 'utf8') : '';
+  if (forwardSite.status === 200 && forwardText.includes('udp') && forwardText.includes('15353') && forwardText.includes('13306')) ok('TCP/UDP 四层转发', 'udp 15353 / tcp 13306');
+  else bad('四层转发配置未生成', `status=${forwardSite.status}`);
+
+  const preview = await call('POST', '/api/ops/sites/preview', { name: 'Selftest Preview', mode: 'static', root: siteRoot, domains: ['preview.example.com'] });
+  if (preview.status === 200 && preview.data.ok && preview.data.config) ok('建站配置预览', 'nginx 预览可生成');
+  else bad('建站配置预览失败', `status=${preview.status}`);
+
+  const health = await call('POST', '/api/ops/sites/health', {});
+  if (health.status === 200 && health.data.summary?.total >= 3) ok('站点巡检', `healthy=${health.data.summary.healthy}/${health.data.summary.total}`);
+  else bad('站点巡检失败', `status=${health.status}`);
+  const report = await call('GET', '/api/ops/report');
+  if (report.status === 200 && report.data.report?.counts?.sites >= 3) ok('运维报表', `sites=${report.data.report.counts.sites}`);
+  else bad('运维报表失败', `status=${report.status}`);
+
+  /* 文件写链路 */
+  console.log('\n[文件与沙箱]');
+  const created = await call('POST', '/api/files/mkdir', { path: path.join(authDir, 'docs') });
+  (created.status === 200 ? ok : bad)('创建目录 docs');
+
+  const hello = path.join(authDir, 'docs/hello.txt');
+  const written = await call('PUT', '/api/files/write?path=' + encodeURIComponent(hello), { content: 'hello fnbox' });
+  (written.status === 200 ? ok : bad)('写入 hello.txt');
+
+  const read = await call('GET', '/api/files/read?path=' + encodeURIComponent(path.join(authDir, 'docs/hello.txt')));
+  if (read.status === 200 && String(read.data.content || read.data.text || '').includes('hello fnbox')) ok('读回内容一致');
+  else bad('读回内容不一致', JSON.stringify(read.data).slice(0, 160));
+
+  const escaped = await call('GET', '/api/files?path=' + encodeURIComponent('/etc'));
+  if (escaped.status === 403) ok('越界路径被拒绝（403）');
+  else bad('越界路径未被拒绝', `status=${escaped.status}`);
+
+  /* 任务链路 */
+  console.log('\n[计划任务]');
+  const t = await call('POST', '/api/tasks', { name: 'selftest', expr: '* * * * *', command: 'echo hello' });
+  const tid = t.data.task && t.data.task.id;
+  (t.status === 200 && tid ? ok : bad)('创建任务', tid || JSON.stringify(t.data).slice(0, 120));
+  if (tid) {
+    const run = await call('POST', `/api/tasks/${tid}/run`);
+    (run.status === 200 ? ok : bad)('立即执行任务');
+    await new Promise((r) => setTimeout(r, 1200));
+    const list = await call('GET', '/api/tasks');
+    const cur = (list.data.tasks || []).find((x) => x.id === tid);
+    if (cur && cur.lastStatus === 'success') ok('任务执行成功', String(cur.lastOutput || '').trim().slice(0, 30));
+    else bad('任务执行状态异常', JSON.stringify(cur || {}).slice(0, 160));
+    const del = await call('DELETE', `/api/tasks/${tid}`);
+    (del.status === 200 ? ok : bad)('删除任务');
+  }
+
+  /* 设置导出 */
+  console.log('\n[设置]');
+  const exp = await call('GET', '/api/settings/export');
+  (exp.status === 200 ? ok : bad)('导出配置');
+
+  /* 登录与角色守卫（本机密码模式） */
+  console.log('\n[登录与角色]');
+  const setPwd = await call('POST', '/api/auth/password', { password: 'test1234' });
+  (setPwd.status === 200 ? ok : bad)('设置本机访问密码');
+  const locked = await call('POST', '/api/tasks', { name: 'x', expr: '* * * * *', command: 'true' });
+  (locked.status === 401 ? ok : bad)('未登录写操作被拒绝（401）', 'status=' + locked.status);
+  const login = await call('POST', '/api/login', { kind: 'local', password: 'test1234' });
+  const cookie = (login.headers && login.headers.get('set-cookie')) || '';
+  if (login.status === 200 && login.data.role === 'admin' && cookie) ok('本机密码登录成功，角色 admin');
+  else bad('本机密码登录失败', JSON.stringify(login.data).slice(0, 140));
+  const sid = cookie.split(';')[0];
+  const csrf = login.data.csrf;
+  const noCsrf = await fetch(`http://127.0.0.1:${port}${BASE}/api/tasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: sid },
+    body: JSON.stringify({ name: 'y', expr: '* * * * *', command: 'true' }),
+  });
+  (noCsrf.status === 403 ? ok : bad)('登录后缺 CSRF 被拒绝（403）', 'status=' + noCsrf.status);
+  const withCsrf = await fetch(`http://127.0.0.1:${port}${BASE}/api/tasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: sid, 'X-CSRF-Token': csrf },
+    body: JSON.stringify({ name: 'z', expr: '* * * * *', command: 'true' }),
+  });
+  (withCsrf.status === 200 ? ok : bad)('携带 CSRF 写入成功（200）', 'status=' + withCsrf.status);
+
+  /* 1.3.0 联动能力 */
+  console.log('\n[1.3 联动与权限]');
+  const authHeaders = { Cookie: sid, 'X-CSRF-Token': csrf };
+  const ac = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/accounts`, {
+    method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'selftest-admin', password: 'local1234', role: 'admin' }),
+  });
+  const acd = await ac.json();
+  (ac.status === 200 && acd.account?.role === 'admin' ? ok : bad)('创建 FnBox 本地管理员账号', acd.account?.username || JSON.stringify(acd).slice(0, 100));
+  const pub = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/accounts/public`);
+  const pubd = await pub.json();
+  (pub.status === 200 && (pubd.accounts || []).some((x) => x.username === 'selftest-admin') ? ok : bad)('其它账号登录入口可读到本地账号');
+  const al = await fetch(`http://127.0.0.1:${port}${BASE}/api/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'account', username: 'selftest-admin', password: 'local1234' }),
+  });
+  const ald = await al.json();
+  (al.status === 200 && ald.role === 'admin' && ald.authMode === 'local-account' ? ok : bad)('FnBox 本地账号登录', JSON.stringify(ald).slice(0, 120));
+
+  const rs = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/root`, { headers: authHeaders });
+  const rsd = await rs.json();
+  (rs.status === 200 && rsd.configured === false ? ok : bad)('Root 授权初始未设置');
+  const rset = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/root`, {
+    method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'root', password: 'selftest-root' }),
+  });
+  const rsetd = await rset.json();
+  (rset.status === 200 && rsetd.configured === true ? ok : bad)('Root 凭据加密保存', rsetd.error || '');
+  const rget = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/root`, { headers: authHeaders });
+  const rgetd = await rget.json();
+  (rget.status === 200 && rgetd.configured === true && !JSON.stringify(rgetd).includes('selftest-root') ? ok : bad)('Root 密码不回显');
+  const rclear = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/root`, { method: 'DELETE', headers: authHeaders });
+  (rclear.status === 200 ? ok : bad)('Root 凭据可清除');
+
+  const scopes = await call('GET', '/api/files/scopes', null, authHeaders);
+  (scopes.status === 200 && Array.isArray(scopes.data.fnos) && Array.isArray(scopes.data.root) && scopes.data.root.includes('/') ? ok : bad)('文件管理双目录层 API', JSON.stringify(scopes.data).slice(0, 120));
+  const rootList = await call('GET', '/api/files?scope=root&path=%2F', null, authHeaders);
+  (rootList.status === 200 && rootList.data.scope === 'root' && Array.isArray(rootList.data.items) ? ok : bad)('根目录层只读列表', 'items=' + (rootList.data.items || []).length);
+  const rootWrite = await fetch(`http://127.0.0.1:${port}${BASE}/api/files/mkdir`, {
+    method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scope: 'root', parent: '/', name: 'fnbox-should-not-exist' }),
+  });
+  (rootWrite.status === 403 ? ok : bad)('根目录层写入被拒绝（403）', 'status=' + rootWrite.status);
+
+  const dock = await call('GET', '/api/docker', null, authHeaders);
+  (dock.status === 200 && dock.data.refresh === 'data-only' ? ok : bad)('Docker 刷新标记为 data-only');
+  const aps = await call('GET', '/api/apps', null, authHeaders);
+  const apsd = aps.data;
+  (aps.status === 200 && Array.isArray(apsd.discovered) && apsd.installPolicy === 'manual' ? ok : bad)('已有项目自动发现 + 手动安装策略', 'discovered=' + (apsd.discovered || []).length);
+  const one = await fetch(`http://127.0.0.1:${port}${BASE}/api/onepanel`, { headers: authHeaders });
+  const oned = await one.json();
+  (one.status === 200 && typeof oned.installed === 'boolean' ? ok : bad)('1Panel 实例探测 API', 'installed=' + oned.installed);
+
+
+  cleanup();
+  finish();
+}
+
+function cleanup() {
+  try { child && child.kill('SIGTERM'); } catch {}
+  try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch {}
+}
+
+function finish() {
+  console.log(`\n结果：${pass} 通过，${fail} 失败`);
+  setTimeout(() => process.exit(fail ? 1 : 0), 200);
+}
+
+main().catch((e) => {
+  bad('自检异常', e.message);
+  cleanup();
+  finish();
+});

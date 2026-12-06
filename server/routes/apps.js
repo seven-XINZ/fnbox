@@ -1,0 +1,380 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { sh } from '../lib/util.js';
+import * as dockercli from '../lib/dockercli.js';
+
+const CATALOG_CACHE = { at: 0, data: [] };
+
+function catalog(ctx) {
+  if (Date.now() - CATALOG_CACHE.at > 60000 || !CATALOG_CACHE.data.length) {
+    CATALOG_CACHE.data = ctx.catalog();
+    CATALOG_CACHE.at = Date.now();
+  }
+  return CATALOG_CACHE.data;
+}
+
+function safeText(v, max = 500) {
+  const s = String(v ?? '').trim();
+  return s.length > max ? s.slice(0, max) : s;
+}
+
+function normalizePorts(raw) {
+  const out = [];
+  for (const part of String(raw || '').split(',')) {
+    const m = part.trim().match(/(?:([0-9.]+):)?([0-9]+)->([0-9]+)\/(tcp|udp)|(?:([0-9.]+):)?([0-9]+)\/(tcp|udp)/);
+    if (!m) continue;
+    const hostPort = Number(m[2] || m[6] || 0);
+    const containerPort = Number(m[3] || m[6] || 0);
+    const proto = m[4] || m[7] || 'tcp';
+    if (hostPort) out.push({ hostPort, containerPort, proto });
+  }
+  return out;
+}
+
+export function composeFor(app, cfg, stackDir) {
+  const name = cfg.containerName;
+  const image = cfg.image;
+  const port = cfg.port;
+  const tz = cfg.timezone;
+  const puid = cfg.puid;
+  const pgid = cfg.pgid;
+  const dataDir = cfg.dataDir || `${stackDir}/data`;
+  const env = [...(app.env || []), `TZ=${tz}`, `PUID=${puid}`, `PGID=${pgid}`];
+  for (const line of String(cfg.envText || '').split('\n')) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    if (!/^[A-Za-z_][A-Za-z0-9_]*=.*$/.test(t)) throw Object.assign(new Error(`环境变量格式不正确：${t.slice(0, 80)}`), { status: 400 });
+    env.push(t);
+  }
+  const lines = [
+    'services:',
+    `  ${app.id}:`,
+    `    image: ${image}`,
+    `    container_name: ${name}`,
+    '    restart: unless-stopped',
+  ];
+  if (cfg.networkMode === 'host') {
+    lines.push('    network_mode: host');
+  } else {
+    lines.push('    ports:', `      - "${port}:${app.port}"`);
+  }
+  lines.push('    volumes:', `      - "${dataDir}:/config"`);
+  lines.push('    environment:');
+  for (const e of env) lines.push(`      - ${JSON.stringify(String(e))}`);
+  if (app.extra && app.extra.length) {
+    lines.push('    # 硬件直通（按需启用）');
+    lines.push('    devices:');
+    for (const e of app.extra) lines.push(`      - ${JSON.stringify(String(e).replace(/^- /, ''))}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+function discoveredFromDocker(list, host, localApps) {
+  const groups = new Map();
+  for (const c of list || []) {
+    const key = c.project || c.name;
+    if (!groups.has(key)) {
+      groups.set(key, {
+        id: 'docker:' + key,
+        kind: c.project ? 'compose' : 'container',
+        name: c.project || c.name,
+        source: 'docker',
+        running: false,
+        status: '',
+        containers: 0,
+        ports: [],
+        urls: [],
+        composeFile: c.composeFile || '',
+        workingDir: c.workingDir || '',
+        appName: c.project || c.name,
+        readOnly: false,
+      });
+    }
+    const g = groups.get(key);
+    g.containers += 1;
+    g.running = g.running || !!c.running;
+    g.status = g.status || c.status || c.state;
+    const ports = normalizePorts(c.ports);
+    for (const p of ports) {
+      if (!g.ports.some((x) => x.hostPort === p.hostPort && x.containerPort === p.containerPort && x.proto === p.proto)) g.ports.push(p);
+      if (p.hostPort && !g.urls.some((x) => x.port === p.hostPort)) {
+        const proto = [443, 8443, 9443].includes(p.hostPort) ? 'https' : 'http';
+        g.urls.push({ port: p.hostPort, url: `${proto}://${host}:${p.hostPort}/`, label: `${p.hostPort} → ${p.containerPort}/${p.proto}` });
+      }
+    }
+  }
+  const out = [...groups.values()].sort((a, b) => Number(b.running) - Number(a.running) || a.name.localeCompare(b.name));
+  for (const a of localApps || []) {
+    const port = Number(a.port || 0);
+    const proto = String(a.protocol || '').toLowerCase() === 'https' || [443, 8443, 9443].includes(port) ? 'https' : 'http';
+    const urlHost = a.host || host;
+    out.push({
+      id: 'fnos:' + (a.appName || a.name),
+      kind: 'fnos',
+      name: a.name,
+      source: 'fnOS 应用',
+      running: a.status === 'running' || a.status === '已安装',
+      status: a.status || '',
+      containers: 0,
+      ports: port ? [{ hostPort: port, containerPort: port, proto }] : [],
+      urls: port ? [{ port, url: `${proto}://${urlHost}:${port}/`, label: `${port} → ${port}/${proto}` }] : [],
+      composeFile: '',
+      workingDir: '',
+      appName: a.appName || '',
+      readOnly: true,
+    });
+  }
+  return out;
+}
+
+function runDeploy(ctx, entry, action = 'up') {
+  const file = path.join(entry.dir, 'docker-compose.yml');
+  const done = (status, output) => {
+    const list = ctx.store.get('deploy') || [];
+    const item = list.find((d) => d.id === entry.id);
+    if (item) {
+      item.status = status;
+      item.output = output.slice(-4000);
+      item.at = Date.now();
+      ctx.store.set('deploy', list);
+    }
+  };
+  import('node:child_process').then(({ spawn }) => {
+    const bin = 'docker';
+    const args = ['compose', '-f', file, action, ...(action === 'up' ? ['-d', '--remove-orphans'] : [])];
+    const child = spawn(bin, args, { cwd: entry.dir, env: process.env });
+    let out = '';
+    child.stdout.on('data', (d) => (out += d.toString()));
+    child.stderr.on('data', (d) => (out += d.toString()));
+    child.on('error', (e) => done('failed', String(e.message)));
+    child.on('close', (code) => {
+      dockercli.invalidate();
+      done(code === 0 ? (action === 'down' ? 'stopped' : 'running') : 'failed', out || `exit ${code}`);
+    });
+  });
+}
+
+function localInstalledApps() {
+  const list = [];
+  const root = '/var/apps';
+  try {
+    for (const id of fs.readdirSync(root)) {
+      try {
+        const manifest = path.join(root, id, 'manifest');
+        if (!fs.statSync(manifest).isFile()) continue;
+        const text = fs.readFileSync(manifest, 'utf8');
+        const value = (key) => {
+          const m = text.match(new RegExp('^' + key + '\\s*=\\s*(.+)$', 'm'));
+          return m ? m[1].trim().replace(/^"|"$/g, '') : '';
+        };
+        const appname = value('appname') || id;
+        let name = value('display_name');
+        if (!name || name.includes('${')) name = appname;
+        const version = value('version');
+        const platform = value('platform');
+        // 只展示有桌面入口的应用，跳过 nodejs/python/trim 库等运行组件
+        const desktop = value('desktop_uidir') || value('desktop_applaunchname');
+        if (!name || !desktop) continue;
+        list.push({
+          name,
+          appName: appname,
+          type: 'app',
+          status: '已安装',
+          port: value('service_port') || '',
+          protocol: '',
+          host: '',
+          version,
+          platform,
+          source: 'local',
+        });
+      } catch {}
+    }
+  } catch {}
+  return list.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
+}
+
+export default function routes(ctx) {
+  return [
+    {
+      method: 'GET',
+      path: '/api/apps',
+      handler: async (req, res) => {
+        const localApps = localInstalledApps();
+        let fnosData = localApps.length
+          ? { available: true, source: 'local', apps: localApps, entries: [], reason: '本机 /var/apps 只读识别（未连接 fnOS 远程接口，运行状态与系统入口不可用）' }
+          : { available: false, apps: [], entries: [], reason: '尚未连接 fnOS 原生接口（可在「设置 → fnOS 连接」中配置）' };
+        const st = ctx.fnos.status();
+        if (st.configured) {
+          try {
+            const data = await ctx.fnos.withClient(async (c) => {
+              const apps = await c.appList().catch(() => ({ list: [] }));
+              const entries = await c.entryList().catch(() => ({ list: [] }));
+              return { apps, entries };
+            });
+            fnosData = {
+              available: true,
+              apps: (data.apps.list || []).map((a) => ({
+                name: a.title,
+                appName: a.appName,
+                type: a.appType,
+                status: a.status,
+                port: a.uri?.port || '',
+                protocol: a.uri?.protocol || '',
+                host: a.uri?.host || '',
+              })),
+              entries: (data.entries.list || []).map((e) => ({
+                name: e.title,
+                appName: e.appName,
+                type: e.appType,
+                status: e.status,
+                display: e.isDisplay,
+              })),
+              source: 'fnos',
+            };
+          } catch (e) {
+            fnosData = localApps.length
+              ? { available: true, source: 'local', apps: localApps, entries: [], reason: `fnOS 远程接口不可用：${e.message}；已显示本机已安装应用` }
+              : { available: false, apps: [], entries: [], reason: `fnOS 远程接口不可用：${e.message}` };
+          }
+        }
+        let docker = { available: false, list: [] };
+        try {
+          docker = { ...(await dockercli.summary()), list: await dockercli.ps(true) };
+        } catch {}
+        const host = String(req.headers.host || '').split(':')[0] || ctx.hostname();
+        ctx.json(res, {
+          ok: true,
+          fnos: fnosData,
+          docker,
+          discovered: discoveredFromDocker(docker.list || [], host, localApps),
+          catalog: catalog(ctx),
+          deployed: ctx.store.get('deploy') || [],
+          installPolicy: 'manual',
+        });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/apps/catalog',
+      handler: async (req, res) => ctx.json(res, { ok: true, catalog: catalog(ctx) }),
+    },
+    {
+      method: 'POST',
+      path: '/api/apps/deploy',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const app = catalog(ctx).find((a) => a.id === body.id);
+        if (!app) throw Object.assign(new Error('未知的应用'), { status: 404 });
+        const bin = await dockercli.dockerBin();
+        if (!bin) throw Object.assign(new Error('Docker 不可用，无法部署容器应用'), { status: 503 });
+
+        const raw = body.config && typeof body.config === 'object' ? body.config : body;
+        const isHost = raw.networkMode === 'host';
+        const port = Number(raw.port || app.port);
+        // host 模式直接复用宿主网络，不映射端口；端口仅在 bridge 模式下必填及查占用。
+        if (!Number.isInteger(port) || port < 1 || port > 65535) throw Object.assign(new Error('端口无效'), { status: 400 });
+        let busy = false;
+        if (!isHost) {
+          busy = await new Promise((resolve) => {
+            import('node:net').then((net) => {
+              const srv = net.createServer();
+              srv.once('error', () => resolve(true));
+              srv.once('listening', () => srv.close(() => resolve(false)));
+              srv.listen(port, '127.0.0.1');
+            });
+          });
+        }
+        if (busy) throw Object.assign(new Error(`端口 ${port} 已被占用，请换一个端口`), { status: 409 });
+
+        const stackDir = path.join(ctx.dataDir, 'stacks', app.id);
+        const dataDirRaw = safeText(raw.dataDir, 500);
+        let dataDir = '';
+        if (dataDirRaw) {
+          const abs = dataDirRaw.startsWith('/') ? dataDirRaw : '/' + dataDirRaw;
+          const roots = ctx.roots();
+          if (!roots.length) throw Object.assign(new Error('尚未授权任何飞牛目录，无法把数据目录放到外部路径；请留空使用 FnBox 私有目录，或先在设置中授权'), { status: 403 });
+          if (!roots.some((r) => abs === r || abs.startsWith(r + '/'))) {
+            throw Object.assign(new Error('数据目录必须位于已授权的飞牛目录内'), { status: 403 });
+          }
+          dataDir = abs;
+        }
+        const cfg = {
+          port,
+          dataDir,
+          timezone: safeText(raw.timezone, 64) || 'Asia/Shanghai',
+          puid: safeText(raw.puid, 16) || '1000',
+          pgid: safeText(raw.pgid, 16) || '1000',
+          image: safeText(raw.image, 300) || app.image,
+          containerName: safeText(raw.containerName, 63) || `fnbox-${app.id}`,
+          networkMode: raw.networkMode === 'host' ? 'host' : 'bridge',
+          envText: safeText(raw.envText, 4000),
+        };
+        if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/.test(cfg.containerName)) throw Object.assign(new Error('容器名称无效'), { status: 400 });
+        if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:/@-]{0,299}$/.test(cfg.image)) throw Object.assign(new Error('镜像名称无效'), { status: 400 });
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(cfg.puid) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(cfg.pgid)) {
+          if (!/^\d+$/.test(cfg.puid) || !/^\d+$/.test(cfg.pgid)) throw Object.assign(new Error('PUID/PGID 必须是数字'), { status: 400 });
+        }
+        fs.mkdirSync(path.join(stackDir, 'data'), { recursive: true });
+        const compose = composeFor(app, cfg, stackDir);
+        fs.writeFileSync(path.join(stackDir, 'docker-compose.yml'), compose);
+
+        const entry = {
+          id: crypto.randomBytes(4).toString('hex'),
+          appId: app.id,
+          name: app.name,
+          port,
+          dir: stackDir,
+          compose,
+          config: cfg,
+          status: 'deploying',
+          at: Date.now(),
+          output: '',
+        };
+        const list = ctx.store.get('deploy') || [];
+        const dup = list.find((d) => d.appId === app.id && d.status !== 'failed');
+        if (dup) throw Object.assign(new Error(`${app.name} 已存在部署记录，请先在列表中停止或移除`), { status: 409 });
+        list.unshift(entry);
+        ctx.store.set('deploy', list);
+        ctx.audit('部署应用', `${app.name} 端口 ${port}`);
+        runDeploy(ctx, entry, 'up');
+        ctx.json(res, { ok: true, entry });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/apps/deploy/:id/:action',
+      handler: async (req, res, p) => {
+        const list = ctx.store.get('deploy') || [];
+        const entry = list.find((d) => d.id === p.id);
+        if (!entry) throw Object.assign(new Error('部署记录不存在'), { status: 404 });
+        if (p.action === 'remove') {
+          entry.status = 'removing';
+          ctx.store.set('deploy', list);
+          runDeploy(ctx, entry, 'down');
+          setTimeout(() => {
+            const l2 = (ctx.store.get('deploy') || []).filter((d) => d.id !== entry.id);
+            ctx.store.set('deploy', l2);
+          }, 4000);
+          ctx.json(res, { ok: true });
+          return;
+        }
+        if (!['up', 'down', 'restart'].includes(p.action)) throw Object.assign(new Error('不支持的操作'), { status: 400 });
+        entry.status = p.action === 'down' ? 'stopping' : 'deploying';
+        ctx.store.set('deploy', list);
+        runDeploy(ctx, entry, p.action === 'down' ? 'down' : p.action === 'restart' ? 'restart' : 'up');
+        ctx.json(res, { ok: true });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/apps/:id/compose',
+      handler: async (req, res, p) => {
+        const list = ctx.store.get('deploy') || [];
+        const entry = list.find((d) => d.id === p.id);
+        if (!entry) throw Object.assign(new Error('部署记录不存在'), { status: 404 });
+        ctx.json(res, { ok: true, compose: entry.compose, dir: entry.dir });
+      },
+    },
+  ];
+}

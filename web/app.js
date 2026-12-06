@@ -1,0 +1,204 @@
+/* 飞牛管家 应用外壳与路由 */
+(function () {
+  const $ = (s) => document.querySelector(s);
+  let CSRF = '';
+  let current = null;
+  let cleanup = null;
+  let pollTimer = null;
+  const state = { session: null, page: 'dashboard', lastDash: null };
+
+  const PAGES = {
+    dashboard: ['仪表盘', '整机状态、资源水位、告警与快捷入口'],
+    guide: ['联动引导', '逐项检查登录、纳管、安装与配置，并提供直达入口'],
+    monitor: ['系统监控', 'CPU / 内存 / 负载 / 进程 / 磁盘 IO 实时采样'],
+    storage: ['存储与硬盘', '存储空间、块设备、SMART 健康与 TRIM'],
+    docker: ['Docker', '容器、镜像、网络、数据卷与日志'],
+    apps: ['应用中心', 'fnOS 已装应用、原生系统入口与一键容器部署'],
+    media: ['媒体中心', '媒体、下载、索引与自动化组件选配，媒体库创建、扫描与飞牛影视连接'],
+    ops: ['站点运维', '站点、证书、数据库、运行环境、编排模板与安全报表'],
+    files: ['文件管理', '浏览、上传、下载、预览、搜索（受授权目录约束）'],
+    users: ['用户与权限', 'fnOS 账号、用户组与当前身份'],
+    network: ['网络', '网卡、地址、路由、DNS、监听端口与连通性'],
+    logs: ['日志', '应用日志与系统日志实时跟随'],
+    tasks: ['计划任务', 'Cron 定时执行，支持手动触发与输出留存'],
+    backups: ['备份同步', 'rsync 任务、执行状态与历史记录'],
+    alerts: ['告警中心', '阈值规则、事件时间线与通知 Webhook'],
+    settings: ['设置', '访问密码、fnOS 连接、授权目录与审计'],
+  };
+
+  function api(path, opts = {}) {
+    const method = String(opts.method || 'GET').toUpperCase();
+    if (state.session && state.session.role === 'viewer' && method !== 'GET') {
+      return Promise.reject(Object.assign(new Error('当前为只读账号，无法执行写操作'), { code: 'READONLY' }));
+    }
+    const headers = Object.assign({}, opts.headers || {});
+    if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    if (CSRF) headers['X-CSRF-Token'] = CSRF;
+    const cfg = Object.assign({ credentials: 'same-origin' }, opts, { headers });
+    return fetch(FB.url(path), cfg).then(async (r) => {
+      if (r.status === 401) {
+        location.href = FB.url('/login');
+        throw new Error('未登录');
+      }
+      let data = {};
+      try { data = await r.json(); } catch (e) {}
+      if (!r.ok || data.ok === false) throw new Error((data && data.error) || `请求失败 (${r.status})`);
+      return data;
+    });
+  }
+
+  function upload(path, file, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', FB.url(path) + (path.includes('?') ? '&' : '?') + 'name=' + encodeURIComponent(file.name));
+      xhr.setRequestHeader('X-CSRF-Token', CSRF);
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+      xhr.onload = () => {
+        let d = {};
+        try { d = JSON.parse(xhr.responseText); } catch (e) {}
+        if (xhr.status >= 200 && xhr.status < 300 && d.ok !== false) resolve(d);
+        else reject(new Error((d && d.error) || `上传失败 (${xhr.status})`));
+      };
+      xhr.onerror = () => reject(new Error('网络错误'));
+      xhr.send(file);
+    });
+  }
+
+  function applyUi(ui) {
+    ui = ui || {};
+    document.documentElement.dataset.theme = ui.theme || 'dark';
+    if (ui.accent) document.documentElement.style.setProperty('--accent', ui.accent);
+    const bg = typeof ui.background === 'string' && ui.background.startsWith('data:image/') ? `url("${ui.background}")` : 'none';
+    document.documentElement.style.setProperty('--bg-image', bg);
+    document.documentElement.style.setProperty('--bg-opacity', String(Number(ui.backgroundOpacity || 0.28)));
+  }
+
+  /* ---------------- 顶栏与导航 ---------------- */
+  function paintNav() {
+    document.querySelectorAll('.nav-item').forEach((n) => {
+      const page = n.dataset.page;
+      n.classList.toggle('active', page === state.page);
+      const ico = n.querySelector('.ico');
+      if (ico && !ico.dataset.filled) {
+        ico.innerHTML = FB.icon(page, 17);
+        ico.dataset.filled = '1';
+      }
+    });
+  }
+
+  function setHeader(page) {
+    const meta = PAGES[page] || [page, ''];
+    $('#page-title').textContent = meta[0];
+    $('#page-sub').textContent = meta[1];
+    document.title = `${meta[0]} · 飞牛管家`;
+  }
+
+  function updatePills(dash) {
+    if (!dash) return;
+    $('#pill-host').innerHTML = `${FB.icon('cpu', 13)}<b>${FB.esc(dash.system.hostname)}</b>`;
+    $('#pill-uptime').innerHTML = `${FB.icon('clock', 13)}<b>${FB.esc(FB.dur(dash.system.uptime))}</b>`;
+    const cpu = dash.metrics.cpu.pct;
+    $('#pill-cpu').innerHTML = `${FB.icon('monitor', 13)}<b style="color:${cpu >= 80 ? 'var(--red)' : cpu >= 50 ? 'var(--amber)' : 'var(--green)'}">${cpu}%</b>`;
+    $('#foot-ver').textContent = 'v' + (state.session ? state.session.version : '1.0.0');
+    $('#foot-host').textContent = dash.system.hostname;
+    const unread = dash.alerts ? dash.alerts.unread : 0;
+    const dot = $('#nav-alert-dot');
+    dot.textContent = unread > 99 ? '99+' : unread;
+    dot.classList.toggle('show', unread > 0);
+    state.lastDash = dash;
+    if (current && current.onDash) { try { current.onDash(dash); } catch (e) {} }
+  }
+
+  function poll() {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      if (document.hidden) return;
+      try { updatePills(await api('/api/dashboard')); } catch (e) {}
+    }, 6000);
+  }
+
+  /* ---------------- 路由 ---------------- */
+  async function go(page, push) {
+    if (!PAGES[page]) page = 'dashboard';
+    if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
+    state.page = page;
+    paintNav();
+    setHeader(page);
+    if (push !== false) {
+      try { history.replaceState(null, '', '#/' + page); } catch (e) {}
+    }
+    const host = $('#view');
+    host.innerHTML = `<div class="empty"><div class="icon spin">${FB.icon('refresh', 26)}</div><h4>加载中…</h4></div>`;
+    const mod = window.FNBOX_MODULES && window.FNBOX_MODULES[page];
+    if (!mod) {
+      host.innerHTML = FB.empty('info', '模块未加载', '页面脚本缺失，请刷新');
+      return;
+    }
+    current = mod;
+    try {
+      cleanup = await mod.mount(host, { api, state, dash: state.lastDash });
+    } catch (e) {
+      host.innerHTML = FB.empty('warning', '加载失败', FB.esc(e.message));
+    }
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------------- 初始化 ---------------- */
+  async function init() {
+    const qs = new URLSearchParams(location.search);
+    const legacy = qs.get('page');
+    const hash = (location.hash || '').replace(/^#\//, '');
+    const page = PAGES[legacy] ? legacy : PAGES[hash] ? hash : 'dashboard';
+    try {
+      const s = await api('/api/session');
+      state.session = s;
+      CSRF = s.csrf || '';
+      if (!s.loggedIn) { location.href = FB.url('/login'); return; }
+      $('#foot-ver').textContent = 'v' + s.version;
+      const roleEl = $('#pill-role');
+      if (roleEl) {
+        const admin = s.role === 'admin';
+        roleEl.innerHTML = FB.icon(admin ? 'shield' : 'lock', 13) + '<b>' + (admin ? '管理员' : '只读') + '</b>';
+        roleEl.title = s.user ? (s.source === 'fnos' ? 'fnOS 账号：' + s.user : '本机账号：' + s.user) : '登录身份';
+      }
+      document.title = '飞牛管家';
+      const ui = s.ui || {};
+      applyUi(ui);
+      api('/api/settings').then((r) => applyUi(r.settings || {})).catch(() => {});
+    } catch (e) {
+      location.href = FB.url('/login');
+      return;
+    }
+
+    document.querySelectorAll('.nav-item').forEach((n) => {
+      n.addEventListener('click', () => {
+        $('#sidebar').classList.remove('open');
+        go(n.dataset.page, true);
+      });
+    });
+    $('#menu-btn').innerHTML = FB.icon('menu', 18);
+    $('#btn-refresh').innerHTML = FB.icon('refresh', 17);
+    $('#btn-logout').innerHTML = FB.icon('logout', 17);
+    $('#btn-refresh').addEventListener('click', async () => {
+      try { updatePills(await api('/api/dashboard')); } catch (e) {}
+      if (current && current.refresh) await current.refresh();
+      FB.toast('已刷新', 'info', 1600);
+    });
+    $('#btn-logout').addEventListener('click', async () => {
+      try { await api('/api/logout', { method: 'POST' }); } catch (e) {}
+      location.href = FB.url('/login');
+    });
+    $('#menu-btn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+    window.addEventListener('hashchange', () => {
+      const p = (location.hash || '').replace(/^#\//, '');
+      if (PAGES[p] && p !== state.page) go(p, false);
+    });
+
+    await go(page, false);
+    try { updatePills(await api('/api/dashboard')); } catch (e) {}
+    poll();
+  }
+
+  window.FB = Object.assign(window.FB || {}, { api, upload, go });
+  window.addEventListener('load', init);
+})();

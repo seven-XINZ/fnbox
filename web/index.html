@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0e17" />
+<title>飞牛管家</title>
+<link rel="stylesheet" href="app.css" />
+<link rel="icon" href="assets/icon-128.png" />
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">FB</div>
+      <div>
+        <div class="brand-title">飞牛管家</div>
+        <div class="brand-sub">FnBox · 全范围管理</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <div class="nav-group">概览</div>
+      <div class="nav-item" data-page="dashboard"><span class="ico"></span>仪表盘</div>
+      <div class="nav-item" data-page="guide"><span class="ico"></span>联动引导</div>
+      <div class="nav-item" data-page="monitor"><span class="ico"></span>系统监控</div>
+
+      <div class="nav-group">资源</div>
+      <div class="nav-item" data-page="storage"><span class="ico"></span>存储与硬盘</div>
+      <div class="nav-item" data-page="docker"><span class="ico"></span>Docker</div>
+      <div class="nav-item" data-page="apps"><span class="ico"></span>应用中心</div>
+      <div class="nav-item" data-page="media"><span class="ico"></span>媒体中心</div>
+      <div class="nav-item" data-page="ops"><span class="ico"></span>站点运维</div>
+      <div class="nav-item" data-page="files"><span class="ico"></span>文件管理</div>
+
+      <div class="nav-group">系统</div>
+      <div class="nav-item" data-page="users"><span class="ico"></span>用户与权限</div>
+      <div class="nav-item" data-page="network"><span class="ico"></span>网络</div>
+      <div class="nav-item" data-page="logs"><span class="ico"></span>日志</div>
+      <div class="nav-item" data-page="tasks"><span class="ico"></span>计划任务</div>
+      <div class="nav-item" data-page="backups"><span class="ico"></span>备份同步</div>
+
+      <div class="nav-group">防护</div>
+      <div class="nav-item" data-page="alerts"><span class="ico"></span>告警中心<span class="dot" id="nav-alert-dot">0</span></div>
+      <div class="nav-item" data-page="settings"><span class="ico"></span>设置</div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span id="foot-ver">v1.0.0</span> · <b id="foot-host">-</b><br />
+      <span id="foot-mode">本地运行 · 数据不出本机</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn ico ghost menu-btn" id="menu-btn" title="菜单"></button>
+      <div class="page-head">
+        <div class="page-title" id="page-title">仪表盘</div>
+        <div class="page-sub" id="page-sub">系统总览</div>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="top-pill hide-sm" id="pill-role" title="登录身份"></div>
+      <div class="top-pill hide-sm" id="pill-host" title="主机名"></div>
+      <div class="top-pill hide-sm" id="pill-uptime" title="运行时长"></div>
+      <div class="top-pill" id="pill-cpu" title="CPU 使用率"></div>
+      <button class="btn ico ghost" id="btn-refresh" title="刷新"></button>
+      <button class="btn ico ghost" id="btn-logout" title="退出登录"></button>
+    </header>
+
+    <section class="content" id="view"></section>
+  </main>
+</div>
+
+<div class="mask" id="mask"></div>
+<div id="overlay-host"></div>
+<div class="toasts" id="toasts"></div>
+
+<script src="ui.js?v=1.3.3"></script>
+<script src="app.js?v=1.3.3"></script>
+<script src="modules/dashboard.js?v=1.3.3"></script>
+<script src="modules/guide.js?v=1.3.3"></script>
+<script src="modules/monitor.js"></script>
+<script src="modules/storage.js?v=1.3.3"></script>
+<script src="modules/docker.js?v=1.3.3"></script>
+<script src="modules/apps.js?v=1.3.3"></script>
+<script src="modules/media.js?v=1.3.3"></script>
+<script src="modules/ops.js?v=1.3.3"></script>
+<script src="modules/files.js?v=1.3.3"></script>
+<script src="modules/users.js?v=1.3.3"></script>
+<script src="modules/network.js?v=1.3.3"></script>
+<script src="modules/logs.js?v=1.3.3"></script>
+<script src="modules/tasks.js?v=1.3.3"></script>
+<script src="modules/backups.js?v=1.3.3"></script>
+<script src="modules/alerts.js?v=1.3.3"></script>
+<script src="modules/settings.js?v=1.3.3"></script>
+</body>
+</html>

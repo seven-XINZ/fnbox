@@ -1,0 +1,381 @@
+(function () {
+  const M = (window.FNBOX_MODULES = window.FNBOX_MODULES || {});
+  const { icon, badge, esc } = FB;
+
+  M.settings = {
+    async mount(host, ctx) {
+      let s;
+      try { s = await ctx.api('/api/settings'); }
+      catch (e) { host.innerHTML = FB.empty('warning', '读取设置失败', esc(e.message)); return; }
+      const st = s.settings;
+      const fnos = await ctx.api('/api/fnos/status').catch(() => ({ configured: false }));
+      const sess = (ctx.state && ctx.state.session) || {};
+      const isAdmin = (sess.role || 'admin') === 'admin';
+      const nx = fnos.authAvailable || fnos.configured;
+      const authMode = sess.authMode || (nx ? 'fnos' : s.authEnabled ? 'local' : (sess.localAccounts ? 'account' : 'open'));
+      const accounts = Number(sess.localAccounts || 0);
+      const who = sess.source === 'nas-sso' ? 'NAS 授权账号 ' + (sess.user || '') : sess.source === 'fnos' ? '飞牛账号 ' + (sess.user || '') : sess.source === 'fnbox-user' ? 'FnBox 账号 ' + (sess.user || '') : sess.source === 'local' ? '本机访问密码' : '本机直连（未设登录）';
+
+      host.innerHTML = `
+        <div class="card mb10" style="${isAdmin ? 'border-color:rgba(52,211,153,.28)' : 'border-color:rgba(251,191,36,.35)'}">
+          <div class="card-body" style="padding:13px 18px">
+            <div class="row" style="gap:10px">
+              ${icon(isAdmin ? 'shield' : 'lock', 16)}
+              <span class="small">${isAdmin
+                ? '当前身份：' + esc(who) + ' · 具备管理员权限，可执行全部写操作。'
+                : '当前为只读账号（飞牛普通用户），只能查看；所有写操作会被服务端拒绝。'}</span>
+              <div class="spacer" style="flex:1"></div>
+              ${FB.badge(isAdmin ? '管理员' : '只读', isAdmin ? 'ok' : 'warn')}
+            </div>
+          </div>
+        </div>
+
+        ${isAdmin ? '' : '<div class="card mb10"><div class="card-body small" style="color:var(--muted)">如需管理，请用飞牛管理员账号重新登录；或在应用中心为该账号授予管理员角色。</div></div>'}
+
+        <div class="grid g2">
+          <div class="card fade-up">
+            <div class="card-head"><div><div class="card-title">访问权限</div><div class="card-sub">${nx ? '已由飞牛原生管理员账户接管' : authMode === 'account' ? 'FnBox 本地账号登录（' + accounts + ' 个）' : s.authEnabled ? '本机密码已启用（兜底）' : '未启用，内网可信时可保持'}</div></div>
+              <div class="spacer"></div>${badge(nx ? '飞牛原生权限' : authMode === 'account' ? 'FnBox 账号' : s.authEnabled ? '已保护' : '免登录', (nx || authMode === 'account' || s.authEnabled) ? 'ok' : 'warn')}</div>
+            <div class="card-body">
+              ${nx ? `<div class="hint" style="color:var(--muted);line-height:1.7">登录、写权限和管理员身份全部沿用 fnOS：管理员可写，普通用户只读。本机访问密码已停用，避免绕过飞牛权限。</div>` : authMode === 'account' ? `<div class="hint" style="color:var(--muted);line-height:1.7">已启用 FnBox 本地账号登录；登录页的“使用其它账号登录”会读取这里创建的账号。${s.authEnabled ? '本机访问密码同时作为兜底。' : '未启用本机访问密码。'}</div>` : `${s.authEnabled ? `<label class="fld"><span>当前密码</span><input type="password" id="pw-cur" autocomplete="current-password" /></label>` : ''}
+              <label class="fld"><span>新密码（留空则关闭密码）</span><input type="password" id="pw-new" placeholder="至少 6 位" autocomplete="new-password" /></label>
+              <button class="btn primary sm" id="pw-save">${icon('lock', 12)} 保存密码</button>
+              <div class="hint dim tiny mt10">scrypt 散列后存于应用私有目录（600 权限），不会上传。</div>
+`}
+            </div>
+          </div>
+
+          <div class="card fade-up">
+            <div class="card-head"><div><div class="card-title">fnOS 原生接口</div><div class="card-sub">通过私有 WebSocket 读取用户 / 应用 / 系统入口 / 存储池</div></div>
+              <div class="spacer"></div><span class="led ${fnos.connected ? 'ok' : fnos.configured ? 'warn' : 'info'}"></span></div>
+            <div class="card-body">
+              <div class="form-row">
+                <label class="fld"><span>NAS 地址</span><input type="text" id="fn-host" value="${esc(fnos.host || '')}" placeholder="192.168.1.10" /></label>
+                <label class="fld"><span>端口</span><input type="number" id="fn-port" value="${fnos.port || 5666}" placeholder="5666" /></label>
+              </div>
+              <div class="form-row">
+                <label class="fld"><span>用户名</span><input type="text" id="fn-user" value="${esc(fnos.username || '')}" /></label>
+                <label class="fld"><span>密码</span><input type="password" id="fn-pass" placeholder="${fnos.passwordSet ? '已保存，留空则不修改' : 'NAS 登录密码'}" /></label>
+              </div>
+              <div class="row wrap">
+                <button class="btn sm" id="fn-test">${icon('wifi', 12)} 测试连接</button>
+                <button class="btn sm primary" id="fn-connect">${icon('check', 12)} 保存并连接</button>
+                ${fnos.configured ? `<button class="btn sm ghost" id="fn-disconnect">断开</button>` : ''}
+              </div>
+              <div class="hint dim tiny mt10">管理员账号只用于校验「谁在登录」，实际接口仍以已保存的服务账号执行；建议同时设置本机访问密码，fnOS 不可达时仍能进入。</div>
+              <div class="mt10 small" id="fn-result">${fnos.connected ? '<span class="badge ok">已连接</span> ' + esc(fnos.host) + (fnos.viaToken ? ' · 令牌免密' : '') : fnos.configured ? '<span class="dim">已配置但未建立会话：' + esc(fnos.lastError || '') + '</span>' : '<span class="dim">未配置。fnOS 关闭该接口时其余本地功能不受影响。</span>'}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt16">
+          <div class="card fade-up">
+            <div class="card-head"><div><div class="card-title">存储授权</div><div class="card-sub">文件管理只能访问这些目录</div></div></div>
+            <div class="card-body">
+              <div class="row wrap mb10" id="root-chips">${(s.roots || []).map((r) => badge(r, 'info')).join('') || '<span class="dim tiny">尚未授权</span>'}</div>
+              <div class="row"><input type="text" id="root-new" placeholder="/vol1/1000" /><button class="btn sm" id="root-add">添加</button></div>
+              <div class="hint dim tiny mt10">fnOS 会通过环境变量注入授权目录（应用设置 → 可访问的文件）。若存在系统授权，以系统为准；手工添加仅作补充。</div>
+            </div>
+          </div>
+
+          <div class="card fade-up">
+            <div class="card-head"><div><div class="card-title">界面与通知</div></div></div>
+            <div class="card-body">
+              <div class="form-row">
+                <label class="fld"><span>刷新间隔（秒）</span><input type="number" id="st-refresh" value="${st.refreshSec}" min="1" max="60" /></label>
+                <label class="fld"><span>操作二次确认</span><br><label class="switch"><input type="checkbox" id="st-confirm" ${st.dangerConfirm ? 'checked' : ''}/><i></i> 危险操作需确认</label></label>
+              </div>
+              <label class="fld"><span>界面主题</span><select id="st-theme">${[['dark','深空蓝（默认）'],['anime','二次元'],['minimal','简洁'],['code','代码流'],['neon','霓虹'],['comic','漫画'],['ink','水墨'],['animation','动画'],['glass','毛玻璃'],['custom','自定义']].map(([k,v]) => `<option value="${k}" ${(st.theme || 'dark') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+              <div class="fld" style="margin-top:12px"><span>自定义背景图</span>
+                <div class="row"><input type="file" id="st-bg-file" accept="image/*" style="flex:1" /><button class="btn sm ghost" id="st-bg-clear">清除</button></div>
+                <div class="st-bg-preview" id="st-bg-preview"><span class="dim tiny">未设置背景图；建议上传 1600px 以内的 JPG/PNG，客户端会自动压缩。</span></div>
+                <label class="row mt8"><span class="small">背景不透明度</span><input type="range" id="st-bg-opacity" min="0.05" max="0.8" step="0.05" value="${esc(String(st.backgroundOpacity || 0.28))}" style="flex:1" /><span class="mono tiny" id="st-bg-opacity-v">${esc(String(st.backgroundOpacity || 0.28))}</span></label>
+              </div>
+              <div class="fld" style="margin-top:12px"><span style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px">主题色</span>
+                <div class="row" id="st-accent">${['#4f8cff', '#22d3ee', '#a78bfa', '#34d399', '#fbbf24'].map((c) => `<button class="btn ico" data-c="${c}" style="background:${c};border:0;width:26px;height:26px;border-radius:8px"></button>`).join('')}</div>
+              </div>
+              <label class="fld" style="margin-top:16px"><span>告警 Webhook（POST JSON）</span><input type="text" id="st-hook" value="${esc(st.notify?.webhook || '')}" placeholder="接收告警的 Webhook 地址" /></label>
+              <button class="btn primary sm" id="st-save">${icon('check', 12)} 保存</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt16">
+          <div class="card fade-up">
+            <div class="card-head"><div><div class="card-title">FnBox 本地账号</div><div class="card-sub">「使用其它账号登录」只认这里创建的账号</div></div><div class="spacer"></div><span class="badge info">独立于 fnOS</span></div>
+            <div class="card-body">
+              <div id="local-users" class="small dim">加载中…</div>
+              <div class="form-row mt12">
+                <label class="fld"><span>账号</span><input type="text" id="lu-name" placeholder="2–32 位字母数字" autocomplete="off" /></label>
+                <label class="fld"><span>角色</span><select id="lu-role"><option value="viewer">只读</option><option value="admin">管理员</option></select></label>
+              </div>
+              <label class="fld"><span>密码（至少 6 位）</span><input type="password" id="lu-pwd" placeholder="不会写入 fnOS 用户库" autocomplete="new-password" /></label>
+              <button class="btn sm primary" id="lu-add">${icon('plus', 12)} 创建 FnBox 账号</button>
+              <div class="hint dim tiny mt10">这类账号用于没有飞牛桌面会话时登录 FnBox；它们不会出现在飞牛用户列表，也不能绕过 fnOS 的系统权限。</div>
+            </div>
+          </div>
+
+          <div class="card fade-up">
+            <div class="card-head"><div><div class="card-title">Root 受控授权</div><div class="card-sub">仅用于 1Panel 启停/卸载等受控动作</div></div><div class="spacer"></div><span id="root-badge" class="badge warn">未设置</span></div>
+            <div class="card-body">
+              <div id="root-state" class="small dim">尚未设置 root 凭据；1Panel 管理按钮会保持禁用。</div>
+              <label class="fld mt10"><span>root 用户</span><input type="text" id="root-user" value="root" readonly /></label>
+              <label class="fld"><span>root 密码</span><input type="password" id="root-pwd" placeholder="只加密保存在本机，不返回前端" autocomplete="new-password" /></label>
+              <div class="row wrap">
+                <button class="btn sm primary" id="root-save">${icon('shield', 12)} 保存并启用</button>
+                <button class="btn sm" id="root-test">${icon('check', 12)} 校验 root</button>
+                <button class="btn sm ghost" id="root-clear">清除</button>
+              </div>
+              <div class="hint dim tiny mt10">密码使用 AES-256-GCM 加密保存在应用私有目录（600），仅在执行 1Panel 受控命令时读取；不会用于任意 shell。若服务账号无 sudo 权限，会自动回退到 su。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt16 fade-up">
+          <div class="card-head"><div><div class="card-title">安全更新</div><div class="card-sub">只从 GitHub 官方清单下载，Ed25519 签名 + SHA256 双校验</div></div><div class="spacer"></div><span class="badge info">验签更新</span></div>
+          <div class="card-body">
+            <div id="up-state" class="small dim">尚未检查。更新包必须通过发布签名校验；验签失败会拒绝安装。</div>
+            <div class="row wrap mt12">
+              <button class="btn sm" id="up-check">${icon('refresh', 12)} 检查更新</button>
+              <button class="btn sm ghost" id="up-apply" style="display:none">立即更新</button>
+            </div>
+            <div class="hint dim tiny mt10">更新前自动备份配置；安装失败不会删除数据目录。不会从任意 URL 拉取更新，也不使用 curl | bash。</div>
+          </div>
+        </div>
+
+        <div class="card mt16 fade-up">
+          <div class="card-head"><div class="card-title">安装与联动策略</div><div class="spacer"></div><span class="badge info">手动安装</span></div>
+          <div class="card-body small dim" style="line-height:1.8">
+            FnBox 初始化、启动和升级时<b>不会自动安装任何项目</b>。应用中心/媒体中心只展示模板，点击安装后才会创建 Compose；安装前会弹出配置框，每个字段都有说明、默认值和“留空使用默认”的规则。已安装的 Docker、Compose、1Panel 项目会被自动发现并纳入管理，不修改原容器或原 Compose；点击端口即可打开对应 Web。
+          </div>
+        </div>
+
+        <div class="card mt16 fade-up">
+          <div class="card-head"><div class="card-title">操作审计</div><div class="spacer"></div><span class="dim tiny">最近 30 条</span></div>
+          <div class="table-wrap" style="max-height:300px;overflow:auto"><table class="tbl"><thead><tr><th>时间</th><th>操作</th><th>详情</th></tr></thead><tbody>
+            ${(s.audit || []).map((a) => `<tr><td class="dim nowrap">${FB.dateTime(a.at)}</td><td>${esc(a.action)}</td><td class="dim small">${esc(a.detail)}</td></tr>`).join('') || `<tr><td colspan="3">${FB.empty('shield', '暂无操作记录', '')}</td></tr>`}
+          </tbody></table></div>
+        </div>
+
+        <div class="card mt16 fade-up">
+          <div class="card-head"><div class="card-title">关于与导出</div></div>
+          <div class="card-body">
+            <dl class="kv">
+              <dt>版本</dt><dd>v${s.version}</dd>
+              <dt>开发者 / 发布者</dt><dd>seven/xinz</dd>
+              <dt>FnBox 仓库</dt><dd><a href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/fnbox</a></dd>
+              <dt>MoviePilot 栈</dt><dd><a href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/moviepilot-v3-stack</a></dd>
+              <dt>数据目录</dt><dd class="mono">${esc(s.dataDir)}</dd>
+              <dt>运行方式</dt><dd>Node 单进程 · 零第三方依赖 · 非 root（root 仅受控调用）</dd>
+            </dl>
+            <div class="row wrap mt16">
+              <button class="btn sm" id="st-export">${icon('download', 12)} 导出配置</button>
+              <button class="btn sm ghost" data-go="logs">查看日志</button>
+            </div>
+          </div>
+        </div>`;
+
+      /* ---------- FnBox 本地账号 ---------- */
+      async function loadLocalUsers() {
+        const box = host.querySelector('#local-users');
+        if (!box) return;
+        try {
+          const r = await ctx.api('/api/auth/accounts');
+          const list = r.accounts || [];
+          box.innerHTML = list.length ? list.map((u) => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);gap:8px">
+            <span class="small" style="min-width:100px">${esc(u.username)}</span>${FB.badge(u.role === 'admin' ? '管理员' : '只读', u.role === 'admin' ? 'ok' : 'info')}
+            <span class="dim tiny">${u.enabled ? '启用' : '停用'}</span><span class="spacer" style="flex:1"></span>
+            <button class="btn sm ghost" data-lu-del="${u.id}" title="删除">${icon('trash', 12)}</button></div>`).join('') : '<span class="dim">尚未创建。创建后登录页「使用其它账号登录」会显示该账号。</span>';
+          box.querySelectorAll('[data-lu-del]').forEach((b) => b.addEventListener('click', async () => {
+            const ok = await FB.confirm({ title: '删除 FnBox 账号', text: '只删除 FnBox 本地账号，不影响 fnOS 用户。', okText: '删除' });
+            if (!ok) return;
+            try { await ctx.api('/api/auth/accounts/' + encodeURIComponent(b.dataset.luDel), { method: 'DELETE' }); FB.toast('已删除'); loadLocalUsers(); }
+            catch (e) { FB.toast(e.message, 'err'); }
+          }));
+        } catch (e) { box.innerHTML = `<span class="badge bad">读取失败</span> ${esc(e.message)}`; }
+      }
+      host.querySelector('#lu-add')?.addEventListener('click', async () => {
+        const body = { username: host.querySelector('#lu-name').value.trim(), password: host.querySelector('#lu-pwd').value, role: host.querySelector('#lu-role').value };
+        try {
+          await ctx.api('/api/auth/accounts', { method: 'POST', body: JSON.stringify(body) });
+          host.querySelector('#lu-name').value = ''; host.querySelector('#lu-pwd').value = '';
+          FB.toast('FnBox 账号已创建'); loadLocalUsers();
+        } catch (e) { FB.toast(e.message, 'err'); }
+      });
+      loadLocalUsers();
+
+      /* ---------- Root 授权 ---------- */
+      async function loadRoot() {
+        const badgeEl = host.querySelector('#root-badge');
+        const stateEl = host.querySelector('#root-state');
+        try {
+          const r = await ctx.api('/api/auth/root');
+          if (badgeEl) { badgeEl.textContent = r.configured ? '已启用' : '未设置'; badgeEl.className = 'badge ' + (r.configured ? 'ok' : 'warn'); }
+          if (stateEl) stateEl.textContent = r.configured ? `已保存 ${r.username} 凭据 · ${r.updatedAt ? FB.dateTime(r.updatedAt) : ''}。受控 1Panel 操作将自动使用 root 授权。` : '尚未设置 root 凭据；1Panel 管理按钮会保持禁用。';
+        } catch (e) { if (stateEl) stateEl.textContent = '读取 root 状态失败：' + e.message; }
+      }
+      host.querySelector('#root-save')?.addEventListener('click', async () => {
+        const body = { username: 'root', password: host.querySelector('#root-pwd').value };
+        try {
+          await ctx.api('/api/auth/root', { method: 'POST', body: JSON.stringify(body) });
+          host.querySelector('#root-pwd').value = '';
+          FB.toast('root 凭据已加密保存'); loadRoot();
+        } catch (e) { FB.toast(e.message, 'err'); }
+      });
+      host.querySelector('#root-test')?.addEventListener('click', async () => {
+        try { const r = await ctx.api('/api/auth/root/test', { method: 'POST', body: '{}' }); FB.toast('root 校验通过，UID ' + r.uid); }
+        catch (e) { FB.toast(e.message, 'err', 8000); }
+      });
+      host.querySelector('#root-clear')?.addEventListener('click', async () => {
+        const ok = await FB.confirm({ title: '清除 root 授权', text: '只删除 FnBox 保存的加密凭据，不修改系统 root 密码。', okText: '清除' });
+        if (!ok) return;
+        try { await ctx.api('/api/auth/root', { method: 'DELETE' }); FB.toast('已清除'); loadRoot(); }
+        catch (e) { FB.toast(e.message, 'err'); }
+      });
+      loadRoot();
+
+      /* ---------- 安全更新 ---------- */
+      let upData = null;
+      host.querySelector('#up-check')?.addEventListener('click', async () => {
+        const st = host.querySelector('#up-state');
+        st.textContent = '正在校验发布清单…';
+        try {
+          const r = await ctx.api('/api/update/check', { method: 'POST', body: '{}' });
+          upData = r;
+          st.textContent = r.update ? `发现新版本 v${r.latest}（当前 v${r.current}），签名已校验。` : `当前已是最新版本 v${r.current}。`;
+          const btn = host.querySelector('#up-apply');
+          if (btn) btn.style.display = r.update ? '' : 'none';
+        } catch (e) { st.textContent = '检查失败：' + e.message; }
+      });
+      host.querySelector('#up-apply')?.addEventListener('click', async () => {
+        if (!upData || !upData.update) return;
+        const ok = await FB.confirm({ title: '更新到 v' + upData.latest, text: '将下载并校验签名、备份配置后安装；FnBox 会自动重启。', okText: '下载并更新' });
+        if (!ok) return;
+        try {
+          const r = await ctx.api('/api/update/apply', { method: 'POST', body: JSON.stringify({ confirm: 'UPDATE_FNBOX' }) });
+          FB.toast(r.message || '更新已提交', 'ok', 7000);
+        } catch (e) { FB.toast(e.message, 'err', 8000); }
+      });
+
+      /* ---------- 密码 ---------- */
+      host.querySelector('#pw-save')?.addEventListener('click', async () => {
+        const body = { password: host.querySelector('#pw-new').value };
+        if (s.authEnabled) body.current = host.querySelector('#pw-cur').value;
+        try {
+          await ctx.api('/api/auth/password', { method: 'POST', body: JSON.stringify(body) });
+          FB.toast(body.password ? '密码已更新，下次访问生效' : '已关闭访问密码');
+          FB.go('settings');
+        } catch (e) { FB.toast(e.message, 'err'); }
+      });
+
+      /* ---------- fnOS ---------- */
+      const fnBody = () => {
+        const body = {
+          host: host.querySelector('#fn-host').value.trim(),
+          port: Number(host.querySelector('#fn-port').value) || 5666,
+          username: host.querySelector('#fn-user').value.trim(),
+        };
+        const pass = host.querySelector('#fn-pass').value;
+        if (pass) body.password = pass;
+        return body;
+      };
+      host.querySelector('#fn-test').addEventListener('click', async () => {
+        const b = fnBody();
+        if (!b.password) { if (!fnos.passwordSet) { FB.toast('请填写密码', 'err'); return; } b.password = ''; }
+        host.querySelector('#fn-result').innerHTML = '<span class="dim">测试中…</span>';
+        try {
+          if (!b.password) throw new Error('测试连接需要重新输入密码');
+          const r = await ctx.api('/api/fnos/test', { method: 'POST', body: JSON.stringify(b) });
+          host.querySelector('#fn-result').innerHTML = `<span class="badge ok">连接成功</span> 用户 ${esc(r.user?.user || b.username)} · 系统入口 ${r.apps}`;
+        } catch (e) { host.querySelector('#fn-result').innerHTML = `<span class="badge bad">失败</span> ${esc(e.message)}`; }
+      });
+      host.querySelector('#fn-connect').addEventListener('click', async () => {
+        const b = fnBody();
+        if (!b.password && !fnos.passwordSet) { FB.toast('请填写密码', 'err'); return; }
+        host.querySelector('#fn-result').innerHTML = '<span class="dim">连接中…</span>';
+        try {
+          const r = await ctx.api('/api/fnos/connect', { method: 'POST', body: JSON.stringify(b) });
+          FB.toast('已连接 ' + b.host);
+          host.querySelector('#fn-result').innerHTML = `<span class="badge ok">已连接</span> ${esc(r.user?.user || b.username)} · 入口 ${r.apps}`;
+          setTimeout(() => FB.go('settings'), 900);
+        } catch (e) { host.querySelector('#fn-result').innerHTML = `<span class="badge bad">失败</span> ${esc(e.message)}`; }
+      });
+      host.querySelector('#fn-disconnect')?.addEventListener('click', async () => {
+        try { await ctx.api('/api/fnos/disconnect', { method: 'POST' }); FB.toast('已断开'); FB.go('settings'); } catch (e) { FB.toast(e.message, 'err'); }
+      });
+
+      /* ---------- 授权目录 ---------- */
+      host.querySelector('#root-add').addEventListener('click', async () => {
+        const p = host.querySelector('#root-new').value.trim();
+        if (!p) return;
+        try {
+          const r = await ctx.api('/api/settings/roots', { method: 'POST', body: JSON.stringify({ roots: [...(s.roots || []), p] }) });
+          if (r.invalid && r.invalid.length) FB.toast(r.invalid[0].path + '：' + r.invalid[0].reason, 'err');
+          else FB.toast('已添加');
+          if (r.note) FB.toast(r.note, 'info', 5000);
+          FB.go('settings');
+        } catch (e) { FB.toast(e.message, 'err'); }
+      });
+
+      /* ---------- 外观与通知 ---------- */
+      let background = st.background || '';
+      let bgOpacity = Number(st.backgroundOpacity || 0.28);
+      const bgPreview = host.querySelector('#st-bg-preview');
+      const bgOpacityEl = host.querySelector('#st-bg-opacity');
+      function paintBg() {
+        document.documentElement.style.setProperty('--bg-image', background ? `url("${background}")` : 'none');
+        document.documentElement.style.setProperty('--bg-opacity', String(bgOpacity));
+        if (bgPreview) bgPreview.innerHTML = background ? `<img src="${background}" alt="背景预览" />` : '<span class="dim tiny">未设置背景图；建议上传 1600px 以内的 JPG/PNG，客户端会自动压缩。</span>';
+        const val = host.querySelector('#st-bg-opacity-v'); if (val) val.textContent = String(bgOpacity);
+      }
+      paintBg();
+      host.querySelector('#st-bg-file')?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        try {
+          const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file); });
+          const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = data; });
+          const max = 1600; const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas'); canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          background = canvas.toDataURL('image/jpeg', 0.82);
+          paintBg();
+          if (background.length > 3600000) { FB.toast('图片仍偏大，请换更小的图', 'err'); background = ''; paintBg(); }
+        } catch (err) { FB.toast('读取图片失败', 'err'); }
+      });
+      host.querySelector('#st-bg-clear')?.addEventListener('click', () => { background = ''; paintBg(); });
+      bgOpacityEl?.addEventListener('input', () => { bgOpacity = Number(bgOpacityEl.value || 0.28); paintBg(); });
+      let accent = st.accent || '#4f8cff';
+      const themeEl = host.querySelector('#st-theme');
+      document.documentElement.dataset.theme = st.theme || 'dark';
+      themeEl?.addEventListener('change', () => { document.documentElement.dataset.theme = themeEl.value; });
+      host.querySelectorAll('#st-accent [data-c]').forEach((b) => b.addEventListener('click', () => {
+        accent = b.dataset.c;
+        document.documentElement.style.setProperty('--accent', accent);
+      }));
+      host.querySelector('#st-save').addEventListener('click', async () => {
+        const body = {
+          refreshSec: Number(host.querySelector('#st-refresh').value) || 3,
+          dangerConfirm: host.querySelector('#st-confirm').checked,
+          accent,
+          theme: themeEl?.value || 'dark',
+          background,
+          backgroundOpacity: bgOpacity,
+          notify: { webhook: host.querySelector('#st-hook').value.trim(), onAlert: !!host.querySelector('#st-hook').value.trim() },
+        };
+        try { await ctx.api('/api/settings', { method: 'POST', body: JSON.stringify(body) }); FB.toast('设置已保存'); }
+        catch (e) { FB.toast(e.message, 'err'); }
+      });
+
+      host.querySelector('#st-export').addEventListener('click', () => window.open(FB.url('/api/settings/export'), '_blank'));
+      host.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.go(b.dataset.go)));
+      if (!isAdmin) {
+        host.querySelectorAll('.btn.primary, #pw-save, #fn-test, #fn-connect, #root-add, #st-save, #fn-disconnect').forEach((b) => {
+          b.disabled = true;
+          b.title = '只读账号无法修改设置';
+        });
+      }
+
+      this.refresh = async () => FB.go('settings');
+    },
+  };
+})();

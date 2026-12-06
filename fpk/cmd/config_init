@@ -1,0 +1,5 @@
+#!/bin/bash
+# 配置变更前：无需操作。授权目录与密码由应用热加载（paths.env / auth.env）。
+
+set -u
+exit 0

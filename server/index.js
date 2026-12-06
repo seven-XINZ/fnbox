@@ -1,0 +1,377 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+import { sendJson, sendError, sendText, readJson, sseStart } from './lib/http.js';
+import { Store, audit, auditList } from './lib/store.js';
+import * as capsLib from './lib/caps.js';
+import * as proc from './lib/proc.js';
+import { FnOSManager } from './lib/fnosmgr.js';
+import { normalizeRoots, autoRoots, which } from './lib/util.js';
+import { listLocalUsers } from './lib/localusers.js';
+import { authEnabled, sessionFrom, createSession, checkLogin, dropSession, setPasswordFile } from './lib/security.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+
+const DATA_DIR = path.resolve(process.env.SS_DATA_DIR || path.join(ROOT, 'var'));
+const ETC_DIR = path.resolve(process.env.SS_ETC_DIR || path.join(ROOT, 'etc'));
+const AUTH_FILE = process.env.SS_AUTH_FILE || path.join(ETC_DIR, 'auth.env');
+const PATHS_FILE = process.env.SS_PATHS_FILE || path.join(ETC_DIR, 'paths.env');
+const PORT = Number(process.env.SS_PORT || 8620);
+const BIND = process.env.SS_HOST || '127.0.0.1';
+const BASE = process.env.SS_BASE || '/app/fnbox';
+const SOCKETS = (process.env.SS_SOCKETS || '').split(':').filter(Boolean);
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(ETC_DIR, { recursive: true });
+
+const store = new Store(DATA_DIR);
+const fnos = new FnOSManager(DATA_DIR);
+
+/* ---------------- 授权目录 ---------------- */
+function loadRoots() {
+  const fromEnv = process.env.SS_ROOTS ? process.env.SS_ROOTS.split(':') : null;
+  let fromFile = null;
+  try {
+    for (const line of fs.readFileSync(PATHS_FILE, 'utf8').split('\n')) {
+      if (/^SS_ROOTS\s*=/.test(line.trim())) fromFile = line.slice(line.indexOf('=') + 1).replace(/^"|"$/g, '');
+    }
+  } catch {}
+  const settings = store.get('settings');
+  const raw = fromEnv ?? (fromFile !== null ? fromFile.split(':') : settings.roots || []);
+  let roots = normalizeRoots(raw || []);
+  if (!roots.length) roots = autoRoots();
+  return roots;
+}
+
+/* ---------------- 上下文 ---------------- */
+const ctx = {
+  version: PKG.version,
+  appName: 'fnbox',
+  displayName: '飞牛管家',
+  root: ROOT,
+  dataDir: DATA_DIR,
+  etcDir: ETC_DIR,
+  authFile: AUTH_FILE,
+  store,
+  fnos,
+  roots: loadRoots,
+  caps: () => capsLib.probe(),
+  proc,
+  audit: (action, detail) => audit(store, action, detail),
+  auditList: (n) => auditList(store, n),
+  authEnabled: () => authEnabled(AUTH_FILE),
+  json: sendJson,
+  error: sendError,
+  text: sendText,
+  readJson,
+  sse: sseStart,
+  safeHooks: {},
+  catalog: () => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'catalog.json'), 'utf8'));
+    } catch {
+      return [];
+    }
+  },
+  which,
+  localAccounts: () => listLocalUsers(ETC_DIR),
+  hostname: os.hostname,
+};
+
+/* ---------------- 路由注册 ---------------- */
+import authRoutes from './routes/auth.js';
+import systemRoutes from './routes/system.js';
+import monitorRoutes from './routes/monitor.js';
+import storageRoutes from './routes/storage.js';
+import dockerRoutes from './routes/docker.js';
+import appsRoutes from './routes/apps.js';
+import filesRoutes from './routes/files.js';
+import usersRoutes from './routes/users.js';
+import networkRoutes from './routes/network.js';
+import logsRoutes from './routes/logs.js';
+import tasksRoutes from './routes/tasks.js';
+import alertsRoutes from './routes/alerts.js';
+import backupsRoutes from './routes/backups.js';
+import settingsRoutes from './routes/settings.js';
+import fnosRoutes from './routes/fnos.js';
+import checkupRoutes from './routes/checkup.js';
+import mediaRoutes from './routes/media.js';
+import opsRoutes from './routes/ops.js';
+import onepanelRoutes from './routes/onepanel.js';
+import updateRoutes from './routes/update.js';
+
+const table = [];
+const modules = [
+  authRoutes,
+  systemRoutes,
+  monitorRoutes,
+  storageRoutes,
+  dockerRoutes,
+  appsRoutes,
+  filesRoutes,
+  usersRoutes,
+  networkRoutes,
+  logsRoutes,
+  tasksRoutes,
+  alertsRoutes,
+  backupsRoutes,
+  settingsRoutes,
+  fnosRoutes,
+  checkupRoutes,
+  mediaRoutes,
+  opsRoutes,
+  onepanelRoutes,
+  updateRoutes,
+];
+
+for (const mod of modules) {
+  for (const r of mod(ctx)) {
+    const keys = [];
+    const re = new RegExp(
+      '^' +
+        r.path
+          .split('/')
+          .map((seg) => {
+            if (seg.startsWith(':')) {
+              keys.push(seg.slice(1));
+              return '([^/]+)';
+            }
+            return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          })
+          .join('/') +
+        '$'
+    );
+    table.push({ ...r, re, keys });
+  }
+}
+
+/* ---------------- 静态资源 ---------------- */
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+const PUBLIC = new Set(['/api/health', '/api/session', '/api/login', '/api/logout', '/api/auth/accounts/public', '/api/login/nas/start', '/api/login/nas/oauth', '/api/login/nas/token']);
+
+function serveStatic(req, res, urlPath) {
+  let rel = urlPath;
+  if (rel === '/' || rel === '') rel = '/index.html';
+  if (rel === '/login') rel = '/login.html';
+  if (!rel.startsWith('/')) rel = '/' + rel;
+  // 防目录穿越
+  if (rel.includes('..') || rel.includes('\0')) {
+    sendText(res, 'Bad Request', 400);
+    return true;
+  }
+  const file = path.join(ROOT, 'web', rel);
+  if (!file.startsWith(path.join(ROOT, 'web'))) {
+    sendText(res, 'Forbidden', 403);
+    return true;
+  }
+  let st;
+  try {
+    st = fs.statSync(file);
+  } catch {
+    return false;
+  }
+  if (!st.isFile()) return false;
+  const ext = path.extname(file).toLowerCase();
+  if (ext === '.html') {
+    // 注入 <base> 与 app-base：桌面网关前缀下前端才能正确解析相对地址
+    let html = fs.readFileSync(file, 'utf8');
+    const href = (BASE && BASE !== '/' ? BASE : '') + '/';
+    if (!/<base /i.test(html)) {
+      html = html.replace(/<head(\s*[^>]*)>/i, (m) => `${m}\n  <base href="${href}">\n  <meta name="app-base" content="${href}">`);
+    }
+    const body = Buffer.from(html, 'utf8');
+    res.writeHead(200, {
+      'Content-Type': MIME['.html'],
+      'Content-Length': body.length,
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(body);
+    return true;
+  }
+  res.writeHead(200, {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Content-Length': st.size,
+    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  fs.createReadStream(file).pipe(res);
+  return true;
+}
+
+/* ---------------- 请求处理 ---------------- */
+async function handle(req, res) {
+  const started = Date.now();
+  let urlPath = (req.url || '/').split('?')[0];
+  const qs = new URLSearchParams((req.url || '').split('?')[1] || '');
+
+  // 网关前缀剥离
+  if (BASE && BASE !== '/' && urlPath.startsWith(BASE)) urlPath = urlPath.slice(BASE.length) || '/';
+  if (urlPath === '/app/fnbox' || urlPath === '/app/fnbox/') urlPath = '/';
+
+  // 安全头
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'same-origin');
+
+  const isApi = urlPath.startsWith('/api/');
+
+  if (isApi) {
+    // 访问控制：本机密码或 fnOS 管理员账号任一启用，都要求先登录
+    const needAuth = (ctx.authEnabled() || ctx.fnos.status().authAvailable || ctx.localAccounts().length > 0) && !PUBLIC.has(urlPath);
+    let session = sessionFrom(req);
+    if (needAuth && !session) {
+      sendJson(res, { ok: false, error: '未登录', code: 'UNAUTHORIZED' }, 401);
+      return;
+    }
+    // CSRF + 角色：写操作需携带会话 token，且只有管理员可执行
+    if (session && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      const token = req.headers['x-csrf-token'];
+      if (token !== session.csrf) {
+        sendJson(res, { ok: false, error: 'CSRF 校验失败，请刷新页面', code: 'CSRF' }, 403);
+        return;
+      }
+      if (session.role !== 'admin') {
+        sendJson(res, { ok: false, error: '当前为只读账号，无法执行写操作', code: 'READONLY' }, 403);
+        return;
+      }
+    }
+
+    const route = table.find((r) => r.method === req.method && r.re.exec(urlPath));
+    if (!route) {
+      sendJson(res, { ok: false, error: '接口不存在', code: 'NOT_FOUND' }, 404);
+      return;
+    }
+    const m = route.re.exec(urlPath);
+    const params = {};
+    route.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1])));
+
+    try {
+      await route.handler(req, res, params, { qs, session, ctx });
+    } catch (e) {
+      if (!res.headersSent) sendError(res, e);
+      else res.end();
+      if (process.env.SS_DEBUG) console.error('[route]', route.path, e);
+    }
+    if (process.env.SS_DEBUG) {
+      console.log(`${req.method} ${urlPath} ${res.statusCode} ${Date.now() - started}ms`);
+    }
+    return;
+  }
+
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    if (serveStatic(req, res, urlPath)) return;
+    if (urlPath !== '/' && !urlPath.startsWith('/api')) {
+      // SPA 兜底
+      if (serveStatic(req, res, '/index.html')) return;
+    }
+  }
+  sendText(res, 'Not Found', 404);
+}
+
+/* ---------------- 启动 ---------------- */
+const server = http.createServer((req, res) => {
+  handle(req, res).catch((e) => {
+    console.error('[server]', e);
+    try {
+      sendError(res, e);
+    } catch {}
+  });
+});
+
+server.on('clientError', (err, socket) => {
+  if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+});
+
+let bound = 0;
+for (const sock of SOCKETS) {
+  try {
+    fs.mkdirSync(path.dirname(sock), { recursive: true });
+    try {
+      fs.unlinkSync(sock);
+    } catch {}
+    const s = http.createServer(server.listeners('request')[0]);
+    s.listen(sock, () => {
+      try {
+        fs.chmodSync(sock, 0o666);
+      } catch {}
+      console.log(`[fnbox] listening on unix socket ${sock}`);
+    });
+    s.on('error', (e) => console.error('[fnbox] socket error', sock, e.message));
+    bound++;
+  } catch (e) {
+    console.error('[fnbox] socket bind failed', sock, e.message);
+  }
+}
+
+try {
+  const { ensureSchema } = await import('./lib/migrate.js');
+  ensureSchema(ctx);
+} catch (e) {
+  console.error('[fnbox] config schema migrate failed', e.message);
+}
+
+server.listen(PORT, BIND, () => {
+  console.log(`[fnbox] v${PKG.version} listening on http://${BIND}:${PORT} (base ${BASE})`);
+  console.log(`[fnbox] data=${DATA_DIR} roots=${ctx.roots().join(':') || '(none)'}`);
+  proc.resetPrev();
+});
+
+/* 指标采样：每 2 秒，供历史曲线 */
+setInterval(() => {
+  try {
+    proc.sample();
+  } catch {}
+}, 2000).unref();
+
+/* 告警巡检：每 30 秒 */
+import('./lib/alerts.js').then(({ evaluate }) => {
+  setInterval(() => {
+    try {
+      evaluate(ctx);
+    } catch {}
+  }, 30000).unref?.();
+});
+
+/* 计划任务调度：每 30 秒 */
+import('./lib/scheduler.js').then(({ tick }) => {
+  setInterval(() => {
+    try {
+      tick(ctx);
+    } catch {}
+    }, 30000).unref?.();
+});
+
+function shutdown(sig) {
+  console.log(`[fnbox] ${sig} received, shutting down`);
+  try {
+    store.flushAll();
+  } catch {}
+  for (const sock of SOCKETS) {
+    try {
+      fs.unlinkSync(sock);
+    } catch {}
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('uncaughtException', (e) => console.error('[fnbox] uncaught', e));
+process.on('unhandledRejection', (e) => console.error('[fnbox] unhandled', e));

@@ -1,0 +1,18 @@
+#!/bin/bash
+# 卸载后：按向导选择决定是否删除运行数据。默认为保留。
+
+set -u
+
+DATA_DIR="${TRIM_PKGVAR:-/var/apps/fnbox/var}"
+ETC_DIR="${TRIM_PKGETC:-/var/apps/fnbox/etc}"
+
+if [ "${wizard_delete_data:-keep}" = "delete" ]; then
+  case "${DATA_DIR}" in
+    /var/apps/fnbox/*|*/apps/fnbox/*) rm -rf "${DATA_DIR}" ;;
+  esac
+  case "${ETC_DIR}" in
+    /var/apps/fnbox/*|*/apps/fnbox/*) rm -rf "${ETC_DIR}" ;;
+  esac
+fi
+
+exit 0

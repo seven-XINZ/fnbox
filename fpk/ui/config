@@ -1,0 +1,17 @@
+{
+  ".url": {
+    "fnbox.main": {
+      "title": "飞牛管家",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/fnbox",
+      "gatewaySocket": "app.sock",
+      "url": "/app/fnbox",
+      "allUsers": true,
+      "control": {
+        "accessPerm": "readonly"
+      }
+    }
+  }
+}

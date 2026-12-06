@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['18', '20', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: 静态检查
+        run: npm run check
+      - name: 实跑自检
+        run: npm test
+
+  package:
+    name: Build & verify fpk
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 构建 x86 / ARM
+        run: npm run release
+      - name: 校验 fpk 结构
+        run: |
+          node scripts/verify-fpk.mjs dist/fnbox_1.0.0_x86.fpk
+          node scripts/verify-fpk.mjs dist/fnbox_1.0.0_arm.fpk
+      - name: 生成校验和
+        run: cd dist && sha256sum *.fpk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fnbox-fpk
+          path: dist/*.fpk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fnbox-sha256
+          path: dist/SHA256SUMS.txt
