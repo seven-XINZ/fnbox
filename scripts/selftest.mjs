@@ -14,6 +14,7 @@ import { buildCompose, normalizeImage, templateById } from '../server/lib/media.
 import { composeFor } from '../server/routes/apps.js';
 import { ONEPANEL_UNINSTALL_INPUT, parseAddress } from '../server/lib/onepanel.js';
 import { normalizeEntry, normalizeList, parseImport } from '../server/lib/guard.js';
+import { statSafe } from '../server/lib/util.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = '/app/fnbox';
@@ -242,7 +243,7 @@ async function main() {
 
   /* 任务链路 */
   console.log('\n[计划任务]');
-  const t = await call('POST', '/api/tasks', { name: 'selftest', expr: '* * * * *', command: 'echo hello' });
+  const t = await call('POST', '/api/tasks', { name: 'selftest', expr: '* * * * *', command: 'id -u' });
   const tid = t.data.task && t.data.task.id;
   (t.status === 200 && tid ? ok : bad)('创建任务', tid || JSON.stringify(t.data).slice(0, 120));
   if (tid) {
@@ -320,7 +321,7 @@ async function main() {
     body: JSON.stringify({ username: 'root', password: 'selftest-root' }),
   });
   const rsetd = await rset.json();
-  (rset.status === 400 && rsetd.code === 'ROOT_INVALID' ? ok : bad)('Root 授权错误密码被拒绝', rsetd.error || '');
+  (rset.status === 410 && rsetd.code === 'ROOTAUTH_REMOVED' ? ok : bad)('1.5.0 已取消 root 密码授权', rsetd.error || '');
   const rget = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/root`, { headers: authHeaders });
   const rgetd = await rget.json();
   let leaked = false;
@@ -335,12 +336,25 @@ async function main() {
   const scopes = await call('GET', '/api/files/scopes', null, authHeaders);
   (scopes.status === 200 && Array.isArray(scopes.data.fnos) && Array.isArray(scopes.data.root) && scopes.data.root.includes('/') ? ok : bad)('文件管理双目录层 API', JSON.stringify(scopes.data).slice(0, 120));
   const rootList = await call('GET', '/api/files?scope=root&path=%2F', null, authHeaders);
-  (rootList.status === 200 && rootList.data.scope === 'root' && Array.isArray(rootList.data.items) ? ok : bad)('根目录层只读列表', 'items=' + (rootList.data.items || []).length);
-  const rootWrite = await fetch(`http://127.0.0.1:${port}${BASE}/api/files/mkdir`, {
-    method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ scope: 'root', parent: '/', name: 'fnbox-should-not-exist' }),
-  });
-  (rootWrite.status === 403 ? ok : bad)('根目录层写入被拒绝（403）', 'status=' + rootWrite.status);
+  (rootList.status === 200 && rootList.data.scope === 'root' && Array.isArray(rootList.data.items) ? ok : bad)('根目录层列表可读', 'items=' + (rootList.data.items || []).length);
+  const guardWrite = await call('POST', '/api/files/mkdir', { scope: 'root', parent: '/etc', name: 'fnbox-selftest-should-not-exist' }, authHeaders);
+  (guardWrite.status === 403 && guardWrite.data.code === 'EGUARDED' ? ok : bad)('危险目录写入返回 403 EGUARDED', 'status=' + guardWrite.status);
+
+  const rootDir = `/tmp/fnbox-selftest-root-${Date.now()}`;
+  const mk = await call('POST', '/api/files/mkdir', { scope: 'root', parent: '/tmp', name: path.basename(rootDir) }, authHeaders);
+  (mk.status === 200 ? ok : bad)('根目录层可写（/tmp 新建目录）', 'status=' + mk.status);
+  const wr = await call('PUT', '/api/files/write?scope=root&path=' + encodeURIComponent(rootDir + '/t.txt'), { scope: 'root', content: 'hello 1.5.0' }, authHeaders);
+  (wr.status === 200 ? ok : bad)('根目录层可写（/tmp 写入文件）', 'status=' + wr.status);
+  const del = await call('POST', '/api/files/delete', { scope: 'root', path: rootDir + '/t.txt' }, authHeaders);
+  (del.status === 200 && del.data.items?.[0]?.trashId ? ok : bad)('删除进入回收站', JSON.stringify(del.data).slice(0, 100));
+  const tr = await call('GET', '/api/files/trash', null, authHeaders);
+  const rec = (tr.data.items || []).find((x) => x.original === rootDir + '/t.txt');
+  (tr.status === 200 && rec ? ok : bad)('回收站列表可读', 'count=' + (tr.data.items || []).length);
+  const rst = await call('POST', '/api/files/restore', { id: rec && rec.id }, authHeaders);
+  (rst.status === 200 && statSafe(rootDir + '/t.txt') ? ok : bad)('回收站可还原', 'status=' + rst.status);
+  const hard = await call('POST', '/api/files/delete', { scope: 'root', path: rootDir + '/t.txt', hard: true, confirm: 't.txt' }, authHeaders);
+  (hard.status === 200 && !statSafe(rootDir + '/t.txt') ? ok : bad)('硬删需文件名确认', 'status=' + hard.status);
+  fs.rmSync(rootDir, { recursive: true, force: true });
 
   const g1 = normalizeEntry('198.51.100.7');
   const g2 = normalizeEntry('198.51.100.0/24');

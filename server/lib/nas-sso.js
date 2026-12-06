@@ -1,10 +1,9 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { run as runCommand } from './exec.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { FnOSClient } from './fnosws.js';
 
-const run = promisify(execFile);
+const run = runCommand;
 const CACHE = new Map();
 const CACHE_TTL = 45 * 1000;
 

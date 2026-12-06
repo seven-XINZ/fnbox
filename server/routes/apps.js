@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { sh } from '../lib/util.js';
+import { start as startCommand } from '../lib/exec.js';
 import * as dockercli from '../lib/dockercli.js';
 
 const CATALOG_CACHE = { at: 0, data: [] };
@@ -141,18 +142,21 @@ function runDeploy(ctx, entry, action = 'up') {
       try { ctx.events.publish('change', { scope: 'apps', status, at: Date.now() }); } catch {}
     }
   };
-  import('node:child_process').then(({ spawn }) => {
-    const bin = 'docker';
+  let child;
+  try {
     const args = ['compose', '-f', file, action, ...(action === 'up' ? ['-d', '--remove-orphans'] : [])];
-    const child = spawn(bin, args, { cwd: entry.dir, env: process.env });
-    let out = '';
-    child.stdout.on('data', (d) => (out += d.toString()));
-    child.stderr.on('data', (d) => (out += d.toString()));
-    child.on('error', (e) => done('failed', String(e.message)));
-    child.on('close', (code) => {
-      dockercli.invalidate();
-      done(code === 0 ? (action === 'down' ? 'stopped' : 'running') : 'failed', out || `exit ${code}`);
-    });
+    child = startCommand('docker', args, { cwd: entry.dir, env: process.env });
+  } catch (e) {
+    done('failed', e.message);
+    return;
+  }
+  let out = '';
+  child.stdout.on('data', (d) => (out += d.toString()));
+  child.stderr.on('data', (d) => (out += d.toString()));
+  child.on('error', (e) => done('failed', String(e.message)));
+  child.on('close', (code) => {
+    dockercli.invalidate();
+    done(code === 0 ? (action === 'down' ? 'stopped' : 'running') : 'failed', out || `exit ${code}`);
   });
 }
 
@@ -286,6 +290,8 @@ export default function routes(ctx) {
           });
         }
         checks.push({ id: 'port', label: '宿主端口 ' + (port || '—'), ok: !busy, detail: busy ? '端口已被占用，请换一个端口' : '端口空闲' });
+            const defaultImage = app.defaultImage || app.image || '';
+        const communityImages = Array.isArray(app.communityImages) ? app.communityImages : [];
         const dataRaw = safeText(body.dataDir, 500);
         let dirOk = true, dirDetail = '留空使用 FnBox 私有目录';
         if (dataRaw) {
@@ -295,9 +301,15 @@ export default function routes(ctx) {
           dirDetail = dirOk ? '位于已授权目录' : '不在已授权飞牛目录内，请先在设置中授权';
         }
         checks.push({ id: 'dir', label: '数据目录', ok: dirOk, detail: dirDetail });
-        checks.push({ id: 'image', label: '镜像', ok: !!String(body.image || app.image || '').trim(), detail: String(body.image || app.image || '').trim() || '缺少镜像地址' });
+        checks.push({ id: 'image', label: '镜像', ok: !!String(body.image || defaultImage).trim(), detail: String(body.image || defaultImage).trim() || '缺少镜像地址' });
         const canInstall = checks.every((c) => c.ok);
-        ctx.json(res, { ok: true, id: app.id, name: app.name, checks, canInstall, recommended: { port, dataDir: dataRaw, timezone: 'Asia/Shanghai', puid: '1000', pgid: '1000', image: app.image || '' } });
+        ctx.json(res, {
+          ok: true, id: app.id, name: app.name, checks, canInstall,
+          recommended: {
+            port, dataDir: dataRaw, timezone: 'Asia/Shanghai', puid: '1000', pgid: '1000',
+            image: defaultImage, defaultImage, communityImages, imagePolicy: app.imagePolicy || 'official-first',
+          },
+        });
       },
     },
     {
@@ -340,13 +352,21 @@ export default function routes(ctx) {
           }
           dataDir = abs;
         }
+        const imageSource = raw.imageSource === 'community' ? 'community' : 'official';
+        if (imageSource === 'community' && raw.riskAck !== true) {
+          throw Object.assign(new Error('选择社区/自定义镜像前必须勾选风险确认'), { status: 400, code: 'IMAGE_RISK' });
+        }
+        const defaultImage = app.defaultImage || app.image || '';
+        const communityList = Array.isArray(app.communityImages) ? app.communityImages : [];
+        const requestedImage = safeText(raw.image, 300);
+        const fallbackCommunity = communityList[0] && (communityList[0].name || '');
         const cfg = {
           port,
           dataDir,
           timezone: safeText(raw.timezone, 64) || 'Asia/Shanghai',
           puid: safeText(raw.puid, 16) || '1000',
           pgid: safeText(raw.pgid, 16) || '1000',
-          image: safeText(raw.image, 300) || app.image,
+          image: requestedImage || (imageSource === 'community' ? fallbackCommunity : defaultImage),
           containerName: safeText(raw.containerName, 63) || `fnbox-${app.id}`,
           networkMode: raw.networkMode === 'host' ? 'host' : 'bridge',
           envText: safeText(raw.envText, 4000),
@@ -360,6 +380,7 @@ export default function routes(ctx) {
         const compose = composeFor(app, cfg, stackDir);
         fs.writeFileSync(path.join(stackDir, 'docker-compose.yml'), compose);
 
+        if (!cfg.image) throw Object.assign(new Error('缺少镜像地址'), { status: 400 });
         const entry = {
           id: crypto.randomBytes(4).toString('hex'),
           appId: app.id,
@@ -367,6 +388,8 @@ export default function routes(ctx) {
           port,
           dir: stackDir,
           compose,
+          image: cfg.image,
+          imageSource,
           config: cfg,
           status: 'deploying',
           at: Date.now(),
@@ -377,7 +400,7 @@ export default function routes(ctx) {
         if (dup) throw Object.assign(new Error(`${app.name} 已存在部署记录，请先在列表中停止或移除`), { status: 409 });
         list.unshift(entry);
         ctx.store.set('deploy', list);
-        ctx.audit('部署应用', `${app.name} 端口 ${port}`);
+        ctx.audit('部署应用', `${app.name} 端口 ${port} · ${cfg.image}（${imageSource === 'community' ? '社区/自定义' : '官方'}）`, { root: true, imageSource, image: cfg.image });
         runDeploy(ctx, entry, 'up');
         ctx.json(res, { ok: true, entry });
       },

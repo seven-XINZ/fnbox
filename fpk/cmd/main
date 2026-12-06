@@ -69,6 +69,12 @@ report_failure() {
 }
 
 start_app() {
+  # 1.5.0 起应用固定以 root 运行。禁止静默降级为普通用户，否则文件管理、1Panel 与系统运维会出现半权限状态。
+  if [ "$(id -u)" -ne 0 ]; then
+    report_failure "启动被拒绝：FnBox 1.5.0 要求以 root 运行，当前 uid=$(id -u 2>/dev/null || echo '?')（$(id -un 2>/dev/null || echo '?')）。请检查 fpk/config/privilege 的 run-as 是否为 root。"
+    return 1
+  fi
+
   if is_running; then
     log "already running (pid $(cat "${PID_FILE}"))"
     return 0

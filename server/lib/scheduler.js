@@ -1,6 +1,8 @@
 /**
  * 轻量 cron 调度：支持 5 段表达式、*、逗号列表、范围、步长。
  */
+import { start as startCommand, parseCommand } from './exec.js';
+
 export function parseCron(expr) {
   const parts = String(expr || '').trim().split(/\s+/);
   if (parts.length !== 5) throw new Error('cron 表达式需为 5 段：分 时 日 月 周');
@@ -120,37 +122,47 @@ export function runTask(ctx, task) {
     ctx.store.set('tasks', tasks);
   }
 
-  import('node:child_process').then(({ spawn }) => {
-    const child = spawn('/bin/sh', ['-c', task.command], {
+  let child;
+  try {
+    const parsed = parseCommand(task.command);
+    child = startCommand(parsed.command, parsed.args, {
       cwd: task.cwd || ctx.dataDir,
       env: process.env,
       timeout: 300000,
     });
-    let out = '';
-    child.stdout.on('data', (d) => {
-      out += d.toString();
-      if (out.length > 100000) out = out.slice(-100000);
-    });
-    child.stderr.on('data', (d) => {
-      out += d.toString();
-      if (out.length > 100000) out = out.slice(-100000);
-    });
-    const finish = (ok, code) => {
-      const list = ctx.store.get('tasks') || [];
-      const it = list.find((x) => x.id === task.id);
-      if (it) {
-        it.lastStatus = ok ? 'success' : 'failed';
-        it.lastOutput = out.slice(-6000);
-        it.lastRun = entry.at;
-        it.lastCode = code;
-        try {
-          it.nextAt = it.enabled ? nextRun(it.expr) : null;
-        } catch {}
-        ctx.store.set('tasks', list);
-      }
-      ctx.audit('执行计划任务', `${task.name || task.command} → ${ok ? 'success' : 'failed'}`);
-    };
-    child.on('error', (e) => finish(false, -1));
-    child.on('close', (code) => finish(code === 0, code));
+  } catch (e) {
+    entry.status = 'failed';
+    entry.output = e.message;
+    const list = ctx.store.get('tasks') || [];
+    const it = list.find((x) => x.id === task.id);
+    if (it) { it.lastStatus = 'failed'; it.lastOutput = e.message; it.lastRun = entry.at; ctx.store.set('tasks', list); }
+    ctx.audit('执行计划任务', `${task.name || task.command} → rejected`);
+    return;
+  }
+  let out = '';
+  child.stdout.on('data', (d) => {
+    out += d.toString();
+    if (out.length > 100000) out = out.slice(-100000);
   });
+  child.stderr.on('data', (d) => {
+    out += d.toString();
+    if (out.length > 100000) out = out.slice(-100000);
+  });
+  const finish = (ok, code) => {
+    const list = ctx.store.get('tasks') || [];
+    const it = list.find((x) => x.id === task.id);
+    if (it) {
+      it.lastStatus = ok ? 'success' : 'failed';
+      it.lastOutput = out.slice(-6000);
+      it.lastRun = entry.at;
+      it.lastCode = code;
+      try {
+        it.nextAt = it.enabled ? nextRun(it.expr) : null;
+      } catch {}
+      ctx.store.set('tasks', list);
+    }
+    ctx.audit('执行计划任务', `${task.name || task.command} → ${ok ? 'success' : 'failed'}`);
+  };
+  child.on('error', (e) => finish(false, -1));
+  child.on('close', (code) => finish(code === 0, code));
 }

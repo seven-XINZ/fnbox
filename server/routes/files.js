@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { listDir, resolveInside, statSafe, toAbs, ensureDir, bytes } from '../lib/util.js';
+import { listDir, resolveInside, statSafe, ensureDir, bytes } from '../lib/util.js';
 import { pipeToFile } from '../lib/http.js';
 
 const TEXT_EXT = /\.(txt|md|log|json|yml|yaml|conf|ini|env|csv|xml|html|css|js|mjs|sh|py|toml|properties|nfo|srt|ass)$/i;
 const MAX_READ = 1024 * 1024;
+const PAGE_SIZE = 200;
+const TRASH_KEEP = 2000;
 
 function safeName(name) {
   const n = String(name || '').trim();
@@ -16,11 +18,45 @@ function safeName(name) {
   return n;
 }
 
+// 只在根目录列表中折叠，不再作为读写门槛。
 const ROOT_HIDDEN = new Set(['proc', 'sys', 'dev', 'run', 'boot']);
-const ROOT_BLOCKED = new Set(['/proc', '/sys', '/dev', '/run', '/boot', '/etc/shadow', '/etc/gshadow']);
+// 系统敏感文件仍然不提供在线读取，避免把 shadow 哈希暴露到 Web。
+const READ_SENSITIVE = new Set(['/etc/shadow', '/etc/gshadow', '/root/.ssh']);
+// 破坏性写入需要显式 override；列表与读取不受影响。
+const GUARDED = new Set([
+  '/etc', '/boot', '/usr', '/bin', '/sbin', '/lib', '/lib64', '/proc', '/sys', '/dev',
+  '/vol1/@appcenter', '/vol1/@appdata',
+]);
+
+function isGuarded(abs) {
+  const p = path.resolve(abs);
+  for (const g of GUARDED) {
+    if (p === g || p.startsWith(g + '/')) return true;
+  }
+  return false;
+}
+
+function assertNotSymlink(p) {
+  try {
+    const st = fs.lstatSync(p);
+    if (st.isSymbolicLink()) throw Object.assign(new Error('符号链接只展示，不允许作为写入目标'), { status: 400, code: 'SYMLINK' });
+  } catch (e) {
+    if (e.code === 'ENOENT') return;
+    if (e.status) throw e;
+  }
+}
+
+function guardWrite(abs, override) {
+  if (isGuarded(abs) && !override) {
+    throw Object.assign(
+      new Error(`系统保护目录：${abs}。确认写入需要显式 override，并会记录审计。`),
+      { status: 403, code: 'EGUARDED', guarded: true }
+    );
+  }
+}
 
 function scopedRoots(ctx, scope = 'fnos') {
-  if (scope === 'root') return ['/'];
+  if (scope === 'root' || scope === 'all') return ['/'];
   return ctx.roots();
 }
 
@@ -37,19 +73,75 @@ function requireRoots(ctx, scope = 'fnos') {
 
 function rootPath(input) {
   const abs = path.resolve(String(input || '/'));
-  if (ROOT_BLOCKED.has(abs) || [...ROOT_BLOCKED].some((p) => abs.startsWith(p + '/'))) {
-    throw Object.assign(new Error('该根目录系统区不可在 FnBox 中浏览'), { status: 403, code: 'ROOT_BLOCKED' });
+  for (const p of READ_SENSITIVE) {
+    if (abs === p || abs.startsWith(p + '/')) {
+      throw Object.assign(new Error('该敏感系统文件不在 FnBox 中提供读取'), { status: 403, code: 'ROOT_BLOCKED' });
+    }
   }
   return abs;
 }
 
 function resolveScoped(input, roots, scope = 'fnos') {
-  return scope === 'root' ? rootPath(input) : resolveInside(input, roots);
+  return scope === 'root' || scope === 'all' ? rootPath(input) : resolveInside(input, roots);
 }
 
 function requestScope(qs, body, fallback = 'fnos') {
   const s = String((body && body.scope) || (qs && qs.get('scope')) || fallback);
-  return s === 'root' ? 'root' : 'fnos';
+  if (s === 'root') return 'root';
+  if (s === 'all') return 'all';
+  return 'fnos';
+}
+
+function bool(v) {
+  return v === true || v === '1' || v === 'true';
+}
+
+function trashRoot(ctx) {
+  return path.join(ctx.dataDir, 'trash');
+}
+
+function readTrash(ctx) {
+  return ctx.store.get('trash') || [];
+}
+
+function saveTrash(ctx, list) {
+  ctx.store.set('trash', list.slice(0, TRASH_KEEP));
+}
+
+function moveIntoTrash(ctx, abs, st, scope) {
+  const id = Date.now().toString(36) + '-' + crypto.randomBytes(4).toString('hex');
+  const dir = path.join(trashRoot(ctx), String(Date.now()));
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const target = path.join(dir, `${path.basename(abs)}.${id}`);
+  try {
+    fs.renameSync(abs, target);
+  } catch (e) {
+    if (e.code !== 'EXDEV') throw e;
+    // 系统盘与数据盘跨设备时先复制再删除；目录保留权限与时间。
+    fs.cpSync(abs, target, { recursive: true, preserveTimestamps: true, errorOnExist: true });
+    fs.rmSync(abs, { recursive: true, force: true });
+  }
+  const rec = {
+    id, original: abs, name: path.basename(abs), trashPath: target,
+    size: st.isDirectory() ? 0 : st.size, sizeText: st.isDirectory() ? '-' : bytes(st.size),
+    dir: st.isDirectory(), at: Date.now(), scope,
+  };
+  const list = readTrash(ctx);
+  list.unshift(rec);
+  saveTrash(ctx, list);
+  return rec;
+}
+
+function restoreOne(ctx, rec) {
+  if (statSafe(rec.original)) throw Object.assign(new Error(`原位置已存在同名项：${rec.original}`), { status: 409 });
+  fs.mkdirSync(path.dirname(rec.original), { recursive: true });
+  try {
+    fs.renameSync(rec.trashPath, rec.original);
+  } catch (e) {
+    if (e.code !== 'EXDEV') throw e;
+    fs.cpSync(rec.trashPath, rec.original, { recursive: true, preserveTimestamps: true, errorOnExist: true });
+    fs.rmSync(rec.trashPath, { recursive: true, force: true });
+  }
 }
 
 export default function routes(ctx) {
@@ -62,14 +154,18 @@ export default function routes(ctx) {
         const roots = scopedRoots(ctx, scope);
         const input = qs.get('path') || (roots[0] ? roots[0] : '');
         if (!roots.length) {
-          ctx.json(res, { ok: true, scope, roots: [], path: '', parent: '', items: [], reason: '尚未授权目录' });
+          ctx.json(res, { ok: true, scope, roots: [], path: '', parent: '', items: [], count: 0, page: 1, pages: 0, reason: '尚未授权目录' });
           return;
         }
         const dir = resolveScoped(input, roots, scope);
         const st = statSafe(dir);
         if (!st) throw Object.assign(new Error('目录不存在'), { status: 404 });
         if (!st.isDirectory()) throw Object.assign(new Error('该路径不是目录'), { status: 400 });
-        const items = (await listDir(dir)).filter((i) => !(scope === 'root' && dir === '/' && ROOT_HIDDEN.has(i.name)));
+        const all = (await listDir(dir)).filter((i) => !(scope === 'root' && dir === '/' && ROOT_HIDDEN.has(i.name)));
+        const pageSize = Math.min(500, Math.max(1, Number(qs.get('pageSize') || PAGE_SIZE)));
+        const pages = Math.max(1, Math.ceil(all.length / pageSize));
+        const page = Math.min(pages, Math.max(1, Number(qs.get('page') || 1)));
+        const items = all.slice((page - 1) * pageSize, page * pageSize);
         const parent = path.dirname(dir) === dir ? '' : path.dirname(dir);
         ctx.json(res, {
           ok: true,
@@ -78,8 +174,14 @@ export default function routes(ctx) {
           path: dir,
           parent,
           items: items.map((i) => ({ ...i, sizeText: i.dir ? '-' : bytes(i.size), mtimeText: new Date(i.mtime).toISOString() })),
-          count: items.length,
-          writable: scope !== 'root' && (() => { try { fs.accessSync(dir, fs.constants.W_OK); return true; } catch { return false; } })(),
+          count: all.length,
+          total: all.length,
+          page,
+          pages,
+          pageSize,
+          writable: (() => { try { fs.accessSync(dir, fs.constants.W_OK); return true; } catch { return false; } })(),
+          guarded: isGuarded(dir),
+          overrideRequired: isGuarded(dir),
         });
       },
     },
@@ -87,7 +189,19 @@ export default function routes(ctx) {
       method: 'GET',
       path: '/api/files/scopes',
       handler: async (req, res) => {
-        ctx.json(res, { ok: true, fnos: ctx.roots(), root: ['/'], layers: [{ id: 'fnos', name: '飞牛层目录' }, { id: 'root', name: '根目录层' }] });
+        const uid = typeof process.getuid === 'function' ? process.getuid() : null;
+        ctx.json(res, {
+          ok: true,
+          uid,
+          fnos: ctx.roots(),
+          root: ['/'],
+          all: ['/'],
+          layers: [
+            { id: 'fnos', name: '飞牛层目录', desc: '仅授权目录，日常使用' },
+            { id: 'root', name: '根目录层', desc: '系统分区与挂载点，可写但受保护' },
+            { id: 'all', name: '全盘可写', desc: 'root 运行下的完整文件系统' },
+          ],
+        });
       },
     },
     {
@@ -120,9 +234,8 @@ export default function routes(ctx) {
         const st = statSafe(p);
         if (!st || !st.isFile()) throw Object.assign(new Error('文件不存在'), { status: 404 });
         if (st.size > MAX_READ) throw Object.assign(new Error('文件超过 1MB，请下载后查看'), { status: 413 });
-        if (!TEXT_EXT.test(p) && !/text\//.test('')) throw Object.assign(new Error('该文件类型不支持在线预览，可下载后打开'), { status: 415 });
+        if (!TEXT_EXT.test(p)) throw Object.assign(new Error('该文件类型不支持在线预览，可下载后打开'), { status: 415 });
         const buf = fs.readFileSync(p);
-        // 二进制探测
         if (buf.includes(0)) throw Object.assign(new Error('疑似二进制文件，不支持在线预览'), { status: 415 });
         ctx.json(res, { ok: true, scope, path: p, size: st.size, content: buf.toString('utf8') });
       },
@@ -131,16 +244,17 @@ export default function routes(ctx) {
       method: 'PUT',
       path: '/api/files/write',
       handler: async (req, res, _p, { qs }) => {
-        const scope = requestScope(qs);
-        if (scope === 'root') throw Object.assign(new Error('根目录层为只读视图；如需修改系统文件，请到飞牛层或使用 root 终端'), { status: 403 });
+        const body = await ctx.readJson(req, 8 * 1024 * 1024);
+        const scope = requestScope(qs, body);
         const p = resolveScoped(qs.get('path'), requireRoots(ctx, scope), scope);
+        assertNotSymlink(p);
+        guardWrite(p, bool(body.override) || bool(qs.get('override')));
         const st = statSafe(p);
         if (st && st.isDirectory()) throw Object.assign(new Error('目标是目录'), { status: 400 });
-        const body = await ctx.readJson(req, 8 * 1024 * 1024);
         await ensureDir(path.dirname(p));
         fs.writeFileSync(p, String(body.content ?? ''), 'utf8');
-        ctx.audit('写入文件', p);
-        ctx.json(res, { ok: true, path: p, size: fs.statSync(p).size });
+        ctx.audit('写入文件', `${p}${isGuarded(p) ? ' · override' : ''}`, { root: true, before: null, after: { size: fs.statSync(p).size } });
+        ctx.json(res, { ok: true, path: p, size: fs.statSync(p).size, guarded: isGuarded(p) });
       },
     },
     {
@@ -149,17 +263,17 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
         const scope = requestScope(null, body, 'fnos');
-        if (scope === 'root') throw Object.assign(new Error('根目录层为只读视图'), { status: 403 });
         const roots = requireRoots(ctx, scope);
         let target;
-        if (body.path) target = resolveInside(body.path, roots);
+        if (body.path) target = resolveScoped(body.path, roots, scope);
         else {
-          const parent = resolveInside(body.parent, roots);
+          const parent = resolveScoped(body.parent, roots, scope);
           target = path.join(parent, safeName(body.name));
         }
+        guardWrite(target, bool(body.override));
         if (statSafe(target)) throw Object.assign(new Error('同名文件或目录已存在'), { status: 409 });
         await ensureDir(target);
-        ctx.audit('创建目录', target);
+        ctx.audit('创建目录', `${target}${isGuarded(target) ? ' · override' : ''}`, { root: true });
         ctx.json(res, { ok: true, path: target });
       },
     },
@@ -169,14 +283,16 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
         const scope = requestScope(null, body, 'fnos');
-        if (scope === 'root') throw Object.assign(new Error('根目录层为只读视图'), { status: 403 });
         const roots = requireRoots(ctx, scope);
         const src = resolveScoped(body.path, roots, scope);
+        guardWrite(src, bool(body.override));
         const name = safeName(body.name);
         const dst = path.join(path.dirname(src), name);
+        guardWrite(dst, bool(body.override));
+        assertNotSymlink(src);
         if (statSafe(dst)) throw Object.assign(new Error('目标名称已存在'), { status: 409 });
         fs.renameSync(src, dst);
-        ctx.audit('重命名', `${src} → ${name}`);
+        ctx.audit('重命名', `${src} → ${name}${isGuarded(src) ? ' · override' : ''}`, { root: true });
         ctx.json(res, { ok: true, path: dst });
       },
     },
@@ -186,14 +302,16 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
         const scope = requestScope(null, body, 'fnos');
-        if (scope === 'root') throw Object.assign(new Error('根目录层为只读视图'), { status: 403 });
         const roots = requireRoots(ctx, scope);
         const src = resolveScoped(body.from, roots, scope);
         const dstDir = resolveScoped(body.to, roots, scope);
+        guardWrite(src, bool(body.override));
+        assertNotSymlink(src);
         const dst = path.join(dstDir, path.basename(src));
+        guardWrite(dst, bool(body.override));
         if (statSafe(dst)) throw Object.assign(new Error('目标目录已存在同名项'), { status: 409 });
         fs.renameSync(src, dst);
-        ctx.audit('移动', `${src} → ${dst}`);
+        ctx.audit('移动', `${src} → ${dst}`, { root: true });
         ctx.json(res, { ok: true, path: dst });
       },
     },
@@ -203,19 +321,33 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
         const scope = requestScope(null, body, 'fnos');
-        if (scope === 'root') throw Object.assign(new Error('根目录层为只读视图'), { status: 403 });
         const roots = requireRoots(ctx, scope);
-        const list = Array.isArray(body.paths) ? body.paths : [body.path];
-        let n = 0;
-        for (const p of list.slice(0, 200)) {
+        const list = (Array.isArray(body.paths) ? body.paths : [body.path]).slice(0, 200);
+        if (!list.length) throw Object.assign(new Error('未选择文件'), { status: 400 });
+        const hard = bool(body.hard);
+        if (hard && list.length !== 1) throw Object.assign(new Error('永久删除一次只能选择一个文件'), { status: 400 });
+        if (hard) {
+          const base = path.basename(String(list[0]));
+          if (String(body.confirm || '') !== base) throw Object.assign(new Error('永久删除确认名不匹配'), { status: 400, code: 'CONFIRM_MISMATCH' });
+        }
+        const deleted = [];
+        for (const p of list) {
           const abs = resolveScoped(p, roots, scope);
+          if (abs === '/') throw Object.assign(new Error('不能删除根目录'), { status: 400 });
+          guardWrite(abs, bool(body.override));
+          assertNotSymlink(abs);
           const st = statSafe(abs);
           if (!st) continue;
-          fs.rmSync(abs, { recursive: true, force: true });
-          n++;
+          if (hard) {
+            fs.rmSync(abs, { recursive: true, force: true });
+            deleted.push({ path: abs, hard: true });
+          } else {
+            const rec = moveIntoTrash(ctx, abs, st, scope);
+            deleted.push({ path: abs, hard: false, trashId: rec.id, trashPath: rec.trashPath });
+          }
         }
-        ctx.audit('删除', `${n} 项`);
-        ctx.json(res, { ok: true, deleted: n });
+        ctx.audit(hard ? '永久删除' : '移入回收站', `${deleted.length} 项${isGuarded(list[0]) ? ' · override' : ''}`, { root: true, after: deleted });
+        ctx.json(res, { ok: true, deleted: deleted.length, hard, items: deleted });
       },
     },
     {
@@ -223,21 +355,60 @@ export default function routes(ctx) {
       path: '/api/files/upload',
       handler: async (req, res, _p, { qs }) => {
         const scope = requestScope(qs);
-        if (scope === 'root') throw Object.assign(new Error('根目录层为只读视图'), { status: 403 });
         const roots = requireRoots(ctx, scope);
         const dir = resolveScoped(qs.get('path'), roots, scope);
         const name = safeName(qs.get('name'));
         const st = statSafe(dir);
         if (!st || !st.isDirectory()) throw Object.assign(new Error('目标目录不存在'), { status: 404 });
         const dst = path.join(dir, name);
+        guardWrite(dst, bool(qs.get('override')));
+        assertNotSymlink(dst);
         const overwrite = qs.get('overwrite') === '1';
         if (statSafe(dst) && !overwrite) throw Object.assign(new Error('同名文件已存在'), { status: 409 });
         const tmp = `${dst}.fnbox-upload-${Date.now()}`;
         const size = await pipeToFile(req, tmp);
         if (statSafe(dst)) fs.rmSync(dst, { force: true });
         fs.renameSync(tmp, dst);
-        ctx.audit('上传文件', `${name} (${bytes(size)})`);
+        ctx.audit('上传文件', `${dst} (${bytes(size)})`, { root: true });
         ctx.json(res, { ok: true, path: dst, size, sizeText: bytes(size) });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/files/trash',
+      handler: async (req, res) => {
+        const list = readTrash(ctx).map((r) => ({
+          ...r, atText: new Date(r.at).toISOString(),
+        }));
+        ctx.json(res, { ok: true, items: list, count: list.length, dir: trashRoot(ctx) });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/files/restore',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const id = String(body.id || '');
+        const list = readTrash(ctx);
+        const rec = list.find((r) => r.id === id);
+        if (!rec) throw Object.assign(new Error('回收站记录不存在'), { status: 404 });
+        restoreOne(ctx, rec);
+        saveTrash(ctx, list.filter((r) => r.id !== id));
+        ctx.audit('从回收站还原', rec.original, { root: true });
+        ctx.json(res, { ok: true, path: rec.original });
+      },
+    },
+    {
+      method: 'DELETE',
+      path: '/api/files/trash/:id',
+      handler: async (req, res, params) => {
+        const list = readTrash(ctx);
+        const rec = list.find((r) => r.id === params.id);
+        if (!rec) throw Object.assign(new Error('回收站记录不存在'), { status: 404 });
+        fs.rmSync(rec.trashPath, { recursive: true, force: true });
+        saveTrash(ctx, list.filter((r) => r.id !== rec.id));
+        ctx.audit('清空回收站项目', rec.original, { root: true });
+        ctx.json(res, { ok: true });
       },
     },
     {

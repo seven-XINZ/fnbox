@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { start as startCommand } from '../lib/exec.js';
 import * as dockercli from '../lib/dockercli.js';
 import {
   TEMPLATES,
@@ -112,7 +112,9 @@ function runDeploy(ctx, entry, action = 'up') {
     }
   };
   const args = ['compose', '-f', file, action, ...(action === 'up' ? ['-d', '--remove-orphans'] : [])];
-  const child = spawn('docker', args, { cwd: entry.dir, env: process.env });
+  let child;
+  try { child = startCommand('docker', args, { cwd: entry.dir, env: process.env }); }
+  catch (e) { update('failed', e.message); return; }
   let out = '';
   child.stdout.on('data', (d) => (out += d.toString()));
   child.stderr.on('data', (d) => (out += d.toString()));

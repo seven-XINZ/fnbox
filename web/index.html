@@ -67,11 +67,22 @@
       <div class="top-pill" id="pill-cpu" title="CPU 使用率"></div>
       <button class="btn ico ghost" id="btn-refresh" title="刷新"></button>
       <button class="btn ico ghost" id="btn-logout" title="退出登录"></button>
+      <button class="btn ico ghost top-more-btn" id="btn-more" title="更多">⋯</button>
     </header>
+    <div class="top-more-menu" id="top-more-menu">
+      <div class="tm-row" id="tm-role">身份</div>
+      <div class="tm-row" id="tm-host">主机</div>
+      <div class="tm-row" id="tm-uptime">运行时长</div>
+      <div class="tm-row" id="tm-cpu">CPU</div>
+      <div class="tm-sep"></div>
+      <button class="btn sm ghost" id="tm-refresh">刷新</button>
+      <button class="btn sm ghost" id="tm-logout" style="margin-top:6px;color:#ffb0b0">退出登录</button>
+    </div>
 
     <section class="content" id="view"></section>
   </main>
 </div>
+<div class="sidebar-mask" id="sidebar-mask"></div>
 
 <div class="mask" id="mask"></div>
 <div id="overlay-host"></div>

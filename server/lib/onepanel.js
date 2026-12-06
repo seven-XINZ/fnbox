@@ -1,11 +1,10 @@
 import fs from 'node:fs';
+import { run as runCommand } from './exec.js';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { runAsRoot, rootStatus, validateOnePanelAction } from './rootauth.js';
 import { ps } from './dockercli.js';
 
-const run = promisify(execFile);
+const run = runCommand;
 const CANDIDATES = ['/usr/local/bin/1pctl', '/usr/bin/1pctl'];
 // 卸载交互：第一个 y 确认卸载，第二个 n 必须保留 1Panel 数据目录。
 export const ONEPANEL_UNINSTALL_INPUT = 'y\nn\n';

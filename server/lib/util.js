@@ -3,31 +3,21 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { execFile } from 'node:child_process';
+import { run as runExternal } from './exec.js';
 
 /* ---------------- 通用 ---------------- */
 
-export function sh(cmd, args = [], opts = {}) {
-  return new Promise((resolve) => {
-    execFile(
-      cmd,
-      args,
-      {
-        timeout: opts.timeout || 15000,
-        maxBuffer: 16 * 1024 * 1024,
-        env: process.env,
-        cwd: opts.cwd,
-      },
-      (err, stdout, stderr) => {
-        resolve({
-          ok: !err,
-          code: err ? (typeof err.code === 'number' ? err.code : 1) : 0,
-          stdout: String(stdout || ''),
-          stderr: String(stderr || (err && err.message) || ''),
-        });
-      }
-    );
-  });
+export async function sh(cmd, args = [], opts = {}) {
+  try {
+    return await runExternal(cmd, args, {
+      timeout: opts.timeout || 15000,
+      maxBuffer: opts.maxBuffer || 16 * 1024 * 1024,
+      env: opts.env || process.env,
+      cwd: opts.cwd,
+    });
+  } catch (e) {
+    return { ok: false, code: -1, stdout: '', stderr: e.message };
+  }
 }
 
 export function which(cmd) {

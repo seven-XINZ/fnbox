@@ -37,7 +37,7 @@
 
 注意：
 
-- 面板进程始终以包用户（非 root）运行，管理员权限只作用于「调用 fnOS 管理员接口」，不是提权。
+- 面板进程以 root 运行（`fpk/cmd/main` 启动断言 uid=0）；管理员权限仍用于「调用 fnOS 管理员接口」，系统命令统一经 `server/lib/exec.js` 白名单执行器。
 - 登录校验使用临时连接，不保存用户密码，也不会把每个用户的令牌落盘。
 - 若 fnOS 不可达且没有设置本机密码，可在 SSH 执行
   `node /var/apps/fnbox/target/server/lib/set-password.js /var/apps/fnbox/etc/auth.env <新密码>`
@@ -52,13 +52,13 @@
 到「应用设置 → 可访问的文件」添加目录；或在该应用的设置页「存储授权」里手工补充（系统授权优先）。
 
 **Docker 页面显示不可用**
-容器特性需要本机 Docker 守护进程与本用户可访问的 `docker` 组。确认 `/var/run/docker.sock` 权限，以及应用是否加入了 `docker` 附加组。
+容器特性需要本机 Docker 守护进程运行。应用以 root 运行，可直接访问 `/var/run/docker.sock`；确认 Docker 服务本身已启动。
 
 **SMART 显示「未安装」**
 在应用中心安装 `smartmontools`；读盘还需要 `disk` 组权限。
 
 **「结束进程」失败**
-应用以非 root 运行，只能结束自己名下的进程，这是 fnOS 审核要求的预期行为。
+应用以 root 运行仍失败时，检查目标进程是否受保护、pid 是否已变化，以及执行器返回的错误。
 
 **fnOS 原生接口连接失败**
 默认端口 5666、账号需为管理员。若系统关闭了 WebSocket 接口，仅影响「用户 / 应用 / 存储池」的原生数据，其余本地功能照常。

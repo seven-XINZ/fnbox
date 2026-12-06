@@ -108,7 +108,7 @@
                   <div class="hint dim tiny mt10">${esc(impact.note)}</div>
                   <label class="fld mt10"><span><input type="checkbox" id="op-ack" /> 我已核对影响清单，确认只卸载 1Panel</span></label>
                   <label class="fld"><span>确认词</span><input id="op-confirm" placeholder="输入 UNINSTALL_1PANEL" /></label>
-                  <div class="hint dim tiny">需要先在「设置 → Root 授权」配置 root；卸载前会自动备份 1Panel 数据目录。</div>`,
+                  <div class="hint dim tiny">1.5.0 起应用以 root 运行，无需额外授权；卸载前会自动备份 1Panel 数据目录。</div>`,
                 okText: '备份并卸载', wide: true,
                 onOk: async (box) => {
                   if (!box.querySelector('#op-ack').checked) { FB.toast('请先勾选核对确认', 'err'); return false; }
@@ -150,7 +150,7 @@
           host.querySelector('#ap-panel').innerHTML = d.deployed.length ? `<div class="table-wrap"><table class="tbl"><thead><tr>
             <th>应用</th><th>端口</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody>
             ${d.deployed.map((x) => `<tr>
-              <td><b>${esc(x.name)}</b><div class="dim tiny mono">${esc(x.dir)}</div></td>
+              <td><b>${esc(x.name)}</b> ${x.imageSource === 'community' ? badge('社区镜像', 'warn') : ''}<div class="dim tiny mono">${esc(x.image || '')}</div><div class="dim tiny mono">${esc(x.dir)}</div></td>
               <td>${x.config?.networkMode === 'host' ? badge('host 网络', 'info') : x.port ? `<a class="port-link" target="_blank" rel="noopener" href="${SCHEME}${esc(location.hostname)}:${esc(String(x.port))}/">${icon('external', 10)} ${esc(String(x.port))}</a>` : badge(String(x.port || '—'), 'info')}</td>
               <td>${badge(x.status, x.status === 'running' ? 'ok' : x.status === 'failed' ? 'bad' : 'warn')}</td>
               <td class="dim">${FB.dateTime(x.at)}</td>
@@ -183,7 +183,7 @@
         const app = (data.catalog || []).find((a) => a.id === ds.id);
         if (!app) return;
         let pre;
-        try { pre = await ctx.api('/api/apps/preflight', { method: 'POST', body: JSON.stringify({ id: ds.id }) }); }
+        try { pre = await ctx.api('/api/apps/preflight', { method: 'POST', body: JSON.stringify({ id: ds.id }) }); preCache = pre; }
         catch (e) { FB.toast(e.message, 'err'); return; }
         const bad = (pre.checks || []).filter((c) => !c.ok);
         FB.modal({
@@ -204,9 +204,23 @@
       }
 
       function deployConfig(app, ds) {
-        FB.modal({
+        const rec = (preCache && preCache.id === ds.id) ? preCache.recommended : {};
+        const defaultImage = rec.defaultImage || app.defaultImage || app.image || '';
+        const communities = rec.communityImages || app.communityImages || [];
+        const m = FB.modal({
           title: '安装 ' + ds.name,
           body: `<div class="hint dim tiny mb10">只有点击「开始安装」才会写入 Compose 并启动；留空的配置项使用 FnBox 默认值。</div>
+            <div class="img-source">
+              <div class="dim tiny mb8">镜像来源</div>
+              <label class="src-opt"><input type="radio" name="dep-src" value="official" checked /> <span><b>官方版</b> <span class="badge ok">推荐</span><div class="dim tiny">模板维护的默认镜像，优先使用官方发布渠道。</div></span></label>
+              <label class="src-opt"><input type="radio" name="dep-src" value="community" /> <span><b>社区版 / 自定义</b> <span class="badge warn">非官方</span><div class="dim tiny">由第三方或社区维护，FnBox 不背书其授权、更新与供应链安全。</div></span></label>
+            </div>
+            <div id="dep-community" style="display:none">
+              <label class="fld"><span>社区镜像</span><select id="dep-community-image">${communities.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}${c.note ? ' · ' + esc(c.note) : ''}</option>`).join('') || '<option value="">无预置社区镜像</option>'}</select></label>
+              ${field('或自定义镜像', 'dep-image', '', '填写完整 repository:tag；自定义镜像同样属于社区/自定义分组。')}
+              <label class="risk-ack"><input type="checkbox" id="dep-risk" /> <span>我已了解风险，自行承担后果</span></label>
+              <div class="hint dim tiny">选择社区镜像后必须勾选风险确认；服务端也会再次校验，未勾选会被拒绝。README 不背书第三方授权与供应链。</div>
+            </div>
             <div class="form-row">
               ${field('宿主端口', 'dep-port', ds.port, 'bridge 模式必填，不能与现有服务冲突；host 模式不映射端口，可留空使用模板默认值。', 'type="number" min="1" max="65535"')}
               ${field('数据目录', 'dep-dir', '', '留空则使用 FnBox 应用私有目录；填写必须是已授权的飞牛目录（如 /vol1/1000/appdata/xxx）。', 'placeholder="留空默认"')}
@@ -217,7 +231,6 @@
               ${field('PGID', 'dep-pgid', '1000', '运行用户 GID，默认 1000；留空默认。', 'placeholder="1000"')}
             </div>
             <div class="form-row">
-              ${field('镜像', 'dep-image', app.image || '', '留空使用模板镜像；自定义镜像请填写完整 repository:tag。')}
               ${field('容器名称', 'dep-name', 'fnbox-' + app.id, '留空使用默认名称；只能包含字母、数字、点、下划线、短横线。')}
             </div>
             <label class="fld"><span>网络模式</span><select id="dep-net"><option value="bridge">bridge（映射端口）</option><option value="host">host（直接使用宿主网络）</option></select><div class="hint">host 模式不映射端口；需要访问容器 Web 时优先 bridge。</div></label>
@@ -225,26 +238,44 @@
           okText: '开始安装',
           wide: true,
           onOk: async (box) => {
+            const source = box.querySelector('input[name="dep-src"]:checked')?.value === 'community' ? 'community' : 'official';
+            const riskAck = !!box.querySelector('#dep-risk')?.checked;
+            if (source === 'community' && !riskAck) { FB.toast('请先勾选社区镜像风险确认', 'err'); return false; }
             const net = box.querySelector('#dep-net').value;
             const port = Number(box.querySelector('#dep-port').value);
             if (net !== 'host' && (!Number.isInteger(port) || port < 1 || port > 65535)) { FB.toast('端口无效', 'err'); return false; }
+            const custom = (box.querySelector('#dep-image')?.value || '').trim();
+            const picked = box.querySelector('#dep-community-image')?.value || '';
+            const image = source === 'official' ? defaultImage : (custom || picked);
+            if (!image) { FB.toast('缺少镜像地址', 'err'); return false; }
             const config = {
               port: Number.isInteger(port) ? port : 0,
               dataDir: box.querySelector('#dep-dir').value.trim(),
               timezone: box.querySelector('#dep-tz').value.trim() || 'Asia/Shanghai',
               puid: box.querySelector('#dep-puid').value.trim() || '1000',
               pgid: box.querySelector('#dep-pgid').value.trim() || '1000',
-              image: box.querySelector('#dep-image').value.trim(),
+              image,
               containerName: box.querySelector('#dep-name').value.trim(),
               networkMode: net,
               envText: box.querySelector('#dep-env').value,
             };
-            await ctx.api('/api/apps/deploy', { method: 'POST', body: JSON.stringify({ id: ds.id, config }) });
+            await ctx.api('/api/apps/deploy', { method: 'POST', body: JSON.stringify({ id: ds.id, config, imageSource: source, riskAck }) });
             FB.toast('安装任务已启动，正在拉取镜像', 'ok', 5000);
             setTimeout(load, 1200);
             return true;
           },
         });
+        const ok = m.box.querySelector('.js-ok');
+        const sync = () => {
+          const source = m.box.querySelector('input[name="dep-src"]:checked')?.value || 'official';
+          const box = m.box.querySelector('#dep-community');
+          if (box) box.style.display = source === 'community' ? '' : 'none';
+          const risk = m.box.querySelector('#dep-risk');
+          if (ok) ok.disabled = source === 'community' && !(risk && risk.checked);
+        };
+        m.box.querySelectorAll('input[name="dep-src"]').forEach((r) => r.addEventListener('change', sync));
+        m.box.querySelector('#dep-risk')?.addEventListener('change', sync);
+        sync();
       }
 
       async function load() {

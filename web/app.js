@@ -44,7 +44,12 @@
       }
       let data = {};
       try { data = await r.json(); } catch (e) {}
-      if (!r.ok || data.ok === false) throw new Error((data && data.error) || `请求失败 (${r.status})`);
+      if (!r.ok || data.ok === false) {
+        const err = new Error((data && data.error) || `请求失败 (${r.status})`);
+        err.code = (data && data.code) || `HTTP_${r.status}`;
+        err.status = r.status;
+        throw err;
+      }
       return data;
     });
   }
@@ -59,7 +64,12 @@
         let d = {};
         try { d = JSON.parse(xhr.responseText); } catch (e) {}
         if (xhr.status >= 200 && xhr.status < 300 && d.ok !== false) resolve(d);
-        else reject(new Error((d && d.error) || `上传失败 (${xhr.status})`));
+        else {
+          const err = new Error((d && d.error) || `上传失败 (${xhr.status})`);
+          err.code = (d && d.code) || `HTTP_${xhr.status}`;
+          err.status = xhr.status;
+          reject(err);
+        }
       };
       xhr.onerror = () => reject(new Error('网络错误'));
       xhr.send(file);
@@ -101,6 +111,12 @@
     $('#pill-uptime').innerHTML = `${FB.icon('clock', 13)}<b>${FB.esc(FB.dur(dash.system.uptime))}</b>`;
     const cpu = dash.metrics.cpu.pct;
     $('#pill-cpu').innerHTML = `${FB.icon('monitor', 13)}<b style="color:${cpu >= 80 ? 'var(--red)' : cpu >= 50 ? 'var(--amber)' : 'var(--green)'}">${cpu}%</b>`;
+    const tmCpu = $('#tm-cpu');
+    if (tmCpu) tmCpu.innerHTML = `CPU <b style="margin-left:auto;color:${cpu >= 80 ? 'var(--red)' : cpu >= 50 ? 'var(--amber)' : 'var(--green)'}">${cpu}%</b>`;
+    const tmHost = $('#tm-host');
+    if (tmHost) tmHost.innerHTML = `主机 <b style="margin-left:auto">${FB.esc(dash.system.hostname)}</b>`;
+    const tmUp = $('#tm-uptime');
+    if (tmUp) tmUp.innerHTML = `运行 <b style="margin-left:auto">${FB.esc(FB.dur(dash.system.uptime))}</b>`;
     $('#foot-ver').textContent = 'v' + (state.session ? state.session.version : '1.0.0');
     $('#foot-host').textContent = dash.system.hostname;
     const unread = dash.alerts ? dash.alerts.unread : 0;
@@ -135,6 +151,16 @@
   }
 
   /* ---------------- 路由 ---------------- */
+  function wrapTables(root) {
+    (root || document).querySelectorAll('table').forEach((t) => {
+      if (t.closest('.table-wrap') || t.closest('.wz-table-wrap') || t.classList.contains('no-wrap')) return;
+      const w = document.createElement('div');
+      w.className = 'table-wrap';
+      t.parentNode.insertBefore(w, t);
+      w.appendChild(t);
+    });
+  }
+
   async function go(page, push) {
     if (!PAGES[page]) page = 'dashboard';
     if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
@@ -157,6 +183,7 @@
     } catch (e) {
       host.innerHTML = FB.empty('warning', '加载失败', FB.esc(e.message));
     }
+    wrapTables(host);
     window.scrollTo(0, 0);
   }
 
@@ -176,6 +203,8 @@
       if (roleEl) {
         const admin = s.role === 'admin';
         roleEl.innerHTML = FB.icon(admin ? 'shield' : 'lock', 13) + '<b>' + (admin ? '管理员' : '只读') + '</b>';
+        const tmRole = $('#tm-role');
+        if (tmRole) tmRole.innerHTML = '身份 <b style="margin-left:auto">' + (admin ? '管理员' : '只读') + '</b>';
         roleEl.title = s.user ? (s.source === 'fnos' ? 'fnOS 账号：' + s.user : '本机账号：' + s.user) : '登录身份';
       }
       document.title = '飞牛管家';
@@ -205,7 +234,22 @@
       try { await api('/api/logout', { method: 'POST' }); } catch (e) {}
       location.href = FB.url('/login');
     });
-    $('#menu-btn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+    const setSidebar = (open) => {
+      $('#sidebar').classList.toggle('open', open);
+      $('#sidebar-mask').classList.toggle('show', open);
+      document.body.classList.toggle('sidebar-open', open);
+    };
+    $('#menu-btn').addEventListener('click', () => setSidebar(!$('#sidebar').classList.contains('open')));
+    $('#sidebar-mask').addEventListener('click', () => setSidebar(false));
+    $('#sidebar').addEventListener('click', (e) => { if (e.target.closest('.nav-item')) setSidebar(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setSidebar(false); });
+    const more = $('#top-more-menu');
+    $('#btn-more').addEventListener('click', (e) => { e.stopPropagation(); more.classList.toggle('show'); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('#top-more-menu') && !e.target.closest('#btn-more')) more.classList.remove('show'); });
+    $('#tm-refresh').addEventListener('click', () => { more.classList.remove('show'); $('#btn-refresh').click(); });
+    $('#tm-logout').addEventListener('click', () => { more.classList.remove('show'); $('#btn-logout').click(); });
+    const tableObs = new MutationObserver(() => wrapTables($('#view')));
+    tableObs.observe($('#view'), { childList: true, subtree: true });
     window.addEventListener('hashchange', () => {
       const p = (location.hash || '').replace(/^#\//, '');
       if (PAGES[p] && p !== state.page) go(p, false);

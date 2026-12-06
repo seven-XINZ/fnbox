@@ -83,7 +83,7 @@
           </tr>`).join('');
           host.querySelector('#proc-body').innerHTML = rows || `<tr><td colspan="6">${FB.empty('cpu', '无进程数据', '')}</td></tr>`;
           host.querySelectorAll('.js-kill').forEach((b) => b.addEventListener('click', async () => {
-            const ok = await FB.confirm({ title: '结束进程', text: `确定结束 <b>${b.dataset.name}</b> (pid ${b.dataset.pid})？<br><span class="dim">非 root 运行的应用只能结束自己的进程。</span>`, okText: '结束' });
+            const ok = await FB.confirm({ title: '结束进程', text: `确定结束 <b>${b.dataset.name}</b> (pid ${b.dataset.pid})？<br><span class="dim">root 运行下可结束系统进程，但仍受保护名单与审计约束。</span>`, okText: '结束' });
             if (!ok) return;
             try { await ctx.api('/api/processes/kill', { method: 'POST', body: JSON.stringify({ pid: Number(b.dataset.pid) }) }); FB.toast('已发送结束信号'); loadProcs(); }
             catch (e) { FB.toast(e.message, 'err'); }

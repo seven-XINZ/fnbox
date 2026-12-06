@@ -51,7 +51,7 @@
           <div class="card stat"><div class="stat-top"><span class="ico">${icon('lock', 15)}</span>登录方式</div><div class="stat-value" style="font-size:20px">${nas ? 'NAS 账号' : acc ? 'FnBox 账号' : '开放/密码'}</div><div class="stat-foot">${badge(nas ? 'fnOS 本机校验' : '本地', nas ? 'ok' : 'info')}</div></div>
           <div class="card stat"><div class="stat-top"><span class="ico">${icon('docker', 15)}</span>运行容器</div><div class="stat-value" style="font-size:20px">${docker.running ?? '—'}</div><div class="stat-foot">${dockerOn ? 'Docker 可用' : '不可用'}</div></div>
           <div class="card stat"><div class="stat-top"><span class="ico">${icon('search', 15)}</span>自动纳管</div><div class="stat-value" style="font-size:20px">${disc}</div><div class="stat-foot">Compose / 容器 / fnOS 应用</div></div>
-          <div class="card stat"><div class="stat-top"><span class="ico">${icon('terminal', 15)}</span>Root 授权</div><div class="stat-value" style="font-size:20px">${root.configured ? '已保存' : '未设置'}</div><div class="stat-foot">仅用于 1Panel 受控操作</div></div>
+          <div class="card stat"><div class="stat-top"><span class="ico">${icon('terminal', 15)}</span>运行身份</div><div class="stat-value" style="font-size:20px">${root.configured ? 'root' : '非 root'}</div><div class="stat-foot">单点执行器 + 审计</div></div>
         </div>
 
         <div class="card mt16 fade-up"><div class="card-head"><div><div class="card-title">逐项联动</div><div class="card-sub">点击右侧按钮直接跳转；带“打开”的会新开标签访问对应 Web</div></div></div>
@@ -74,7 +74,7 @@
               icon: 'terminal', title: '③ 1Panel 实例纳管',
               badge: onepanel.installed ? badge(onepanel.running ? '运行中' : '已停止', onepanel.running ? 'ok' : 'warn') : badge('未安装', 'mute'),
               desc: '检测本机原生 1Panel，显示版本、端口与状态；可打开、启动、停止、重启。卸载前必须二次确认，只调用 1pctl uninstall，不删除 Docker 容器、Compose 或数据卷。',
-              hint: root.configured ? 'Root 授权已保存，可以执行启停和卸载。' : '需要先在设置中保存 root 密码；未保存时按钮会引导去设置，不会静默执行。',
+              hint: root.configured ? '应用以 root 运行，可以直接执行启停和卸载。' : '若运行身份不是 root，启停/卸载会被拒绝，不会静默降级。',
               actions: `${onepanel.installed ? `<a class="btn sm" href="${esc(onepanel.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开</a><button class="btn sm ghost" data-go="docker">${icon('settings', 12)} 管理</button>` : `<button class="btn sm ghost" data-go="docker">${icon('search', 12)} 去 Docker 页检测</button>`}`
             })}
             ${row({

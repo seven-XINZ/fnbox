@@ -1,8 +1,7 @@
 {
   "defaults": {
-    "run-as": "package"
+    "run-as": "root"
   },
   "username": "fnbox",
-  "groupname": "fnbox",
-  "join-groups": ["disk", "docker"]
+  "groupname": "fnbox"
 }

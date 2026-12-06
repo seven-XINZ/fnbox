@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { resolveInside, statSafe, which } from '../lib/util.js';
+import { start as startCommand } from '../lib/exec.js';
 
 function runJob(ctx, job) {
   const jobs = ctx.store.get('backups') || [];
@@ -11,31 +12,37 @@ function runJob(ctx, job) {
     item.startedAt = Date.now();
     ctx.store.set('backups', jobs);
   }
-  import('node:child_process').then(({ spawn }) => {
+  let child;
+  try {
     const bin = which('rsync') || 'rsync';
     const args = ['-a', '--info=progress2', ...(job.delete ? ['--delete'] : []), ...(job.exclude ? ['--exclude', job.exclude] : []), job.source, job.dest];
-    const child = spawn(bin, args, { env: process.env });
-    let out = '';
-    child.stdout.on('data', (d) => (out += d.toString()));
-    child.stderr.on('data', (d) => (out += d.toString()));
-    const finish = (ok, code) => {
-      const list = ctx.store.get('backups') || [];
-      const it = list.find((j) => j.id === job.id);
-      if (it) {
-        it.status = ok ? 'success' : 'failed';
-        it.lastRun = Date.now();
-        it.lastOutput = out.slice(-6000);
-        it.lastCode = code;
-        ctx.store.set('backups', list);
-      }
-      const hist = ctx.store.get('history') || [];
-      hist.unshift({ type: 'backup', name: job.name, ok, at: Date.now(), output: out.slice(-2000) });
-      ctx.store.set('history', hist.slice(0, 200));
-      ctx.audit('执行备份', `${job.name} → ${ok ? '成功' : '失败'}`);
-    };
-    child.on('error', () => finish(false, -1));
-    child.on('close', (code) => finish(code === 0, code));
-  });
+    child = startCommand(bin, args, { env: process.env });
+  } catch (e) {
+    const list = ctx.store.get('backups') || [];
+    const it = list.find((j) => j.id === job.id);
+    if (it) { it.status = 'failed'; it.lastRun = Date.now(); it.lastOutput = e.message; ctx.store.set('backups', list); }
+    return;
+  }
+  let out = '';
+  child.stdout.on('data', (d) => (out += d.toString()));
+  child.stderr.on('data', (d) => (out += d.toString()));
+  const finish = (ok, code) => {
+    const list = ctx.store.get('backups') || [];
+    const it = list.find((j) => j.id === job.id);
+    if (it) {
+      it.status = ok ? 'success' : 'failed';
+      it.lastRun = Date.now();
+      it.lastOutput = out.slice(-6000);
+      it.lastCode = code;
+      ctx.store.set('backups', list);
+    }
+    const hist = ctx.store.get('history') || [];
+    hist.unshift({ type: 'backup', name: job.name, ok, at: Date.now(), output: out.slice(-2000) });
+    ctx.store.set('history', hist.slice(0, 200));
+    ctx.audit('执行备份', `${job.name} → ${ok ? '成功' : '失败'}`);
+  };
+  child.on('error', () => finish(false, -1));
+  child.on('close', (code) => finish(code === 0, code));
 }
 
 export default function routes(ctx) {

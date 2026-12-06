@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fetchManifest, compareVersion, downloadVerified } from '../lib/update.js';
 import { rootStatus, runAsRoot } from '../lib/rootauth.js';
+import { which } from '../lib/util.js';
 
 function currentVersion(ctx) {
   try { return JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version; } catch { return ctx.version || '0'; }
@@ -58,8 +59,8 @@ export default function routes(ctx) {
         const got = await downloadVerified(info, file);
         const backup = backupConfig(ctx, v);
         ctx.audit('开始更新', `${v} → ${m.version} · ${got.sha256}`);
-        const cli = '/usr/local/bin/appcenter-cli';
-        if (!fs.existsSync(cli)) throw Object.assign(new Error('未找到 appcenter-cli，无法自动安装'), { status: 500 });
+        const cli = which('appcenter-cli');
+        if (!cli) throw Object.assign(new Error('未找到 appcenter-cli，无法自动安装'), { status: 500 });
         const r = await runAsRoot(ctx.etcDir, cli, ['install-fpk', file], { timeout: 180000 });
         if (!r.ok) throw Object.assign(new Error('安装更新失败：' + String(r.stderr || r.stdout).slice(-400)), { status: 500 });
         ctx.json(res, { ok: true, version: m.version, file, sha256: got.sha256, backup, message: '更新已提交，FnBox 将自动重启；配置已备份并保留。' });

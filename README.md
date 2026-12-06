@@ -40,7 +40,7 @@
 | Docker | 容器 / 镜像 / 网络 / 数据卷四页签，启停、重启、删除、日志、实时 stats、prune |
 | 应用中心 | fnOS 已装应用、原生系统入口、内置 26 个服务模板一键生成 compose 并部署、部署状态轮询 |
 | 媒体中心 | 14 种媒体 / 下载 / 索引 / 自动化组件可选配：Jellyfin、官方 Emby、Plex、Navidrome、Audiobookshelf、Calibre-Web、qBittorrent、Transmission、Jackett、FlareSolverr、IYUU Plus、MoviePilot V3、MoviePilot V3 全栈，以及飞牛影视 token 绑定；支持 API 连接、建库、扫描、一键自检 |
-| 文件管理 | 面包屑浏览、根目录切换、上传（进度）、新建、重命名、删除、下载、搜索、文本预览与在线保存 |
+| 文件管理 | 飞牛层 / 根目录 / 全盘三档 scope，面包屑与跳转路径、上传（进度）、新建、重命名、下载、搜索、文本预览与在线保存；危险目录 403 EGUARDED + 显式 override，默认删除进回收站可还原，硬删需文件名确认，200/页分页 |
 | 用户与权限 | fnOS 账号列表、当前身份、用户组；管理员可改密（原生接口） |
 | 网络 | 网卡地址与实时速率、路由表、DNS、监听端口过滤、ping、带宽测速；多防火墙检测（fnOS 原生 / UFW / firewalld / nftables / iptables）与推荐说明 |
 | 站点运维 | **站点工坊**：已装/新装应用、运行环境、静态站、反向代理、子站、TCP/UDP 转发、高级设置；多主机名/多端口、端口级 SSL、IPv6、一键 HTTPS、负载节点权重/策略/失败次数/超时/最大连接、FTP/数据库记录、目录创建、模板导入；证书库、数据库、运行环境、编排模板、WAF 草稿、完整性基线、巡检与运维报表；外部实例只读识别 |
@@ -216,22 +216,25 @@ data/catalog.json    26 个可一键部署的应用模板
 - **停用本机密码绕过**：一旦 fnOS 认证可用（原生安装默认可用，或已配置 fnOS 连接），本机访问密码登录与修改都会被拒绝，避免绕过飞牛管理员权限。非 fnOS 环境仍保留本机密码兜底。
 - **接管权限**：自动接管、Docker 详情、Compose 查看均沿用当前 fnOS 角色；`viewer` 不能执行任何写操作，`admin` 才能接管和管理。
 - **服务端二次校验**：`viewer` 的写请求在服务端直接 403 `READONLY`，不依赖前端禁用按钮；会话 12 小时过期。
-- **进程仍是非 root**：管理员身份用于「以管理员 API 操作 fnOS」，不会把应用进程提权；需要 root 的系统操作依旧不做。
+- **进程以 root 运行**：`fpk/cmd/main` 启动前断言 uid=0，失败即报告并退出；管理员身份用于「以管理员 API 操作 fnOS」，系统级动作统一经单点执行器并审计。
 
 ## 安全模型
 
-- 以独立包用户运行（`run-as=package`），仅按需加入 `disk`、`docker` 附加组，**不使用 root**。
-- 文件管理受路径沙箱约束：绝对路径必须落在授权目录内，越界返回 `403 EPERM`；授权目录来自 `SS_ROOTS`（fnOS 注入）> `paths.env` > 设置页 > 自动探测可读 `/vol*`。
-- 访问密码为 scrypt 散列（`salt:hash`，文件 600）；会话内存保存 12 小时；写操作校验 `X-CSRF-Token`。
+- 以 **root** 运行（`run-as: root`），启动前 `id -u` 必须为 0；不再写入 `/etc/sudoers.d/fnbox`，不再要求 root 密码，`rootauth` 只读。
+- 外部命令统一经 `server/lib/exec.js`：命令白名单、参数正则、超时、maxBuffer，禁止拼接 shell；`server/` 仅此一处 `spawn`。
+- 文件管理支持飞牛层 / 根目录 / 全盘三档：绝对路径由服务端解析，越界返回 `403 EPERM`；`/etc` 等危险目录写入返回 `403 EGUARDED`，需显式 override 并审计。
+- 默认删除进入回收站，可在页面还原；永久删除要求 `hard=true` 且确认名等于文件名；符号链接只展示不跟随。
+- 访问密码为 scrypt 散列（`salt:hash`，文件 600）；会话内存保存 12 小时；写操作校验 `X-CSRF-Token`，`viewer` 服务端 403 `READONLY`。
 - `X-Frame-Options: SAMEORIGIN`、`X-Content-Type-Options: nosniff`、静态目录防穿越。
-- 所有破坏性操作（删除、清空、prune、kill）在前端二次确认，并写入审计。
+- 所有破坏性操作四步确认并写入审计；审计记录 uid，root 操作单独标记。
 
 ## 能力降级
 
-Docker、smartctl、rsync、fstrim 任一缺失时，对应接口返回 `available: false` 与原因，页面显示说明，其余功能不受影响。非 root 身份结束他人进程会被拒绝（EPERM），属预期行为。
+Docker、smartctl、rsync、fstrim 任一缺失时，对应接口返回 `available: false` 与原因，页面显示说明，其余功能不受影响。root 运行下可管理系统进程；命令仍受执行器白名单约束，失败会明确返回原因。
 
 ## 相关文档
 
+- [安全模型](docs/SECURITY.md)
 - [部署与升级](docs/deploy.md)
 - [功能清单与同类项目对比](docs/features.md)
 - [飞牛影视登录鉴权协议](docs/fnos-media-auth.md)

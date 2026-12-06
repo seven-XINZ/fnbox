@@ -183,15 +183,15 @@
           box.innerHTML = `<div class="card-head"><div><div class="card-title">1Panel 实例</div><div class="card-sub">独立管理 · ${esc(p.version || '已安装')} · 端口 ${p.port}</div></div><div class="spacer"></div>${badge(p.running ? '运行中' : '已停止', p.running ? 'ok' : 'warn')}</div>
             <div class="card-body">
               <div class="row wrap" style="gap:7px">
-                ${p.url ? `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开 1Panel</a>` : `<span class="badge warn">完成 root 授权后显示 1Panel 安全入口</span>`}
+                ${p.url ? `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开 1Panel</a>` : `<span class="badge warn">读取到安全入口后显示 1Panel 地址</span>`}
                 ${p.running ? `<button class="btn sm ghost" data-op="stop">${icon('pause', 12)} 停止</button><button class="btn sm ghost" data-op="restart">${icon('refresh', 12)} 重启</button>` : `<button class="btn sm" data-op="start">${icon('play', 12)} 启动</button>`}
                 <button class="btn sm ghost" data-op="uninstall" style="color:#ffb0b0">${icon('trash', 12)} 卸载 1Panel</button>
               </div>
-              <div class="hint dim tiny mt10">${rootReady ? 'Root 授权已启用，启停会自动使用受控 root 权限。' : '请先在「设置 → Root 授权」完成一次性授权；否则启停/卸载会被拒绝。'} 卸载只会调用 1Panel 自身卸载脚本，<b>不会删除 Docker 容器、其它应用或数据卷</b>。</div>
+              <div class="hint dim tiny mt10">${rootReady ? '应用以 root 运行，启停/卸载直接通过单点执行器调用 1pctl。' : '若运行身份不是 root，启停/卸载会被拒绝；请检查 fpk 的 privilege 配置并重装。'} 卸载只会调用 1Panel 自身卸载脚本，<b>不会删除 Docker 容器、其它应用或数据卷</b>。</div>
             </div>`;
           box.querySelectorAll('[data-op]').forEach((b) => b.addEventListener('click', async () => {
             const action = b.dataset.op;
-            if (!rootReady) { FB.toast('请先设置 root 授权', 'err', 5000); FB.go('settings'); return; }
+            if (!rootReady) { FB.toast('当前不是 root 运行', 'err', 5000); FB.go('settings'); return; }
             if (action === 'uninstall') {
               let impact;
               try { impact = await ctx.api('/api/onepanel/impact'); } catch (e) { FB.toast(e.message, 'err'); return; }

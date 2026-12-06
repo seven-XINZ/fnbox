@@ -25,9 +25,14 @@
 - 清单 Ed25519 签名、安装包 SHA256 双重校验；任一失败即删除临时文件并拒绝安装。
 - 更新前备份 JSON 配置；schema 迁移幂等，失败不覆盖原配置。
 
-## 设计边界
+## 设计边界（1.5.0）
 
-- FnBox 以 `run-as: package` 运行，默认不申请 root；需要 SMART、TRIM 等能力时由 fnOS 权限声明决定。
-- 所有文件操作限制在「设置 → 存储授权」目录内，服务端再次校验，不信任前端。
-- 写操作要求管理员角色与 CSRF；普通用户为只读。
+- FnBox 以 `run-as: root` 运行；`fpk/cmd/main` 启动前断言 `id -u = 0`，否则报告失败并退出，不静默降级。
+- 不再写入 `sudoers`、不再收集 root 密码；外部命令统一经 `server/lib/exec.js` 白名单执行器，禁止拼接 shell，带超时与 maxBuffer。
+- root 下仍保留四道闸：仅监听 127.0.0.1 与 unix socket、文件写入按 scope 判定、破坏性操作四步确认、审计记录 uid 并标记 root。
+- 文件管理支持飞牛层 / 根目录 / 全盘三档；危险目录写操作返回 `403 EGUARDED`，默认删除进回收站，硬删需文件名确认。
+- 写操作要求管理员角色与 CSRF；普通用户服务端返回 403 `READONLY`。
 - 媒体 API token 保存在 `data/media-connections.json`（600），接口只返回掩码。
+- 镜像分官方/社区；社区与自定义镜像需勾选风险确认，FnBox 不背书第三方授权与供应链。
+
+完整模型见 [`docs/SECURITY.md`](docs/SECURITY.md)。

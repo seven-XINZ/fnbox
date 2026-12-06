@@ -116,17 +116,10 @@
           </div>
 
           <div class="card fade-up">
-            <div class="card-head"><div><div class="card-title">Root 受控授权</div><div class="card-sub">仅用于 1Panel 启停/卸载等受控动作</div></div><div class="spacer"></div><span id="root-badge" class="badge warn">未设置</span></div>
+            <div class="card-head"><div><div class="card-title">运行身份</div><div class="card-sub">应用由 fpk 固定以 root 运行</div></div><div class="spacer"></div><span id="root-badge" class="badge info">读取中</span></div>
             <div class="card-body">
-              <div id="root-state" class="small dim">尚未完成 root 授权；1Panel 管理按钮会保持禁用。密码只用于一次性写入 sudoers 白名单，不保存。</div>
-              <label class="fld mt10"><span>root 用户</span><input type="text" id="root-user" value="root" readonly /></label>
-              <label class="fld"><span>root 密码</span><input type="password" id="root-pwd" placeholder="只用于一次性写入 sudoers 白名单，不保存" autocomplete="new-password" /></label>
-              <div class="row wrap">
-                <button class="btn sm primary" id="root-save">${icon('shield', 12)} 保存并启用</button>
-                <button class="btn sm" id="root-test">${icon('check', 12)} 校验 root</button>
-                <button class="btn sm ghost" id="root-clear">清除</button>
-              </div>
-              <div class="hint dim tiny mt10">密码只用于本次校验并写入 /etc/sudoers.d/fnbox 固定命令白名单，随后不保存；之后受控操作只走 sudo -n，不会用于任意 shell。</div>
+              <div id="root-state" class="small dim">读取运行身份…</div>
+              <div class="hint dim tiny mt10">1.5.0 起不再写入 /etc/sudoers.d/fnbox，也不再要求或保存 root 密码；所有系统级动作统一经过 server/lib/exec.js 白名单执行器，并写入 uid=0 审计。</div>
             </div>
           </div>
         </div>
@@ -152,8 +145,8 @@
 
         <div class="card mt16 fade-up">
           <div class="card-head"><div class="card-title">操作审计</div><div class="spacer"></div><span class="dim tiny">最近 30 条</span></div>
-          <div class="table-wrap" style="max-height:300px;overflow:auto"><table class="tbl"><thead><tr><th>时间</th><th>操作</th><th>详情</th></tr></thead><tbody>
-            ${(s.audit || []).map((a) => `<tr><td class="dim nowrap">${FB.dateTime(a.at)}</td><td>${esc(a.action)}</td><td class="dim small">${esc(a.detail)}</td></tr>`).join('') || `<tr><td colspan="3">${FB.empty('shield', '暂无操作记录', '')}</td></tr>`}
+          <div class="table-wrap" style="max-height:300px;overflow:auto"><table class="tbl"><thead><tr><th>时间</th><th>操作</th><th>详情</th><th>身份</th></tr></thead><tbody>
+            ${(s.audit || []).map((a) => `<tr><td class="dim nowrap">${FB.dateTime(a.at)}</td><td>${esc(a.action)}</td><td class="dim small">${esc(a.detail)}</td><td class="dim tiny">${a.root ? 'root/0' : (a.uid ?? '-')}</td></tr>`).join('') || `<tr><td colspan="4">${FB.empty('shield', '暂无操作记录', '')}</td></tr>`}
           </tbody></table></div>
         </div>
 
@@ -166,7 +159,7 @@
               <dt>FnBox 仓库</dt><dd><a href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/fnbox</a></dd>
               <dt>MoviePilot 栈</dt><dd><a href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/moviepilot-v3-stack</a></dd>
               <dt>数据目录</dt><dd class="mono">${esc(s.dataDir)}</dd>
-              <dt>运行方式</dt><dd>Node 单进程 · 零第三方依赖 · 非 root（root 仅受控调用）</dd>
+              <dt>运行方式</dt><dd>Node 单进程 · 零第三方依赖 · root 运行（单点执行器 + 沙箱 + 审计）</dd>
             </dl>
             <div class="row wrap mt16">
               <button class="btn sm" id="st-export">${icon('download', 12)} 导出配置</button>
@@ -204,34 +197,18 @@
       });
       loadLocalUsers();
 
-      /* ---------- Root 授权 ---------- */
+      /* ---------- 运行身份（只读） ---------- */
       async function loadRoot() {
         const badgeEl = host.querySelector('#root-badge');
         const stateEl = host.querySelector('#root-state');
         try {
           const r = await ctx.api('/api/auth/root');
-          if (badgeEl) { badgeEl.textContent = r.configured ? '已启用' : '未设置'; badgeEl.className = 'badge ' + (r.configured ? 'ok' : 'warn'); }
-          if (stateEl) stateEl.textContent = r.configured ? `已启用 sudoers 白名单 · ${r.updatedAt ? FB.dateTime(r.updatedAt) : ''}。密码未保存，受控操作走 sudo -n。` : '尚未完成 root 授权；1Panel 管理按钮会保持禁用。密码只用于一次性写入 sudoers 白名单，不保存。';
-        } catch (e) { if (stateEl) stateEl.textContent = '读取 root 状态失败：' + e.message; }
+          if (badgeEl) { badgeEl.textContent = r.configured ? 'root · uid 0' : '非 root'; badgeEl.className = 'badge ' + (r.configured ? 'ok' : 'bad'); }
+          if (stateEl) stateEl.textContent = r.configured
+            ? `当前以 root 运行（uid ${r.uid}）。系统操作走单点执行器，危险动作仍需页面四步确认。`
+            : `当前 uid ${r.uid ?? '?'}，未以 root 运行；请检查 fpk/config/privilege 的 run-as 并重装应用。`;
+        } catch (e) { if (stateEl) stateEl.textContent = '读取运行身份失败：' + e.message; }
       }
-      host.querySelector('#root-save')?.addEventListener('click', async () => {
-        const body = { username: 'root', password: host.querySelector('#root-pwd').value };
-        try {
-          await ctx.api('/api/auth/root', { method: 'POST', body: JSON.stringify(body) });
-          host.querySelector('#root-pwd').value = '';
-          FB.toast('root 白名单已启用，密码未保存'); loadRoot();
-        } catch (e) { FB.toast(e.message, 'err'); }
-      });
-      host.querySelector('#root-test')?.addEventListener('click', async () => {
-        try { const r = await ctx.api('/api/auth/root/test', { method: 'POST', body: '{}' }); FB.toast('root 校验通过，UID ' + r.uid); }
-        catch (e) { FB.toast(e.message, 'err', 8000); }
-      });
-      host.querySelector('#root-clear')?.addEventListener('click', async () => {
-        const ok = await FB.confirm({ title: '清除 root 授权', text: '只删除 FnBox 保存的加密凭据，不修改系统 root 密码。', okText: '清除' });
-        if (!ok) return;
-        try { await ctx.api('/api/auth/root', { method: 'DELETE' }); FB.toast('已清除'); loadRoot(); }
-        catch (e) { FB.toast(e.message, 'err'); }
-      });
       loadRoot();
 
       /* ---------- 安全更新 ---------- */
