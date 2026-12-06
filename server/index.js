@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 import { sendJson, sendError, sendText, readJson, sseStart } from './core/http.js';
 import { Store } from './core/store.js';
-import { audit, auditList } from './core/audit.js';
+import { audit, auditList, configure as configureAudit } from './core/audit.js';
+import { ApiError, fail, okBody } from './core/errors.js';
 import * as capsLib from './core/caps.js';
 import * as events from './core/events.js';
 import * as jobs from './core/jobs.js';
@@ -66,8 +67,11 @@ const ctx = {
   roots: loadRoots,
   caps: () => capsLib.probe(),
   proc,
-  audit: (action, detail, meta) => audit(store, action, detail, meta),
+  audit: (action, detail, meta = {}) => audit(store, action, detail, meta),
   auditList: (n) => auditList(store, n),
+  ok: (res, data, code) => sendJson(res, { ok: true, data, code: code || undefined }),
+  fail,
+  ApiError,
   events,
   jobs,
   dashboard: (session) => buildDashboard(ctx, session),
@@ -89,6 +93,10 @@ const ctx = {
   localAccounts: () => listLocalUsers(ETC_DIR),
   hostname: os.hostname,
 };
+
+events.configure({ dataDir: DATA_DIR });
+jobs.configure({ dataDir: DATA_DIR, events });
+configureAudit({ dataDir: DATA_DIR });
 
 /* ---------------- 路由注册 ---------------- */
 import authRoutes from './routes/auth.js';
@@ -114,6 +122,8 @@ import onepanelRoutes from './routes/onepanel.js';
 import updateRoutes from './routes/update.js';
 import streamRoutes from './routes/stream.js';
 import guardRoutes from './routes/guard.js';
+import jobsRoutes from './routes/jobs.js';
+import auditRoutes from './routes/audit.js';
 
 const table = [];
 const modules = [
@@ -140,6 +150,8 @@ const modules = [
   updateRoutes,
   streamRoutes,
   guardRoutes,
+  jobsRoutes,
+  auditRoutes,
 ];
 
 for (const mod of modules) {
@@ -280,7 +292,23 @@ async function handle(req, res) {
 
     try {
       await route.handler(req, res, params, { qs, session, ctx });
-      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) ctx.events.publish('change', { method: req.method, path: urlPath, scope: urlPath.split('/')[2] || '', at: Date.now() });
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+        ctx.events.publish('change', { method: req.method, path: urlPath, scope: urlPath.split('/')[2] || '', at: Date.now() });
+        // G8：所有写请求自动落一条审计；业务路由可再写带 before/after 的明细。
+        try {
+          const danger = !['POST', 'PUT', 'PATCH'].includes(req.method) || /delete|prune|uninstall|stop|remove|clear/i.test(urlPath);
+          audit(store, `${req.method} ${urlPath}`, '', {
+            who: session?.user || 'unknown',
+            actor: session?.user || 'unknown',
+            ip: req.socket?.remoteAddress || '',
+            ua: String(req.headers['user-agent'] || '').slice(0, 300),
+            target: urlPath,
+            result: res.statusCode < 400 ? 'ok' : 'fail',
+            danger,
+            after: { status: res.statusCode },
+          });
+        } catch {}
+      }
     } catch (e) {
       if (!res.headersSent) sendError(res, e);
       else res.end();

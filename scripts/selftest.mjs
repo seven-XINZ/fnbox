@@ -417,6 +417,20 @@ async function main() {
   const dfv = parseDfRows('Images space usage:\nREPOSITORY  TAG  IMAGE ID  CREATED  SIZE  SHARED SIZE  UNIQUE SIZE  CONTAINERS\n<none>  <none>  abc123  2 days ago  250MB  100MB  50MB  0\nBuild cache usage: 1GB\nCACHE ID  CACHE TYPE  SIZE  CREATED  LAST USED  USAGE  SHARED\nabc  regular  1MB  2 days ago  1 day ago  1  false');
   (dfv.images.length === 1 && dfv.builder.length === 1 && dfv.builder[0].sizeBytes === 1000000 ? ok : bad)('docker system df -v 解析', 'images=' + dfv.images.length + ' builder=' + dfv.builder.length);
 
+  const demoJobs = [];
+  for (let i = 0; i < 5; i++) demoJobs.push(await call('POST', '/api/jobs', { type: 'demo', title: '并发 ' + i, durationMs: 2400 }, authHeaders));
+  await new Promise((r) => setTimeout(r, 500));
+  const jl = await call('GET', '/api/jobs', null, authHeaders);
+  (jl.data.data && jl.data.data.running <= 3 && jl.data.data.queued >= 2 ? ok : bad)('Job 并发上限 3 与排队', `running=${jl.data.data?.running} queued=${jl.data.data?.queued}`);
+  const cancel = await call('POST', `/api/jobs/${demoJobs[0].data.data.job.id}/cancel`, {}, authHeaders);
+  await new Promise((r) => setTimeout(r, 800));
+  const show = await call('GET', `/api/jobs/${demoJobs[0].data.data.job.id}`, null, authHeaders);
+  (show.data.data.job.state === 'canceled' ? ok : bad)('取消 3s 内终态', show.data.data.job.state);
+  const ae = await call('GET', '/api/audit?q=' + encodeURIComponent('移入回收站'), null, authHeaders);
+  (ae.data.data.list.length > 0 && 'before' in ae.data.data.list[0] && 'after' in ae.data.data.list[0] ? ok : bad)('审计含 before/after', 'count=' + ae.data.data.list.length);
+  const badPath = await call('GET', '/api/jobs/not-exist', null, authHeaders);
+  (badPath.status === 404 && badPath.data.code === 'ENOTFOUND' ? ok : bad)('统一错误码大写 ENOTFOUND', badPath.data.code);
+
 
   cleanup();
   finish();

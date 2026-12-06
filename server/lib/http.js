@@ -14,7 +14,9 @@ export function sendJson(res, obj, status = 200) {
 export function sendError(res, err) {
   const status = (err && err.status) || 500;
   const message = (err && err.message) || '内部错误';
-  sendJson(res, { ok: false, error: message, code: err?.code || 'ERROR' }, status);
+  const raw = String((err && err.code) || 'ERROR');
+  const code = raw.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
+  sendJson(res, { ok: false, data: null, error: message, message, code, fixHint: (err && err.fixHint) || '' }, status);
 }
 
 export function sendText(res, text, status = 200, type = 'text/plain; charset=utf-8') {
@@ -86,9 +88,9 @@ export function sseStart(res) {
   });
   res.write(': connected\n\n');
   return {
-    send(event, data) {
+    send(event, data, id) {
       if (res.writableEnded) return;
-      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      res.write(`${id ? `id: ${id}\n` : ''}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     },
     end() {
       try {

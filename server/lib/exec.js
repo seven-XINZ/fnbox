@@ -107,6 +107,16 @@ function normalizeResult(child, opts, done) {
 }
 
 /** 启动长任务；返回 child，调用方自行监听 close。 */
+export function killTree(child, signal = 'SIGTERM') {
+  if (!child || child.killed) return;
+  try {
+    if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, signal);
+    else child.kill(signal);
+  } catch {
+    try { child.kill(signal); } catch {}
+  }
+}
+
 export function start(command, args = [], opts = {}) {
   validateArgs(args);
   const bin = resolveBinary(command);
@@ -115,6 +125,7 @@ export function start(command, args = [], opts = {}) {
     env: opts.env || process.env,
     stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
+    detached: process.platform !== 'win32',
   });
   if (opts.input !== undefined && opts.input !== null) {
     try { child.stdin.end(String(opts.input)); } catch {}
@@ -142,6 +153,12 @@ export function start(command, args = [], opts = {}) {
 /** 执行并等待结束；返回值同时兼容旧 util.sh 与旧 child_process.run 的调用方。 */
 export function run(command, args = [], opts = {}) {
   return new Promise((resolve, reject) => {
+    if (opts.signal && opts.signal.aborted) {
+      const e = new Error('任务已取消');
+      e.code = 'EJOBCANCELED';
+      reject(e);
+      return;
+    }
     let child;
     try {
       child = start(command, args, opts);
@@ -149,7 +166,16 @@ export function run(command, args = [], opts = {}) {
       reject(e);
       return;
     }
-    normalizeResult(child, opts, resolve);
+    const onAbort = () => {
+      killTree(child, 'SIGTERM');
+      setTimeout(() => killTree(child, 'SIGKILL'), 1500).unref?.();
+    };
+    opts.signal?.addEventListener('abort', onAbort, { once: true });
+    normalizeResult(child, opts, (result) => {
+      opts.signal?.removeEventListener('abort', onAbort);
+      if (opts.signal?.aborted) resolve({ ...result, ok: false, canceled: true });
+      else resolve(result);
+    });
   });
 }
 
