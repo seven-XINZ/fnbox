@@ -2,22 +2,23 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.6.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.6.0)
+[![Version](https://img.shields.io/badge/version-1.8.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.8.0)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 
-## 1.6.0 更新重点
+## 1.8.0 更新重点
 
 - **目录候选与记忆**：安装目录不再用 `<datalist>`。`GET /api/docker/root` + `GET /api/paths/candidates` 返回 Docker 根目录、Compose 项目目录、存储池、AppData 与授权目录；安装抽屉改成候选卡片，多选后可将 Movies / TV / Music 分别挂到不同目录，选择写入 `settings.paths.byTemplate`。
 - **镜像来源统一**：官方优先，社区显式免责。社区档未勾选返回 `403 EIMAGE_CONSENT`；`deploy.json` 记录 `imageSource` / `imageDigest`，卡片显示「社区镜像」。
 - **全站定位跳转**：`FB.goto(path, anchor)` 切页 → 滚动居中 → 2 秒高亮。容器、镜像、网络、卷、应用、站点、证书、告警全部统一 `data-anchor`，不再用 `window.open` 冒充「查看」。
 - **清理闭环**：镜像 / 网络 / 卷 / 构建缓存四类分开预演，逐项勾选、数量确认、按 ids 精确执行、逐项审计。镜像默认仅 dangling；卷逐卷 `inspect`，**不调用全量 `docker volume prune`**；1Panel 在用资源不列。
 - **磁盘与配置**：概览新增磁盘占用卡（镜像 / 容器 / 本地卷 / 构建缓存）与 `daemon.json` 只读配置卡；「去修改」跳到设置页，不直接写 daemon.json。
+- **运维底座**：统一 Job（并发 3、resourceKey 互斥、取消终态）、事件总线与 SSE Last-Event-ID、append-only 审计、`{ok,data,code}` 错误协议；媒体库新增命名审计、五类源探测、六组件探针、60 秒刷新去重与库类型锁；治理新增 operator/viewer、API Token、备份 manifest、服务端口白名单、通知模板白名单、健康趋势；编排新增 Procedure 四阶段与 ResourceSync diff/确认/回写，1Panel 迁移仅快照与证书指纹校验，不自动切换。
 - **继续保留**：root 运行 + `server/lib/exec.js` 单点执行器、文件三档 scope 与回收站、SSE 实时刷新、六视口移动端适配、Ed25519 更新校验。
 
-完整说明见 [Release v1.6.0](https://github.com/seven-XINZ/fnbox/releases/tag/v1.6.0)、[`docs/验收-1.6.0.md`](docs/验收-1.6.0.md) 与 [`docs/PR-1.6.0.md`](docs/PR-1.6.0.md)。
+完整说明见 [Release v1.8.0](https://github.com/seven-XINZ/fnbox/releases/tag/v1.8.0)、[`docs/验收-1.8.0.md`](docs/验收-1.8.0.md) 与 [`docs/PR-1.8.0.md`](docs/PR-1.8.0.md)。
 
 ## 界面预览
 
@@ -151,22 +152,22 @@ POST /api/docker/prune   { kind, ids: [...] }
 
 ### 应用中心安装
 
-1. 从 [Releases](https://github.com/seven-XINZ/fnbox/releases) 下载 `fnbox_1.6.0_x86.fpk.tar.gz` 或 `fnbox_1.6.0_arm.fpk.tar.gz`，去掉 `.tar.gz` 后缀得到 `.fpk`。
+1. 从 [Releases](https://github.com/seven-XINZ/fnbox/releases) 下载 `fnbox_1.8.0_x86.fpk.tar.gz` 或 `fnbox_1.8.0_arm.fpk.tar.gz`，去掉 `.tar.gz` 后缀得到 `.fpk`。
 2. fnOS 应用中心 → 手动安装 → 选择 `.fpk`。
 3. 首次启动校验 `id -u = 0`；访问 `https://<NAS>:<网关端口>/app/fnbox`。
 
 ### 命令行安装
 
 ```bash
-sudo appcenter-cli install-fpk /path/to/fnbox_1.6.0_x86.fpk -v 1
+sudo appcenter-cli install-fpk /path/to/fnbox_1.8.0_x86.fpk -v 1
 ```
 
 升级已安装版本：
 
 ```bash
-mkdir -p /tmp/fnbox-1.6.0-stage
-tar xzf fnbox_1.6.0_x86.fpk -C /tmp/fnbox-1.6.0-stage
-sudo appcenter-cli install-local -d /tmp/fnbox-1.6.0-stage -a yes -v 1
+mkdir -p /tmp/fnbox-1.8.0-stage
+tar xzf fnbox_1.8.0_x86.fpk -C /tmp/fnbox-1.8.0-stage
+sudo appcenter-cli install-local -d /tmp/fnbox-1.8.0-stage -a yes -v 1
 ```
 
 ### 目录
@@ -251,8 +252,8 @@ docs/                SECURITY、media-stack、PR、验收记录
 - [媒体栈与官方/社区镜像](docs/media-stack.md)
 - [MoviePilot V3 全栈](docs/moviepilot-v3-stack.md)
 - [飞牛影视登录鉴权协议](docs/fnos-media-auth.md)
-- [1.6.0 PR 说明](docs/PR-1.6.0.md)
-- [1.6.0 验收记录](docs/验收-1.6.0.md)
+- [1.6.0 PR 说明](docs/PR-1.8.0.md)
+- [1.6.0 验收记录](docs/验收-1.8.0.md)
 - [1.5.0 验收记录](docs/验收-1.5.0.md)
 
 ## 已知限制

@@ -161,7 +161,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- 环形/圆点 ---------- */
 .ring { --p: 0; --c: var(--accent); width: 84px; height: 84px; border-radius: 50%; position: relative;
-  background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255,255,255,.07) 0);
+  background: conic-gradient(from -90deg, var(--c) calc(var(--p) * 1%), rgba(255,255,255,.07) 0);
   display: grid; place-items: center; }
 .ring::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: #101828; }
 .ring > span { position: relative; z-index: 1; font-size: 19px; font-weight: 750; }
@@ -741,3 +741,15 @@ table.tbl { max-width: 100%; }
   .path-cards, .disk-grid { grid-template-columns: 1fr; }
   .path-assign-row { grid-template-columns: 1fr; gap: 4px; }
 }
+
+
+/* 1.8 圆环仪表盘：96/84px，环宽 8，12 点起，butt */
+.ring-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 22px; }
+.ring-cell { display:flex; align-items:center; gap:12px; min-width:0; cursor:pointer; background:transparent; border:0; color:inherit; text-align:left; padding:2px; }
+.ring-svg { width:96px; height:96px; flex:0 0 auto; }
+.ring-svg circle.track { stroke:rgba(255,255,255,.08); stroke-width:8; fill:none; }
+.ring-svg circle.val { stroke:var(--accent); stroke-width:8; fill:none; stroke-linecap:butt; }
+.ring-svg text { fill:var(--text); font-size:22px; font-weight:750; }
+.ring-name { font-size:12px; color:var(--dim); }
+.ring-value { font-size:12px; color:var(--text); margin-top:3px; }
+@media (max-width:520px) { .ring-svg { width:84px; height:84px; } .ring-grid { gap:10px 12px; } .ring-svg text { font-size:19px; } }

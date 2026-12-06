@@ -126,6 +126,7 @@ import jobsRoutes from './routes/jobs.js';
 import auditRoutes from './routes/audit.js';
 import mediaOpsRoutes from './routes/mediaops.js';
 import adminOpsRoutes from './routes/adminops.js';
+import orchRoutes from './routes/orch.js';
 
 const table = [];
 const modules = [
@@ -156,6 +157,7 @@ const modules = [
   auditRoutes,
   mediaOpsRoutes,
   adminOpsRoutes,
+  orchRoutes,
 ];
 
 for (const mod of modules) {
@@ -285,7 +287,7 @@ async function handle(req, res) {
     // CSRF + 角色：写操作需携带会话 token，且只有管理员可执行
     if (session && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const token = req.headers['x-csrf-token'];
-      if (token !== session.csrf) {
+      if (!session.token && !PUBLIC.has(urlPath) && token !== session.csrf) {
         sendJson(res, { ok: false, error: 'CSRF 校验失败，请刷新页面', code: 'CSRF' }, 403);
         return;
       }

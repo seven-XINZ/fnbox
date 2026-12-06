@@ -491,6 +491,23 @@ async function main() {
   const dfv = parseDfRows('Images space usage:\nREPOSITORY  TAG  IMAGE ID  CREATED  SIZE  SHARED SIZE  UNIQUE SIZE  CONTAINERS\n<none>  <none>  abc123  2 days ago  250MB  100MB  50MB  0\nBuild cache usage: 1GB\nCACHE ID  CACHE TYPE  SIZE  CREATED  LAST USED  USAGE  SHARED\nabc  regular  1MB  2 days ago  1 day ago  1  false');
   (dfv.images.length === 1 && dfv.builder.length === 1 && dfv.builder[0].sizeBytes === 1000000 ? ok : bad)('docker system df -v 解析', 'images=' + dfv.images.length + ' builder=' + dfv.builder.length);
 
+  const stackId = 'demo';
+  fs.mkdirSync(path.join(dataDir, 'stacks', stackId), { recursive: true });
+  fs.writeFileSync(path.join(dataDir, 'stacks', stackId, 'docker-compose.yml'), 'services:\n  web:\n    image: nginx:alpine\n');
+  const osList = await call('GET', '/api/orch/stacks', null, authHeaders);
+  const sp = await call('POST', '/api/orch/sync/preview', { stack: stackId, compose: 'services:\n  web:\n    image: nginx: alpine\n' }, authHeaders);
+  (osList.status === 200 && sp.status === 200 && sp.data.data.diff.same === false ? ok : bad)('ResourceSync diff 预览', 'added=' + sp.data.data?.diff?.added.length);
+  const saBad = await call('POST', '/api/orch/sync/apply', { stack: stackId, compose: 'services:\n  web:\n    image: busybox:latest\n', confirm: 'APPLY nope' }, authHeaders);
+  (saBad.status === 400 && saBad.data.code === 'EPERM' ? ok : bad)('ResourceSync 无确认词被拒', saBad.data.code);
+  const sa = await call('POST', '/api/orch/sync/apply', { stack: stackId, compose: 'services:\n  web:\n    image: busybox:latest\n', confirm: 'APPLY ' + stackId }, authHeaders);
+  const after = fs.readFileSync(path.join(dataDir, 'stacks', stackId, 'docker-compose.yml'), 'utf8');
+  (sa.status === 200 && after.includes('busybox') ? ok : bad)('ResourceSync 应用后回读一致', sa.data.data?.backup || '');
+  const pp = await call('POST', '/api/orch/procedure/preview', { stack: stackId }, authHeaders);
+  (pp.status === 200 && pp.data.data.stages.length === 4 ? ok : bad)('Procedure 四阶段预览', 'stages=' + pp.data.data?.stages.length);
+  const mig = await call('POST', '/api/migrate/1panel/snapshot', { sites: [{ domain: 'xinz.fun', port: 443, tls: true }], certificates: [{ domain: 'xinz.fun', sha256: 'a'.repeat(64) }] }, authHeaders);
+  const ver = await call('POST', '/api/migrate/1panel/verify', { domain: 'xinz.fun', sha256: 'b'.repeat(64) }, authHeaders);
+  (mig.status === 200 && mig.data.data.sha256.length === 64 && ver.data.data.ok === false ? ok : bad)('1Panel 快照与证书指纹比对', mig.data.data?.snapshot?.sites?.length);
+
   const demoJobs = [];
   for (let i = 0; i < 5; i++) demoJobs.push(await call('POST', '/api/jobs', { type: 'demo', title: '并发 ' + i, durationMs: 2400 }, authHeaders));
   await new Promise((r) => setTimeout(r, 500));

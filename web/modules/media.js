@@ -384,12 +384,12 @@
         const candidateList = pc.candidates || [];
         const grouped = {};
         for (const c of candidateList) (grouped[c.source] = grouped[c.source] || []).push(c);
-        const sourceLabel = { 'docker-root': 'Docker 安装目录', 'compose-dir': 'Compose 项目目录', 'storage-pool': '存储池', appdata: 'FnBox 应用数据', settings: '授权目录', manual: '上次选择' };
+        const sourceLabel = { 'docker-root': 'Docker 安装目录', 'compose-dir': 'Compose 项目目录', 'storage-pool': '存储池', appdata: 'FnBox 应用数据', 'media-root': '媒体根目录', settings: '授权目录', manual: '上次选择' };
         const pathCards = Object.entries(grouped).map(([src, list]) => `<div class="path-group">${esc(sourceLabel[src] || src)}</div><div class="path-cards">${list.map((c) => `
           <label class="path-card ${selectedPaths.has(c.path) ? 'on' : ''}" data-path="${esc(c.path)}">
             <div class="row" style="gap:7px"><input type="checkbox" class="mi-path" value="${esc(c.path)}" ${selectedPaths.has(c.path) ? 'checked' : ''} /><b style="font-size:13px">${esc(c.label)}</b></div>
             <div class="path-main mt6">${esc(c.path)}</div>
-            <div class="path-meta"><span class="badge ${c.exists ? 'ok' : 'warn'}">${c.exists ? '存在' : '可创建'}</span><span class="badge ${c.writable ? 'ok' : 'bad'}">${c.writable ? '可写' : '不可写'}</span><span class="badge mute">${bytes(c.freeBytes || 0)} 可用</span>${c.fsId ? `<span class="badge mute">fs ${esc(String(c.fsId).slice(-6))}</span>` : ''}</div>
+            <div class="path-meta"><span class="badge ${c.exists ? 'ok' : 'warn'}">${c.exists ? '存在' : '可创建'}</span><span class="badge ${c.writable ? 'ok' : 'bad'}">${c.writable ? '可写' : '不可写'}</span><span class="badge mute">${FB.bytes(c.freeBytes || 0)} 可用</span>${c.fsId ? `<span class="badge mute">fs ${esc(String(c.fsId).slice(-6))}</span>` : ''}</div>
           </label>`).join('')}</div>`).join('');
         const helpRows = tpl.stack
           ? [{ name: 'MoviePilot V3', image: tpl.image, port: '3000 / 3001', note: '总调度：下载器、媒体服务器、索引器、订阅与通知' },

@@ -1,0 +1,57 @@
+# FnBox CHANGELOG
+
+## 1.8.0（2026-12-07）
+
+### 底座（Jobs / Events / 审计）
+- 统一 Job 模型：并发 3、`resourceKey` 互斥、`idemKey` 30 分钟去重、AbortController kill 进程组、超时兜底终态、`data/jobs.json` 持久化。
+- 事件总线环形 500 条、按天 `data/events/events-YYYY-MM-DD.jsonl` 保留 7 天；`/api/events/stream?topics=`，`Last-Event-ID` 补发，15s 心跳，单连接 20 条/秒合并。
+- 审计 append-only 按天 JSONL，`{who,ip,ua,action,target,before,after,result,jobId}`，写接口自动记录，不可 API 删除，支持按天导出。
+- 前端 `web/` 的 `setInterval` 归零，跳转异步等待改用递归 `setTimeout` + MutationObserver。
+
+### Docker（路径 / 清理 / 配置）
+- `/api/docker/root` 返回 `dockerRoot / driver / storageDir / composeProjects[]`；实测 `DockerRootDir=/vol1/docker`。
+- `/api/paths/candidates` 统一目录候选，`source` 含 `docker-root|compose-dir|storage-pool|appdata|media-root|settings|manual`，Docker 同级优先、再按 freeBytes 降序、同 fsId 分组，选择写入 `settings.paths.byTemplate`。
+- 清理严格四类语义：镜像默认 dangling、「全部未使用」单独开关；网络只列无容器引用且跳过运行中 compose/1Panel；卷默认仅匿名且未挂载，命名卷逐项勾选；构建缓存只清缓存。`POST /api/docker/prune {kind,ids}` 必须带 ids。
+- 磁盘占用卡（镜像/容器/本地卷/构建缓存）；daemon.json 只读卡，修改跳 `#docker-config`，不直接写文件、不重启 Docker。
+
+### 文件与媒体
+- 文件管理保留列表视图，删除走回收站；批量操作仍走逐项确认。
+- 镜像三档：official 默认推荐 / community 清单为空置灰 / custom 永远存在；custom 必须 `repo:tag` 或完整 `@sha256`，不自动补 latest；社区与自定义服务端强制免责，提交前 `docker manifest inspect` 失败返回 `415 EIMAGEINVALID`。
+- 媒体命名审计与修复（Movies/TV/Music 标准骨架），修复逐项勾选；同盘 rename，跨盘 copy + size/mtime 校验 + 删除，禁止跨盘 rename。
+- 五类源探测（local/qb/cd2/alist/strm/webdav）与六组件探针（fntv/emby/jellyfin/moviepilot/qb/cd2）；CD2 Docker 版返回 `ECD2DOCKER`。
+- 媒体库 `kind/adult/metaLang` 创建后锁定；`/api/media/link` 硬校验 MoviePilot 至少一个媒体服务器、qB 必须有整理根，Emby/Jellyfin 同时启用需 force。
+- 刷新三腿（事件 / 30 分钟兜底 / 手动），同 libraryId 60s 去重，失败重试 2 次；webhook token 只存 sha256。
+- 新增媒体库诊断页：链路条、组件诊断、目录骨架、命名审计、库存刷新。
+
+### 治理与编排
+- 角色 `admin/operator/viewer`：operator 只允许动作白名单，不可删除/恢复/踢会话；viewer 只读。
+- API Token：明文只返回一次，落盘只存 sha256；可吊销；会话在线列表与单条踢下线。
+- 计划任务：5 段 cron、Asia/Shanghai、重启补跑标记、单任务锁、上次结果/耗时/下次执行。
+- 通知：webhook/企微/钉钉/Telegram/站内信；模板变量白名单（`title/level/summary/target/time/url`），禁止任意表达式；同类 5 分钟合并、静默时段、失败重试 3 次、测试发送。
+- 备份 v2：config/data/media-meta/deploy 分级，`manifest.json` 逐文件 sha256，自动保留 5 份，还原先 dry-run，hash 不符整体拒绝 `EBACKUPINVALID`。
+- 服务与端口白名单，白名单外动作返回 `EMAFTERWHITELIST`；端口矩阵来自 `ss -lntup`。
+- 健康趋势采样与 RSS 增长判定、未捕获 rejection 计数入口。
+
+### UI
+- 导航收敛 5 组（概览 / 运维 / 媒体 / 资源 / 系统），单组 ≤6 项。
+- 仪表盘六圆环（负载/CPU/内存/磁盘/卷 1/容器），环宽 8、12 点起、butt、2 列；缺数据显示虚线轨道与「—」；点击圆环走 `FB.goto` 定位。
+- `FB.goto(path, anchor)` 唯一跳转：切页 → 两帧 → `scrollIntoView({block:'center'})` → `.flash` 2s；异步目标 MutationObserver 最多 3s，超时明确提示「目标未就绪」。
+- 390/768/1280 三档无横向滚动、无原生弹层；六视口 Playwright 断言全部通过。
+
+### 安全边界
+- 不调用 `docker system prune -a`；不调用无 filter 的 `docker volume prune`；无 ids 不清理；审计不可删；通知模板不求值；零第三方依赖。
+
+## 1.6.0
+- Docker 运维闭环、目录候选、清理预演、`FB.goto` 锚点、磁盘卡与 daemon 配置只读卡；详见 `docs/PR-1.6.0.md`。
+
+## 1.5.0
+- root 运行、单点 exec、文件三档与回收站、镜像二选一免责、六视口适配；详见 `docs/验收-1.5.0.md`。
+
+## 1.4.0
+- fnOS 防护名单、SSE 实时刷新、core 地基、预检、媒体小窗、主题收敛。
+
+## 1.3.x
+- NAS SSO、1Panel 仅卸载、应用手动安装配置、自动发现 Compose、文件双视图。
+
+## 1.2.x
+- 站点运维、存储卷去重、Docker 28 状态修复、一键体检修复。
