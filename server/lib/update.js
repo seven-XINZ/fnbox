@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
-const DEFAULT_MANIFEST = 'https://raw.githubusercontent.com/seven-XINZ/fnbox/refs/heads/main/release/manifest.json';
+const DEFAULT_MANIFEST = 'https://api.github.com/repos/seven-XINZ/fnbox/contents/release/manifest.json?ref=main';
 const MAX_BYTES = 120 * 1024 * 1024;
 
 function publicKey() {
@@ -55,7 +55,7 @@ function manifestUrl() {
   const env = String(process.env.FNBOX_UPDATE_MANIFEST || '').trim();
   if (env) {
     const u = new URL(env);
-    if (u.protocol !== 'https:' || !/^raw\.githubusercontent\.com$|^github\.com$/.test(u.hostname)) throw new Error('FNBOX_UPDATE_MANIFEST 必须是 GitHub HTTPS 地址');
+    if (u.protocol !== 'https:' || !/^raw\.githubusercontent\.com$|^github\.com$|^api\.github\.com$/.test(u.hostname)) throw new Error('FNBOX_UPDATE_MANIFEST 必须是 GitHub HTTPS 地址');
     u.searchParams.set('t', String(Date.now()));
     return u.toString();
   }
@@ -65,7 +65,7 @@ function manifestUrl() {
 }
 
 export async function fetchManifest() {
-  const r = await fetch(manifestUrl(), { redirect: 'follow', signal: AbortSignal.timeout(12000), headers: { 'cache-control': 'no-cache' } });
+  const r = await fetch(manifestUrl(), { redirect: 'follow', signal: AbortSignal.timeout(12000), headers: { 'cache-control': 'no-cache', accept: 'application/vnd.github.raw', 'user-agent': 'fnbox-update' } });
   assertTrusted(r.url);
   if (!r.ok) throw Object.assign(new Error('读取更新清单失败 HTTP ' + r.status), { code: 'UPDATE_FETCH' });
   const text = await r.text();
