@@ -35,13 +35,13 @@ function platformInfo(manifest, platform = process.arch === 'arm64' ? 'arm' : 'x
   if (!p || !p.url || !p.sha256) throw Object.assign(new Error('清单没有当前平台的发布物'), { code: 'UPDATE_NO_PLATFORM' });
   const u = new URL(p.url);
   if (u.protocol !== 'https:') throw Object.assign(new Error('更新地址必须为 HTTPS'), { code: 'UPDATE_BAD_URL' });
-  if (!/^github\.com$|^raw\.githubusercontent\.com$|^objects\.githubusercontent\.com$/.test(u.hostname)) {
+  if (!/^github\.com$|^raw\.githubusercontent\.com$|^objects\.githubusercontent\.com$|^api\.github\.com$/.test(u.hostname)) {
     throw Object.assign(new Error('更新地址不是受信任的 GitHub 域'), { code: 'UPDATE_BAD_HOST' });
   }
   return { ...p, platform };
 }
 
-const TRUSTED_HOST = /^(github\.com|raw\.githubusercontent\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)$/;
+const TRUSTED_HOST = /^(github\.com|raw\.githubusercontent\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com|api\.github\.com)$/;
 
 function assertTrusted(url) {
   const u = new URL(url);
