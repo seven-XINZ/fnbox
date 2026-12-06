@@ -199,6 +199,31 @@ function localInstalledApps() {
   return list.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
 }
 
+
+/**
+ * 解析安装镜像来源。官方优先；社区/自定义镜像必须显式风险确认。
+ * 返回 { imageSource, image, defaultImage, communityImage }，由路由继续做名称校验。
+ */
+export function resolveImageChoice(app, raw = {}, riskAck = false, topSource = '') {
+  const imageSource = (topSource === 'community' || raw.imageSource === 'community') ? 'community' : 'official';
+  if (imageSource === 'community' && !(riskAck === true || raw.riskAck === true)) {
+    throw Object.assign(new Error('选择社区/自定义镜像前必须勾选风险确认'), { status: 400, code: 'IMAGE_RISK' });
+  }
+  const defaultImage = app.defaultImage || app.image || '';
+  const communityList = Array.isArray(app.communityImages) ? app.communityImages : [];
+  const requestedImage = String(raw.image || '').trim();
+  const fallbackCommunity = communityList[0] && (communityList[0].name || '');
+  const image = imageSource === 'community'
+    ? (requestedImage || fallbackCommunity || defaultImage)
+    : defaultImage;
+  return {
+    imageSource,
+    image,
+    defaultImage,
+    communityImage: communityList[0] || null,
+  };
+}
+
 export default function routes(ctx) {
   return [
     {
@@ -352,21 +377,15 @@ export default function routes(ctx) {
           }
           dataDir = abs;
         }
-        const imageSource = raw.imageSource === 'community' ? 'community' : 'official';
-        if (imageSource === 'community' && raw.riskAck !== true) {
-          throw Object.assign(new Error('选择社区/自定义镜像前必须勾选风险确认'), { status: 400, code: 'IMAGE_RISK' });
-        }
-        const defaultImage = app.defaultImage || app.image || '';
-        const communityList = Array.isArray(app.communityImages) ? app.communityImages : [];
-        const requestedImage = safeText(raw.image, 300);
-        const fallbackCommunity = communityList[0] && (communityList[0].name || '');
+        const picked = resolveImageChoice(app, { ...raw, image: safeText(raw.image, 300) }, body.riskAck === true, body.imageSource);
+        const imageSource = picked.imageSource;
         const cfg = {
           port,
           dataDir,
           timezone: safeText(raw.timezone, 64) || 'Asia/Shanghai',
           puid: safeText(raw.puid, 16) || '1000',
           pgid: safeText(raw.pgid, 16) || '1000',
-          image: requestedImage || (imageSource === 'community' ? fallbackCommunity : defaultImage),
+          image: picked.image,
           containerName: safeText(raw.containerName, 63) || `fnbox-${app.id}`,
           networkMode: raw.networkMode === 'host' ? 'host' : 'bridge',
           envText: safeText(raw.envText, 4000),

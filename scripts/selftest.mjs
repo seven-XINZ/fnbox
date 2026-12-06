@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildCompose, normalizeImage, templateById } from '../server/lib/media.js';
-import { composeFor } from '../server/routes/apps.js';
+import { composeFor, resolveImageChoice } from '../server/routes/apps.js';
 import { ONEPANEL_UNINSTALL_INPUT, parseAddress } from '../server/lib/onepanel.js';
 import { normalizeEntry, normalizeList, parseImport } from '../server/lib/guard.js';
 import { statSafe } from '../server/lib/util.js';
@@ -388,6 +388,17 @@ async function main() {
   (aps.status === 200 && Array.isArray(apsd.discovered) && apsd.installPolicy === 'manual' ? ok : bad)('已有项目自动发现 + 手动安装策略', 'discovered=' + (apsd.discovered || []).length);
   const pre = await call('POST', '/api/apps/preflight', { id: 'emby', port: 18096 }, authHeaders);
   (pre.status === 200 && Array.isArray(pre.data.checks) && typeof pre.data.canInstall === 'boolean' ? ok : bad)('安装预检 API 返回检查项', 'checks=' + ((pre.data.checks || []).length));
+  const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/catalog.json'), 'utf8'));
+  const emby = cat.find((x) => x.id === 'emby');
+  const off = resolveImageChoice(emby, {}, false, 'official');
+  (off.imageSource === 'official' && off.image === emby.defaultImage ? ok : bad)('官方镜像默认命中 defaultImage', off.image || '');
+  let riskErr = null;
+  try { resolveImageChoice(emby, {}, false, 'community'); } catch (e) { riskErr = e; }
+  (riskErr && riskErr.code === 'IMAGE_RISK' ? ok : bad)('社区镜像未勾免责被拒', riskErr?.message || '未抛出');
+  const com = resolveImageChoice(emby, {}, true, 'community');
+  (com.imageSource === 'community' && com.image === emby.communityImages[0].name ? ok : bad)('社区镜像命中 communityImages[0]', com.image || '');
+  const cus = resolveImageChoice(emby, { image: 'ghcr.io/example/emby:test' }, true, 'community');
+  (cus.image === 'ghcr.io/example/emby:test' ? ok : bad)('自定义镜像归入社区且尊重输入', cus.image || '');
   const one = await fetch(`http://127.0.0.1:${port}${BASE}/api/onepanel`, { headers: authHeaders });
   const oned = await one.json();
   (one.status === 200 && typeof oned.installed === 'boolean' ? ok : bad)('1Panel 实例探测 API', 'installed=' + oned.installed);
