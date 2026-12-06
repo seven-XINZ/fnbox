@@ -36,20 +36,21 @@
       }
 
       async function renderSites() {
-        const [d, cd, sd] = await Promise.all([api('/api/ops/sites'), api('/api/ops/certs').catch(() => ({ certs: [] })), api('/api/ops/site-sources').catch(() => ({ sources: [], apps: [], runtimes: [], presets: [] }))]);
+        const [d, cd, sd, od] = await Promise.all([api('/api/ops/sites'), api('/api/ops/certs').catch(() => ({ certs: [] })), api('/api/ops/site-sources').catch(() => ({ sources: [], apps: [], runtimes: [], presets: [] })), api('/api/ops/openresty/discover').catch(() => ({ candidates: [] }))]);
         const managed = d.openresty?.managed;
-        const external = d.openresty?.external || [];
+        const adopted = d.openresty?.adopted;
+        const external = od.candidates || d.openresty?.external || [];
         panel.innerHTML = `${stats([
           ['站点总数', d.sites.length, 'globe', 'FnBox 生成配置'],
           ['运行中', d.sites.filter((s) => s.enabled).length, 'play', '逻辑启用'],
           ['证书', cd.certs.length, 'cert', '本地证书库'],
-          ['OpenResty', managed ? (managed.running ? '运行中' : '已停止') : '未创建', 'docker', managed ? managed.name : '可创建独立实例'],
+          ['OpenResty', adopted ? (adopted.running ? '已接管' : '接管脱机') : managed ? (managed.running ? '运行中' : '已停止') : '未创建', 'docker', adopted ? adopted.name : managed ? managed.name : '可创建或接管'],
         ])}
-        <div class="card mt16"><div class="card-head"><div><div class="card-title">OpenResty 实例</div><div class="card-sub">只管理 FnBox 自己的 fnbox-openresty；外部 OpenResty / 1Panel 实例只读识别，不停止、不改写</div></div><div class="spacer"></div>
-          ${managed ? `<button class="btn sm ghost js-or" data-act="restart">重启</button><button class="btn sm ghost js-or" data-act="reload">重载</button>` : `<button class="btn sm primary" id="op-or-create">${icon('plus', 13)} 创建独立实例</button>`}
+        <div class="card mt16"><div class="card-head"><div><div class="card-title">OpenResty 实例</div><div class="card-sub">${adopted ? '已接管 OpenResty 容器；只加配置、先备份、可解除接管' : '管理独立实例，或接管已在运行的 OpenResty 容器（不接管 1Panel 面板）'}</div></div><div class="spacer"></div>
+          ${adopted ? `<button class="btn sm ghost js-or" data-act="reload">重载</button><button class="btn sm ghost" id="op-or-detach">解除接管</button>` : managed ? `<button class="btn sm ghost js-or" data-act="restart">重启</button><button class="btn sm ghost js-or" data-act="reload">重载</button>` : `<button class="btn sm primary" id="op-or-create">${icon('plus', 13)} 创建独立实例</button>`}
         </div><div class="card-body">
-          ${managed ? `<div class="row wrap"><span class="badge ok">${managed.running ? '运行中' : '已停止'}</span><span class="mono dim">${esc(managed.image)}</span><span class="dim tiny">${esc(managed.ports || '')}</span></div>` : '<div class="dim small">尚未创建独立 OpenResty。创建后站点配置写入 FnBox 自己的 conf.d，不影响现有容器。</div>'}
-          ${external.length ? `<div class="mt12"><div class="b small">检测到外部 Web 容器（只读）</div>${external.map((c) => `<div class="row mt6"><span class="badge mute">${esc(c.name)}</span><span class="dim tiny mono">${esc(c.image)}</span><span class="dim tiny">${esc(c.ports || '')}</span></div>`).join('')}</div>` : ''}
+          ${adopted ? `<div class="row wrap"><span class="badge ${adopted.running ? 'ok' : 'warn'}">${adopted.running ? '接管中' : '容器未运行'}</span><span class="mono dim">${esc(adopted.name)}</span><span class="dim tiny">${esc(adopted.image)}</span></div><div class="mono dim tiny mt8" style="word-break:break-all">配置：${esc(adopted.confDir)}${adopted.streamDir ? ' · stream: ' + esc(adopted.streamDir) : ' · 未挂载 stream.d'}</div><div class="hint dim tiny mt6">接管写入前已备份到 ${esc(adopted.backup || '')}；不停止容器、不重建、不操作 1Panel。</div>` : managed ? `<div class="row wrap"><span class="badge ok">${managed.running ? '运行中' : '已停止'}</span><span class="mono dim">${esc(managed.image)}</span><span class="dim tiny">${esc(managed.ports || '')}</span></div>` : '<div class="dim small">尚未创建独立 OpenResty，可在下方直接接管已运行的 OpenResty 容器。</div>'}
+          ${external.length ? `<div class="mt12"><div class="b small">可发现的 OpenResty 容器</div>${external.map((c) => `<div class="row wrap mt8" style="gap:8px"><span class="badge mute">${esc(c.name)}</span><span class="dim tiny mono">${esc(c.image)}</span><span class="dim tiny">${esc(c.ports || '')}</span><div class="spacer" style="flex:1"></div>${c.adoptable ? `<button class="btn sm ghost js-or-adopt" data-name="${esc(c.name)}" ${adopted ? 'disabled' : ''}>接管 OpenResty</button>` : `<span class="badge warn" title="${esc(c.reason || '')}">不可接管</span>`}</div>`).join('')}</div>` : ''}
         </div></div>
         <div class="card mt16"><div class="card-head"><div><div class="card-title">网站</div><div class="card-sub">域名 / 根目录 / 上游 / 证书；生成配置后可一键重载自建 OpenResty</div></div><div class="spacer"></div><button class="btn sm primary" id="op-site-add">${icon('plus', 13)} 创建站点</button></div>
         <div class="table-wrap"><table class="tbl"><thead><tr><th>站点</th><th>模式</th><th>域名 / 主机名</th><th>端口</th><th>代理 / 转发</th><th>分组</th><th>状态</th><th></th></tr></thead><tbody>
@@ -72,6 +73,21 @@
         panel.querySelectorAll('.js-or').forEach((b) => b.addEventListener('click', async () => {
           try { const r = await post(`/api/ops/openresty/${b.dataset.act}`, {}); FB.toast(r.output || '操作完成'); renderSites(); } catch (e) { FB.toast(e.message, 'err'); }
         }));
+        panel.querySelectorAll('.js-or-adopt').forEach((b) => b.addEventListener('click', () => {
+          const name = b.dataset.name;
+          const dr = FB.drawer('接管 OpenResty · ' + name, `<div class="hint dim tiny">接管的是 <b>OpenResty 容器配置</b>，不是 1Panel 面板。FnBox 先备份配置目录，之后站点写入该容器的 conf.d 并仅执行 reload；不会 stop/rm 容器。</div><label class="fld mt12"><span>输入确认词 <span class="mono">ADOPT ${esc(name)}</span></span><input id="or-adopt-confirm" autocomplete="off" placeholder="ADOPT ${esc(name)}" /></label><div class="row mt16"><button class="btn primary" id="or-adopt-go">备份并接管</button></div>`);
+          dr.body.querySelector('#or-adopt-go').addEventListener('click', async () => {
+            try {
+              const r = await post('/api/ops/openresty/adopt', { name, confirm: dr.body.querySelector('#or-adopt-confirm').value.trim() });
+              FB.toast('已接管 ' + r.adopted.name, 'ok'); dr.close(); renderSites();
+            } catch (e) { FB.toast(e.message, 'err', 6000); }
+          });
+        }));
+        panel.querySelector('#op-or-detach')?.addEventListener('click', async () => {
+          const ok = await FB.confirm({ title: '解除接管 OpenResty', text: '容器和配置保持现状，FnBox 不再写入。之后站点配置会回到 FnBox 独立目录；不会删除已有站点配置。', okText: '解除接管' });
+          if (!ok) return;
+          try { await post('/api/ops/openresty/detach', {}); FB.toast('已解除接管', 'info'); renderSites(); } catch (e) { FB.toast(e.message, 'err'); }
+        });
         function openSiteWizard(edit = null) {
           const st = {
             step: edit ? 3 : 1,

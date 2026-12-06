@@ -10,12 +10,13 @@
 
 ## 1.8.0 更新重点
 
+- **接管 OpenResty**：发现已运行的 OpenResty 容器，备份配置目录后接管其 `conf.d`；站点配置受控写入、`openresty -t` 校验、reload 生效，随时解除接管。只接管 OpenResty 容器，不接管 1Panel 面板，不 stop / rm 原容器。
 - **目录候选与记忆**：安装目录不再用 `<datalist>`。`GET /api/docker/root` + `GET /api/paths/candidates` 返回 Docker 根目录、Compose 项目目录、存储池、AppData 与授权目录；安装抽屉改成候选卡片，多选后可将 Movies / TV / Music 分别挂到不同目录，选择写入 `settings.paths.byTemplate`。
 - **镜像来源统一**：官方优先，社区显式免责。社区档未勾选返回 `403 EIMAGE_CONSENT`；`deploy.json` 记录 `imageSource` / `imageDigest`，卡片显示「社区镜像」。
 - **全站定位跳转**：`FB.goto(path, anchor)` 切页 → 滚动居中 → 2 秒高亮。容器、镜像、网络、卷、应用、站点、证书、告警全部统一 `data-anchor`，不再用 `window.open` 冒充「查看」。
 - **清理闭环**：镜像 / 网络 / 卷 / 构建缓存四类分开预演，逐项勾选、数量确认、按 ids 精确执行、逐项审计。镜像默认仅 dangling；卷逐卷 `inspect`，**不调用全量 `docker volume prune`**；1Panel 在用资源不列。
 - **磁盘与配置**：概览新增磁盘占用卡（镜像 / 容器 / 本地卷 / 构建缓存）与 `daemon.json` 只读配置卡；「去修改」跳到设置页，不直接写 daemon.json。
-- **运维底座**：统一 Job（并发 3、resourceKey 互斥、取消终态）、事件总线与 SSE Last-Event-ID、append-only 审计、`{ok,data,code}` 错误协议；媒体库新增命名审计、五类源探测、六组件探针、60 秒刷新去重与库类型锁；治理新增 operator/viewer、API Token、备份 manifest、服务端口白名单、通知模板白名单、健康趋势；编排新增 Procedure 四阶段与 ResourceSync diff/确认/回写，1Panel 迁移仅快照与证书指纹校验，不自动切换。
+- **运维底座**：统一 Job（并发 3、resourceKey 互斥、取消终态）、事件总线与 SSE Last-Event-ID、append-only 审计、`{ok,data,code}` 错误协议；媒体库新增命名审计、五类源探测、六组件探针、60 秒刷新去重与库类型锁；治理新增 operator/viewer、API Token、备份 manifest、服务端口白名单、通知模板白名单、健康趋势；编排新增 Procedure 四阶段与 ResourceSync diff/确认/回写，1Panel 相关接口只做只读快照与证书指纹校验，不切换、不接管面板；Web 层能力统一归入 OpenResty 接管。
 - **继续保留**：root 运行 + `server/lib/exec.js` 单点执行器、文件三档 scope 与回收站、SSE 实时刷新、六视口移动端适配、Ed25519 更新校验。
 
 完整说明见 [Release v1.8.0](https://github.com/seven-XINZ/fnbox/releases/tag/v1.8.0)、[`docs/验收-1.8.0.md`](docs/验收-1.8.0.md) 与 [`docs/PR-1.8.0.md`](docs/PR-1.8.0.md)。
@@ -46,7 +47,7 @@
 | 系统监控 | 2 秒采样曲线、CPU 时间构成、进程排行与结束进程、磁盘 IO |
 | 存储与硬盘 | 卷用量、块设备表、SMART 抽屉、TRIM、fnOS 存储池 |
 | Docker | 容器 / 镜像 / 网络 / 数据卷；启停、重启、删除、日志、stats、端口直达；磁盘占用卡；四类清理预演；daemon.json 只读卡 |
-| 应用中心 | fnOS 已装应用、26 个服务模板、官方 / 社区镜像二选一、部署预览、1Panel 纳管 |
+| 应用中心 | fnOS 已装应用、26 个服务模板、官方 / 社区镜像二选一、部署预览、Compose / 1Panel 容器来源识别 |
 | 媒体中心 | 14 类组件、MoviePilot V3 全栈、多目录候选、硬件转码、API 连接、建库扫描、飞牛影视 token |
 | 文件管理 | 三档 scope、面包屑与路径跳转、上传进度、新建、重命名、下载、搜索、文本预览、回收站 |
 | 用户与权限 | fnOS 账号列表、当前身份、用户组；管理员改密走原生接口 |
@@ -262,6 +263,7 @@ docs/                SECURITY、media-stack、PR、验收记录
 - 带宽测速依赖外网可达；离线环境会失败并提示。
 - 社区镜像、第三方项目授权与上游供应链由使用者自行核验；FnBox 不做背书。
 - Docker 清理的实际回收量以 `docker system df` 前后差值为准，`RECLAIMABLE` 只是估算。
+- OpenResty 接管对象是容器配置：先备份、写入前 `openresty -t`、仅 reload；不停止、不重建容器，不接管 1Panel 面板本身。
 - 1Panel 卸载仍要求确认词与影响清单；只卸载 1Panel，不删除 Docker 容器、Compose 或数据卷。
 
 ## License

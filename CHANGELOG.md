@@ -8,6 +8,11 @@
 - 审计 append-only 按天 JSONL，`{who,ip,ua,action,target,before,after,result,jobId}`，写接口自动记录，不可 API 删除，支持按天导出。
 - 前端 `web/` 的 `setInterval` 归零，跳转异步等待改用递归 `setTimeout` + MutationObserver。
 
+### OpenResty 接管（不是接管 1Panel）
+- `GET /api/ops/openresty/discover` 枚举外部 OpenResty 容器并识别 conf 挂载；`POST /api/ops/openresty/adopt` 需 `confirm=ADOPT <name>`，先备份宿主配置目录再记录接管。
+- 接管后站点配置写入该容器 conf.d，写入前 `openresty -t` 校验、成功才 reload；支持 `detach`，容器与配置保持现状。
+- 已接管时禁止创建第二个独立实例（409 `EBUSY`）；start/stop/restart 返回 403 `EPERM`，仅允许 reload；不操作 1Panel 面板。
+
 ### Docker（路径 / 清理 / 配置）
 - `/api/docker/root` 返回 `dockerRoot / driver / storageDir / composeProjects[]`；实测 `DockerRootDir=/vol1/docker`。
 - `/api/paths/candidates` 统一目录候选，`source` 含 `docker-root|compose-dir|storage-pool|appdata|media-root|settings|manual`，Docker 同级优先、再按 freeBytes 降序、同 fsId 分组，选择写入 `settings.paths.byTemplate`。

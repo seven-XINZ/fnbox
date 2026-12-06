@@ -203,6 +203,11 @@ async function main() {
   if (staticSite.status === 200 && fs.existsSync(staticConf) && fs.readFileSync(staticConf, 'utf8').includes('listen [::]:18080') && fs.readFileSync(staticConf, 'utf8').includes('listen 18081')) ok('静态站多端口 + IPv6', '18080/18081');
   else bad('静态站配置未生成多端口/IPv6', `status=${staticSite.status}`);
 
+  const scratchSite = await call('POST', '/api/ops/sites', { name: 'Selftest Delete', code: 'selftest-delete', domains: ['delete.example.com'], mode: 'static', root: siteRoot });
+  const scratchConf = scratchSite.data.site?.configPath || '';
+  const scratchDel = await call('DELETE', `/api/ops/sites/${scratchSite.data.site?.id}`);
+  (scratchDel.status === 200 && !fs.existsSync(scratchConf) ? ok : bad)('删除站点同时删除配置', 'removed=' + !fs.existsSync(scratchConf));
+
   const proxySite = await call('POST', '/api/ops/sites', { name: 'Selftest Proxy', code: 'selftest-proxy', domains: ['proxy.example.com'], mode: 'proxy', upstream: 'http://127.0.0.1:8096', proxyWs: true, load: { method: 'least_conn', nodes: [{ address: '127.0.0.1:8096', weight: 3, maxFails: 2, failTimeout: 5, maxConns: 50 }, { address: '127.0.0.1:8097', weight: 1 }] } });
   const proxyConf = proxySite.data.site?.configPath || '';
   const proxyText = fs.existsSync(proxyConf) ? fs.readFileSync(proxyConf, 'utf8') : '';
@@ -490,6 +495,13 @@ async function main() {
   (sz === 4752000000 ? ok : bad)('Docker 单位解析', sz + 'B');
   const dfv = parseDfRows('Images space usage:\nREPOSITORY  TAG  IMAGE ID  CREATED  SIZE  SHARED SIZE  UNIQUE SIZE  CONTAINERS\n<none>  <none>  abc123  2 days ago  250MB  100MB  50MB  0\nBuild cache usage: 1GB\nCACHE ID  CACHE TYPE  SIZE  CREATED  LAST USED  USAGE  SHARED\nabc  regular  1MB  2 days ago  1 day ago  1  false');
   (dfv.images.length === 1 && dfv.builder.length === 1 && dfv.builder[0].sizeBytes === 1000000 ? ok : bad)('docker system df -v 解析', 'images=' + dfv.images.length + ' builder=' + dfv.builder.length);
+
+  const od = await call('GET', '/api/ops/openresty/discover', null, authHeaders);
+  (od.status === 200 && Array.isArray(od.data.data.candidates) ? ok : bad)('OpenResty 发现接口', 'candidates=' + (od.data.data.candidates || []).length);
+  const adBad = await call('POST', '/api/ops/openresty/adopt', { name: 'x', confirm: 'ADOPT nope' }, authHeaders);
+  (adBad.status === 400 && adBad.data.code === 'EPERM' ? ok : bad)('接管 OpenResty 需确认词', adBad.data.code);
+  const adNone = await call('POST', '/api/ops/openresty/adopt', { name: 'x', confirm: 'ADOPT x' }, authHeaders);
+  (adNone.status === 404 && adNone.data.code === 'ENOTFOUND' ? ok : bad)('不存在 OpenResty 明确 404', adNone.data.code);
 
   const stackId = 'demo';
   fs.mkdirSync(path.join(dataDir, 'stacks', stackId), { recursive: true });

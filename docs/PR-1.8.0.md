@@ -31,6 +31,7 @@ $ docker volume prune --help | grep -i filter
 ### M1 Docker
 - `/api/docker/root`、`/api/paths/candidates`（新增 `media-root`，Docker 与媒体共用）。
 - 四类清理预演与按 ids 执行；磁盘卡、daemon 只读配置卡、1Panel 在用项跳过。
+- OpenResty 接管：发现外部容器 → 确认词 → 备份配置 → 受控写入 conf.d → `-t` 校验 → reload；不接管 1Panel 面板，不停止/重建原容器。
 - 卷逐卷 inspect，命名卷默认不勾选；无 ids 请求 `400 EIDS_REQUIRED`。
 
 ### M3 媒体

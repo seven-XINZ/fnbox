@@ -4,8 +4,9 @@ import crypto from 'node:crypto';
 import { sh, which, toAbs, resolveInside } from '../lib/util.js';
 import * as dockercli from '../lib/dockercli.js';
 
-/* 说明：本模块只管理 FnBox 自己创建的站点/证书/数据库/模板；
- * 已存在的 1Panel / OpenResty / 数据库容器只读识别，不停止、不重建、不改写原配置。
+/* 说明：站点/证书/数据库/模板优先管理 FnBox 自己的实例；
+ * 可选择“接管 OpenResty”：对已存在的 OpenResty 容器做只加配置、先备份、可回滚的托管，
+ * 接管的是 OpenResty 容器本身，不接管 1Panel 面板，也不停止原容器。
  */
 
 const OPENRESTY_NAME = 'fnbox-openresty';
@@ -36,8 +37,8 @@ const DB_TEMPLATES = {
   mongo: { name: 'MongoDB', image: 'mongo:7', port: 27017, volume: '/data/db', env: (p) => [`MONGO_INITDB_ROOT_USERNAME=fnbox`, `MONGO_INITDB_ROOT_PASSWORD=${p}`] },
 };
 
-function fail(message, status = 400) {
-  return Object.assign(new Error(message), { status });
+function fail(message, status = 400, code = '') {
+  return Object.assign(new Error(message), { status, code: code || undefined });
 }
 
 function opsDir(ctx) {
@@ -56,6 +57,46 @@ function readList(ctx, key) {
 
 function saveList(ctx, key, list) {
   ctx.store.set(key, list);
+}
+
+function adoptedOpenresty(ctx) {
+  const settings = ctx.store.get('settings') || {};
+  return settings.ops && settings.ops.openrestyAdopted ? settings.ops.openrestyAdopted : null;
+}
+
+function openrestyTargets(ctx) {
+  const a = adoptedOpenresty(ctx);
+  if (a) return { adopted: a, confDir: a.confDir, streamDir: a.streamDir || '', root: a.confHost };
+  const dir = path.join(opsDir(ctx), 'openresty');
+  return { adopted: null, confDir: path.join(dir, 'conf.d'), streamDir: path.join(dir, 'stream.d'), root: dir };
+}
+
+function sitePaths(ctx, site) {
+  const code = slug(site.code || site.name, 40) || 'site';
+  const t = openrestyTargets(ctx);
+  return {
+    configPath: path.join(t.confDir, `${code}.conf`),
+    streamPath: t.streamDir ? path.join(t.streamDir, `${code}.stream.conf`) : '',
+  };
+}
+
+function openrestyMount(info) {
+  const mounts = info.mounts || [];
+  const dest = (m) => String(m.destination || '').replace(/\/+$/, '');
+  const confd = mounts.find((m) => /\/usr\/local\/openresty\/nginx\/conf\/conf\.d$|\/etc\/nginx\/conf\.d$/.test(dest(m)));
+  const stream = mounts.find((m) => /\/usr\/local\/openresty\/nginx\/conf\/stream\.d$|\/etc\/nginx\/stream\.d$/.test(dest(m)));
+  const html = mounts.find((m) => /\/usr\/share\/nginx\/html$/.test(dest(m)));
+  if (confd) {
+    const confDir = confd.source;
+    const hostRoot = path.dirname(confDir);
+    return { hostRoot, confDir, streamDir: stream ? stream.source : '', root: html ? html.source : '', destination: confd.destination, readOnly: !confd.rw, streamReadOnly: stream ? !stream.rw : true };
+  }
+  const conf = mounts.find((m) => /\/usr\/local\/openresty\/nginx\/conf$|\/etc\/nginx$|\/usr\/local\/openresty\/nginx$/.test(dest(m)));
+  if (!conf) return null;
+  const hostRoot = conf.source;
+  const confDir = fs.existsSync(path.join(hostRoot, 'conf.d')) ? path.join(hostRoot, 'conf.d') : hostRoot;
+  const streamDir = fs.existsSync(path.join(hostRoot, 'stream.d')) ? path.join(hostRoot, 'stream.d') : (stream ? stream.source : '');
+  return { hostRoot, confDir, streamDir, root: html ? html.source : '', destination: conf.destination, readOnly: !conf.rw || (!!stream && !stream.rw), streamReadOnly: stream ? !stream.rw : true };
 }
 
 function slug(s, max = 40) {
@@ -355,15 +396,16 @@ function writeOpenrestyBase(ctx) {
 }
 
 function writeSite(ctx, site) {
-  writeOpenrestyBase(ctx);
-  const dir = path.join(opsDir(ctx), 'openresty', 'conf.d');
+  const t = openrestyTargets(ctx);
+  if (!t.adopted) writeOpenrestyBase(ctx);
+  const dir = ensureDir(t.confDir);
   const file = path.join(dir, `${slug(site.code || site.name, 40) || 'site'}.conf`);
   fs.writeFileSync(file, siteConfig(site));
-  const sdir = ensureDir(path.join(opsDir(ctx), 'openresty', 'stream.d'));
-  const streamPath = path.join(sdir, `${slug(site.code || site.name, 40) || 'site'}.stream.conf`);
-  const sc = streamConfig(site);
-  if (sc) fs.writeFileSync(streamPath, sc);
-  else try { fs.rmSync(streamPath, { force: true }); } catch {}
+  const sdir = t.streamDir ? ensureDir(t.streamDir) : '';
+  const streamPath = sdir ? path.join(sdir, `${slug(site.code || site.name, 40) || 'site'}.stream.conf`) : '';
+  const sc = sdir ? streamConfig(site) : '';
+  if (sc && streamPath) fs.writeFileSync(streamPath, sc);
+  else if (streamPath) try { fs.rmSync(streamPath, { force: true }); } catch {}
   return { configPath: file, file, streamPath: sc ? streamPath : '' };
 }
 
@@ -380,14 +422,19 @@ function externalOpenresty(containers) {
   return (containers || []).filter((c) => c.name !== OPENRESTY_NAME && /openresty|nginx/i.test(c.image || ''));
 }
 
-async function reloadOpenresty() {
+async function reloadOpenresty(ctx) {
   const bin = which('docker');
-  if (!bin) return { ok: false, command: 'docker exec fnbox-openresty openresty -s reload', output: '未找到 docker' };
-  for (const args of [['exec', OPENRESTY_NAME, 'openresty', '-s', 'reload'], ['exec', OPENRESTY_NAME, 'nginx', '-s', 'reload']]) {
-    const r = await sh(bin, args, { timeout: 15000 });
-    if (r.ok) return { ok: true, command: `docker ${args.join(' ')}`, output: (r.stdout + r.stderr).trim().slice(0, 500) };
+  const a = adoptedOpenresty(ctx);
+  const name = a?.name || OPENRESTY_NAME;
+  if (!bin) return { ok: false, command: `docker exec ${name} openresty -s reload`, output: '未找到 docker' };
+  for (const b of ['openresty', 'nginx']) {
+    const t = await sh(bin, ['exec', name, b, '-t'], { timeout: 15000 });
+    if (!t.ok) continue;
+    const r = await sh(bin, ['exec', name, b, '-s', 'reload'], { timeout: 15000 });
+    const out = (t.stdout + t.stderr + r.stdout + r.stderr).trim().slice(0, 500);
+    return r.ok ? { ok: true, command: `docker exec ${name} ${b} -s reload`, adopted: !!a, output: out } : { ok: false, command: `docker exec ${name} ${b} -s reload`, output: out || 'reload 失败' };
   }
-  return { ok: false, command: 'docker exec fnbox-openresty nginx -s reload', output: 'OpenResty 容器未运行或 reload 失败' };
+  return { ok: false, command: `docker exec ${name} nginx -t`, output: '配置校验失败或容器未运行' };
 }
 
 function certMeta(file) {
@@ -422,14 +469,19 @@ async function certList(ctx) {
   return out;
 }
 
-async function openrestyStatus() {
+async function openrestyStatus(ctx) {
   const containers = await dockerList();
-  const managed = managedOpenresty(containers);
+  const a = adoptedOpenresty(ctx);
+  const managed = a ? null : managedOpenresty(containers);
+  const adoptedLive = a ? containers.find((c) => c.name === a.name) : null;
+  const t = openrestyTargets(ctx);
   return {
     managed: managed ? { name: managed.name, running: managed.running, state: managed.state, image: managed.image, ports: managed.ports } : null,
-    external: externalOpenresty(containers).map((c) => ({ name: c.name, image: c.image, running: c.running, state: c.state, ports: c.ports })),
-    confDir: 'FnBox 数据目录 /ops/openresty/conf.d',
-    streamDir: 'FnBox 数据目录 /ops/openresty/stream.d',
+    adopted: a ? { ...a, running: !!adoptedLive?.running, state: adoptedLive?.state || 'missing', livePorts: adoptedLive?.ports || [] } : null,
+    external: externalOpenresty(containers).filter((c) => !a || c.name !== a.name).map((c) => ({ name: c.name, image: c.image, running: c.running, state: c.state, ports: c.ports, writable: !!(openrestyMount ? true : true) })),
+    confDir: t.confDir,
+    streamDir: t.streamDir,
+    mode: a ? 'adopted' : (managed ? 'managed' : 'none'),
   };
 }
 
@@ -667,9 +719,9 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const sites = readList(ctx, 'ops.sites').map((raw) => {
           const s = normalizeSite(ctx, raw);
-          return { ...s, configPath: path.join(opsDir(ctx), 'openresty', 'conf.d', `${slug(s.code || s.name)}.conf`), streamPath: path.join(opsDir(ctx), 'openresty', 'stream.d', `${slug(s.code || s.name)}.stream.conf`) };
+          return { ...s, ...sitePaths(ctx, s) };
         });
-        const openresty = await openrestyStatus();
+        const openresty = await openrestyStatus(ctx);
         ctx.json(res, { ok: true, sites, openresty, groups: [...new Set(sites.map((s) => s.group).filter(Boolean))], sources: siteSources(await dockerList()) });
       },
     },
@@ -689,6 +741,7 @@ export default function routes(ctx) {
         site.domain = domains.join(',');
         site.domains = domains;
         if (site.mode === 'forward' && !site.streams.length) throw fail('端口转发至少需要一个监听端口和目标地址');
+        if (site.mode === 'forward' && adoptedOpenresty(ctx) && !adoptedOpenresty(ctx).streamDir) throw fail('当前接管的 OpenResty 未挂载 stream.d，无法写入四层转发；请解除接管或使用独立实例', 400, 'ENOTFOUND');
         if (site.mode === 'proxy' && !site.upstreamObj && !(site.load?.nodes || []).length) throw fail('反向代理需要填写代理地址，或添加负载均衡节点');
         if (site.mode === 'forward') site.ports = [];
         const cert = body.sslId ? readList(ctx, 'ops.certs').find((c) => c.id === String(body.sslId)) : null;
@@ -756,7 +809,7 @@ export default function routes(ctx) {
         const list = readList(ctx, 'ops.sites');
         list.unshift(record);
         saveList(ctx, 'ops.sites', list);
-        const reload = await reloadOpenresty().catch(() => null);
+        const reload = await reloadOpenresty(ctx).catch(() => null);
         ctx.audit('创建站点', `${name} ${site.mode} ${site.domain}`);
         ctx.json(res, { ok: true, site: record, reload, warnings: site.database.status === 'failed' ? [site.database.error] : [] });
       },
@@ -781,7 +834,7 @@ export default function routes(ctx) {
         const idx = list.findIndex((s) => s.id === old.id);
         list[idx] = updated;
         saveList(ctx, 'ops.sites', list);
-        const reload = await reloadOpenresty().catch(() => null);
+        const reload = await reloadOpenresty(ctx).catch(() => null);
         ctx.audit('更新站点', `${site.name} ${site.mode}`);
         ctx.json(res, { ok: true, site: updated, reload });
       },
@@ -794,8 +847,7 @@ export default function routes(ctx) {
         const items = raw.map((x) => {
           const site = normalizeSite(ctx, x);
           const code = slug(site.code || site.name, 40) || 'site';
-          const configPath = path.join(opsDir(ctx), 'openresty', 'conf.d', `${code}.conf`);
-          const streamPath = path.join(opsDir(ctx), 'openresty', 'stream.d', `${code}.stream.conf`);
+          const { configPath, streamPath } = sitePaths(ctx, site);
           const cert = (readList(ctx, 'ops.certs') || []).find((c) => c.id === site.sslId);
           const issues = [];
           if (!fs.existsSync(configPath)) issues.push('缺少 HTTP 配置');
@@ -826,7 +878,7 @@ export default function routes(ctx) {
           counts: { sites: sites.length, proxy: sites.filter((s) => s.mode === 'proxy').length, static: sites.filter((s) => s.mode === 'static').length, forward: sites.filter((s) => s.mode === 'forward').length, certs: certs.length, databases: dbs.length, templates: readList(ctx, 'ops.templates').length },
           certExpiring, groups,
           audit: ctx.auditList(12),
-          openresty: await openrestyStatus(),
+          openresty: await openrestyStatus(ctx),
           note: '报表为本地只读统计；资源同步请使用「备份同步」页的 rsync 任务。',
         } });
       },
@@ -845,7 +897,7 @@ export default function routes(ctx) {
         if (action === 'stop') site.enabled = false;
         if (action === 'reload') {
           writeSite(ctx, site);
-          const r = await reloadOpenresty();
+          const r = await reloadOpenresty(ctx);
           ctx.store.set('ops.sites', list);
           ctx.audit('重载站点', site.name);
           ctx.json(res, { ok: true, site, reload: r });
@@ -865,11 +917,82 @@ export default function routes(ctx) {
         const site = list.find((s) => s.id === p.id);
         if (!site) throw fail('站点不存在', 404);
         const code = slug(site.code || site.name, 40) || 'site';
-        try { fs.rmSync(path.join(opsDir(ctx), 'openresty', 'conf.d', `${code}.conf`), { force: true }); } catch {}
-        try { fs.rmSync(path.join(opsDir(ctx), 'openresty', 'stream.d', `${code}.stream.conf`), { force: true }); } catch {}
+        try { const pp = sitePaths(ctx, site); fs.rmSync(pp.configPath, { force: true }); if (pp.streamPath) fs.rmSync(pp.streamPath, { force: true }); } catch (e) { throw fail('删除站点配置失败：' + e.message, 500, 'EPARTIAL'); }
         ctx.store.set('ops.sites', list.filter((s) => s.id !== p.id));
         ctx.audit('删除站点', site.name);
         ctx.json(res, { ok: true, note: '只删除 FnBox 生成的配置；站点目录、应用容器和数据库不会自动删除。' });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/ops/openresty/discover',
+      handler: async (req, res) => {
+        const containers = await dockerList();
+        const out = [];
+        for (const c of externalOpenresty(containers)) {
+          let info = null;
+          try { info = await dockercli.inspect(c.name); } catch {}
+          const mount = info ? openrestyMount(info) : null;
+          out.push({
+            name: c.name, image: c.image, running: c.running, state: c.state, ports: c.ports,
+            compose: info?.compose || null,
+            mount: mount ? { hostRoot: mount.hostRoot, confDir: mount.confDir, streamDir: mount.streamDir, destination: mount.destination, readOnly: mount.readOnly } : null,
+            adoptable: !!(mount && !mount.readOnly && c.running),
+            reason: mount ? (mount.readOnly ? '配置目录只读挂载，无法接管写入' : '') : '未找到 conf.d 挂载，无法接管',
+          });
+        }
+        ctx.json(res, { ok: true, data: { candidates: out, adopted: adoptedOpenresty(ctx) } });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/ops/openresty/adopt',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const name = String(body.name || '').trim();
+        if (!name) throw fail('必须指定 OpenResty 容器', 400, 'ENOTFOUND');
+        if (String(body.confirm || '') !== `ADOPT ${name}`) throw fail('确认词必须是 ADOPT ' + name, 400, 'EPERM');
+        if (name === OPENRESTY_NAME) throw fail('FnBox 自建实例无需接管', 400, 'EPERM');
+        const current = adoptedOpenresty(ctx);
+        if (current) throw fail('已接管 ' + current.name + '，请先解除接管', 409, 'EBUSY');
+        const containers = await dockerList();
+        const hit = containers.find((c) => c.name === name && /openresty|nginx/i.test(c.image || ''));
+        if (!hit) throw fail('未找到可接管的 OpenResty 容器', 404, 'ENOTFOUND');
+        if (!hit.running) throw fail('容器未运行，无法安全接管', 409, 'EBUSY');
+        const info = await dockercli.inspect(name);
+        const mount = openrestyMount(info);
+        if (!mount) throw fail('未找到 OpenResty 配置目录挂载', 400, 'ENOTFOUND');
+        if (mount.readOnly) throw fail('配置目录是只读挂载，无法接管', 403, 'EPERM');
+        for (const dir of [mount.confDir, mount.streamDir].filter(Boolean)) {
+          if (!fs.existsSync(dir)) throw fail('配置子目录不存在：' + dir, 404, 'ENOTFOUND');
+          try { fs.accessSync(dir, fs.constants.W_OK); } catch { throw fail('配置目录不可写：' + dir, 403, 'EPERM'); }
+        }
+        const backup = ensureDir(path.join(opsDir(ctx), 'openresty', 'adopted', `${slug(name, 30)}-${Date.now()}`));
+        fs.cpSync(mount.hostRoot, backup, { recursive: true, force: true });
+        const rec = {
+          name, image: hit.image, confHost: mount.hostRoot, confDir: mount.confDir, streamDir: mount.streamDir,
+          destination: mount.destination, compose: info.compose || null, backup, adoptedAt: Date.now(),
+        };
+        const settings = ctx.store.get('settings') || {};
+        settings.ops = { ...(settings.ops || {}), openrestyAdopted: rec };
+        ctx.store.set('settings', settings);
+        ctx.audit('接管 OpenResty', `${name} · ${mount.confDir}`, { before: { adopted: null }, after: { adopted: rec } });
+        ctx.json(res, { ok: true, data: { adopted: rec, note: '只接管 OpenResty 容器配置；未停止、未重建、未操作 1Panel 面板。' } });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/ops/openresty/detach',
+      handler: async (req, res) => {
+        const a = adoptedOpenresty(ctx);
+        if (!a) throw fail('当前没有接管的 OpenResty', 404, 'ENOTFOUND');
+        const settings = ctx.store.get('settings') || {};
+        const next = { ...(settings.ops || {}) };
+        delete next.openrestyAdopted;
+        settings.ops = next;
+        ctx.store.set('settings', settings);
+        ctx.audit('解除接管 OpenResty', a.name, { before: { adopted: a }, after: { adopted: null } });
+        ctx.json(res, { ok: true, data: { detached: true, name: a.name, note: '容器与配置保持现状，FnBox 不再写入。' } });
       },
     },
     {
@@ -882,8 +1005,9 @@ export default function routes(ctx) {
         if (!Number.isInteger(port) || port < 1 || port > 65535) throw fail('HTTP 端口无效');
         if (!Number.isInteger(httpsPort) || httpsPort < 1 || httpsPort > 65535) throw fail('HTTPS 端口无效');
         if (httpsPort === port) throw fail('HTTP 与 HTTPS 端口不能相同');
+        if (adoptedOpenresty(ctx)) throw fail('已接管外部 OpenResty，不能同时创建独立实例；请先解除接管', 409, 'EBUSY');
         const containers = await dockerList();
-        if (managedOpenresty(containers)) throw fail('已存在 FnBox OpenResty 实例', 409);
+        if (managedOpenresty(containers)) throw fail('已存在 FnBox OpenResty 实例', 409, 'EBUSY');
         const dir = ensureDir(path.join(opsDir(ctx), 'openresty'));
         writeOpenrestyBase(ctx);
         ensureDir(path.join(dir, 'logs'));
@@ -915,11 +1039,19 @@ export default function routes(ctx) {
       handler: async (req, res, p) => {
         const action = p.action;
         if (!['start', 'stop', 'restart', 'reload'].includes(action)) throw fail('不支持的操作');
+        const a = adoptedOpenresty(ctx);
+        if (a) {
+          if (action !== 'reload') throw fail('已接管的外部 OpenResty 不支持由 FnBox 启停，避免影响既有站点', 403, 'EPERM');
+          const r = await reloadOpenresty(ctx);
+          ctx.audit('重载接管 OpenResty', a.name, { before: null, after: { ok: r.ok } });
+          ctx.json(res, { ok: true, adopted: true, ...r });
+          return;
+        }
         const containers = await dockerList();
         const managed = managedOpenresty(containers);
-        if (!managed) throw fail('未找到 FnBox OpenResty；外部 OpenResty 只读，避免误操作', 403);
+        if (!managed) throw fail('未找到 FnBox OpenResty；请先创建实例或接管外部 OpenResty', 403, 'ENOTFOUND');
         if (action === 'reload') {
-          const r = await reloadOpenresty();
+          const r = await reloadOpenresty(ctx);
           ctx.audit('重载 OpenResty', '');
           ctx.json(res, { ok: true, ...r });
           return;
