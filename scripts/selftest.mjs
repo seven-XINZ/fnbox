@@ -10,13 +10,16 @@ import net from 'node:net';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildCompose, normalizeImage, templateById } from '../server/lib/media.js';
+import { buildCompose, normalizeImage, templateById, TEMPLATES, resolveMediaImage } from '../server/lib/media.js';
 import { composeFor, resolveImageChoice } from '../server/routes/apps.js';
 import { ONEPANEL_UNINSTALL_INPUT, parseAddress } from '../server/lib/onepanel.js';
 import { normalizeEntry, normalizeList, parseImport } from '../server/lib/guard.js';
 import { renderNotify, mergeNotify, healthTrend } from '../server/lib/adminops.js';
 import { parseDfRows, parseSize } from '../server/lib/dockercli.js';
 import { statSafe } from '../server/lib/util.js';
+import { parseCsv, createGeo, ipv4ToInt } from '../server/lib/map/geo.js';
+import { createReader, realIp, inCidrs } from '../server/lib/map/reader.js';
+import { createAggregator } from '../server/lib/map/agg.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = '/app/fnbox';
@@ -137,6 +140,12 @@ async function main() {
   const need = ['jellyfin', 'emby', 'plex', 'navidrome', 'audiobookshelf', 'calibre', 'qbittorrent', 'transmission', 'jackett', 'flaresolverr', 'iyuu', 'moviepilot', 'nastool', 'mpstack'];
   if (mt.status === 200 && tpls.length === 14 && tpls.every((t) => t.official || t.community) && need.every((id) => tpls.some((t) => t.id === id))) ok('GET /api/media/templates', `${tpls.length} 个模板，14 类齐全`);
   else bad('媒体模板缺失或含未声明来源项', `count=${tpls.length}`);
+  const imageMetaOk = tpls.every((t) => typeof t.officialImage === 'string' && Array.isArray(t.communityImages) && t.imagePolicy === 'official-first');
+  const communityTpls = tpls.filter((t) => t.communityImages.length > 0);
+  if (imageMetaOk && communityTpls.length >= 9) ok('媒体模板镜像元数据完整', `社区源 ${communityTpls.length} 个，全部支持自定义`);
+  else bad('媒体模板镜像元数据缺失', `社区源 ${communityTpls.length} 个`);
+  const allCustom = TEMPLATES.every((t) => resolveMediaImage(t, { imageSource: 'custom', image: `registry.example.com/team/${t.id}:1` }).ok);
+  (allCustom ? ok : bad)('全部媒体模板接受自定义镜像', `templates=${TEMPLATES.length}`);
 
   const mp = templateById('moviepilot');
   const mpYaml = buildCompose(mp, { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', port: 3000, timezone: 'Asia/Shanghai', puid: 1000, pgid: 1000 });
@@ -304,6 +313,32 @@ async function main() {
   /* 1.3.0 联动能力 */
   console.log('\n[1.3 联动与权限]');
   const authHeaders = { Cookie: sid, 'X-CSRF-Token': csrf };
+
+  /* M9 地图接口 */
+  console.log('\n[M9 地图]');
+  const mm = await call('GET', '/api/map/meta', null, authHeaders);
+  (mm.status === 200 && mm.data.data && 'geoReady' in mm.data.data && 'trustedProxies' in mm.data.data ? ok : bad)('GET /api/map/meta', `geoReady=${mm.data.data?.geoReady} logReady=${mm.data.data?.logReady}`);
+  const ms0 = await call('GET', '/api/map/summary?range=24h&mode=block&scope=cn', null, authHeaders);
+  (ms0.status === 200 && Array.isArray(ms0.data.data.top) && Array.isArray(ms0.data.data.series) && ms0.data.data.ts ? ok : bad)('GET /api/map/summary 结构', `series=${ms0.data.data?.series?.length}`);
+  const mhBad = await call('POST', '/api/map/hub', { name: 'x', lat: 99, lon: 0 }, authHeaders);
+  (mhBad.status === 400 && mhBad.data.code === 'EINVAL' ? ok : bad)('地图中心纬度校验', `status=${mhBad.status}`);
+  const mhOk = await call('POST', '/api/map/hub', { name: '成都', lat: 30.67, lon: 104.06 }, authHeaders);
+  (mhOk.status === 200 && mhOk.data.data.hub.name === '成都' ? ok : bad)('POST /api/map/hub', mhOk.data.data?.hub?.name);
+  const mhits = await call('GET', '/api/map/hits?limit=20', null, authHeaders);
+  (mhits.status === 200 && mhits.data.data.privacy.includes('/24') ? ok : bad)('GET /api/map/hits 掩码口径', mhits.data.data?.privacy);
+  const mgx = await call('POST', '/api/map/geo/upload', { filename: 'regions.xdb', csv: 'x' }, authHeaders);
+  (mgx.status === 415 && mgx.data.code === 'EFORMAT' ? ok : bad)('xdb 明确拒绝，不静默降级', `status=${mgx.status}`);
+  // 10k 行 CSV（含 198.18.x 省级样例），满足 ≥1 万校验
+  const mrows = ['start,end,country,province,lat,lon'];
+  const provs = ['四川省', '北京市', '广东省', '上海市'];
+  for (let i = 0; i < 10000; i++) {
+    if (i < provs.length) { const p = [[30.67,104.06],[39.9,116.4],[23.13,113.26],[31.23,121.47]][i]; mrows.push(`198.18.${i}.0,198.18.${i}.255,中国,${provs[i]},${p[0]},${p[1]}`); }
+    else { const b = Math.floor(i / 256) % 256, c = i % 256; mrows.push(`10.${b}.${c}.0,10.${b}.${c}.255,中国,${provs[i % 4]},30,104`); }
+  }
+  const mgOk = await call('POST', '/api/map/geo/upload', { filename: 'regions.csv', csv: mrows.join('\n') }, authHeaders);
+  (mgOk.status === 200 && mgOk.data.data.rows === 10000 ? ok : bad)('上传归属地 CSV ≥1 万行', `rows=${mgOk.data.data?.rows}`);
+  const mgSmall = await call('POST', '/api/map/geo/upload', { filename: 'small.csv', csv: 'start,end,country,province,lat,lon\n1.2.3.4,1.2.3.5,中国,四川省,30,104' }, authHeaders);
+  (mgSmall.status === 400 && mgSmall.data.code === 'ETOOSMALL' ? ok : bad)('CSV 不足 1 万行拒绝', `status=${mgSmall.status}`);
   const ac = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/accounts`, {
     method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: 'selftest-admin', password: 'local1234', role: 'admin' }),
@@ -396,6 +431,10 @@ async function main() {
   const pre = await call('POST', '/api/apps/preflight', { id: 'emby', port: 18096 }, authHeaders);
   (pre.status === 200 && Array.isArray(pre.data.checks) && typeof pre.data.canInstall === 'boolean' ? ok : bad)('安装预检 API 返回检查项', 'checks=' + ((pre.data.checks || []).length));
   const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/catalog.json'), 'utf8'));
+  const catMetaOk = cat.every((a) => typeof a.defaultImage === 'string' && a.defaultImage && Array.isArray(a.communityImages) && a.communityImages.length > 0 && a.imagePolicy === 'official-first');
+  const catCustomOk = cat.every((a) => { try { return resolveImageChoice(a, { image: `registry.example.com/team/${a.id}:1` }, true, 'custom').imageSource === 'custom'; } catch { return false; } });
+  (catMetaOk ? ok : bad)('应用目录：有社区镜像的模板均声明社区选项', `apps=${cat.length}`);
+  (catCustomOk ? ok : bad)('应用目录：全部模板接受自定义镜像', `apps=${cat.length}`);
   const emby = cat.find((x) => x.id === 'emby');
   const off = resolveImageChoice(emby, {}, false, 'official');
   (off.imageSource === 'official' && off.image === emby.defaultImage ? ok : bad)('官方镜像默认命中 defaultImage', off.image || '');
@@ -534,6 +573,38 @@ async function main() {
   const badPath = await call('GET', '/api/jobs/not-exist', null, authHeaders);
   (badPath.status === 404 && badPath.data.code === 'ENOTFOUND' ? ok : bad)('统一错误码大写 ENOTFOUND', badPath.data.code);
 
+  /* M9 纯函数与聚合 */
+  console.log('\n[M9 单元]');
+  const m9dir = path.join(tmpRoot, 'm9');
+  fs.mkdirSync(m9dir, { recursive: true });
+  const csvText = 'start,end,country,province,lat,lon\n198.51.100.0,198.51.100.255,中国,四川省,30.67,104.06\n203.0.113.0,203.0.113.255,中国,北京市,39.9,116.4\n';
+  const parsedRows = parseCsv(csvText);
+  (parsedRows.length === 2 && parsedRows[0].start === 3325256704 ? ok : bad)('CSV 解析 uint32 与表头', `rows=${parsedRows.length}`);
+  const geoFile = path.join(m9dir, 'regions.csv'); fs.writeFileSync(geoFile, csvText);
+  const gg = createGeo(geoFile);
+  (gg.lookup('198.51.100.7')?.province === '四川省' ? ok : bad)('归属地二分命中', gg.lookup('198.51.100.7')?.province);
+  (gg.lookup('8.8.8.8') === null ? ok : bad)('归属地未命中 unknown', 'null');
+  (ipv4ToInt('255.255.255.255') === 4294967295 ? ok : bad)('uint32 边界', String(ipv4ToInt('255.255.255.255')));
+  (realIp('10.0.0.1', '1.2.3.4', []) === '10.0.0.1' ? ok : bad)('未配可信代理不采信 XFF', 'remote_addr');
+  (realIp('10.0.0.1', '1.2.3.4', ['10.0.0.0/8']) === '1.2.3.4' ? ok : bad)('可信代理才采信 XFF', '1.2.3.4');
+  (inCidrs('172.17.0.5', ['172.17.0.0/16']) && !inCidrs('172.18.0.5', ['172.17.0.0/16']) ? ok : bad)('CIDR 匹配', '172.17/16');
+  const logFile = path.join(m9dir, 'access.log');
+  fs.writeFileSync(logFile, 'a\nb\n');
+  const rr = createReader(); let got = []; rr.poll([logFile], (l) => got.push(l));
+  await new Promise((r) => setTimeout(r, 180));
+  fs.appendFileSync(logFile, 'c\n'); rr.poll([logFile], (l) => got.push(l));
+  await new Promise((r) => setTimeout(r, 180));
+  fs.appendFileSync(logFile, 'partial'); rr.poll([logFile], (l) => got.push(l));
+  await new Promise((r) => setTimeout(r, 180));
+  fs.appendFileSync(logFile, 'done\n'); rr.poll([logFile], (l) => got.push(l));
+  (got.length === 4 && got[3] === 'partialdone' ? ok : bad)('增量读取与半行回退', got.join(','));
+  const rag = createAggregator({ dir: m9dir, retentionDays: 7, now: () => Date.now() });
+  const nowTs = Date.now();
+  for (let i = 0; i < 35; i++) rag.ingest({ ts: nowTs, code: 'c' + i, country: '中国', province: 'p' + i, lat: 20 + i, lon: 100, pv: 1, uniq: true, blocked: i % 7 === 0, ip: '198.51.100.7' });
+  const tk = rag.tick();
+  (tk.regions.length === 30 && tk.other.pv === 5 && Buffer.byteLength(JSON.stringify(tk)) <= 8192 ? ok : bad)('tick top30 + other / ≤8KB', `regions=${tk.regions.length} other=${tk.other.pv} bytes=${Buffer.byteLength(JSON.stringify(tk))}`);
+  const m9sm = rag.summary('5m', 'block', 'world');
+  (m9sm.total === 5 && m9sm.regions.length === 5 && m9sm.series.length === 60 ? ok : bad)('拦截档只换计数与配色语义', `block=${m9sm.total} series=${m9sm.series.length}`);
 
   cleanup();
   finish();

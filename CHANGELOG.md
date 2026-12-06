@@ -22,6 +22,7 @@
 ### 文件与媒体
 - 文件管理保留列表视图，删除走回收站；批量操作仍走逐项确认。
 - 镜像三档：official 默认推荐 / community 清单为空置灰 / custom 永远存在；custom 必须 `repo:tag` 或完整 `@sha256`，不自动补 latest；社区与自定义服务端强制免责，提交前 `docker manifest inspect` 失败返回 `415 EIMAGEINVALID`。
+- 修复媒体模板 API 未下发 `communityImages / officialImage / imagePolicy` 导致安装抽屉社区镜像选项全部置灰；修复自定义镜像容器与自定义路径重复 `id` 导致自定义镜像输入不可见；模板卡显式标注社区源数量与自定义支持。
 - 媒体命名审计与修复（Movies/TV/Music 标准骨架），修复逐项勾选；同盘 rename，跨盘 copy + size/mtime 校验 + 删除，禁止跨盘 rename。
 - 五类源探测（local/qb/cd2/alist/strm/webdav）与六组件探针（fntv/emby/jellyfin/moviepilot/qb/cd2）；CD2 Docker 版返回 `ECD2DOCKER`。
 - 媒体库 `kind/adult/metaLang` 创建后锁定；`/api/media/link` 硬校验 MoviePilot 至少一个媒体服务器、qB 必须有整理根，Emby/Jellyfin 同时启用需 force。

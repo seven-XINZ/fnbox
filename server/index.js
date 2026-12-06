@@ -108,6 +108,7 @@ import appsRoutes from './routes/apps.js';
 import filesRoutes from './routes/files.js';
 import usersRoutes from './routes/users.js';
 import networkRoutes from './routes/network.js';
+import mapRoutes from './routes/map.js';
 import logsRoutes from './routes/logs.js';
 import tasksRoutes from './routes/tasks.js';
 import alertsRoutes from './routes/alerts.js';
@@ -139,6 +140,7 @@ const modules = [
   filesRoutes,
   usersRoutes,
   networkRoutes,
+  mapRoutes,
   logsRoutes,
   tasksRoutes,
   alertsRoutes,

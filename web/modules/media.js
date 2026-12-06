@@ -149,7 +149,7 @@
                       <div class="app-desc">${esc(t.desc)}</div>
                       <div class="dim tiny mono" style="margin:6px 0 0;word-break:break-all" title="${esc(t.image)}">镜像 ${esc(t.image)}</div>
                       <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">
-                        ${badge(t.license, /开源/.test(t.license) ? 'ok' : 'info')}${t.community ? badge('社区镜像', 'warn') : ''}${t.stack ? badge('一键全栈', 'ok') : ''}${t.hardware ? badge('硬件转码', 'mute') : ''}${badge(GROUP_LABEL[t.group] || '媒体服务器', 'mute')}
+                        ${badge(t.license, /开源/.test(t.license) ? 'ok' : 'info')}${(t.communityImages || []).length ? badge('社区镜像 ' + t.communityImages.length + ' 个可选', 'warn') : ''}${badge('支持自定义镜像', 'mute')}${t.stack ? badge('一键全栈', 'ok') : ''}${t.hardware ? badge('硬件转码', 'mute') : ''}${badge(GROUP_LABEL[t.group] || '媒体服务器', 'mute')}
                       </div>
                       ${t.docs ? `<a class="btn sm ghost" href="${esc(t.docs)}" target="_blank" rel="noopener" style="margin-bottom:4px">${icon('external', 12)} 官方文档</a>` : ''}
                       ${t.id === 'emby' ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:2px 0">
@@ -400,7 +400,7 @@
           ${tpl.warning ? `<div class="card mb10" style="border-color:rgba(251,191,36,.45)"><div class="card-body small" style="line-height:1.7;color:#fcd34d">${icon('warning', 14)} ${esc(tpl.warning)}</div></div>` : ''}
           <div class="card mb12"><div class="card-head"><div><div class="card-title">安装目录</div><div class="card-sub">Docker 同级优先 · 可多选 · 不会弹原生输入层</div></div><div class="spacer"></div>${pc.dockerRoot ? `<span class="badge info mono">${esc(pc.dockerRoot)}</span>` : ''}</div><div class="card-body">
             <div id="mi-paths">${pathCards || '<div class="dim small">未读取到候选目录，请使用下方自定义路径</div>'}</div>
-            <label class="fld mt12"><span>自定义路径 ${tpl.group === 'media' ? '（可填第二个目录）' : ''}</span><input id="mi-custom" placeholder="/vol1/media" autocomplete="off" /><div class="hint dim tiny">不存在会自动创建；系统保护目录会被拒绝。</div></label>
+            <label class="fld mt12"><span>自定义路径 ${tpl.group === 'media' ? '（可填第二个目录）' : ''}</span><input id="mi-custom-path" placeholder="/vol1/media" autocomplete="off" /><div class="hint dim tiny">不存在会自动创建；系统保护目录会被拒绝。</div></label>
             <div id="mi-assign" class="path-assign mt12"></div>
             <div id="mi-crossfs" class="hint dim tiny mt8"></div>
           </div></div>
@@ -416,7 +416,7 @@
               <label class="row" style="gap:7px"><input type="radio" name="mi-source" value="community" ${(tpl.communityImages || []).length ? '' : 'disabled'} /><span>社区版 ${(tpl.communityImages || []).length ? badge('非官方 · 使用者自担后果', 'warn') : badge('仅官方', 'mute')}</span></label>
               <label class="row" style="gap:7px"><input type="radio" name="mi-source" value="custom" /><span>自定义镜像 ${badge('非官方 · 使用者自担后果', 'warn')}</span></label>
             </div>
-            <div id="mi-custom" class="mt8" style="display:none">
+            <div id="mi-custom-box" class="mt8" style="display:none">
               <label class="fld"><span>自定义镜像 <span class="dim tiny">完整 repository:tag 或 @sha256，不会自动补 latest</span></span><input id="mi-custom-image" autocomplete="off" placeholder="ghcr.io/owner/image:tag" /></label>
               <div class="hint dim tiny">提交前服务端执行 docker manifest inspect；失败返回 415 EIMAGEINVALID。</div>
             </div>
@@ -490,7 +490,7 @@
 
         function pickedPaths() {
           const list = [...dr.body.querySelectorAll('.mi-path:checked')].map((x) => x.value);
-          const custom = dr.body.querySelector('#mi-custom')?.value.trim();
+          const custom = dr.body.querySelector('#mi-custom-path')?.value.trim();
           if (custom && !list.includes(custom)) list.push(custom);
           return list;
         }
@@ -527,7 +527,7 @@
         function syncSource() {
           const src = dr.body.querySelector('input[name="mi-source"]:checked')?.value || 'official';
           const community = dr.body.querySelector('#mi-community');
-          const customBox = dr.body.querySelector('#mi-custom');
+          const customBox = dr.body.querySelector('#mi-custom-box');
           const riskWrap = dr.body.querySelector('#mi-risk-wrap');
           const risk = dr.body.querySelector('#mi-risk');
           const advancedCustom = !!dr.body.querySelector('#mi-image')?.value.trim() || [...dr.body.querySelectorAll('.mi-image')].some((x) => x.value.trim());
@@ -542,7 +542,7 @@
           cb.closest('.path-card')?.classList.toggle('on', cb.checked);
           refreshAssign();
         }));
-        dr.body.querySelector('#mi-custom')?.addEventListener('input', () => { refreshAssign(); syncSource(); });
+        dr.body.querySelector('#mi-custom-path')?.addEventListener('input', () => { refreshAssign(); syncSource(); });
         dr.body.querySelectorAll('input[name="mi-source"]').forEach((r) => r.addEventListener('change', syncSource));
         dr.body.querySelector('#mi-risk')?.addEventListener('change', syncSource);
         dr.body.querySelector('#mi-image')?.addEventListener('input', syncSource);
