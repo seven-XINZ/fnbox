@@ -1,5 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { createGunzip } from 'node:zlib';
+import { pipeline } from 'node:stream/promises';
 import { fetchManifest, compareVersion, downloadVerified } from '../lib/update.js';
 import { rootStatus, runAsRoot } from '../lib/rootauth.js';
 import { which } from '../lib/util.js';
@@ -55,15 +58,26 @@ export default function routes(ctx) {
         const info = m.platforms?.[platform];
         if (!info) throw Object.assign(new Error('清单没有当前平台发布物'), { status: 409 });
         const dir = path.join(ctx.dataDir, 'updates');
-        const file = path.join(dir, `fnbox_${m.version}_${platform}.fpk`);
-        const got = await downloadVerified(info, file);
+        const gz = path.join(dir, `fnbox_${m.version}_${platform}.fpk.tar.gz`);
+        const fpk = path.join(dir, `fnbox_${m.version}_${platform}.fpk`);
+        const stage = path.join(dir, `stage-${m.version}`);
+        const got = await downloadVerified(info, gz);
         const backup = backupConfig(ctx, v);
         ctx.audit('开始更新', `${v} → ${m.version} · ${got.sha256}`);
+        try {
+          await pipeline(createReadStream(gz), createGunzip(), createWriteStream(fpk));
+        } catch (e) {
+          fs.rmSync(fpk, { force: true });
+          throw Object.assign(new Error('解压更新包失败：' + e.message), { status: 500, code: 'UPDATE_BAD_ARCHIVE' });
+        }
+        fs.rmSync(stage, { recursive: true, force: true });
+        fs.mkdirSync(stage, { recursive: true });
         const cli = which('appcenter-cli');
         if (!cli) throw Object.assign(new Error('未找到 appcenter-cli，无法自动安装'), { status: 500 });
-        const r = await runAsRoot(ctx.etcDir, cli, ['install-fpk', file], { timeout: 180000 });
-        if (!r.ok) throw Object.assign(new Error('安装更新失败：' + String(r.stderr || r.stdout).slice(-400)), { status: 500 });
-        ctx.json(res, { ok: true, version: m.version, file, sha256: got.sha256, backup, message: '更新已提交，FnBox 将自动重启；配置已备份并保留。' });
+        await runAsRoot(ctx.etcDir, 'tar', ['xzf', fpk, '-C', stage], { timeout: 60000 });
+        const r = await runAsRoot(ctx.etcDir, cli, ['install-local', '-d', stage, '-a', 'yes', '-v', '1'], { timeout: 180000 });
+        fs.rmSync(gz, { force: true });
+        ctx.json(res, { ok: true, version: m.version, file: fpk, sha256: got.sha256, backup, message: '更新已提交，FnBox 将自动重启；配置已备份并保留。' });
       },
     },
   ];

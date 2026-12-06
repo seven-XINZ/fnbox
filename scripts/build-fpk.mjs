@@ -188,6 +188,8 @@ function buildOne(platform, version) {
   const outerGz = tarGz(pkgDir);
   const sha256 = crypto.createHash('sha256').update(outerGz).digest('hex');
   fs.writeFileSync(outFile, outerGz);
+  // GitHub Release 不接受 .fpk 后缀；同一份 gzip tar 字节复制为 .fpk.tar.gz 供下载。
+  fs.writeFileSync(outFile + '.tar.gz', outerGz);
 
   const size = fs.statSync(outFile).size;
   console.log(`[build-fpk] ${fpkName}  ${(size / 1024 / 1024).toFixed(2)} MB`);

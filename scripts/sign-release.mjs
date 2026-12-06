@@ -20,7 +20,7 @@ fs.writeFileSync(pubFile, pub);
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const platforms = {};
 for (const p of ['x86', 'arm']) {
-  const f = path.join(dist, `fnbox_${pkg.version}_${p}.fpk`);
+  const f = path.join(dist, `fnbox_${pkg.version}_${p}.fpk.tar.gz`);
   if (!fs.existsSync(f)) continue;
   const buf = fs.readFileSync(f);
   platforms[p] = {
@@ -41,7 +41,7 @@ const body = {
 const data = crypto.sign(null, Buffer.from(stable(body)), priv).toString('base64');
 const manifest = { ...body, signature: data };
 fs.writeFileSync(path.join(rel, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-fs.writeFileSync(path.join(rel, 'SHA256SUMS.txt'), Object.entries(platforms).map(([k, v]) => `${v.sha256}  dist/fnbox_${pkg.version}_${k}.fpk`).join('\n') + '\n');
+fs.writeFileSync(path.join(rel, 'SHA256SUMS.txt'), Object.entries(platforms).map(([k, v]) => `${v.sha256}  dist/fnbox_${pkg.version}_${k}.fpk.tar.gz`).join('\n') + '\n');
 console.log(JSON.stringify(manifest, null, 2));
 
 function stable(value) {
