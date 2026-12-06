@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
+import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildCompose, normalizeImage, templateById } from '../server/lib/media.js';
@@ -270,6 +271,12 @@ async function main() {
   const cookie = (login.headers && login.headers.get('set-cookie')) || '';
   if (login.status === 200 && login.data.role === 'admin' && cookie) ok('本机密码登录成功，角色 admin');
   else bad('本机密码登录失败', JSON.stringify(login.data).slice(0, 140));
+  const key = await call('GET', '/api/login/key');
+  const enc = crypto.publicEncrypt({ key: key.data.publicKey, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from('test1234')).toString('base64');
+  const encLogin = await call('POST', '/api/login', { kind: 'local', passwordEnc: enc });
+  (encLogin.status === 200 && encLogin.data.ok ? ok : bad)('RSA-OAEP 加密密码登录成功', 'status=' + encLogin.status);
+  const badEnc = await call('POST', '/api/login', { kind: 'local', passwordEnc: 'not-base64' });
+  (badEnc.status === 400 && badEnc.data.code === 'LOGIN_DECRYPT' ? ok : bad)('无效登录密文被拒绝', 'status=' + badEnc.status);
   const sid = cookie.split(';')[0];
   const csrf = login.data.csrf;
   const noCsrf = await fetch(`http://127.0.0.1:${port}${BASE}/api/tasks`, {

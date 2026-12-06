@@ -41,6 +41,16 @@ function platformInfo(manifest, platform = process.arch === 'arm64' ? 'arm' : 'x
   return { ...p, platform };
 }
 
+const TRUSTED_HOST = /^(github\.com|raw\.githubusercontent\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)$/;
+
+function assertTrusted(url) {
+  const u = new URL(url);
+  if (u.protocol !== 'https:' || !TRUSTED_HOST.test(u.hostname)) {
+    throw Object.assign(new Error('更新链路必须为受信任的 GitHub HTTPS 地址'), { code: 'UPDATE_BAD_URL' });
+  }
+  return u;
+}
+
 function manifestUrl() {
   const env = String(process.env.FNBOX_UPDATE_MANIFEST || '').trim();
   if (env) {
@@ -53,6 +63,7 @@ function manifestUrl() {
 
 export async function fetchManifest() {
   const r = await fetch(manifestUrl(), { redirect: 'follow', signal: AbortSignal.timeout(12000), headers: { 'cache-control': 'no-cache' } });
+  assertTrusted(r.url);
   if (!r.ok) throw Object.assign(new Error('读取更新清单失败 HTTP ' + r.status), { code: 'UPDATE_FETCH' });
   const text = await r.text();
   let data;
@@ -71,7 +82,9 @@ export function compareVersion(a, b) {
 
 export async function downloadVerified(info, target, key) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
+  assertTrusted(info.url);
   const r = await fetch(info.url, { redirect: 'follow', signal: AbortSignal.timeout(120000) });
+  assertTrusted(r.url);
   if (!r.ok) throw Object.assign(new Error('下载更新包失败 HTTP ' + r.status), { code: 'UPDATE_DOWNLOAD' });
   const len = Number(r.headers.get('content-length') || 0);
   if (len && len > MAX_BYTES) throw Object.assign(new Error('更新包超过大小上限'), { code: 'UPDATE_TOO_BIG' });

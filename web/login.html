@@ -91,16 +91,54 @@
       if (e) msg(e);
     } catch (_) {}
   }
+  var loginKey = null;
+  function loadKey() {
+    if (loginKey) return Promise.resolve(loginKey);
+    return api('/api/login/key').then(function (r) {
+      if (!r.ok || !r.d || !r.d.publicKey) throw new Error('无法获取登录公钥');
+      loginKey = r.d.publicKey;
+      return loginKey;
+    });
+  }
+  function pemToBuffer(pem) {
+    var b64 = String(pem).replace(/-----BEGIN PUBLIC KEY-----/g, '').replace(/-----END PUBLIC KEY-----/g, '').replace(/\s+/g, '');
+    var raw = atob(b64);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function encryptPassword(pw) {
+    if (!window.crypto || !window.crypto.subtle) {
+      return Promise.reject(new Error('当前浏览器不支持安全登录，请使用 HTTPS 或新版浏览器'));
+    }
+    return loadKey().then(function (pem) {
+      return window.crypto.subtle.importKey('spki', pemToBuffer(pem), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+    }).then(function (key) {
+      return window.crypto.subtle.encrypt({ name: 'RSA-OAEP' }, key, new TextEncoder().encode(String(pw)));
+    }).then(function (buf) {
+      var b = '';
+      var u = new Uint8Array(buf);
+      for (var i = 0; i < u.length; i++) b += String.fromCharCode(u[i]);
+      return btoa(b);
+    });
+  }
   function login(body) {
-    busy(true); msg('正在校验账号…');
-    api('/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
+    busy(true); msg('正在加密并校验账号…');
+    encryptPassword(body.password).then(function (enc) {
+      var payload = {};
+      Object.keys(body).forEach(function (k) { if (k !== 'password') payload[k] = body[k]; });
+      payload.passwordEnc = enc;
+      return api('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
     }).then(function (r) {
       if (r.ok && r.d.ok) { finish(); return; }
       busy(false); msg((r.d && r.d.error) || '登录失败');
-    }).catch(function () { busy(false); msg('网络异常，请重试'); });
+    }).catch(function (e) {
+      busy(false); msg((e && e.message) || '网络异常，请重试');
+    });
   }
   function loadAccounts() {
     return api('/api/auth/accounts/public').then(function (r) {

@@ -163,7 +163,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const PUBLIC = new Set(['/api/health', '/api/session', '/api/login', '/api/logout', '/api/auth/accounts/public', '/api/login/nas/start', '/api/login/nas/oauth', '/api/login/nas/token']);
+const PUBLIC = new Set(['/api/health', '/api/session', '/api/login', '/api/login/key', '/api/logout', '/api/auth/accounts/public', '/api/login/nas/start', '/api/login/nas/oauth', '/api/login/nas/token']);
 
 function serveStatic(req, res, urlPath) {
   let rel = urlPath;
@@ -228,6 +228,9 @@ async function handle(req, res) {
   // 安全头
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'same-origin');
+  if (String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
 
   const isApi = urlPath.startsWith('/api/');
 

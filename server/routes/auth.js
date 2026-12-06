@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { setPasswordFile, checkLogin, authEnabled, createSession, dropSession } from '../lib/security.js';
 import { listLocalUsers, publicLocalUsers, createLocalUser, updateLocalUser, deleteLocalUser, verifyLocalUser } from '../lib/localusers.js';
 import { identityFromToken, nasIdentity, nasTokenPresent } from '../lib/nas-sso.js';
@@ -23,6 +24,31 @@ import {
  * - fnOS 账号密码登录：保留给没有桌面会话、但知道管理员密码的场景。
  * - 本机访问密码：未接管 fnOS 时的兼容模式。
  */
+// 登录密码应用层加密：浏览器用 RSA-OAEP(SHA-256) 加密，私钥只存在本进程内存。
+const LOGIN_KEY = crypto.generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
+
+function loginPassword(body) {
+  const enc = String(body.passwordEnc || '').trim();
+  if (enc) {
+    try {
+      const out = crypto.privateDecrypt(
+        { key: LOGIN_KEY.privateKey, oaepHash: 'sha256' },
+        Buffer.from(enc, 'base64')
+      ).toString('utf8');
+      if (!out) throw new Error('empty');
+      return out;
+    } catch {
+      throw Object.assign(new Error('登录密码解密失败，请刷新页面重试'), { status: 400, code: 'LOGIN_DECRYPT' });
+    }
+  }
+  // 兼容旧客户端/本机 CLI：没有密文时才接受明文；登录页始终走密文。
+  return String(body.password || '');
+}
+
 function authMode(ctx) {
   if (ctx.fnos.status().authAvailable) return 'fnos';
   if (ctx.authEnabled()) return 'local';
@@ -75,6 +101,13 @@ export default function routes(ctx) {
           base: process.env.SS_BASE || '/app/fnbox',
           ui: { theme: ui.theme || 'dark', accent: ui.accent || '#4f8cff', hasBackground: !!ui.background },
         });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/login/key',
+      handler: async (req, res) => {
+        ctx.json(res, { ok: true, algorithm: 'RSA-OAEP-256', publicKey: LOGIN_KEY.publicKey });
       },
     },
     {
@@ -187,7 +220,7 @@ export default function routes(ctx) {
         /* ---- FnBox 本地其他账号 ---- */
         if (kind === 'account' || body.account) {
           const username = String(body.username || body.account || '').trim();
-          const password = String(body.password || '');
+          const password = loginPassword(body);
           if (!username || !password) throw Object.assign(new Error('请输入 FnBox 账号与密码'), { status: 400 });
           const who = verifyLocalUser(ctx.etcDir, username, password);
           if (!who) {
@@ -203,7 +236,7 @@ export default function routes(ctx) {
         if (kind === 'fnos') {
           if (!fnosOn) throw Object.assign(new Error('尚未配置 fnOS 连接，请使用 FnBox 账号登录'), { status: 400 });
           const username = String(body.username || '').trim();
-          const password = String(body.password || '');
+          const password = loginPassword(body);
           if (!username || !password) throw Object.assign(new Error('请输入飞牛账号与密码'), { status: 400 });
           let who;
           try {
@@ -225,8 +258,9 @@ export default function routes(ctx) {
           ctx.json(res, { ok: true, role: 'admin', csrf: s.csrf, authMode: 'open' });
           return;
         }
-        if (!body.password) throw Object.assign(new Error('请输入访问密码'), { status: 400 });
-        if (!checkLogin(String(body.password), ctx.authFile)) {
+        const password = loginPassword(body);
+        if (!password) throw Object.assign(new Error('请输入访问密码'), { status: 400 });
+        if (!checkLogin(password, ctx.authFile)) {
           ctx.audit('登录失败', `本机密码 来自 ${ip}`);
           await new Promise((r) => setTimeout(r, 600));
           throw Object.assign(new Error('密码错误'), { status: 401 });

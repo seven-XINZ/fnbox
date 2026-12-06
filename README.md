@@ -1,5 +1,8 @@
 # 飞牛管家 FnBox
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
+
 飞牛 fnOS 上的**全范围管理助手**，以原生 `.fpk` 应用形态交付：一个零第三方依赖的 Node 单进程后端 + 一套原生 ES Module 前端，通过 fnOS 桌面网关（unix socket）嵌入系统界面。
 
 > 独立实现的新项目。fpk 打包规范参考了社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考了 `fnos-nas-mcp`，代码与界面均为重新编写。
