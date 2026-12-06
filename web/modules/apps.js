@@ -10,13 +10,14 @@
   function discoveredCard(x) {
     const running = badge(x.running ? '运行中' : '已停止', x.running ? 'ok' : 'mute');
     const urls = (x.urls || []).map((u) => `<a class="btn sm port-link" href="${esc(u.url)}" target="_blank" rel="noopener">${icon('external', 11)} ${esc(u.label || u.port)}</a>`).join('');
-    return `<div class="app-card discovered-card">
+    const anchor = `app-${x.id || x.name || 'unknown'}`.replace(/[^a-zA-Z0-9_.:-]/g, '-');
+    return `<div class="app-card discovered-card" data-anchor="${esc(anchor)}" id="${esc(anchor)}">
       <div class="app-head"><div class="app-ico">${esc((x.name || '?').slice(0, 1))}</div>
         <div style="min-width:0"><div class="app-name">${esc(x.name)}</div><div class="dim tiny mono">${esc(x.kind === 'compose' ? 'Compose 项目' : x.kind === 'fnos' ? 'fnOS 应用' : 'Docker 容器')}${x.containers ? ' · ' + x.containers + ' 个容器' : ''}</div></div></div>
       <div class="app-desc">${esc(x.status || (x.running ? '运行中' : '已停止'))}${x.composeFile ? '<br><span class="mono tiny">' + esc(x.composeFile) + '</span>' : ''}</div>
       <div class="app-foot">${running}${x.readOnly ? badge('只读纳管', 'info') : badge('自动纳管', 'ok')}
         <div class="spacer" style="flex:1"></div>
-        ${urls || (x.kind !== 'fnos' ? `<button class="btn sm ghost js-goto-docker">${icon('docker', 12)} Docker 详情</button>` : '')}
+        ${urls || ''}${x.kind !== 'fnos' ? `<button class="btn sm ghost js-goto-docker" data-cid="${esc(x.containerId || '')}" data-project="${esc(x.project || x.name || '')}">${icon('docker', 12)} Docker 详情</button>` : ''}
       </div>
     </div>`;
   }
@@ -93,7 +94,11 @@
           const list = (d.discovered || []).filter((x) => !filter || (x.name + ' ' + (x.appName || '')).toLowerCase().includes(filter));
           host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:14px">${onePanelCard()}
             <div class="app-grid">${list.map(discoveredCard).join('') || FB.empty('search', '没有发现项目', '安装 Docker 应用或项目后，FnBox 会自动纳入；也可到「应用目录」手动安装')}</div></div>`;
-          host.querySelectorAll('.js-goto-docker').forEach((b) => b.addEventListener('click', () => FB.go('docker')));
+          host.querySelectorAll('.js-goto-docker').forEach((b) => b.addEventListener('click', () => {
+            const cid = b.dataset.cid;
+            if (cid) FB.goto('/docker', '#container-' + cid);
+            else FB.goto('/docker', '#app-' + encodeURIComponent(b.dataset.project || ''));
+          }));
           const ub = host.querySelector('.js-1panel-uninstall');
           if (ub) ub.addEventListener('click', async () => {
             try {
@@ -137,7 +142,7 @@
         } else if (tab === 'catalog') {
           const list = d.catalog.filter((a) => !filter || a.name.toLowerCase().includes(filter) || (a.category || '').toLowerCase().includes(filter));
           host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px"><div class="app-grid">
-            ${list.map((a) => `<div class="app-card">
+            ${list.map((a) => `<div class="app-card" data-anchor="app-${esc(a.id)}" id="app-${esc(a.id)}">
               <div class="app-head"><div class="app-ico">${esc(a.name.slice(0, 1))}</div>
                 <div style="min-width:0"><div class="app-name">${esc(a.name)}</div><div class="dim tiny">${esc(a.category)}</div></div></div>
               <div class="app-desc">${esc(a.desc)}</div>
@@ -149,7 +154,7 @@
         } else {
           host.querySelector('#ap-panel').innerHTML = d.deployed.length ? `<div class="table-wrap"><table class="tbl"><thead><tr>
             <th>应用</th><th>端口</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody>
-            ${d.deployed.map((x) => `<tr>
+            ${d.deployed.map((x) => `<tr data-anchor="app-${esc(x.id)}" id="app-${esc(x.id)}">
               <td><b>${esc(x.name)}</b> ${x.imageSource === 'community' ? badge('社区镜像', 'warn') : ''}<div class="dim tiny mono">${esc(x.image || '')}</div><div class="dim tiny mono">${esc(x.dir)}</div></td>
               <td>${x.config?.networkMode === 'host' ? badge('host 网络', 'info') : x.port ? `<a class="port-link" target="_blank" rel="noopener" href="${SCHEME}${esc(location.hostname)}:${esc(String(x.port))}/">${icon('external', 10)} ${esc(String(x.port))}</a>` : badge(String(x.port || '—'), 'info')}</td>
               <td>${badge(x.status, x.status === 'running' ? 'ok' : x.status === 'failed' ? 'bad' : 'warn')}</td>

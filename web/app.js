@@ -161,6 +161,66 @@
     });
   }
 
+  function parseHash() {
+    const raw = String(location.hash || '').replace(/^#\//, '');
+    const [pagePart, ...anchorParts] = raw.split('#');
+    return { page: pagePart, anchor: anchorParts.join('#') };
+  }
+
+  function anchorNode(anchor) {
+    const clean = String(anchor || '').replace(/^#/, '');
+    if (!clean) return null;
+    try {
+      return document.querySelector(`[data-anchor="${clean.replace(/"/g, '\\"')}"]`) || document.getElementById(clean);
+    } catch {
+      return null;
+    }
+  }
+
+  function flashAnchor(anchor, timeout = 3000) {
+    const clean = String(anchor || '').replace(/^#/, '');
+    if (!clean) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const started = Date.now();
+      const reveal = () => {
+        const el = anchorNode(clean);
+        if (!el) return false;
+        if (el.closest('.drawer') || el.closest('.modal')) return false;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+        el.classList.add('flash');
+        setTimeout(() => el.classList.remove('flash'), 2000);
+        resolve(true);
+        return true;
+      };
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (reveal()) return;
+        const obs = new MutationObserver(() => { if (reveal()) { obs.disconnect(); clearInterval(timer); } });
+        obs.observe($('#view') || document.body, { childList: true, subtree: true });
+        const timer = setInterval(() => {
+          if (reveal()) { obs.disconnect(); clearInterval(timer); return; }
+          if (Date.now() - started > timeout) {
+            obs.disconnect(); clearInterval(timer);
+            FB.toast('目标未就绪', 'warn', 4000);
+            resolve(false);
+          }
+        }, 250);
+      }));
+    });
+  }
+
+  async function goto(path, anchor = '') {
+    let page = String(path || '').replace(/^#\//, '').replace(/^\//, '').split(/[?#]/)[0];
+    const hash = String(anchor || '').replace(/^#/, '');
+    if (!PAGES[page]) page = 'dashboard';
+    const url = '#/' + page + (hash ? '#' + hash : '');
+    try { history.pushState({ page, anchor: hash }, '', url); } catch {}
+    if (page !== state.page) await go(page, false);
+    else paintNav();
+    if (hash) await flashAnchor(hash);
+    return true;
+  }
+
   async function go(page, push) {
     if (!PAGES[page]) page = 'dashboard';
     if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
@@ -191,8 +251,8 @@
   async function init() {
     const qs = new URLSearchParams(location.search);
     const legacy = qs.get('page');
-    const hash = (location.hash || '').replace(/^#\//, '');
-    const page = PAGES[legacy] ? legacy : PAGES[hash] ? hash : 'dashboard';
+    const { page: hashPage } = parseHash();
+    const page = PAGES[legacy] ? legacy : PAGES[hashPage] ? hashPage : 'dashboard';
     try {
       const s = await api('/api/session');
       state.session = s;
@@ -251,15 +311,18 @@
     const tableObs = new MutationObserver(() => wrapTables($('#view')));
     tableObs.observe($('#view'), { childList: true, subtree: true });
     window.addEventListener('hashchange', () => {
-      const p = (location.hash || '').replace(/^#\//, '');
-      if (PAGES[p] && p !== state.page) go(p, false);
+      const { page: p, anchor } = parseHash();
+      if (PAGES[p] && p !== state.page) go(p, false).then(() => { if (anchor) flashAnchor(anchor); });
+      else if (anchor) flashAnchor(anchor);
     });
 
+    const initialAnchor = parseHash().anchor;
     await go(page, false);
+    if (initialAnchor) flashAnchor(initialAnchor);
     try { updatePills(await api('/api/dashboard')); } catch (e) {}
     connectStream();
   }
 
-  window.FB = Object.assign(window.FB || {}, { api, upload, go, onStream, stream: () => stream });
+  window.FB = Object.assign(window.FB || {}, { api, upload, go, goto, flashAnchor, onStream, stream: () => stream });
   window.addEventListener('load', init);
 })();

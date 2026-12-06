@@ -108,6 +108,7 @@ import settingsRoutes from './routes/settings.js';
 import fnosRoutes from './routes/fnos.js';
 import checkupRoutes from './routes/checkup.js';
 import mediaRoutes from './routes/media.js';
+import pathsRoutes from './routes/paths.js';
 import opsRoutes from './routes/ops.js';
 import onepanelRoutes from './routes/onepanel.js';
 import updateRoutes from './routes/update.js';
@@ -133,6 +134,7 @@ const modules = [
   fnosRoutes,
   checkupRoutes,
   mediaRoutes,
+  pathsRoutes,
   opsRoutes,
   onepanelRoutes,
   updateRoutes,

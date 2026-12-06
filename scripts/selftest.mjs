@@ -14,6 +14,7 @@ import { buildCompose, normalizeImage, templateById } from '../server/lib/media.
 import { composeFor, resolveImageChoice } from '../server/routes/apps.js';
 import { ONEPANEL_UNINSTALL_INPUT, parseAddress } from '../server/lib/onepanel.js';
 import { normalizeEntry, normalizeList, parseImport } from '../server/lib/guard.js';
+import { parseDfRows, parseSize } from '../server/lib/dockercli.js';
 import { statSafe } from '../server/lib/util.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -402,6 +403,19 @@ async function main() {
   const one = await fetch(`http://127.0.0.1:${port}${BASE}/api/onepanel`, { headers: authHeaders });
   const oned = await one.json();
   (one.status === 200 && typeof oned.installed === 'boolean' ? ok : bad)('1Panel 实例探测 API', 'installed=' + oned.installed);
+
+  const cand = await fetch(`http://127.0.0.1:${port}${BASE}/api/paths/candidates?tpl=emby`, { headers: authHeaders });
+  const candd = await cand.json();
+  (cand.status === 200 && Array.isArray(candd.candidates) ? ok : bad)('1.6.0 目录候选 API', 'candidates=' + (candd.candidates || []).length);
+  const consent = await call('POST', '/api/media/install', { kind: 'emby', mediaRoot: authDir, imageSource: 'community', communityImage: 'amilys/embyserver:latest' }, authHeaders);
+  (consent.status === 403 && consent.data.code === 'EIMAGE_CONSENT' ? ok : bad)('社区镜像未勾免责返回 403 EIMAGE_CONSENT', 'status=' + consent.status);
+  const dcfg = await fetch(`http://127.0.0.1:${port}${BASE}/api/docker/config`, { headers: authHeaders });
+  const dcfgd = await dcfg.json();
+  (dcfg.status === 200 && typeof dcfgd.file === 'string' ? ok : bad)('Docker daemon 配置只读 API', dcfgd.file || '');
+  const sz = parseSize('4.752GB');
+  (sz === 4752000000 ? ok : bad)('Docker 单位解析', sz + 'B');
+  const dfv = parseDfRows('Images space usage:\nREPOSITORY  TAG  IMAGE ID  CREATED  SIZE  SHARED SIZE  UNIQUE SIZE  CONTAINERS\n<none>  <none>  abc123  2 days ago  250MB  100MB  50MB  0\nBuild cache usage: 1GB\nCACHE ID  CACHE TYPE  SIZE  CREATED  LAST USED  USAGE  SHARED\nabc  regular  1MB  2 days ago  1 day ago  1  false');
+  (dfv.images.length === 1 && dfv.builder.length === 1 && dfv.builder[0].sizeBytes === 1000000 ? ok : bad)('docker system df -v 解析', 'images=' + dfv.images.length + ' builder=' + dfv.builder.length);
 
 
   cleanup();

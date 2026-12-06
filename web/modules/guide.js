@@ -75,13 +75,13 @@
               badge: onepanel.installed ? badge(onepanel.running ? '运行中' : '已停止', onepanel.running ? 'ok' : 'warn') : badge('未安装', 'mute'),
               desc: '检测本机原生 1Panel，显示版本、端口与状态；可打开、启动、停止、重启。卸载前必须二次确认，只调用 1pctl uninstall，不删除 Docker 容器、Compose 或数据卷。',
               hint: root.configured ? '应用以 root 运行，可以直接执行启停和卸载。' : '若运行身份不是 root，启停/卸载会被拒绝，不会静默降级。',
-              actions: `${onepanel.installed ? `<a class="btn sm" href="${esc(onepanel.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开</a><button class="btn sm ghost" data-go="docker">${icon('settings', 12)} 管理</button>` : `<button class="btn sm ghost" data-go="docker">${icon('search', 12)} 去 Docker 页检测</button>`}`
+              actions: `${onepanel.installed ? `<a class="btn sm" href="${esc(onepanel.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开</a><button class="btn sm ghost" data-go="docker" data-anchor="app-onepanel">${icon('settings', 12)} 管理</button>` : `<button class="btn sm ghost" data-go="docker">${icon('search', 12)} 去 Docker 页检测</button>`}`
             })}
             ${row({
               icon: 'docker', title: '④ Docker 直达与局部刷新',
               badge: badge(dockerOn ? docker.running + ' 个运行' : '未启用', dockerOn ? 'ok' : 'warn'),
               desc: '点击“运行中/已停止”统计块会跳到对应容器列表；每个容器后的地址和端口可直接打开 Web。刷新只更新数据面板，不重建整个页面，并保留列表滚动位置。',
-              actions: `<button class="btn sm" data-go="docker">${icon('play', 12)} 打开 Docker</button>`
+              actions: `<button class="btn sm" data-go="docker" data-anchor="docker-overview">${icon('play', 12)} 打开 Docker</button>`
             })}
             ${row({
               icon: 'apps', title: '⑤ 项目安装与配置向导',
@@ -145,7 +145,7 @@
           </div>
         </div>`;
 
-      host.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.go(b.dataset.go)));
+      host.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.goto('/' + b.dataset.go, b.dataset.anchor ? '#' + b.dataset.anchor : '')));
     },
   };
 })();

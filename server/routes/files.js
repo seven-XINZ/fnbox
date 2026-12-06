@@ -28,7 +28,7 @@ const GUARDED = new Set([
   '/vol1/@appcenter', '/vol1/@appdata',
 ]);
 
-function isGuarded(abs) {
+export function isGuarded(abs) {
   const p = path.resolve(abs);
   for (const g of GUARDED) {
     if (p === g || p.startsWith(g + '/')) return true;

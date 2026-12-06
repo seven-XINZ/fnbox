@@ -23,7 +23,7 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
         const settings = ctx.store.get('settings');
-        const allowed = ['theme', 'accent', 'background', 'backgroundOpacity', 'refreshSec', 'dangerConfirm', 'notify', 'catalogAutoUpdate', 'roots'];
+        const allowed = ['theme', 'accent', 'background', 'backgroundOpacity', 'refreshSec', 'dangerConfirm', 'notify', 'catalogAutoUpdate', 'roots', 'paths'];
         for (const k of allowed) {
           if (body[k] !== undefined) settings[k] = body[k];
         }

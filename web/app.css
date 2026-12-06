@@ -711,3 +711,33 @@ table.tbl { max-width: 100%; }
 @media (max-width: 1180px) {
   .top-pill.hide-sm { display: none; }
 }
+
+/* 1.6.0 定位跳转高亮：不改变布局，仅用外发光与描边提示目标。 */
+.flash {
+  animation: fb-flash 2s ease-out;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+@keyframes fb-flash {
+  0% { box-shadow: 0 0 0 0 rgba(79,140,255,.55); background-color: rgba(79,140,255,.16); }
+  60% { box-shadow: 0 0 0 10px rgba(79,140,255,0); background-color: rgba(79,140,255,.08); }
+  100% { box-shadow: 0 0 0 0 rgba(79,140,255,0); background-color: transparent; }
+}
+.path-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; max-width: 100%; }
+.path-card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2, rgba(255,255,255,.02)); padding: 12px; min-width: 0; cursor: pointer; transition: border-color .15s, background .15s; }
+.path-card:hover { border-color: var(--line-strong); }
+.path-card.on { border-color: var(--accent); background: rgba(79,140,255,.1); }
+.path-card .path-main { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+.path-card .path-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.path-group { margin: 12px 0 6px; font-size: 12px; color: var(--dim); }
+.path-assign { display: grid; gap: 8px; }
+.path-assign-row { display: grid; grid-template-columns: minmax(74px, 1fr) minmax(0, 3fr); align-items: center; gap: 10px; }
+.disk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.disk-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; }
+.disk-item b { display: block; font-size: 18px; margin: 4px 0; }
+.disk-item .dim { font-size: 12px; }
+@media (max-width: 760px) {
+  .path-cards, .disk-grid { grid-template-columns: 1fr; }
+  .path-assign-row { grid-template-columns: 1fr; gap: 4px; }
+}

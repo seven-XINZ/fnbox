@@ -1,6 +1,6 @@
-# FnBox 安全模型（1.5.0）
+# FnBox 安全模型（1.6.0）
 
-FnBox 1.5.0 起以 **root 运行**，但 root 只用于完成 fnOS 系统级管理能力；所有外部命令、文件写入和破坏性动作仍经过独立闸门，不把 Web 请求直接变成任意 root shell。
+FnBox 1.5.0 起以 **root 运行**（1.6.0 延续），但 root 只用于完成 fnOS 系统级管理能力；所有外部命令、文件写入和破坏性动作仍经过独立闸门，不把 Web 请求直接变成任意 root shell。
 
 ## 1. 运行身份
 
@@ -49,3 +49,13 @@ FnBox 1.5.0 起以 **root 运行**，但 root 只用于完成 fnOS 系统级管�
 ## 7. 报告漏洞
 
 请通过 GitHub Security Advisory 私密报告，不要开公开 issue。请附受影响版本与平台、复现步骤与影响、脱敏后的最小日志。
+
+## 5. Docker 资源清理边界（1.6.0）
+
+- 预览接口 `GET /api/docker/prune/preview` 只读、幂等，不执行任何删除。
+- 执行接口 `POST /api/docker/prune` 必须携带 `kind` 与精确 `ids`；空 `ids` 直接 400，禁止全量清理。
+- 镜像默认只列 dangling；「全部未使用」需单独开关，并提示会删除所有未被引用镜像。
+- 网络只列未被容器引用的资源；bridge/host/none 与 1Panel 网络不进入候选。
+- 卷不使用全量 `docker volume prune`。目标机实测没有 `--filter all=false`，因此逐卷 `inspect` 复核 `LINKS=0`，命名卷必须逐项勾选并二次确认，删除后不可恢复。
+- 构建缓存按 `--filter id=<ID>` 逐条清理，不执行 `docker system prune -a`。
+- 审计记录资源 id/name/size、估算回收、df 前后差值、操作人 uid 与耗时；失败项逐条返回原因，成功项保留。

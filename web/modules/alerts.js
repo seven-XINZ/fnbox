@@ -34,7 +34,7 @@
 
           const ev = d.events || [];
           host.querySelector('#al-events').innerHTML = ev.length
-            ? `<div class="timeline">${ev.map((e) => `<div class="tl-item" style="padding:12px 0">
+            ? `<div class="timeline">${ev.map((e) => `<div class="tl-item" style="padding:12px 0" data-anchor="alert-${esc(e.id)}" id="alert-${esc(e.id)}">
                 <div class="tl-dot ${FB.levelClass(e.level)}"></div>
                 <div class="grow"><div class="row" style="gap:8px">
                   <span class="small" ${e.read ? 'style="color:var(--muted)"' : ''}>${esc(e.message)}</span>

@@ -130,7 +130,16 @@
           </div>
         </div>`;
 
-      host.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.go(b.dataset.go)));
+      host.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.goto('/' + b.dataset.go, b.dataset.anchor ? '#' + b.dataset.anchor : '')));
+      const dockerCard = host.querySelector('#s-docker');
+      if (dockerCard) {
+        dockerCard.setAttribute('role', 'button');
+        dockerCard.setAttribute('tabindex', '0');
+        dockerCard.dataset.anchor = 'docker-overview';
+        dockerCard.style.cursor = 'pointer';
+        dockerCard.addEventListener('click', () => FB.goto('/docker', '#docker-overview'));
+        dockerCard.addEventListener('keydown', (e) => { if (e.key === 'Enter') FB.goto('/docker', '#docker-overview'); });
+      }
 
       const volList = d.volumes || [];
       // 存储条形
@@ -172,9 +181,9 @@
           const a = await ctx.api('/api/alerts');
           const ev = a.events.slice(0, 4);
           host.querySelector('#alert-list').innerHTML = ev.length
-            ? `<div class="timeline">${ev.map((e) => `<div class="tl-item">
+            ? `<div class="timeline">${ev.map((e) => `<div class="tl-item" data-anchor="alert-${esc(e.id)}" id="alert-${esc(e.id)}">
                 <div class="tl-dot ${FB.levelClass(e.level)}"></div>
-                <div class="grow"><div class="t small">${esc(e.message)}</div><div class="s dim tiny">${FB.ago(e.at)}</div></div>
+                <div class="grow"><div class="row"><div class="t small">${esc(e.message)}</div><div class="spacer" style="flex:1"></div><a class="dim tiny" href="#/alerts#alert-${esc(e.id)}">查看 →</a></div><div class="s dim tiny">${FB.ago(e.at)}</div></div>
               </div>`).join('')}</div>`
             : FB.empty('shield', '暂无告警', '阈值触发后会在这里显示');
         } catch (e) {}

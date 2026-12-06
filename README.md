@@ -2,22 +2,22 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.5.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.5.0)
+[![Version](https://img.shields.io/badge/version-1.6.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.6.0)
 
-飞牛 fnOS 上的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。通过 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
+飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
-> 独立实现的新项目。fpk 打包规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重新编写。
+> 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 
-## 1.5.0 更新重点
+## 1.6.0 更新重点
 
-- **root 运行**：`fpk/config/privilege` 改为 `run-as: root`，`fpk/cmd/main` 启动前断言 `id -u = 0`，失败即报告并退出；不再写入 `/etc/sudoers.d/fnbox`，不再要求 root 密码。
-- **单点执行器**：新增 `server/lib/exec.js`，所有外部命令经过命令白名单、参数校验、超时与 maxBuffer，禁止拼接 shell；`server/` 仅此一处 `spawn`。
-- **文件管理放开**：根目录层可写，飞牛层 / 根目录 / 全盘三档 scope；12 个危险目录写入返回 `403 EGUARDED`；默认删除进回收站可还原；列表 200/页。
-- **镜像来源可选**：26 个模板新增官方 / 社区镜像；社区与自定义镜像必须勾选风险确认，部署记录与审计写入 `imageSource`。
-- **移动端修复**：390 宽侧栏抽屉 + 遮罩、顶栏单行、页面无横向滚动、卡片边距对称；新增六视口 Playwright 断言。
-- **版本资产**：x86 / ARM 双包、`SHA256SUMS`、Ed25519 签名的 `release/manifest.json`。
+- **目录候选与记忆**：安装目录不再用 `<datalist>`。`GET /api/docker/root` + `GET /api/paths/candidates` 返回 Docker 根目录、Compose 项目目录、存储池、AppData 与授权目录；安装抽屉改成候选卡片，多选后可将 Movies / TV / Music 分别挂到不同目录，选择写入 `settings.paths.byTemplate`。
+- **镜像来源统一**：官方优先，社区显式免责。社区档未勾选返回 `403 EIMAGE_CONSENT`；`deploy.json` 记录 `imageSource` / `imageDigest`，卡片显示「社区镜像」。
+- **全站定位跳转**：`FB.goto(path, anchor)` 切页 → 滚动居中 → 2 秒高亮。容器、镜像、网络、卷、应用、站点、证书、告警全部统一 `data-anchor`，不再用 `window.open` 冒充「查看」。
+- **清理闭环**：镜像 / 网络 / 卷 / 构建缓存四类分开预演，逐项勾选、数量确认、按 ids 精确执行、逐项审计。镜像默认仅 dangling；卷逐卷 `inspect`，**不调用全量 `docker volume prune`**；1Panel 在用资源不列。
+- **磁盘与配置**：概览新增磁盘占用卡（镜像 / 容器 / 本地卷 / 构建缓存）与 `daemon.json` 只读配置卡；「去修改」跳到设置页，不直接写 daemon.json。
+- **继续保留**：root 运行 + `server/lib/exec.js` 单点执行器、文件三档 scope 与回收站、SSE 实时刷新、六视口移动端适配、Ed25519 更新校验。
 
-完整变更见 [Release v1.5.0](https://github.com/seven-XINZ/fnbox/releases/tag/v1.5.0) 与 [`docs/验收-1.5.0.md`](docs/验收-1.5.0.md)。
+完整说明见 [Release v1.6.0](https://github.com/seven-XINZ/fnbox/releases/tag/v1.6.0)、[`docs/验收-1.6.0.md`](docs/验收-1.6.0.md) 与 [`docs/PR-1.6.0.md`](docs/PR-1.6.0.md)。
 
 ## 界面预览
 
@@ -41,25 +41,81 @@
 
 | 页面 | 能力 |
 | --- | --- |
-| 仪表盘 | CPU / 内存 / 负载 / 存储 / 网络实时卡片，双线趋势图，一键体检（12 项），告警时间线，快捷入口 |
-| 系统监控 | 2 秒采样 CPU / 内存曲线，CPU 时间构成，进程排行与结束进程，磁盘 IO |
-| 存储与硬盘 | 卷用量环、块设备表、SMART 抽屉、TRIM、fnOS 存储池 |
-| Docker | 容器 / 镜像 / 网络 / 数据卷四页签，启停、重启、删除、日志、实时 stats、prune；端口直达 Web |
-| 应用中心 | fnOS 已装应用、26 个服务模板、官方 / 社区镜像二选一、部署预览与状态、1Panel 纳管 |
-| 媒体中心 | 14 类媒体 / 下载 / 索引 / 自动化组件，MoviePilot V3 全栈、媒体目录、硬件转码、API 连接、建库扫描、飞牛影视 token |
-| 文件管理 | 三档 scope、面包屑与路径跳转、上传进度、新建、重命名、下载、搜索、文本预览与在线保存、回收站 |
-| 用户与权限 | fnOS 账号列表、当前身份、用户组；管理员可改密（原生接口） |
-| 网络 | 网卡地址与实时速率、路由、DNS、监听端口过滤、ping、测速；多防火墙检测与说明 |
-| 站点运维 | 站点工坊、证书库、数据库、运行环境、编排模板、WAF 草稿、完整性基线、巡检报表 |
-| 日志 | 应用日志与系统日志，行数切换、SSE 实时跟随、下载、清空应用日志 |
+| 仪表盘 | CPU / 内存 / 负载 / 存储 / 网络实时卡片，双线趋势，一键体检，告警时间线，快捷入口（全部锚点跳转） |
+| 系统监控 | 2 秒采样曲线、CPU 时间构成、进程排行与结束进程、磁盘 IO |
+| 存储与硬盘 | 卷用量、块设备表、SMART 抽屉、TRIM、fnOS 存储池 |
+| Docker | 容器 / 镜像 / 网络 / 数据卷；启停、重启、删除、日志、stats、端口直达；磁盘占用卡；四类清理预演；daemon.json 只读卡 |
+| 应用中心 | fnOS 已装应用、26 个服务模板、官方 / 社区镜像二选一、部署预览、1Panel 纳管 |
+| 媒体中心 | 14 类组件、MoviePilot V3 全栈、多目录候选、硬件转码、API 连接、建库扫描、飞牛影视 token |
+| 文件管理 | 三档 scope、面包屑与路径跳转、上传进度、新建、重命名、下载、搜索、文本预览、回收站 |
+| 用户与权限 | fnOS 账号列表、当前身份、用户组；管理员改密走原生接口 |
+| 网络 | 网卡地址与实时速率、路由、DNS、监听端口、ping、测速；多防火墙检测 |
+| 站点运维 | 站点工坊、证书库、数据库、运行环境、编排模板、WAF 草稿、巡检报表 |
+| 日志 | 应用与系统日志、行数切换、SSE 跟随、下载、清空应用日志 |
 | 计划任务 | 5 段 cron 解析、中文描述、下次执行、立即运行、启停、输出留存 |
 | 备份同步 | rsync 增量任务、镜像删除开关、执行历史、输出抽屉 |
-| 告警中心 | CPU / 内存 / 存储 / 温度 / 负载阈值、10 分钟去重、事件时间线、已读 / 清空 / 测试、Webhook |
+| 告警中心 | CPU / 内存 / 存储 / 温度 / 负载阈值、10 分钟去重、事件、已读 / 清空 / 测试、Webhook |
 | 联动引导 | 登录、实例纳管、安装配置、日常使用逐项核对 |
 | 防护名单 | fnOS 原生 ipblocker 双名单、批量增删、粘贴导入、dry-run、审计 |
-| 设置 | 访问密码、fnOS 原生接口、存储授权、10 套主题与背景、刷新间隔、Webhook、审计、配置导出、更新 |
+| 设置 | 访问密码、fnOS 原生接口、存储授权、10 套主题、刷新间隔、Webhook、审计、配置导出、更新 |
 
-## 文件管理（1.5.0）
+## Docker 运维闭环（1.6.0）
+
+### 目录候选
+
+```http
+GET /api/docker/root
+→ { dockerRoot, driver, storageDir, composeProjects[] }
+
+GET /api/paths/candidates
+→ [{ path, label, source, exists, writable, freeBytes, fsId, usedBy[] }]
+```
+
+- `source`：`docker-root` / `compose-dir` / `storage-pool` / `appdata` / `settings` / `manual`。
+- 排序：Docker 根目录同级优先，其次按可用空间降序；同 `fsId` 分组展示。
+- 默认：Docker 同级 `media`（存在则用），否则可用空间最大的可写候选。
+- 校验：存在或可创建 → 可写 → GUARDED → 授权范围；与下载目录不同 `fsId` 时提示「qB/MP 硬链接失效，将走跨盘复制」。
+- 记忆：`settings.paths.byTemplate[tplId]` 为数组，导出与迁移包含该字段。
+
+### 镜像来源
+
+| 来源 | 默认 | 标记 | 服务端 |
+| --- | --- | --- | --- |
+| 官方 | 是 | 推荐 | 使用 `officialImage`，按上游变量与端口 |
+| 社区 / 自定义 | 否 | 非官方 · 使用者自担后果 | 必须 `riskAck`，否则 `403 EIMAGE_CONSENT` |
+
+部署记录写入 `image`、`imageSource`、`communityNote`、`imageDigest`。FnBox **不按镜像名拦截，也不背书第三方授权、完整性与供应链**；生产环境建议官方镜像或自行构建并固定 digest。
+
+### 定位跳转
+
+```js
+FB.goto('/docker', '#container-<id>');
+```
+
+- History 切页 → 等待两帧 → `scrollIntoView({ block: 'center' })` → `.flash` 2 秒。
+- 目标异步渲染时用 `MutationObserver` 等待最多 3 秒，超时 toast「目标未就绪」。
+- 锚点：`svc-` / `container-` / `image-` / `network-` / `volume-` / `site-` / `cert-` / `app-` / `alert-` / `docker-config`。
+- 「查看」默认锚点跳转；外链按钮单独标「新窗口打开」。
+
+### 清理未使用资源
+
+| 类型 | 默认范围 | 额外确认 |
+| --- | --- | --- |
+| 镜像 | 仅 dangling；「全部未使用」需单独开关 | 开关文案写明会删除所有未被引用镜像 |
+| 网络 | 仅未被容器引用；跳过 bridge/host/none 与 1Panel | 项目仍在运行时跳过 |
+| 本地卷 | 仅匿名且 `LINKS=0`；命名卷逐项勾选 | 显示挂载点与项目，数量 + 命名卷二次确认 |
+| 构建缓存 | 只清缓存，不影响镜像 | 按 `--filter id=` 逐条执行 |
+
+```http
+GET  /api/docker/prune/preview?kind=images|networks|volumes|builder
+POST /api/docker/prune   { kind, ids: [...] }
+```
+
+- 空 `ids` 返回 400，禁止无 ids 全量执行。
+- 执行后返回逐项成功 / 失败、`reclaimedEstimateBytes`、`dfDeltaBytes`、before / after。
+- 审计记录 id / name / size、操作人 uid、耗时；失败项保留原因，成功项不回滚。
+
+## 文件管理（1.5.0 起）
 
 ### 三档 scope
 
@@ -72,65 +128,45 @@
 ### 安全边界
 
 - 危险目录：`/etc`、`/boot`、`/usr`、`/bin`、`/sbin`、`/lib`、`/lib64`、`/proc`、`/sys`、`/dev`、`/vol1/@appcenter`、`/vol1/@appdata`。
-- 写入命中返回 `403 EGUARDED`；页面要求二次确认并显式 `override`，服务端写审计。
+- 写入命中返回 `403 EGUARDED`；页面二次确认并显式 `override`，服务端写审计。
 - 默认删除移动到 `data/trash/<ts>/`，页面「回收站」可还原；永久删除要求 `hard=true` 且 `confirm` 等于文件名。
-- 符号链接只展示，不跟随、不作为写入目标；`/etc/shadow`、`/etc/gshadow`、`/root/.ssh` 不提供在线读取。
-- 向 `/` 或系统分区上传 / 新建时提示“系统盘写满会导致 NAS 无法启动”，确认后才提交。
-- `du` 只对选中目录按需触发；列表默认 200 项 / 页；批量删除显示总大小。
-
-## 应用与镜像来源（1.5.0）
-
-`data/catalog.json` 的每个模板包含：
-
-```json
-{
-  "defaultImage": "jellyfin/jellyfin:latest",
-  "communityImages": [
-    { "name": "lscr.io/linuxserver/jellyfin:latest", "tag": "latest", "note": "LinuxServer 社区构建" }
-  ],
-  "imagePolicy": "official-first"
-}
-```
-
-安装抽屉二选一：
-
-- **官方版（默认，推荐）**：使用 `defaultImage`，变量与端口按上游官方文档。
-- **社区版（非官方，自担后果）**：使用 `communityImages` 或自定义镜像；必须勾选「我已了解风险，自行承担后果」，否则按钮置灰、服务端返回 `400 IMAGE_RISK`。
-
-部署记录写入 `imageSource=official|community`，卡片与详情显示黄色「社区镜像」标记，审计同步记录。FnBox **不背书**第三方镜像的授权、完整性与供应链安全。
+- 符号链接只展示，不跟随；`/etc/shadow`、`/etc/gshadow`、`/root/.ssh` 不提供在线读取。
+- 向 `/` 或系统分区上传 / 新建时提示「系统盘写满会导致 NAS 无法启动」，确认后才提交。
+- `du` 仅对选中目录按需触发；列表默认 200 项 / 页；批量删除显示总大小。
 
 ## 安全模型
 
-1. **网络面**：只监听 `127.0.0.1:8621` 与 fnOS 注入的 unix socket，不监听 `0.0.0.0`。
-2. **执行面**：`server/lib/exec.js` 是唯一外部命令入口；白名单、参数正则、超时、maxBuffer，禁止 `sh -c`。
-3. **文件面**：服务端按 scope 解析路径，不信任前端；危险目录需 override；默认软删。
-4. **操作面**：删除、卸载、覆盖、prune 四步确认；`viewer` 写请求服务端 `403 READONLY`。
-5. **审计面**：所有写操作与系统命令记录 uid；root 操作单独标记 `root: true`。
+1. **运行身份**：`fpk/config/privilege` 固定 `run-as: root`；`fpk/cmd/main` 启动前断言 `id -u = 0`，否则 `report_failure` 退出，不静默降级。
+2. **网络面**：只监听 `127.0.0.1:8621` 与 fnOS 注入的 unix socket，不监听 `0.0.0.0`。
+3. **执行面**：`server/lib/exec.js` 是唯一外部命令入口；命令白名单、参数正则、超时、maxBuffer，禁止 `sh -c`。
+4. **文件面**：服务端按 scope 解析绝对路径，不信任前端；危险目录需 override；默认软删。
+5. **操作面**：删除、卸载、覆盖、清理走四步确认；`viewer` 写请求服务端 `403 READONLY`。
+6. **审计面**：所有写操作与系统命令记录 uid；root 操作单独标记 `root: true`。
 
 登录密码由浏览器 RSA-OAEP(SHA-256) 加密，私钥仅驻内存；会话 Cookie `HttpOnly`、`SameSite=Lax`，HTTPS 下加 `Secure` 与 HSTS。更新清单只从 GitHub HTTPS 读取，Ed25519 签名 + SHA256 双重校验。
 
-详见 [`SECURITY.md`](SECURITY.md) 与 [`docs/SECURITY.md`](docs/SECURITY.md)。
+详见 [`docs/SECURITY.md`](docs/SECURITY.md)。
 
 ## 安装与升级
 
 ### 应用中心安装
 
-1. 从 [Releases](https://github.com/seven-XINZ/fnbox/releases) 下载对应平台的 `fnbox_1.5.0_x86.fpk.tar.gz` 或 `fnbox_1.5.0_arm.fpk.tar.gz`，去掉 `.tar.gz` 后缀得到 `.fpk`。
+1. 从 [Releases](https://github.com/seven-XINZ/fnbox/releases) 下载 `fnbox_1.6.0_x86.fpk.tar.gz` 或 `fnbox_1.6.0_arm.fpk.tar.gz`，去掉 `.tar.gz` 后缀得到 `.fpk`。
 2. fnOS 应用中心 → 手动安装 → 选择 `.fpk`。
-3. 首次启动会校验 `id -u = 0`；随后访问 `https://<NAS>:<网关端口>/app/fnbox`。
+3. 首次启动校验 `id -u = 0`；访问 `https://<NAS>:<网关端口>/app/fnbox`。
 
 ### 命令行安装
 
 ```bash
-sudo appcenter-cli install-fpk /path/to/fnbox_1.5.0_x86.fpk -v 1
+sudo appcenter-cli install-fpk /path/to/fnbox_1.6.0_x86.fpk -v 1
 ```
 
-升级时若应用中心提示已安装，使用源码目录安装：
+升级已安装版本：
 
 ```bash
-mkdir -p /tmp/fnbox-stage
-tar xzf fnbox_1.5.0_x86.fpk -C /tmp/fnbox-stage
-sudo appcenter-cli install-local -d /tmp/fnbox-stage -a yes -v 1
+mkdir -p /tmp/fnbox-1.6.0-stage
+tar xzf fnbox_1.6.0_x86.fpk -C /tmp/fnbox-1.6.0-stage
+sudo appcenter-cli install-local -d /tmp/fnbox-1.6.0-stage -a yes -v 1
 ```
 
 ### 目录
@@ -141,20 +177,16 @@ sudo appcenter-cli install-local -d /tmp/fnbox-stage -a yes -v 1
 | `/vol1/@appdata/fnbox` | 数据、Compose、回收站、审计 |
 | `/vol1/@appconf/fnbox` | fnOS 应用配置 |
 
-### 升级注意
-
-- 1.5.0 起进程为 root；旧版的 `fnbox` 包用户目录无需 chown，root 可直接读写。
-- 升级前建议备份 `@appdata/fnbox` 与 `@appconf/fnbox`；应用内更新会先备份 JSON 配置。
-- 若 4443 网关 token 在重启后失效，从 fnOS 桌面重新打开 FnBox 或访问 `/app/fnbox/login` 重新登录。
+升级前建议备份 `@appdata/fnbox` 与 `@appconf/fnbox`。若 4443 网关 token 在重启后失效，从 fnOS 桌面重新打开 FnBox 或访问 `/app/fnbox/login`。
 
 ## 开发
 
 ```bash
-npm run check     # 静态检查 119 项
-npm test          # 实跑自检 93 项
-node scripts/ui-check.mjs   # 六视口 Playwright 断言 + 截图
-npm run release   # 构建 x86 + ARM
-node scripts/sign-release.mjs  # 生成 release/manifest.json 与 SHA256SUMS
+npm run check                 # 静态检查
+npm test                      # 实跑自检（临时端口 + 写操作）
+node scripts/ui-check.mjs     # 六视口 Playwright 断言 + 截图
+npm run release               # 构建 x86 + ARM
+node scripts/sign-release.mjs # release/manifest.json 与 SHA256SUMS
 ```
 
 要求 Node.js ≥ 18（目标机 Node 22）。Playwright 使用环境已有浏览器；可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定 Chromium。
@@ -166,16 +198,16 @@ fpk/                 manifest、privilege、cmd/main、图标
 server/
   index.js           单进程入口、路由与静态服务
   core/              auth / store / audit / paths / events / jobs
-  lib/               exec（唯一命令入口）/ util / fnosws / media / onepanel
-  routes/            API：files/apps/docker/storage/network/ops/...
+  lib/               exec（唯一命令入口）/ pathcatalog / dockercli / media / onepanel
+  routes/            API：docker/paths/media/files/apps/storage/network/ops/...
 web/
   index.html         单页外壳（侧栏 + 顶栏 + #view）
   ui.js              FB 基础库：图标、格式化、抽屉、弹窗、图表
-  app.js             路由、API 封装、顶栏、SSE、侧栏抽屉
+  app.js             路由、API、顶栏、SSE、FB.goto、侧栏抽屉
   modules/           17 个页面模块（mount / refresh / cleanup）
-data/catalog.json    26 个应用模板 + 官方/社区镜像
-scripts/              check / selftest / ui-check / build-fpk / sign-release
-docs/                 SECURITY、media-stack、部署与验收记录
+data/catalog.json    应用模板
+scripts/             check / selftest / ui-check / build-fpk / sign-release
+docs/                SECURITY、media-stack、PR、验收记录
 ```
 
 ## 环境变量
@@ -201,7 +233,8 @@ docs/                 SECURITY、media-stack、部署与验收记录
 
 - 统一 `/api/<域>/<动作>`；写操作要求 CSRF + admin，`viewer` 服务端 `403 READONLY`。
 - 实时刷新只走 `/api/stream` SSE，不轮询、不整页 reload；滚动位置与筛选状态保持。
-- 每页有空 / 加载 / 错误 / 无权限四态；删除、卸载、覆盖类操作四步确认。
+- 每页有空 / 加载 / 错误 / 无权限四态；删除、卸载、覆盖、清理四步确认。
+- 前端只认 code：`EIMAGE_CONSENT` / `ENOTFOUND` / `EPARTIAL` / `EPERM` / `EGUARDED` / `READONLY`，不解析文案。
 - 样式只使用 `web/tokens.css` 与 `web/app.css`；圆角 12 / 8 / 999 / 16，间距 8 的倍数。
 
 ## 移动端适配
@@ -218,13 +251,16 @@ docs/                 SECURITY、media-stack、部署与验收记录
 - [媒体栈与官方/社区镜像](docs/media-stack.md)
 - [MoviePilot V3 全栈](docs/moviepilot-v3-stack.md)
 - [飞牛影视登录鉴权协议](docs/fnos-media-auth.md)
+- [1.6.0 PR 说明](docs/PR-1.6.0.md)
+- [1.6.0 验收记录](docs/验收-1.6.0.md)
 - [1.5.0 验收记录](docs/验收-1.5.0.md)
 
 ## 已知限制
 
-- fnOS 私有 WebSocket 协议随系统版本可能变化；连接失败时只影响原生数据页。
+- fnOS 私有 WebSocket 协议随系统版本可能变化；失败只影响原生数据页。
 - 带宽测速依赖外网可达；离线环境会失败并提示。
 - 社区镜像、第三方项目授权与上游供应链由使用者自行核验；FnBox 不做背书。
+- Docker 清理的实际回收量以 `docker system df` 前后差值为准，`RECLAIMABLE` 只是估算。
 - 1Panel 卸载仍要求确认词与影响清单；只卸载 1Panel，不删除 Docker 容器、Compose 或数据卷。
 
 ## License
