@@ -1,5 +1,24 @@
 # FnBox CHANGELOG
 
+## 1.9.0（2026-12-07）
+
+### IP 访问地图（M9）
+- 新增 `server/lib/map/reader.js`：inode + offset 增量读、轮转/截断重开、8MB 分片、半行回退；归属地就绪前暂停，上传后游标重置重放。
+- 新增 `geo.js` 离线 CSV 二分检索 + LRU4096；少于 1 万行拒绝，`.xdb/.mmdb` 明确返回 `415 EFORMAT`，归属地库不进安装包。
+- 新增 `agg.js`：5 秒桶 × 144、分钟 rollup、7 天保留、top30 + other；原始事件仅内存 12 分钟。
+- 新增 `routes/map.js`：meta / summary / hits / hits-export / hub / geo-upload；IP 入库掩 `/24`，viewer 仅见聚合，admin 导出需 `confirm=EXPORT` 并写审计。
+- 新增离线世界/中国 SVG 底图，共用等距圆柱坐标；中国视图用 `getScreenCTM()` 对齐气泡。
+- 前端访问/拦截、5m/1h/24h、世界/中国；SSE `topics=map`，断线 5 秒轮询；keyed diff 切档不重建气泡。
+- 气泡 1.2s × 3 闪烁、按年龄衰减；Canvas 流星 1200ms 到达、22% 尾长、16 段隔段、帧耗时超限降并发、后台停帧。
+- 命中抽屉、省份联动 `?province=`、历史中国省份热力、标签避让、无障碍与 reduced-motion。
+- `scripts/map-accept.mjs` 12 条断言全绿；`npm run check` 145/0，`npm test` 161/0。
+
+### 媒体中心
+- 新增 `server/lib/media-ecosystem.js` 与 `/api/media/overview` 的 `ecosystem` 字段：11 个飞牛影视 GitHub 项目，含分组、形态、许可证、发布页、文档、风险与标签。
+- 媒体中心新增「飞牛影视生态」区，支持按客户端 / 在线扩展 / 整理刮削 / 入库 STRM / 配套服务筛选；外链只打开 GitHub / Release / 文档，不下载、不执行、不自动安装。
+- 新增 `docs/media-ecosystem.md`，给出推荐组合、同类扩展冲突与数据安全说明。
+- 新增生态索引完整性、链接唯一性与 HTTPS 外链断言；`npm test` 161/0。
+
 ## 1.8.0（2026-12-07）
 
 ### 底座（Jobs / Events / 审计）

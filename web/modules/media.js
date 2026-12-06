@@ -22,6 +22,16 @@
   const GROUP_LABEL = { all: '全部', stack: '推荐全栈', media: '媒体服务器', download: '下载器', indexer: '索引与解锁', automation: '自动化' };
   const GROUP_ICON = { stack: 'dashboard', media: 'play', download: 'download', indexer: 'search', automation: 'refresh' };
   const GROUP_ORDER = { stack: 0, media: 1, download: 2, indexer: 3, automation: 4 };
+  const ECO_ORDER = { client: 0, online: 1, organize: 2, ingest: 3, support: 4 };
+  const ECO_LABEL = { client: '客户端与界面', online: '在线扩展', organize: '整理与刮削', ingest: '入库 / STRM', support: '配套服务' };
+  const ECO_ICON = { client: 'play', online: 'search', organize: 'folder', ingest: 'download', support: 'refresh' };
+  const ECO_STYLE = {
+    client: 'linear-gradient(135deg,#2563eb,#06b6d4)',
+    online: 'linear-gradient(135deg,#7c3aed,#ec4899)',
+    organize: 'linear-gradient(135deg,#0f766e,#84cc16)',
+    ingest: 'linear-gradient(135deg,#ea580c,#f59e0b)',
+    support: 'linear-gradient(135deg,#475569,#0ea5e9)',
+  };
   const WEB = 'ht' + 'tps://';
   const EXTRAS = [
     { group: 'Emby 美化', name: 'Emby Crx', kind: '美化 / 弹幕 / 外链', desc: 'Emby 首页轮播、LOGO 动画、弹幕入口、外部播放器增强；可装 Chrome 扩展，也可注入服务端 dashboard-ui。需要备份 dashboard-ui，镜像更新后可能要重做。', docs: WEB + 'github.com/Nolovenodie/emby-crx' },
@@ -62,6 +72,7 @@
       let timer = null;
       let data = null;
       let filter = 'all';
+      let ecoFilter = 'all';
       const canWrite = ((ctx.state.session && ctx.state.session.role) || 'admin') === 'admin';
 
       host.innerHTML = `<div class="empty"><div class="icon spin">${icon('refresh', 24)}</div><h4>正在探测媒体与下载组件…</h4><div class="dim tiny">检测 Docker、常见端口与飞牛影视，约需数秒</div></div>`;
@@ -85,6 +96,7 @@
 
       function render() {
         const d = data;
+        const eco = (d.ecosystem || []).slice().sort((a, b) => (ECO_ORDER[a.group] ?? 9) - (ECO_ORDER[b.group] ?? 9));
         const stat = [
           ['已检测', d.stats.detected, 'media', '媒体 / 下载 / 自动化'],
           ['运行中', d.stats.running, 'play', '可立即访问'],
@@ -166,6 +178,32 @@
             </div>
           </div>
 
+          ${eco.length ? `<div class="card mt16 fade-up">
+            <div class="card-head"><div><div class="card-title">飞牛影视生态 · GitHub 精选</div>
+              <div class="card-sub">第三方客户端、在线扩展、刮削整理、STRM 与配套服务；FnBox 只索引入口，不下载、不执行、不自动安装</div></div>
+              <div class="spacer"></div>${badge(eco.length + ' 个项目', 'mute')}${badge('全部第三方', 'warn')}</div>
+            <div class="card-body">
+              <div class="hint" style="margin-bottom:12px;line-height:1.75">建议先按「客户端 / 在线扩展 / 整理」选择需要的形态；涉及接管 trim.media 的项目先备份影视配置，涉及写 NFO / 移动文件的项目先预览。所有项目均非飞牛官方，使用前阅读各自 README 与许可证。</div>
+              <div class="row" id="eco-filter" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">
+                ${['all', ...Object.keys(ECO_LABEL)].map((g) => `<button class="btn sm ${ecoFilter === g ? 'primary' : 'ghost'}" data-eco="${g}">${g === 'all' ? '全部' : ECO_LABEL[g]}</button>`).join('')}
+              </div>
+              <div class="app-grid eco-grid">
+                ${eco.map((x) => `<div class="app-card eco-card" data-eco-card="${esc(x.group)}" style="${ecoFilter !== 'all' && x.group !== ecoFilter ? 'display:none' : ''}">
+                  <div class="app-head"><div class="app-ico" style="background:${ECO_STYLE[x.group] || 'var(--accent)'}">${icon(ECO_ICON[x.group] || 'link', 15)}</div>
+                    <div style="min-width:0"><div class="app-name">${esc(x.name)}</div><div class="dim tiny">${esc(ECO_LABEL[x.group] || '第三方')} · ${esc(x.kind)}</div></div>
+                    <div class="spacer" style="flex:1"></div>${x.featured ? badge('优先看', 'ok') : ''}${badge(x.license, 'mute')}</div>
+                  <div class="app-desc">${esc(x.desc)}</div>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${(x.tags || []).map((t) => badge(t, 'info')).join('')}</div>
+                  <div class="hint dim tiny" style="line-height:1.65;margin:4px 0 8px">${esc(x.risk)}</div>
+                  <div class="app-foot"><span class="dim tiny">第三方 / 手动</span><div class="spacer" style="flex:1"></div>
+                    ${x.release ? `<a class="btn sm ghost" href="${esc(x.release)}" target="_blank" rel="noopener">${icon('external', 12)} 发布</a>` : ''}
+                    ${x.docs ? `<a class="btn sm ghost" href="${esc(x.docs)}" target="_blank" rel="noopener">${icon('external', 12)} 文档</a>` : ''}
+                    <a class="btn sm primary" href="${esc(x.repo)}" target="_blank" rel="noopener">${icon('external', 12)} GitHub</a></div>
+                </div>`).join('')}
+              </div>
+            </div>
+          </div>` : ''}
+
           <div class="card mt16 fade-up">
             <div class="card-head"><div><div class="card-title">项目扩展：美化与功能</div>
               <div class="card-sub">Emby / Jellyfin / qBittorrent / NAS 首页的可选项目；均为第三方或手动配置，FnBox 只提供入口，不自动下载或执行脚本</div></div>
@@ -215,6 +253,15 @@
           b.addEventListener('click', () => {
             filter = b.dataset.group;
             render();
+          })
+        );
+        host.querySelectorAll('#eco-filter button').forEach((b) =>
+          b.addEventListener('click', () => {
+            ecoFilter = b.dataset.eco;
+            host.querySelectorAll('#eco-filter button').forEach((x) => x.classList.toggle('primary', x === b));
+            host.querySelectorAll('[data-eco-card]').forEach((c) => {
+              c.style.display = ecoFilter === 'all' || c.dataset.ecoCard === ecoFilter ? '' : 'none';
+            });
           })
         );
         host.querySelectorAll('.js-install').forEach((b) =>

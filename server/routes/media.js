@@ -5,6 +5,7 @@ import { start as startCommand } from '../lib/exec.js';
 import * as dockercli from '../lib/dockercli.js';
 import { candidates as pathCandidates, validateInstallPath, sameFs } from '../lib/pathcatalog.js';
 import { libraryLock } from '../lib/mediaops.js';
+import { ecosystemList } from '../lib/media-ecosystem.js';
 import { isGuarded } from './files.js';
 import {
   TEMPLATES,
@@ -354,6 +355,7 @@ async function overview(ctx) {
     roots,
     host: ctx.hostname(),
     services,
+    ecosystem: ecosystemList(),
     templates: TEMPLATES.map((t) => ({
       id: t.id,
       name: t.name,

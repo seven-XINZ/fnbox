@@ -146,6 +146,14 @@ async function main() {
   else bad('媒体模板镜像元数据缺失', `社区源 ${communityTpls.length} 个`);
   const allCustom = TEMPLATES.every((t) => resolveMediaImage(t, { imageSource: 'custom', image: `registry.example.com/team/${t.id}:1` }).ok);
   (allCustom ? ok : bad)('全部媒体模板接受自定义镜像', `templates=${TEMPLATES.length}`);
+  const eco = mo.data.ecosystem || [];
+  const ecoNeed = ['anibox', 'fntv-electron', 'fntv', 'fnmedia-ext', 'xieyin', 'smartstrm'];
+  const ecoMetaOk = eco.length >= 10 && eco.every((x) => x.id && x.name && x.group && x.kind && x.desc && x.risk && Array.isArray(x.tags) && /^https:\/\/github\.com\//.test(x.repo));
+  const ecoUnique = new Set(eco.map((x) => x.repo)).size === eco.length;
+  if (ecoMetaOk && ecoUnique && ecoNeed.every((id) => eco.some((x) => x.id === id))) ok('飞牛影视生态索引完整', `${eco.length} 个 GitHub 项目，链接唯一`);
+  else bad('飞牛影视生态索引缺失或字段不完整', `count=${eco.length} unique=${new Set(eco.map((x) => x.repo)).size}`);
+  const ecoActionsOk = eco.every((x) => !x.release || /^https:\/\/github\.com\//.test(x.release));
+  (ecoActionsOk ? ok : bad)('生态项目外链均为 GitHub HTTPS', `links=${eco.reduce((n, x) => n + 1 + (x.release ? 1 : 0) + (x.docs ? 1 : 0), 0)}`);
 
   const mp = templateById('moviepilot');
   const mpYaml = buildCompose(mp, { mediaRoot: '/tmp/media', configRoot: '/tmp/cfg', port: 3000, timezone: 'Asia/Shanghai', puid: 1000, pgid: 1000 });

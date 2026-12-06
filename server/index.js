@@ -225,6 +225,8 @@ function serveStatic(req, res, urlPath) {
   if (ext === '.html') {
     // 注入 <base> 与 app-base：桌面网关前缀下前端才能正确解析相对地址
     let html = fs.readFileSync(file, 'utf8');
+    // 统一版本戳，避免升级后浏览器命中旧模块缓存
+    html = html.replace(/\?v=[^"']*/g, `?v=${PKG.version}`);
     const href = (BASE && BASE !== '/' ? BASE : '') + '/';
     if (!/<base /i.test(html)) {
       html = html.replace(/<head(\s*[^>]*)>/i, (m) => `${m}\n  <base href="${href}">\n  <meta name="app-base" content="${href}">`);

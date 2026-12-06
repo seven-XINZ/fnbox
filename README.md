@@ -2,11 +2,22 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.8.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.8.0)
+[![Version](https://img.shields.io/badge/version-1.9.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.9.0)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
+
+## 1.9.0 更新重点
+
+- **媒体中心 · 飞牛影视生态**：内置 11 个 GitHub 项目索引，覆盖 AniBox、fntv-electron、FNTV、fnmedia-ext / Turbo / fnos_media_ext、撷引、fnos-media-suite、SmartStrm、飞影、danmu_api；按客户端 / 在线扩展 / 整理刮削 / 入库 STRM / 配套服务筛选，附发布页、文档与风险提示，不下载、不自动安装。
+- **IP 访问地图**：离线世界/中国 SVG 底图，OpenResty / Nginx `access.log` 增量采集，本地 CSV 归属地，无在线瓦片、无外部 IP 定位 API、无 WebGL。
+- 5 秒聚合 + 12 分钟内存环形窗口；SSE `map.tick` 增量推送，断线 5 秒轮询兜底；访问/拦截双档、5m/1h/24h、世界/中国视图。
+- 新事件气泡 1.2 秒 × 3 次闪烁，半径按年龄衰减；点地域联动 `?province=` 命中抽屉；IP 入库掩 `/24`，viewer 仅见聚合，admin 导出需二次确认并写审计。
+- Canvas 流星从 HUB 飞向新点位，1200ms 到达、22% 尾长、16 段隔段；帧耗时连续超限自动降低并发，后台标签页停止 rAF。
+- 自动化验收：`node scripts/map-accept.mjs` 12 项全绿；`npm run check` 145/0，`npm test` 161/0。
+
+完整说明见 [Release v1.9.0](https://github.com/seven-XINZ/fnbox/releases/tag/v1.9.0)、[`docs/map.md`](docs/map.md) 与 [`docs/验收-1.9.0.md`](docs/验收-1.9.0.md)。
 
 ## 1.8.0 更新重点
 
@@ -153,22 +164,22 @@ POST /api/docker/prune   { kind, ids: [...] }
 
 ### 应用中心安装
 
-1. 从 [Releases](https://github.com/seven-XINZ/fnbox/releases) 下载 `fnbox_1.8.0_x86.fpk.tar.gz` 或 `fnbox_1.8.0_arm.fpk.tar.gz`，去掉 `.tar.gz` 后缀得到 `.fpk`。
+1. 从 [Releases](https://github.com/seven-XINZ/fnbox/releases) 下载 `fnbox_1.9.0_x86.fpk.tar.gz` 或 `fnbox_1.9.0_arm.fpk.tar.gz`，去掉 `.tar.gz` 后缀得到 `.fpk`。
 2. fnOS 应用中心 → 手动安装 → 选择 `.fpk`。
 3. 首次启动校验 `id -u = 0`；访问 `https://<NAS>:<网关端口>/app/fnbox`。
 
 ### 命令行安装
 
 ```bash
-sudo appcenter-cli install-fpk /path/to/fnbox_1.8.0_x86.fpk -v 1
+sudo appcenter-cli install-fpk /path/to/fnbox_1.9.0_x86.fpk -v 1
 ```
 
 升级已安装版本：
 
 ```bash
-mkdir -p /tmp/fnbox-1.8.0-stage
-tar xzf fnbox_1.8.0_x86.fpk -C /tmp/fnbox-1.8.0-stage
-sudo appcenter-cli install-local -d /tmp/fnbox-1.8.0-stage -a yes -v 1
+mkdir -p /tmp/fnbox-1.9.0-stage
+tar xzf fnbox_1.9.0_x86.fpk -C /tmp/fnbox-1.9.0-stage
+sudo appcenter-cli install-local -d /tmp/fnbox-1.9.0-stage -a yes -v 1
 ```
 
 ### 目录
@@ -250,11 +261,13 @@ docs/                SECURITY、media-stack、PR、验收记录
 
 - [安全模型](docs/SECURITY.md)
 - [部署与升级](docs/deploy.md)
+- [飞牛影视 GitHub 生态](docs/media-ecosystem.md)
+- [IP 访问地图](docs/map.md)
 - [媒体栈与官方/社区镜像](docs/media-stack.md)
 - [MoviePilot V3 全栈](docs/moviepilot-v3-stack.md)
 - [飞牛影视登录鉴权协议](docs/fnos-media-auth.md)
-- [1.6.0 PR 说明](docs/PR-1.8.0.md)
-- [1.6.0 验收记录](docs/验收-1.8.0.md)
+- [1.8.0 PR 说明](docs/PR-1.8.0.md)
+- [1.8.0 验收记录](docs/验收-1.8.0.md)
 - [1.5.0 验收记录](docs/验收-1.5.0.md)
 
 ## 已知限制

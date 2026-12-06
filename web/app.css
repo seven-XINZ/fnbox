@@ -753,3 +753,12 @@ table.tbl { max-width: 100%; }
 .ring-name { font-size:12px; color:var(--dim); }
 .ring-value { font-size:12px; color:var(--text); margin-top:3px; }
 @media (max-width:520px) { .ring-svg { width:84px; height:84px; } .ring-grid { gap:10px 12px; } .ring-svg text { font-size:19px; } }
+
+/* 飞牛影视 GitHub 生态：信息密度高于应用卡片，使用更宽的自适应列，避免窄列把按钮挤成竖排 */
+.eco-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: stretch; }
+.eco-card .app-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eco-card .app-desc { min-height: 54px; }
+.eco-card .app-foot { flex-wrap: wrap; }
+.eco-card .app-foot > * { flex: 0 0 auto; }
+.eco-card .app-foot .dim { white-space: nowrap; }
+@media (max-width: 900px) { .eco-grid { grid-template-columns: 1fr; } }
