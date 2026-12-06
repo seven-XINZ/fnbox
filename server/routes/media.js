@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { start as startCommand } from '../lib/exec.js';
 import * as dockercli from '../lib/dockercli.js';
 import { candidates as pathCandidates, validateInstallPath, sameFs } from '../lib/pathcatalog.js';
+import { libraryLock } from '../lib/mediaops.js';
 import { isGuarded } from './files.js';
 import {
   TEMPLATES,
@@ -495,14 +496,14 @@ export default function routes(ctx) {
         }
         const custom = normalizeImage(rawImage);
         const isCustom = !!custom && custom !== tpl.officialImage && custom !== tpl.image;
-        const imageSource = isCustom || imageSourceRaw === 'community' ? 'community' : 'official';
+        const imageSource = imageSourceRaw === 'custom' ? 'custom' : (imageSourceRaw === 'community' || isCustom ? 'community' : 'official');
         const resolved = resolveMediaImage(tpl, {
           imageSource,
           image: custom,
           communityImage: config.communityImage || body.communityImage || '',
         });
-        if (!resolved.ok) throw fail(resolved.reason, 400);
-        if (imageSource === 'community' && !riskAck) {
+        if (!resolved.ok) throw Object.assign(fail(resolved.reason, resolved.code === 'EIMAGEINVALID' ? 415 : 400), { code: resolved.code });
+        if (imageSource !== 'official' && !riskAck) {
           throw Object.assign(fail('社区/自定义镜像必须勾选「我已了解风险，自行承担后果」', 403), { code: 'EIMAGE_CONSENT' });
         }
         const image = tpl.id === 'mpstack' ? '' : resolved.image;
@@ -620,7 +621,7 @@ export default function routes(ctx) {
           imageLicense: resolved.license || '',
           imageRisk: resolved.risk || '',
           imageDigest: resolved.digest || '',
-          riskAck: imageSource === 'community' ? riskAck : false,
+          riskAck: imageSource === 'official' ? false : riskAck,
           components,
           image: image || images.mp || tpl.image,
           images,
@@ -646,7 +647,7 @@ export default function routes(ctx) {
           roots: mediaRoots,
         });
         runDeploy(ctx, entry, 'up');
-        const imageNotice = imageSource === 'community'
+        const imageNotice = imageSource !== 'official'
           ? '安装任务已启动；社区/自定义镜像：FnBox 不背书第三方授权与供应链，请自行确认来源和兼容性'
           : crossFsWarning ? '安装任务已启动；' + crossFsWarning
             : '';
@@ -818,6 +819,11 @@ export default function routes(ctx) {
         const name = String(body.name || '').trim();
         if (!name) throw fail('请填写媒体库名称');
         const type = String(body.type || 'movies');
+        const settings = ctx.store.get('settings') || {};
+        const lock = libraryLock(settings);
+        if (lock.lockedAt && lock.kind && lock.kind !== type) throw fail('媒体库类型创建后不可修改（当前 ' + lock.kind + '）', 409);
+        settings.media = { ...(settings.media || {}), libraryLock: { ...lock, kind: lock.kind || type, metaLang: lock.metaLang || 'zh-CN', adult: lock.adult === true, lockedAt: lock.lockedAt || Date.now() } };
+        ctx.store.set('settings', settings);
         const paths = (Array.isArray(body.paths) ? body.paths : [body.path]).map(String).filter(Boolean);
         if (!paths.length) throw fail('请填写容器内路径');
         for (const p of paths) if (!p.startsWith('/media/')) throw fail('路径必须以 /media/ 开头');

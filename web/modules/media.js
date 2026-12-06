@@ -414,6 +414,11 @@
             <div class="row wrap mt8" style="gap:16px">
               <label class="row" style="gap:7px"><input type="radio" name="mi-source" value="official" checked /><span>官方版 ${badge('推荐', 'ok')}</span></label>
               <label class="row" style="gap:7px"><input type="radio" name="mi-source" value="community" ${(tpl.communityImages || []).length ? '' : 'disabled'} /><span>社区版 ${(tpl.communityImages || []).length ? badge('非官方 · 使用者自担后果', 'warn') : badge('仅官方', 'mute')}</span></label>
+              <label class="row" style="gap:7px"><input type="radio" name="mi-source" value="custom" /><span>自定义镜像 ${badge('非官方 · 使用者自担后果', 'warn')}</span></label>
+            </div>
+            <div id="mi-custom" class="mt8" style="display:none">
+              <label class="fld"><span>自定义镜像 <span class="dim tiny">完整 repository:tag 或 @sha256，不会自动补 latest</span></span><input id="mi-custom-image" autocomplete="off" placeholder="ghcr.io/owner/image:tag" /></label>
+              <div class="hint dim tiny">提交前服务端执行 docker manifest inspect；失败返回 415 EIMAGEINVALID。</div>
             </div>
             <div id="mi-community" class="mt8" style="display:none">
               ${(tpl.communityImages || []).length ? `<div class="grid g2">${tpl.communityImages.map((x, i) => `<label class="fld"><span><input type="radio" name="mi-community-image" value="${esc(x.name + ':' + x.tag)}" ${i === 0 ? 'checked' : ''} /> ${esc(x.name)}:${esc(x.tag)}</span><div class="hint dim tiny">${esc(x.note)} · ${esc(x.license)} · ${esc(x.risk)}</div></label>`).join('')}</div>` : '<div class="hint dim tiny">该模板暂无可信社区源，仅提供官方镜像；仍可在高级区填写自定义镜像并勾选免责。</div>'}
@@ -522,11 +527,13 @@
         function syncSource() {
           const src = dr.body.querySelector('input[name="mi-source"]:checked')?.value || 'official';
           const community = dr.body.querySelector('#mi-community');
+          const customBox = dr.body.querySelector('#mi-custom');
           const riskWrap = dr.body.querySelector('#mi-risk-wrap');
           const risk = dr.body.querySelector('#mi-risk');
-          const custom = !!dr.body.querySelector('#mi-image')?.value.trim() || [...dr.body.querySelectorAll('.mi-image')].some((x) => x.value.trim());
-          const needRisk = src === 'community' || custom;
+          const advancedCustom = !!dr.body.querySelector('#mi-image')?.value.trim() || [...dr.body.querySelectorAll('.mi-image')].some((x) => x.value.trim());
+          const needRisk = src === 'community' || src === 'custom' || advancedCustom;
           if (community) community.style.display = src === 'community' ? '' : 'none';
+          if (customBox) customBox.style.display = src === 'custom' ? '' : 'none';
           if (riskWrap) riskWrap.style.display = needRisk ? 'flex' : 'none';
           const go = dr.body.querySelector('#mi-go');
           if (go) go.disabled = needRisk && !(risk && risk.checked);
@@ -539,6 +546,7 @@
         dr.body.querySelectorAll('input[name="mi-source"]').forEach((r) => r.addEventListener('change', syncSource));
         dr.body.querySelector('#mi-risk')?.addEventListener('change', syncSource);
         dr.body.querySelector('#mi-image')?.addEventListener('input', syncSource);
+        dr.body.querySelector('#mi-custom-image')?.addEventListener('input', syncSource);
         dr.body.querySelectorAll('.mi-image').forEach((x) => x.addEventListener('input', syncSource));
         refreshAssign();
         syncSource();
@@ -571,9 +579,10 @@
           const imageSource = dr.body.querySelector('input[name="mi-source"]:checked')?.value || 'official';
           const riskAck = !!dr.body.querySelector('#mi-risk')?.checked;
           const communityImage = dr.body.querySelector('input[name="mi-community-image"]:checked')?.value || '';
-          const customImage = image || Object.values(images).find(Boolean) || '';
-          if (imageSource === 'community' && !riskAck) { FB.toast('社区/自定义镜像必须勾选免责', 'err'); return; }
-          if (customImage && !riskAck) { FB.toast('自定义镜像必须勾选免责', 'err'); return; }
+          const customImage = dr.body.querySelector('#mi-custom-image')?.value.trim() || '';
+          if (imageSource === 'custom' && !customImage) { FB.toast('请填写自定义镜像 repository:tag', 'err'); return; }
+          if (imageSource !== 'official' && !riskAck) { FB.toast('社区/自定义镜像必须勾选免责', 'err'); return; }
+          if (imageSource === 'custom' && !/^[a-zA-Z0-9][a-zA-Z0-9._\/-]*:[a-zA-Z0-9_][a-zA-Z0-9._-]{0,127}$/.test(customImage) && !/@sha256:[a-f0-9]{64}$/i.test(customImage)) { FB.toast('自定义镜像必须含显式 tag 或完整 sha256', 'err'); return; }
           const hardware = !!dr.body.querySelector('#mi-hw')?.checked;
           try {
             const r = await ctx.api('/api/media/install', {
@@ -597,7 +606,7 @@
                 username: dr.body.querySelector('#mi-user')?.value || '',
                 password: dr.body.querySelector('#mi-pass')?.value || '',
                 components,
-                image,
+                image: imageSource === 'custom' ? customImage : image,
                 images,
                 addons: [...dr.body.querySelectorAll('.mi-addon:checked')].map((x) => x.value),
               }),

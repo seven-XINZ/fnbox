@@ -195,16 +195,22 @@
       };
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (reveal()) return;
-        const obs = new MutationObserver(() => { if (reveal()) { obs.disconnect(); clearInterval(timer); } });
+        let stopped = false;
+        const stop = () => { stopped = true; obs.disconnect(); };
+        const obs = new MutationObserver(() => { if (reveal()) stop(); });
         obs.observe($('#view') || document.body, { childList: true, subtree: true });
-        const timer = setInterval(() => {
-          if (reveal()) { obs.disconnect(); clearInterval(timer); return; }
+        const tick = () => {
+          if (stopped) return;
+          if (reveal()) { stop(); return; }
           if (Date.now() - started > timeout) {
-            obs.disconnect(); clearInterval(timer);
+            stop();
             FB.toast('目标未就绪', 'warn', 4000);
             resolve(false);
+            return;
           }
-        }, 250);
+          setTimeout(tick, 250);
+        };
+        setTimeout(tick, 250);
       }));
     });
   }

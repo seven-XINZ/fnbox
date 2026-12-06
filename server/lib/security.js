@@ -84,6 +84,10 @@ export function getSession(sid) {
   return s;
 }
 
+export function listSessions() {
+  return [...sessions.values()].map((s) => ({ sid: s.sid, user: s.user || 'local', role: s.role || 'admin', createdAt: s.createdAt, lastAt: s.lastAt, ua: s.ua || '' }));
+}
+
 export function dropSession(sid) {
   sessions.delete(sid);
 }

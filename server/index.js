@@ -124,6 +124,8 @@ import streamRoutes from './routes/stream.js';
 import guardRoutes from './routes/guard.js';
 import jobsRoutes from './routes/jobs.js';
 import auditRoutes from './routes/audit.js';
+import mediaOpsRoutes from './routes/mediaops.js';
+import adminOpsRoutes from './routes/adminops.js';
 
 const table = [];
 const modules = [
@@ -152,6 +154,8 @@ const modules = [
   guardRoutes,
   jobsRoutes,
   auditRoutes,
+  mediaOpsRoutes,
+  adminOpsRoutes,
 ];
 
 for (const mod of modules) {
@@ -189,7 +193,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const PUBLIC = new Set(['/api/health', '/api/session', '/api/login', '/api/login/key', '/api/logout', '/api/auth/accounts/public', '/api/login/nas/start', '/api/login/nas/oauth', '/api/login/nas/token']);
+const PUBLIC = new Set(['/api/health', '/api/session', '/api/login', '/api/login/key', '/api/logout', '/api/auth/accounts/public', '/api/login/nas/start', '/api/login/nas/oauth', '/api/login/nas/token', '/api/media/webhook']);
 
 function serveStatic(req, res, urlPath) {
   let rel = urlPath;
@@ -264,6 +268,16 @@ async function handle(req, res) {
     // 访问控制：本机密码或 fnOS 管理员账号任一启用，都要求先登录
     const needAuth = (ctx.authEnabled() || ctx.fnos.status().authAvailable || ctx.localAccounts().length > 0) && !PUBLIC.has(urlPath);
     let session = sessionFrom(req);
+    const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!session && bearer) {
+      try {
+        const crypto = await import('node:crypto');
+        const settings = store.get('settings') || {};
+        const hash = crypto.createHash('sha256').update(bearer).digest('hex');
+        const hit = (settings.access?.tokens || []).find((t) => t.hash === hash);
+        if (hit) { hit.lastAt = Date.now(); store.set('settings', settings); session = { sid: 'token:' + hit.id, user: hit.name, role: hit.role, csrf: '', token: true }; }
+      } catch {}
+    }
     if (needAuth && !session) {
       sendJson(res, { ok: false, error: '未登录', code: 'UNAUTHORIZED' }, 401);
       return;
@@ -276,8 +290,12 @@ async function handle(req, res) {
         return;
       }
       if (session.role !== 'admin') {
-        sendJson(res, { ok: false, error: '当前为只读账号，无法执行写操作', code: 'READONLY' }, 403);
-        return;
+        const candidate = table.find((r) => r.method === req.method && r.re.exec(urlPath));
+        const operatorOk = session.role === 'operator' && candidate && !/delete|prune|uninstall|remove|kick|restore|revoke|stop/i.test(urlPath) && /^\/api\/(jobs|media|services|notify|backupv2\/run|schedules\/[^/]+\/catchup|access\/roles)/.test(urlPath);
+        if (!operatorOk) {
+          sendJson(res, { ok: false, error: '当前角色无权执行该写操作', code: 'READONLY' }, 403);
+          return;
+        }
       }
     }
 
