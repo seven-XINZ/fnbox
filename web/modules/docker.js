@@ -30,6 +30,7 @@
               <button class="tab active" data-tab="overview">概览</button>
               <button class="tab" data-tab="containers">容器</button>
               <button class="tab" data-tab="images">镜像</button>
+              <button class="tab" data-tab="compose">编排</button>
               <button class="tab" data-tab="networks">网络</button>
               <button class="tab" data-tab="volumes">数据卷</button>
             </div>
@@ -73,6 +74,7 @@
       let query = '';
       let selected = new Set();
       let batchKind = '';
+      let composeList = [];
 
       function diskHtml(df) {
         const rows = [
@@ -147,7 +149,7 @@
         const filterBox = host.querySelector('#dk-filter');
         if (filterBox) filterBox.style.display = tab === 'containers' ? '' : 'none';
         const searchBox = host.querySelector('#dk-search');
-        if (searchBox) { searchBox.placeholder = tab === 'images' ? '搜索镜像 / 标签' : tab === 'networks' ? '搜索网络' : tab === 'volumes' ? '搜索数据卷' : '搜索容器'; searchBox.style.display = tab === 'overview' ? 'none' : ''; }
+        if (searchBox) { searchBox.placeholder = tab === 'images' ? '搜索镜像 / 标签' : tab === 'compose' ? '搜索编排项目' : tab === 'networks' ? '搜索网络' : tab === 'volumes' ? '搜索数据卷' : '搜索容器'; searchBox.style.display = tab === 'overview' ? 'none' : ''; }
         if (!d.available) {
           host.querySelector('#dk-panel').innerHTML = FB.empty('docker', 'Docker 不可用', esc(d.reason || '未检测到可用的 docker 守护进程') + '<br><br>请在 fnOS 应用中心安装并启动 Docker；1Panel 实例仍可在上方独立管理。');
           return;
@@ -193,6 +195,8 @@
             bindBatch();
             applySearch();
           } catch (e) { host.querySelector('#dk-panel').innerHTML = FB.empty('warning', '读取镜像失败', esc(e.message)); }
+        } else if (tab === 'compose') {
+          await renderCompose(d);
         } else if (tab === 'networks') {
           try {
             const nw = await ctx.api('/api/docker/networks');
@@ -218,11 +222,187 @@
         }
       }
 
+      function composeContainers(p, list) {
+        return (list || []).filter((c) => (p.appId && c.project === p.appId) || (p.file && c.composeFile === p.file));
+      }
+
+      function composeCard(p) {
+        const cs = p.containers || [];
+        const running = cs.filter((c) => c.running).length;
+        const services = [...new Set(cs.map((c) => c.service).filter(Boolean))];
+        const state = running ? '运行中' : cs.length ? '已停止' : p.status === 'failed' ? '部署失败' : '未部署';
+        const anchor = ('compose-' + (p.id || p.name || 'unknown')).replace(/[^a-zA-Z0-9_.:-]/g, '-');
+        const actions = p.managed && canWrite
+          ? `<button class="btn sm" data-comp-action="up" data-key="${esc(p.key)}">${icon('play', 11)} 部署/更新</button>
+             ${running ? `<button class="btn sm ghost" data-comp-action="down" data-key="${esc(p.key)}">${icon('pause', 11)} 停止</button>` : ''}
+             <button class="btn sm ghost" data-comp-action="restart" data-key="${esc(p.key)}">${icon('refresh', 11)} 重启</button>
+             <button class="btn sm ghost" data-comp-action="edit" data-key="${esc(p.key)}">${icon('settings', 11)} 编辑</button>`
+          : `<span class="badge info">外部只读纳管</span>`;
+        return `<div class="app-card compose-card" data-compose-card data-search="${esc((p.name + ' ' + (p.file || '') + ' ' + services.join(' ')).toLowerCase())}" data-anchor="${esc(anchor)}" id="${esc(anchor)}">
+          <div class="app-head"><div class="app-ico">${icon('layers', 15)}</div>
+            <div style="min-width:0"><div class="app-name">${esc(p.name)}</div><div class="dim tiny">${p.managed ? 'FnBox 编排 · 可读写' : '外部 Compose · 只读'}</div></div></div>
+          <div class="app-desc">${badge(state, running ? 'ok' : p.status === 'failed' ? 'err' : 'mute')}
+            <span class="dim tiny">${cs.length ? `${running}/${cs.length} 个容器` : '暂无容器'}${services.length ? ' · ' + services.map(esc).join(', ') : ''}</span>
+            <div class="mono tiny dim" style="word-break:break-all;margin-top:5px">${esc(p.file || p.workingDir || '—')}</div></div>
+          <div class="app-foot"><div class="row wrap" style="gap:5px">${actions}<button class="btn sm ghost" data-comp-action="view" data-key="${esc(p.key)}">${icon('info', 11)} 详情</button></div></div>
+        </div>`;
+      }
+
+      async function renderCompose(d) {
+        try {
+          const [st, root] = await Promise.all([ctx.api('/api/orch/stacks'), ctx.api('/api/docker/root')]);
+          const stacks = st.data?.stacks || [];
+          const rootData = root.data || root;
+          const projects = rootData.composeProjects || [];
+          const managedNames = new Set(stacks.map((x) => x.appId));
+          const external = projects.filter((p) => !managedNames.has(p.project));
+          composeList = [];
+          for (const s of stacks) {
+            composeList.push({ key: 'm:' + s.id, managed: true, id: s.id, appId: s.appId, name: s.name, file: s.file, workingDir: s.dir, status: s.status, containers: composeContainers({ appId: s.appId, file: s.file }, d.list) });
+          }
+          for (const p of external) {
+            composeList.push({ key: 'x:' + p.project, managed: false, id: p.project, appId: p.project, name: p.project, file: p.composeFile, workingDir: p.workingDir, status: '', containers: composeContainers({ appId: p.project, file: p.composeFile }, d.list) });
+          }
+          host.querySelector('#dk-panel').innerHTML = `<div class="toolbar"><span class="dim small">FnBox 编排 ${stacks.length} 个 · 外部项目 ${external.length} 个</span><div class="spacer"></div><span class="dim tiny">外部项目只读纳管；FnBox 编排可编辑、部署、停止</span><button class="btn sm primary" id="dk-compose-new" ${canWrite ? '' : 'disabled'}>${icon('plus', 12)} 新建编排</button></div>
+            <div class="card-body" style="padding-top:14px"><div class="app-grid">${composeList.map(composeCard).join('') || FB.empty('layers', '还没有编排项目', '点击「新建编排」创建 docker-compose.yml；外部项目会在 Docker 中自动发现')}</div></div>`;
+          host.querySelector('#dk-compose-new')?.addEventListener('click', openComposeCreate);
+          host.querySelectorAll('[data-comp-action]').forEach((b) => b.addEventListener('click', async () => {
+            const p = composeList.find((x) => x.key === b.dataset.key);
+            if (!p) return;
+            const action = b.dataset.compAction;
+            if (action === 'view') openComposeDetail(p);
+            else if (action === 'edit') openComposeEdit(p);
+            else await composeAction(p.id, action, p.name);
+          }));
+          applySearch();
+          updateBatchBar();
+        } catch (e) {
+          host.querySelector('#dk-panel').innerHTML = FB.empty('warning', '读取编排项目失败', esc(e.message));
+        }
+      }
+
+      async function composeAction(id, action, name) {
+        if (action === 'down') {
+          const ok = await FB.confirm({ title: '停止编排 · ' + name, text: '将执行 docker compose down，停止并移除该项目的容器；数据卷默认保留。', okText: '停止编排' });
+          if (!ok) return;
+        }
+        let jobId = '';
+        try {
+          const r = await ctx.api('/api/orch/stacks/' + encodeURIComponent(id) + '/action', { method: 'POST', body: JSON.stringify({ action, confirm: action === 'down' ? 'COMPOSE_DOWN' : undefined }) });
+          jobId = r.data?.job?.id || '';
+        } catch (e) { FB.toast(e.message, 'err', 7000); return; }
+        if (!jobId) { FB.toast('编排操作已提交'); render(); return; }
+        const dr = FB.drawer('编排任务 · ' + name, `<div class="row wrap mb10"><span class="badge info">${esc(action === 'up' ? '部署/更新' : action === 'down' ? '停止' : '重启')}</span><span class="dim tiny mono">${esc(jobId)}</span></div><pre class="code log" id="cmp-log">任务已创建，等待执行…</pre>`, { wide: true });
+        let terminal = false;
+        const tick = async () => {
+          if (!document.body.contains(dr.box)) return;
+          try {
+            const jr = await ctx.api('/api/jobs/' + encodeURIComponent(jobId));
+            const j = jr.data?.job || {};
+            const tail = jr.data?.logTail || j.logTail || [];
+            const log = dr.body.querySelector('#cmp-log');
+            if (log) { log.textContent = (Array.isArray(tail) ? tail : [String(tail)]).join('\n') + '\n[' + (j.state || j.status || '') + ']'; log.scrollTop = log.scrollHeight; }
+            if (['succeeded', 'failed', 'canceled'].includes(j.state || j.status)) {
+              terminal = true;
+              if (j.state === 'succeeded' || j.status === 'succeeded') { FB.toast('编排任务完成', 'ok'); render(); }
+              else { FB.toast(j.error || '编排任务失败', 'err', 8000); }
+              return;
+            }
+          } catch (e) { const log = dr.body.querySelector('#cmp-log'); if (log) log.textContent += '\n轮询失败：' + e.message; }
+          if (!terminal) setTimeout(tick, 800);
+        };
+        tick();
+      }
+
+      async function openComposeDetail(p) {
+        const dr = FB.drawer('编排项目 · ' + p.name, '<div class="dim small">加载中…</div>', { wide: true });
+        let compose = '';
+        if (p.managed) {
+          try { compose = (await ctx.api('/api/orch/stacks/' + encodeURIComponent(p.id) + '/compose')).data?.compose || ''; }
+          catch (e) { compose = '读取失败：' + e.message; }
+        }
+        const cs = p.containers || [];
+        const rows = [
+          ['名称', p.name], ['来源', p.managed ? 'FnBox 管理（可读写）' : '外部 Compose（只读纳管）'],
+          ['状态', cs.filter((c) => c.running).length ? '运行中' : cs.length ? '已停止' : '未部署'],
+          ['容器', `${cs.filter((c) => c.running).length}/${cs.length}`],
+          ['Compose 文件', p.file || '—'], ['工作目录', p.workingDir || '—'], ['项目名', p.appId || '—'],
+        ].map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono" style="word-break:break-all">${esc(v ?? '—')}</dd>`).join('');
+        const list = cs.map((c) => `<div class="row wrap" style="gap:6px;margin:5px 0"><span class="led ${c.running ? 'ok' : 'mute'}"></span><b>${esc(c.name)}</b><span class="dim tiny">${esc(c.service || '')} · ${esc(c.state)} · ${esc(c.image || '')}</span></div>`).join('') || '<div class="dim small">暂无容器</div>';
+        dr.body.innerHTML = `<dl class="kv">${rows}</dl><div class="b mt16 mb6">容器</div>${list}
+          ${p.managed ? `<div class="b mt16 mb6">docker-compose.yml</div><pre class="code" style="max-height:300px">${esc(compose || '读取中…')}</pre>` : `<div class="hint dim tiny mt16">外部项目由其它工具或手工维护，FnBox 只展示状态与路径，不会写入它的 compose；需要修改请在原工具中进行。</div>`}
+          ${p.managed && canWrite ? `<div class="row wrap mt16" style="gap:8px"><button class="btn sm primary" id="cmp-detail-edit">${icon('settings', 12)} 编辑 Compose</button><button class="btn sm" id="cmp-detail-up">${icon('play', 12)} 部署/更新</button><button class="btn sm ghost" id="cmp-detail-restart">${icon('refresh', 12)} 重启</button></div>` : ''}`;
+        dr.body.querySelector('#cmp-detail-edit')?.addEventListener('click', () => { dr.close(); openComposeEdit(p); });
+        dr.body.querySelector('#cmp-detail-up')?.addEventListener('click', () => { dr.close(); composeAction(p.id, 'up', p.name); });
+        dr.body.querySelector('#cmp-detail-restart')?.addEventListener('click', () => { dr.close(); composeAction(p.id, 'restart', p.name); });
+      }
+
+      async function openComposeEdit(p) {
+        let r;
+        try { r = await ctx.api('/api/orch/stacks/' + encodeURIComponent(p.id) + '/compose'); }
+        catch (e) { FB.toast(e.message, 'err'); return; }
+        const dr = FB.drawer('编辑编排 · ' + p.name, `<div class="mono tiny dim" style="word-break:break-all;margin-bottom:8px">${esc(r.data?.file || p.file || '')}</div>
+          <textarea id="cmp-text" class="code" style="width:100%;height:calc(100dvh - 260px);min-height:300px;font-family:monospace;font-size:12px">${esc(r.data?.compose || '')}</textarea>
+          <div class="row wrap mt12" style="gap:8px"><button class="btn sm ghost" id="cmp-diff">${icon('check', 12)} 校验差异</button><button class="btn sm" id="cmp-save">${icon('save', 12)} 保存</button><button class="btn sm primary" id="cmp-save-up">${icon('play', 12)} 保存并部署</button></div>
+          <div id="cmp-msg" class="hint dim tiny mt10">保存前会用 docker compose config 校验，并保留上一版备份。</div><div id="cmp-diff-box"></div>`, { wide: true });
+        let lastDiff = null;
+        const text = () => dr.body.querySelector('#cmp-text').value;
+        const paintDiff = (diff) => {
+          lastDiff = diff;
+          dr.body.querySelector('#cmp-diff-box').innerHTML = !diff ? '' : diff.same ? '<div class="badge ok mt10">内容无变化</div>' : `<div class="mt10"><span class="badge info">+${diff.added.length}</span> <span class="badge warn">-${diff.removed.length}</span><pre class="code mt8" style="max-height:180px">${diff.added.map((x) => '+ ' + x).concat(diff.removed.map((x) => '- ' + x)).map(esc).join('\n')}</pre></div>`;
+        };
+        const preview = async () => {
+          const pv = await ctx.api('/api/orch/sync/preview', { method: 'POST', body: JSON.stringify({ stack: p.id, compose: text() }) });
+          paintDiff(pv.data?.diff);
+          return pv.data?.diff;
+        };
+        const save = async () => {
+          const diff = await preview();
+          if (!diff) return;
+          if (diff.same) { FB.toast('内容无变化'); return true; }
+          const ok = await FB.confirm({ title: '保存编排', text: `将覆盖 ${p.name} 的 docker-compose.yml，并保留备份。`, okText: '保存' });
+          if (!ok) return false;
+          try {
+            await ctx.api('/api/orch/sync/apply', { method: 'POST', body: JSON.stringify({ stack: p.id, compose: text(), confirm: 'APPLY ' + p.id }) });
+            FB.toast('Compose 已保存'); return true;
+          } catch (e) { dr.body.querySelector('#cmp-msg').textContent = e.message; return false; }
+        };
+        dr.body.querySelector('#cmp-diff').addEventListener('click', async () => { try { await preview(); } catch (e) { dr.body.querySelector('#cmp-msg').textContent = e.message; } });
+        dr.body.querySelector('#cmp-save').addEventListener('click', async () => { if (await save()) { dr.close(); render(); } });
+        dr.body.querySelector('#cmp-save-up').addEventListener('click', async () => { if (await save()) { dr.close(); composeAction(p.id, 'up', p.name); } });
+      }
+
+      function openComposeCreate() {
+        const sample = `services:\n  app:\n    image: nginx:1.27\n    container_name: fnbox-app\n    restart: unless-stopped\n    ports:\n      - "8089:80"\n`;
+        const dr = FB.drawer('新建编排项目', `<label class="fld"><span>编排名称</span><input id="cmp-new-name" placeholder="例如 my-stack" autocomplete="off" /></label>
+          <label class="fld"><span>docker-compose.yml</span><textarea id="cmp-new-text" class="code" style="height:330px;font-family:monospace;font-size:12px">${esc(sample)}</textarea></label>
+          <label class="row"><input type="checkbox" id="cmp-new-deploy" checked /><span>创建后立即部署</span></label>
+          <div class="hint dim tiny mt10">只写入 FnBox 私有 stacks 目录；创建前用 docker compose config 校验，失败不会落盘。</div>
+          <div id="cmp-new-msg" class="hint" style="color:#f87171"></div>
+          <div class="row mt16"><button class="btn primary" id="cmp-new-go">创建</button></div>`, { wide: true });
+        dr.body.querySelector('#cmp-new-go').addEventListener('click', async () => {
+          const name = dr.body.querySelector('#cmp-new-name').value.trim();
+          const compose = dr.body.querySelector('#cmp-new-text').value;
+          const deployNow = dr.body.querySelector('#cmp-new-deploy').checked;
+          try {
+            const r = await ctx.api('/api/orch/stacks', { method: 'POST', body: JSON.stringify({ name, compose }) });
+            const created = r.data;
+            FB.toast('编排已创建');
+            dr.close();
+            render();
+            if (deployNow) composeAction(created.id, 'up', created.name);
+          } catch (e) { dr.body.querySelector('#cmp-new-msg').textContent = e.message; }
+        });
+      }
+
       function applySearch() {
         const q = query.trim().toLowerCase();
         host.querySelectorAll('#dk-panel tbody tr').forEach((tr) => {
           if (!tr.querySelector('.js-sel') && !tr.querySelector('td[colspan]')) return;
           tr.style.display = q && !String(tr.innerText || '').toLowerCase().includes(q) ? 'none' : '';
+        });
+        host.querySelectorAll('[data-compose-card]').forEach((el) => {
+          el.style.display = q && !String(el.dataset.search || '').includes(q) ? 'none' : '';
         });
       }
 

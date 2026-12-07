@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Docker 管理 CRUD 验收：用临时 fake docker CLI 跑真实 HTTP 路由，不接触本机 Docker。
- * 验证：容器安全删除、暂停/恢复、重命名、资源限制、镜像详情/标签/拉取任务、网络/卷 CRUD。
+ * 验证：容器安全删除、暂停/恢复、重命名、资源限制、镜像详情/标签/拉取任务、网络/卷 CRUD、Compose 新建/部署/停止。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,6 +45,7 @@ fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
 
 fs.writeFileSync(fake, `#!/usr/bin/env node
 const fs = require('node:fs');
+const path = require('node:path');
 const file = process.env.FAKE_DOCKER_STATE;
 const s = JSON.parse(fs.readFileSync(file, 'utf8'));
 const save = () => fs.writeFileSync(file, JSON.stringify(s, null, 2));
@@ -55,13 +56,50 @@ const flag = (f) => args.includes(f);
 const valAfter = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : ''; };
 const findC = (id) => s.containers.find((c) => c.id === id || c.name === id || id.startsWith(c.id));
 const rawC = (c) => ({
-  Id: c.id, Name: '/' + c.name, Config: { Image: c.image, Labels: {}, Env: ['TZ=Asia/Shanghai'] },
+  Id: c.id, Name: '/' + c.name,
   State: { Status: c.state, Running: c.state === 'running' || c.state === 'paused', ExitCode: c.state === 'exited' ? 0 : 0, RestartCount: 0 },
+  Config: { Image: c.image, Labels: c.labelsObj || {}, Env: ['TZ=Asia/Shanghai'] },
   HostConfig: { RestartPolicy: { Name: s.hostConfig[c.id]?.restart || 'no', MaximumRetryCount: c.id === 'c2' ? 3 : 0 }, NanoCpus: s.hostConfig[c.id]?.nanoCpus || 0, Memory: s.hostConfig[c.id]?.memory || 0, NetworkMode: 'bridge' },
   NetworkSettings: { Ports: c.ports ? { '80/tcp': [{ HostIp: '0.0.0.0', HostPort: '8080' }] } : {}, Networks: { bridge: { IPAddress: '172.17.0.2', Aliases: [] } } },
   Mounts: c.id === 'c1' ? [{ Type: 'volume', Source: '/var/lib/docker/volumes/app-data/_data', Destination: '/data', RW: true, Name: 'app-data' }] : [],
   Created: '2026-01-01T00:00:00Z',
 });
+if (args[0] === 'compose') {
+  const file = valAfter('-f');
+  if (args.includes('version')) out('fake-compose 2.0');
+  if (!file) err('missing compose file');
+  if (args.includes('config')) {
+    const text = fs.readFileSync(file, 'utf8');
+    if (!/^services:\s*$/m.test(text)) err('compose invalid: services missing');
+    out('');
+  }
+  const project = path.basename(path.dirname(file));
+  if (args.includes('up')) {
+    const text = fs.readFileSync(file, 'utf8');
+    const lines = text.split('\\n');
+    let service = '';
+    let image = '';
+    let cname = '';
+    const add = () => {
+      if (!service) return;
+      const id = 'cmp' + s.containers.length + '_' + service;
+      s.containers.push({ id, name: cname || (project + '-' + service + '-1'), image: image || 'nginx:latest', state: 'running', status: 'Up 1 second', ports: '', labels: 'com.docker.compose.project=' + project + ',com.docker.compose.service=' + service + ',com.docker.compose.project.config_files=' + file, labelsObj: { 'com.docker.compose.project': project, 'com.docker.compose.service': service, 'com.docker.compose.project.config_files': file } });
+    };
+    for (const line of lines) {
+      const sm = line.match(/^  ([a-zA-Z0-9_.-]+):\s*$/);
+      if (sm) { add(); service = sm[1]; image = ''; cname = ''; continue; }
+      const im = line.match(/^    image:\s*(.+)$/); if (im) image = im[1].trim();
+      const cm = line.match(/^    container_name:\s*(.+)$/); if (cm) cname = cm[1].trim();
+    }
+    add(); save(); out('compose up ok');
+  }
+  if (args.includes('down')) {
+    s.containers = s.containers.filter((c) => (c.labelsObj || {})['com.docker.compose.project'] !== project);
+    save(); out('compose down ok');
+  }
+  if (args.includes('restart')) { for (const c of s.containers) if ((c.labelsObj || {})['com.docker.compose.project'] === project) { c.state = 'running'; c.status = 'Up 1 second'; } save(); out('compose restart ok'); }
+  if (args.includes('ps')) out(s.containers.filter((c) => (c.labelsObj || {})['com.docker.compose.project'] === project).map((c) => JSON.stringify({ Name: c.name, State: c.state, Service: c.labelsObj?.['com.docker.compose.service'] })).join('\\n') + '\\n');
+}
 if (args[0] === 'info') out(JSON.stringify({ Images: s.images.length, ServerVersion: 'fake-1.0', Driver: 'overlay2', MemTotal: 1024 }));
 if (args[0] === 'ps') {
   const ancestor = args.find((x) => x.startsWith('ancestor='));
@@ -163,6 +201,30 @@ try {
   vd = await call('GET', '/api/docker/volumes/test-vol/detail'); (vd.status === 200 ? ok : bad)('数据卷详情读回', vd.data.name);
   const vr = await call('DELETE', '/api/docker/volumes/test-vol'); (vr.status === 200 ? ok : bad)('删除数据卷', 'status=' + vr.status);
   vd = await call('GET', '/api/docker/volumes/test-vol/detail'); (vd.status === 404 ? ok : bad)('数据卷删除后读回 404', 'status=' + vd.status);
+  // Compose 编排：新建 → 校验 → 部署 → 状态 → 停止；只操作临时 data/stacks。
+  let stacks = await call('GET', '/api/orch/stacks'); (stacks.data.stacks?.length === 0 ? ok : bad)('初始编排列表为空', 'count=' + (stacks.data.stacks || []).length);
+  const stackCompose = 'services:\n  app:\n    image: nginx:1.27\n    container_name: accept-app\n    restart: unless-stopped\n';
+  const sc = await call('POST', '/api/orch/stacks', { name: 'accept-stack', compose: stackCompose });
+  (sc.status === 200 && sc.data.verified === true ? ok : bad)('新建编排并校验', sc.data.file || sc.body.error || '');
+  stacks = await call('GET', '/api/orch/stacks'); (stacks.data.stacks?.some((x) => x.id === 'accept-stack' && x.source === 'manual') ? ok : bad)('新建编排读回', 'count=' + (stacks.data.stacks || []).length);
+  const sget = await call('GET', '/api/orch/stacks/accept-stack/compose'); (sget.status === 200 && sget.data.compose.includes('nginx:1.27') ? ok : bad)('编排文件读取', sget.data.file || '');
+  const sbad = await call('POST', '/api/orch/stacks', { name: 'bad-stack', compose: 'image: nginx\n' });
+  (sbad.status === 400 && sbad.data.code === 'ECOMPOSEINVALID' ? ok : bad)('非法 Compose 拒绝落盘', sbad.data.code || sbad.status);
+  const sup = await call('POST', '/api/orch/stacks/accept-stack/action', { action: 'up' });
+  (sup.status === 200 && sup.data.job?.id ? ok : bad)('编排部署任务创建', sup.data.job?.id || '');
+  let sj = null;
+  for (let i = 0; i < 30; i++) { const jr = await call('GET', '/api/jobs/' + encodeURIComponent(sup.data.job.id)); sj = jr.data.job; if (['succeeded', 'failed', 'canceled'].includes(sj?.state || sj?.status)) break; await new Promise((r) => setTimeout(r, 100)); }
+  (sj?.state === 'succeeded' || sj?.status === 'succeeded' ? ok : bad)('编排部署任务完成', sj?.state || sj?.status || '');
+  let afterUp = await call('GET', '/api/docker'); (afterUp.body.list?.some((x) => x.name === 'accept-app' && x.project === 'accept-stack') ? ok : bad)('编排部署后容器读回', afterUp.body.list?.map((x) => x.name).join(',') || '');
+  const root = await call('GET', '/api/docker/root'); (root.data.composeProjects?.some((x) => x.project === 'accept-stack' && x.containers === 1) ? ok : bad)('Docker 发现编排项目', root.data.composeProjects?.map((x) => x.project).join(',') || '');
+  const downNo = await call('POST', '/api/orch/stacks/accept-stack/action', { action: 'down' }); (downNo.status === 400 ? ok : bad)('停止编排需确认词', 'status=' + downNo.status);
+  const down = await call('POST', '/api/orch/stacks/accept-stack/action', { action: 'down', confirm: 'COMPOSE_DOWN' });
+  (down.status === 200 && down.data.job?.id ? ok : bad)('编排停止任务创建', down.data.job?.id || '');
+  for (let i = 0; i < 30; i++) { const jr = await call('GET', '/api/jobs/' + encodeURIComponent(down.data.job.id)); sj = jr.data.job; if (['succeeded', 'failed', 'canceled'].includes(sj?.state || sj?.status)) break; await new Promise((r) => setTimeout(r, 100)); }
+  (sj?.state === 'succeeded' || sj?.status === 'succeeded' ? ok : bad)('编排停止任务完成', sj?.state || sj?.status || '');
+  afterUp = await call('GET', '/api/docker'); (afterUp.body.list?.some((x) => x.name === 'accept-app') === false ? ok : bad)('编排停止后容器移除', 'count=' + (afterUp.body.list || []).length);
+  const rj = await call('POST', '/api/orch/stacks/accept-stack/action', { action: 'restart' }); (rj.status === 200 ? ok : bad)('编排重启任务创建', 'status=' + rj.status);
+
   console.log(`\nDocker 管理验收：${pass} 通过，${fail} 失败`);
 } catch (e) { console.error(e); fail++; }
 child.kill('SIGTERM');

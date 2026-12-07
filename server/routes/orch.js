@@ -1,6 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { stackFile, managedStacks, diffCompose, readCompose, snapshot1panel, verifyOnePanel, compose } from '../lib/orch.js';
+import { stackFile, managedStacks, createStack, writeStackCompose, diffCompose, readCompose, snapshot1panel, verifyOnePanel, compose } from '../lib/orch.js';
+import * as dockercli from '../lib/dockercli.js';
 
 const locks = new Set();
 function fail(message, status = 400, code = '') {
@@ -14,6 +13,50 @@ export default function routes(ctx) {
       path: '/api/orch/stacks',
       handler: async (req, res) => {
         ctx.json(res, { ok: true, data: { stacks: managedStacks(ctx), locked: [...locks] } });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/orch/stacks/:id/compose',
+      handler: async (req, res, p) => {
+        const { dir, file } = stackFile(ctx, p.id);
+        ctx.json(res, { ok: true, data: { id: p.id, dir, file, compose: readCompose(file), sha: (await managedStacks(ctx)).find((x) => x.id === p.id)?.sha || '' } });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/orch/stacks',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const r = await createStack(ctx, body);
+        ctx.audit('新建编排项目', `${r.name} · ${r.bytes}B · 校验=${r.verified}`, { root: true, file: r.file });
+        ctx.json(res, { ok: true, data: r });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/orch/stacks/:id/action',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        const action = String(body.action || '');
+        if (!['up', 'down', 'restart'].includes(action)) throw fail('只支持 up / down / restart', 400, 'EINVALID');
+        const { dir, file } = stackFile(ctx, p.id);
+        if (action === 'down' && String(body.confirm || '') !== 'COMPOSE_DOWN') throw fail('停止编排需要确认词 COMPOSE_DOWN', 400, 'EPERM');
+        const job = ctx.jobs.run({
+          type: 'compose.' + action, title: `编排 ${p.id} · ${{ up: '部署', down: '停止', restart: '重启' }[action]}`,
+          resourceKey: 'stack:' + p.id, idemKey: `compose:${p.id}:${action}:${Date.now()}`, timeoutMs: 180000,
+          runner: async ({ signal, log }) => {
+            const args = action === 'up' ? ['up', '-d', '--remove-orphans'] : action === 'down' ? ['down'] : ['restart'];
+            log(`docker compose ${args.join(' ')}`);
+            const out = await compose(ctx, file, args, dir, signal);
+            dockercli.invalidate();
+            log(out.trim().slice(-3000) || '完成');
+            return { stack: p.id, action };
+          },
+        });
+        ctx.audit('编排操作', `${p.id} · ${action}`, { root: true, jobId: job.id, file });
+        const { runner, ...safe } = job;
+        ctx.json(res, { ok: true, data: { job: safe, action } });
       },
     },
     {
@@ -44,11 +87,9 @@ export default function routes(ctx) {
         const current = readCompose(file);
         const diff = diffCompose(current, desired);
         if (diff.same) { ctx.json(res, { ok: true, data: { applied: false, diff } }); return; }
-        const backup = `${file}.${Date.now()}.bak`;
-        fs.copyFileSync(file, backup);
-        fs.writeFileSync(file, desired);
-        ctx.audit('ResourceSync 应用', `${id} · +${diff.added.length}/-${diff.removed.length}`, { before: current.slice(0, 2000), after: desired.slice(0, 2000) });
-        ctx.json(res, { ok: true, data: { applied: true, backup, diff } });
+        const saved = await writeStackCompose(ctx, id, desired);
+        ctx.audit('ResourceSync 应用', `${id} · +${diff.added.length}/-${diff.removed.length}`, { before: current.slice(0, 2000), after: desired.slice(0, 2000), backup: saved.backup });
+        ctx.json(res, { ok: true, data: { applied: true, backup: saved.backup, diff } });
       },
     },
     {

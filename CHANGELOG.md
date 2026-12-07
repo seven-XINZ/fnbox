@@ -1,5 +1,19 @@
 # FnBox CHANGELOG
 
+## 1.11.0（2026-12-07）
+
+### Docker Compose 编排（对齐 1Panel 项目视图）
+- Docker 页新增「编排」tab：FnBox 管理的 stack 与 Docker 中外部 Compose 项目统一展示，显示容器数、运行数、服务、Compose 文件与工作目录。
+- 外部 Compose 明确「只读纳管」，不写别人的 compose；FnBox 编排可读写、可编辑、可部署/停止/重启。
+- 新增编排项目：名称 + `docker-compose.yml`，只写入 FnBox 私有 `data/stacks`；创建前用 `docker compose config` 校验，失败不落盘，同名返回 409。
+- 编辑编排：读取当前 compose、diff 预览、`docker compose config` 校验、写前备份、原子替换；确认词 `APPLY <stack>`。
+- 部署/停止/重启走统一 Job：`docker compose up -d --remove-orphans` / `down` / `restart`；停止需确认词 `COMPOSE_DOWN`，默认保留数据卷。
+- 修复既有编排栈的部署记录 id 与目录 id 不一致：`stackFile` 现在把 deploy id 解析回 `appId`，不再出现「读得到列表、点进去 404」。
+- 新增 `POST /api/orch/stacks`、`GET /api/orch/stacks/:id/compose`、`POST /api/orch/stacks/:id/action`；Compose 路径拒绝 `.`、`..` 和非法 id。
+- `scripts/docker-accept.mjs` 扩到 47 条（新增 14 条 Compose 验收）；浏览器桌面 8 条、移动端 5 条，共 60 条通过；移动端 390px 无横向溢出。
+- `npm run check` 148/0，`npm test` 161/0，`accept:manage` 36/0，`accept:docker` 47/0。
+- 说明：本机无真实 Docker，47 条为 fake compose 的 CLI/路由/读回链路验证；真实 NAS 的 Compose up/down、端口冲突、外部项目兼容仍需复验。
+
 ## 1.10.0（2026-12-07）
 
 ### Docker 管理读写完整（对齐 1Panel）

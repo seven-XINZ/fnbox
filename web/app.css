@@ -249,8 +249,9 @@ label.fld .hint { font-size: 11px; color: var(--dim); margin-top: 5px; line-heig
 .search .ico { position: absolute; left: 9px; top: 7px; color: var(--dim); pointer-events: none; }
 
 /* ---------- 标签页 ---------- */
-.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid var(--line); width: fit-content; }
-.tab { padding: 6px 13px; border-radius: 8px; font-size: 12px; color: var(--muted); cursor: pointer; border: 0; background: transparent; }
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid var(--line); width: fit-content; flex-shrink: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { padding: 6px 13px; border-radius: 8px; font-size: 12px; color: var(--muted); cursor: pointer; border: 0; background: transparent; white-space: nowrap; flex: 0 0 auto; }
 .tab.active { background: rgba(79,140,255,.2); color: #fff; }
 
 /* ---------- 空状态 ---------- */

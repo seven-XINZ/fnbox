@@ -2,26 +2,120 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { start as startCommand, killTree } from './exec.js';
+import { dockerBin } from './dockercli.js';
 
 /** FnBox 自建栈的 compose 文件是唯一真源；只允许操作 data/stacks 下的文件。 */
 export function stackFile(ctx, id) {
-  const safe = String(id || '').replace(/[^a-zA-Z0-9_.-]/g, '');
-  if (!safe) throw Object.assign(new Error('栈 id 无效'), { status: 400, code: 'EPERM' });
-  const dir = path.join(ctx.dataDir, 'stacks', safe);
+  const raw = String(id || '');
+  const safe = raw.replace(/[^a-zA-Z0-9_.-]/g, '');
+  if (!safe || safe !== raw || safe === '.' || safe === '..') throw Object.assign(new Error('栈 id 无效'), { status: 400, code: 'EPERM' });
+  const deploy = (ctx.store.get('deploy') || []).find((d) => d.id === safe);
+  const key = String(deploy?.appId || safe).replace(/[^a-zA-Z0-9_.-]/g, '');
+  if (!key || key === '.' || key === '..') throw Object.assign(new Error('栈目录无效'), { status: 400, code: 'EPERM' });
+  const dir = path.join(ctx.dataDir, 'stacks', key);
   const file = path.join(dir, 'docker-compose.yml');
   if (!fs.existsSync(file)) throw Object.assign(new Error('不是 FnBox 管理的栈，或 compose 不存在'), { status: 404, code: 'ENOTFOUND' });
   return { dir, file };
 }
 
+export function stacksRoot(ctx) {
+  return path.join(ctx.dataDir, 'stacks');
+}
+
+/** FnBox 可读写编排栈：部署记录 + data/stacks 下手工新建的目录。 */
 export function managedStacks(ctx) {
   const list = ctx.store.get('deploy') || [];
-  return list.map((d) => {
-    const file = path.join(ctx.dataDir, 'stacks', String(d.appId || ''), 'docker-compose.yml');
+  const out = [];
+  const seen = new Set();
+  for (const d of list) {
+    const appId = String(d.appId || '');
+    const file = path.join(stacksRoot(ctx), appId, 'docker-compose.yml');
     const exists = fs.existsSync(file);
     let sha = '';
     if (exists) sha = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 16);
-    return { id: d.id, appId: d.appId, name: d.name, dir: d.dir, file, exists, sha, status: d.status, imageSource: d.imageSource || 'official' };
-  });
+    seen.add(appId);
+    out.push({ id: d.id, appId, name: d.name, dir: d.dir || path.dirname(file), file, exists, sha, status: d.status, source: 'deploy', imageSource: d.imageSource || 'official' });
+  }
+  let dirs = [];
+  try { dirs = fs.readdirSync(stacksRoot(ctx), { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name); } catch {}
+  for (const appId of dirs) {
+    if (seen.has(appId)) continue;
+    const file = path.join(stacksRoot(ctx), appId, 'docker-compose.yml');
+    if (!fs.existsSync(file)) continue;
+    const sha = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 16);
+    out.push({ id: appId, appId, name: appId, dir: path.dirname(file), file, exists: true, sha, status: 'draft', source: 'manual', imageSource: 'official' });
+  }
+  return out;
+}
+
+function validateStackName(v) {
+  const name = String(v || '').trim();
+  if (!/^[a-z0-9][a-z0-9_-]{1,30}$/.test(name)) {
+    throw Object.assign(new Error('编排名称需为 2–31 位小写字母、数字、下划线或短横线'), { status: 400, code: 'EINVALID' });
+  }
+  return name;
+}
+
+function validateComposeText(compose) {
+  const text = String(compose || '');
+  if (!text.trim()) throw Object.assign(new Error('Compose 不能为空'), { status: 400, code: 'EINVALID' });
+  if (Buffer.byteLength(text, 'utf8') > 200 * 1024) throw Object.assign(new Error('Compose 超过 200KB 上限'), { status: 400, code: 'ETOOLARGE' });
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text)) throw Object.assign(new Error('Compose 含控制字符'), { status: 400, code: 'EINVALID' });
+  if (!/^services:\s*$/m.test(text)) throw Object.assign(new Error('Compose 必须包含顶层 services:'), { status: 400, code: 'ECOMPOSEINVALID' });
+  return text.endsWith('\n') ? text : text + '\n';
+}
+
+async function verifyComposeFile(file, dir) {
+  const bin = await dockerBin().catch(() => null);
+  if (!bin) return { verified: false, reason: 'Docker 不可用，已跳过 docker compose config 校验' };
+  await compose(null, file, ['config', '-q'], dir);
+  return { verified: true, reason: '' };
+}
+
+/** 保存已存在栈：先校验 compose 语法，再备份并原子替换。 */
+export async function writeStackCompose(ctx, id, composeText) {
+  const { dir, file } = stackFile(ctx, id);
+  const text = validateComposeText(composeText);
+  const tmp = path.join(dir, `.docker-compose.yml.tmp-${process.pid}-${Date.now()}`);
+  fs.writeFileSync(tmp, text, { mode: 0o600 });
+  try {
+    await verifyComposeFile(tmp, dir);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch {}
+    throw Object.assign(new Error('Compose 校验未通过：' + String(e.message || e).slice(0, 800)), { status: 400, code: 'ECOMPOSEINVALID' });
+  }
+  const current = readCompose(file);
+  const backup = `${file}.${Date.now()}.bak`;
+  fs.copyFileSync(file, backup);
+  try { fs.renameSync(tmp, file); } catch (e) { try { fs.unlinkSync(tmp); } catch {}; throw e; }
+  return { text, current, backup, bytes: Buffer.byteLength(text, 'utf8') };
+}
+
+/** 新建 FnBox 管理栈；先写临时文件并用 docker compose config 校验，通过后原子落盘。 */
+export async function createStack(ctx, body = {}) {
+  const name = validateStackName(body.name);
+  const text = validateComposeText(body.compose);
+  const dir = path.join(stacksRoot(ctx), name);
+  const file = path.join(dir, 'docker-compose.yml');
+  if (fs.existsSync(file)) throw Object.assign(new Error('同名编排已存在'), { status: 409, code: 'EEXIST' });
+  fs.mkdirSync(dir, { recursive: true, mode: 0o755 });
+  const tmp = path.join(dir, `.docker-compose.yml.tmp-${process.pid}-${Date.now()}`);
+  fs.writeFileSync(tmp, text, { mode: 0o600 });
+  let verified = false;
+  let verifyError = '';
+  try {
+    const vr = await verifyComposeFile(tmp, dir);
+    verified = vr.verified;
+    verifyError = vr.reason;
+  } catch (e) {
+    verifyError = String(e.message || e).slice(0, 800);
+  }
+  if (!verified && !verifyError.startsWith('Docker 不可用')) {
+    try { fs.unlinkSync(tmp); } catch {}
+    throw Object.assign(new Error('Compose 校验未通过：' + verifyError), { status: 400, code: 'ECOMPOSEINVALID' });
+  }
+  try { fs.renameSync(tmp, file); } catch (e) { try { fs.unlinkSync(tmp); } catch {}; throw e; }
+  return { ok: true, id: name, name, dir, file, verified, verifyError, bytes: Buffer.byteLength(text, 'utf8') };
 }
 
 function norm(text) {
