@@ -40,7 +40,8 @@
                   <span class="small" ${e.read ? 'style="color:var(--muted)"' : ''}>${esc(e.message)}</span>
                   <div class="spacer" style="flex:1"></div>
                   ${badge(e.read ? '已读' : '未读', e.read ? 'mute' : 'info')}</div>
-                  <div class="s dim tiny">${FB.dateTime(e.at)} · ${FB.ago(e.at)}</div></div></div>`).join('')}</div>`
+                  <div class="s dim tiny">${FB.dateTime(e.at)} · ${FB.ago(e.at)}</div>
+                  ${e.diagnostics === 'pending' ? '<div class="s tiny" style="color:var(--muted)">诊断快照生成中…</div>' : e.diagnostics?.status === 'ready' ? `<div class="s tiny" style="color:var(--muted)">诊断：${e.diagnostics.sites.length} 站点 · ${e.diagnostics.topUris.length} URI · ${e.diagnostics.auditRefs.length} 审计 · <a class="dim" href="#/audit">查看审计</a></div>` : ''}</div></div>`).join('')}</div>`
             : FB.empty('shield', '暂无告警', '系统指标超过阈值时会在这里记录');
 
           host.querySelector('#al-save').addEventListener('click', async () => {
@@ -50,7 +51,7 @@
             catch (e) { FB.toast(e.message, 'err'); }
           });
           host.querySelector('#al-test').addEventListener('click', async () => {
-            try { await ctx.api('/api/alerts/test', { method: 'POST' }); load(); } catch (e) { FB.toast(e.message, 'err'); }
+            try { await ctx.api('/api/alerts/test', { method: 'POST', body: '{}' }); load(); setTimeout(load, 1500); } catch (e) { FB.toast(e.message, 'err'); }
           });
           host.querySelector('#al-read').addEventListener('click', async () => {
             try { await ctx.api('/api/alerts/read', { method: 'POST', body: '{}' }); load(); } catch (e) { FB.toast(e.message, 'err'); }

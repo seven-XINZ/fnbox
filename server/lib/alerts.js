@@ -1,5 +1,6 @@
 import * as proc from './proc.js';
 import { bytes } from './util.js';
+import { scheduleDiagnostics } from './alerts-diagnostics.js';
 
 const LAST = new Map();
 
@@ -9,7 +10,7 @@ function pushEvent(ctx, key, level, message, extra = {}) {
   if (Date.now() - last < 10 * 60 * 1000) return;
   LAST.set(key, Date.now());
   const events = alerts.events || [];
-  events.unshift({
+  const ev = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
     key,
     level,
@@ -17,9 +18,12 @@ function pushEvent(ctx, key, level, message, extra = {}) {
     at: Date.now(),
     read: false,
     ...extra,
-  });
+    diagnostics: 'pending',
+  };
+  events.unshift(ev);
   alerts.events = events.slice(0, 200);
   ctx.store.set('alerts', alerts);
+  scheduleDiagnostics(ctx, ev.id, ev.diagCode || key);
 
   const settings = ctx.store.get('settings');
   const hook = settings.notify?.webhook;

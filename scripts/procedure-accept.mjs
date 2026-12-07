@@ -135,6 +135,23 @@ async function main() {
   const diag = await call('GET', '/api/map/diagnose?code=test&limit=10', null, H);
   (diag.status === 200 && Array.isArray(diag.data?.data?.sites) && Array.isArray(diag.data?.data?.audits) ? ok : bad)('地图诊断接口结构', JSON.stringify(diag.data?.data || {}).slice(0, 100));
 
+  /* T5 告警诊断快照：先 pending，异步补全可解析引用 */
+  const alertTest = await call('POST', '/api/alerts/test', { code: 'accept-code' }, H);
+  (alertTest.status === 200 && alertTest.data?.event?.diagnostics === 'pending' ? ok : bad)('测试告警先落库为 diagnostics=pending', JSON.stringify(alertTest.data?.event?.diagnostics || ''));
+  let snap = null;
+  for (let i = 0; i < 30 && !snap; i++) {
+    await new Promise((r) => setTimeout(r, 150));
+    const al = await call('GET', '/api/alerts', null, H);
+    const ev = (al.data?.events || []).find((x) => x.id === alertTest.data?.event?.id);
+    if (ev?.diagnostics && ev.diagnostics !== 'pending') snap = ev.diagnostics;
+  }
+  const shapeOk = snap?.status === 'ready' && Array.isArray(snap.sites) && Array.isArray(snap.topUris) && Array.isArray(snap.auditRefs) && snap.auditRefs.length >= 1;
+  (shapeOk ? ok : bad)('快照字段 sites/topUris/auditRefs 完整', JSON.stringify(snap || {}).slice(0, 140));
+  const refId = snap?.auditRefs?.[0]?.id;
+  const refLookup = refId ? await call('GET', '/api/audit?limit=200', null, H) : { data: null };
+  const refFound = (refLookup.data?.data?.list || []).some((x) => x.id === refId);
+  (refFound ? ok : bad)('审计引用可解析', refId || 'no-id');
+
   console.log(`\n结果：${pass} 通过，${fail} 失败`);
   child.kill('SIGTERM');
   process.exit(fail ? 1 : 0);

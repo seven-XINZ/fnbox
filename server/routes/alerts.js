@@ -1,3 +1,5 @@
+import { scheduleDiagnostics } from '../lib/alerts-diagnostics.js';
+
 export default function routes(ctx) {
   return [
     {
@@ -65,18 +67,24 @@ export default function routes(ctx) {
       method: 'POST',
       path: '/api/alerts/test',
       handler: async (req, res) => {
+        let body = {};
+        try { body = await ctx.readJson(req); } catch { body = {}; }
         const alerts = ctx.store.get('alerts');
         alerts.events = alerts.events || [];
-        alerts.events.unshift({
-          id: Date.now().toString(36),
+        const ev = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
           key: 'test',
           level: 'info',
           message: '这是一条测试告警，用于验证通知链路',
           at: Date.now(),
           read: false,
-        });
+          diagnostics: 'pending',
+          diagCode: String(body.code || 'accept').slice(0, 120),
+        };
+        alerts.events.unshift(ev);
         ctx.store.set('alerts', alerts);
-        ctx.json(res, { ok: true });
+        scheduleDiagnostics(ctx, ev.id, ev.diagCode);
+        ctx.json(res, { ok: true, event: { ...ev } });
       },
     },
   ];

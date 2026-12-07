@@ -8,10 +8,16 @@
 | T2 OpenAPI 全量契约 | DONE | `docs/progress/T2-openapi.md`、`openapi.json`、`routes-manifest.json` |
 | T3 Token 拒绝路径验收 | DONE | `docs/progress/T3-token-negative.md`、`scripts/accept-token-negative.js` |
 | T4 Docker rebuild 纳入 Procedure | DONE | `docs/progress/T4-procedure.md` |
-| T5 告警联动诊断快照 | PENDING | — |
+| T5 告警联动诊断快照 | DONE | `docs/progress/T5-alert-diagnostics.md` |
 | T6 归属地溯源 | PENDING | — |
 | T7 MCP 桌面互操作验收 | PENDING | — |
 | T8 2.0 可替代性检查 | PENDING | — |
+
+## T5 摘要
+
+- 告警先落库 `diagnostics:'pending'`，异步复用地图单例与审计查询补全 `sites/topUris/auditRefs`。
+- 快照生成写审计 `生成告警诊断快照`，审计引用自包含一条可解析记录。
+- `procedure-accept` 24/24；告警页展示诊断摘要。
 
 ## T4 摘要
 
