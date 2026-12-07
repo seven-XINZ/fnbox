@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { setPasswordFile, checkLogin, authEnabled, createSession, dropSession } from '../lib/security.js';
 import { listLocalUsers, publicLocalUsers, createLocalUser, updateLocalUser, deleteLocalUser, verifyLocalUser } from '../lib/localusers.js';
 import { identityFromToken, nasIdentity, nasTokenPresent } from '../lib/nas-sso.js';
+import { navFor } from '../core/perms.js';
 import { rootStatus, setRootAuth, clearRootAuth, testRootAuth } from '../lib/rootauth.js';
 import {
   FNOS_CLIENT_ID,
@@ -93,6 +94,8 @@ export default function routes(ctx) {
           localAccounts: accounts.filter((a) => a.enabled).length,
           loggedIn,
           role,
+          roleLabel: role === 'admin' ? '管理员' : role === 'operator' ? '运维' : role === 'viewer' ? '只读' : '',
+          nav: navFor(role || 'viewer'),
           user: session ? session.user || '' : '',
           source: session ? session.source || '' : '',
           csrf: session ? session.csrf : '',
@@ -227,7 +230,7 @@ export default function routes(ctx) {
             await new Promise((r) => setTimeout(r, 600));
             throw Object.assign(new Error('FnBox 账号或密码错误'), { status: 401 });
           }
-          const s = loginSession(ctx, res, req, who.username, 'fnbox-user', who.role === 'admin' ? 'admin' : 'viewer');
+          const s = loginSession(ctx, res, req, who.username, 'fnbox-user', ['admin', 'operator', 'viewer'].includes(who.role) ? who.role : 'viewer');
           ctx.json(res, { ok: true, role: s.role, user: s.user, csrf: s.csrf, authMode: 'local-account' });
           return;
         }

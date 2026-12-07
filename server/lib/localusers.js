@@ -10,7 +10,7 @@ import { hashPassword, verifyPassword } from './security.js';
  * NAS 账号仍由 fnOS 原生登录/一键 SSO 负责。
  */
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{2,32}$/;
-const ROLES = new Set(['admin', 'viewer']);
+const ROLES = new Set(['admin', 'operator', 'viewer']);
 
 function fileOf(dir) {
   return path.join(dir, 'fnbox-users.json');

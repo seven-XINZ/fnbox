@@ -49,7 +49,7 @@ export default function routes(ctx) {
       path: '/api/compat',
       handler: async (req, res, _p, { qs }) => {
         const data = await probeCompat(ctx, { force: qs.get('force') === '1' });
-        ctx.json(res, data);
+        ctx.json(res, { ...data, startup: ctx.store.get('compat.last') || null });
       },
     },
     {

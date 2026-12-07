@@ -1,6 +1,6 @@
 # 架构边界契约
 
-基线：`1.14.0`。目的不是把现有代码一次性重写，而是先把新增代码的边界钉住，避免 `core`、`lib`、`routes`、`web/modules` 继续互相渗透。
+基线：`1.15.0`。目的不是把现有代码一次性重写，而是先把新增代码的边界钉住，避免 `core`、`lib`、`routes`、`web/modules` 继续互相渗透。
 
 ## 一、四层职责
 
@@ -104,11 +104,11 @@ export async function listContainers(opts = {}) { ... }
 
 ## 四、当前基线例外
 
-以下横向依赖在 1.14.0 已存在，先登记，不在本次重写中扩散：
+以下横向依赖在 1.15.0 仍存在，先登记，不在本次重写中扩散：
 
 | 文件 | 依赖 | 处理 |
 | --- | --- | --- |
-| `server/routes/media.js` | `./files.js` 的 `isGuarded` | 1.15.x 抽到 `server/lib/paths.js` 或 `core/paths.js`，route 不再互相引用 |
+| `server/routes/media.js` | `./files.js` 的 `isGuarded` | 后续抽到 `server/lib/paths.js` 或 `core/paths.js`，route 不再互相引用 |
 | `server/routes/paths.js` | `./files.js` 的 `isGuarded` | 同上 |
 
 除此之外，新增 route-to-route import 直接失败；新增 `lib → core/routes`、`core → routes/web`、`web → server` 依赖直接失败。
@@ -122,7 +122,8 @@ export async function listContainers(opts = {}) { ... }
 3. `server/routes` 不得 import `web`；route-to-route 仅允许基线表。
 4. `web` 不得 import `server`。
 5. `web/modules/*.js` 必须注册 `window.FNBOX_MODULES`；不得有相对 import。
-6. 所有检查失败时输出文件与目标，退出码非 0。
+6. `server`/`web` 不得出现 `1pctl` 或 `/api/onepanel`；`server/{lib,routes}/onepanel.js` 不存在。
+7. 所有检查失败时输出文件与目标，退出码非 0。
 
 运行：
 

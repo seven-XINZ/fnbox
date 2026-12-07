@@ -1,6 +1,6 @@
 # Docker 管理功能规划
 
-基线：FnBox `1.14.0`（P0、Compose 读写、容器创建、编排日志、Docker 事件与容器重建已落地）。范围只覆盖本机 Docker，不接管 1Panel，不连接远程 Docker TCP。
+基线：FnBox `1.15.0`（P0、Compose 读写、容器创建、编排日志、Docker 事件与容器重建已落地）。范围只覆盖本机 Docker，不接管 1Panel，不连接远程 Docker TCP。
 
 ## 一、现状盘点
 

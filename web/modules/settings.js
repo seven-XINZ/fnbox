@@ -107,7 +107,7 @@
               <div id="local-users" class="small dim">加载中…</div>
               <div class="form-row mt12">
                 <label class="fld"><span>账号</span><input type="text" id="lu-name" placeholder="2–32 位字母数字" autocomplete="off" /></label>
-                <label class="fld"><span>角色</span><select id="lu-role"><option value="viewer">只读</option><option value="admin">管理员</option></select></label>
+                <label class="fld"><span>角色</span><select id="lu-role"><option value="viewer">只读</option><option value="operator">运维</option><option value="admin">管理员</option></select></label>
               </div>
               <label class="fld"><span>密码（至少 6 位）</span><input type="password" id="lu-pwd" placeholder="不会写入 fnOS 用户库" autocomplete="new-password" /></label>
               <button class="btn sm primary" id="lu-add">${icon('plus', 12)} 创建 FnBox 账号</button>
@@ -166,6 +166,7 @@
               <dt>数据目录</dt><dd class="mono">${esc(s.dataDir)}</dd>
               <dt>运行方式</dt><dd>Node 单进程 · 零第三方依赖 · root 运行（单点执行器 + 沙箱 + 审计）</dd>
               <dt>fnOS 兼容性</dt><dd id="st-compat"><span class="dim tiny">检测中…</span></dd>
+              <dt>MCP 只读工具层</dt><dd id="st-mcp"><span class="dim tiny">读取中…</span></dd>
             </dl>
             <div class="row wrap mt16">
               <button class="btn sm" id="st-export">${icon('download', 12)} 导出配置</button>
@@ -182,7 +183,7 @@
           const r = await ctx.api('/api/auth/accounts');
           const list = r.accounts || [];
           box.innerHTML = list.length ? list.map((u) => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);gap:8px">
-            <span class="small" style="min-width:100px">${esc(u.username)}</span>${FB.badge(u.role === 'admin' ? '管理员' : '只读', u.role === 'admin' ? 'ok' : 'info')}
+            <span class="small" style="min-width:100px">${esc(u.username)}</span>${FB.badge(u.role === 'admin' ? '管理员' : u.role === 'operator' ? '运维' : '只读', u.role === 'admin' ? 'ok' : u.role === 'operator' ? 'warn' : 'info')}
             <span class="dim tiny">${u.enabled ? '启用' : '停用'}</span><span class="spacer" style="flex:1"></span>
             <button class="btn sm ghost" data-lu-del="${u.id}" title="删除">${icon('trash', 12)}</button></div>`).join('') : '<span class="dim">尚未创建。创建后登录页「使用其它账号登录」会显示该账号。</span>';
           box.querySelectorAll('[data-lu-del]').forEach((b) => b.addEventListener('click', async () => {
@@ -424,8 +425,23 @@
           const bads = (r.checks || []).filter((c) => c.ok === false);
           const badgeCls = r.healthy ? 'ok' : 'warn';
           const text = r.healthy ? '核心探测通过' : `${bads.length} 项降级`;
-          compatEl.innerHTML = `<span class="badge ${badgeCls}">${text}</span> <span class="dim tiny">${esc((bads[0] || {}).message || '')}</span>`;
+          const startup = r.startup && r.startup.at ? ` · 启动 ${esc(new Date(r.startup.at).toLocaleTimeString())}` : '';
+          compatEl.innerHTML = `<span class="badge ${badgeCls}">${text}</span> <span class="dim tiny">${esc((bads[0] || {}).message || '')}${startup}</span>`;
         }).catch((e) => { compatEl.innerHTML = `<span class="badge bad">探测失败</span> <span class="dim tiny">${esc(e.message)}</span>`; });
+      }
+      const mcpEl = host.querySelector('#st-mcp');
+      if (mcpEl) {
+        const renderMcp = (enabled, count) => {
+          mcpEl.innerHTML = `<span class="badge ${enabled ? 'ok' : 'mute'}">${enabled ? '已开启 · 只读' : '默认关闭'}</span> <span class="dim tiny">${count} 个只读工具</span>${isAdmin ? ` <button class="btn sm ghost" id="st-mcp-toggle" style="margin-left:6px">${enabled ? '关闭' : '开启'}</button>` : ''}`;
+          mcpEl.querySelector('#st-mcp-toggle')?.addEventListener('click', async () => {
+            try {
+              const r = await ctx.api('/api/mcp/config', { method: 'POST', body: JSON.stringify({ enabled: !enabled }) });
+              FB.toast(r.enabled ? 'MCP 已开启（只读）' : 'MCP 已关闭', 'ok');
+              renderMcp(!!r.enabled, count);
+            } catch (e) { FB.toast(e.message, 'err'); }
+          });
+        };
+        ctx.api('/api/mcp/status').then((r) => renderMcp(!!r.enabled, r.count || 0)).catch(() => { mcpEl.innerHTML = '<span class="badge warn">不可用</span>'; });
       }
       if (!isAdmin) {
         host.querySelectorAll('.btn.primary, #pw-save, #fn-test, #fn-connect, #root-add, #st-save, #fn-disconnect').forEach((b) => {

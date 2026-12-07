@@ -1,10 +1,12 @@
 openapi: 3.0.3
 info:
   title: FnBox Core API v1
-  version: 1.0.0-draft
+  version: 1.0.0
+  x-contract-version: 1.15.0
+  x-frozen-fields: true
   description: |
-    FnBox 核心 API v1 草案，覆盖 Docker / 文件 / 存储 / Job 四组。
-    `/api/v1/*` 四组别名已接入；`/api/*` 保持兼容。1.16.1 冻结字段与错误码，冻结前只做兼容性修正。
+    FnBox 核心 API v1 稳定契约，覆盖 Docker / 文件 / 存储 / Job 四组。
+    `/api/v1/*` 四组别名已接入；`/api/*` 保持兼容。自 1.15.0 起冻结字段名与错误码枚举，minor 版本只做兼容性增补。
     错误码稳定，文案可能调整。高危写操作必须先 preview 再执行。
 servers:
   - url: /
@@ -350,18 +352,46 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
   schemas:
+    ErrorCode:
+      type: string
+      description: v1 稳定错误码；新增错误码只能追加，不能改变既有含义
+      enum:
+        - UNAUTHORIZED
+        - FORBIDDEN
+        - NOT_FOUND
+        - CSRF
+        - READONLY
+        - EPERM
+        - EINVAL
+        - EDocker
+        - ESmart
+        - ETrim
+        - EOPENRESTY
+        - ERELOAD
+        - EPLAN
+        - EPLANSTALE
+        - EMIGRATE
+        - EVERIFY
+        - ECONFLICT
+        - EEXIST
+        - ENOTFOUND
+        - EJOBCANCELED
+        - ETIMEDOUT
     Envelope:
       type: object
       properties:
         ok: { type: boolean, enum: [true] }
         data: {}
-        code: { type: string, nullable: true }
+        code:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ErrorCode'
     ErrorEnvelope:
       type: object
       properties:
         ok: { type: boolean, enum: [false] }
         data: { nullable: true }
-        code: { type: string }
+        code: { $ref: '#/components/schemas/ErrorCode' }
         error: { type: string }
         message: { type: string }
         fixHint: { type: string }

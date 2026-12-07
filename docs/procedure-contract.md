@@ -141,15 +141,20 @@ execute：
 
 - 配方默认拒绝未登记名称；`/api/v1/procedures` 只暴露白名单。
 - `preview` 与 `execute` 都必须有权限键；execute 需要对应 `.write`/`.destructive`。
-- `planId` 一次性；重复执行返回 `EPLAN_USED`。
+- `planId` 一次性；重复执行返回 `409 EPLAN`（`USED`）。
 - 输入 hash 变化、角色变化、目标 mtime 变化 → `EPLAN_STALE`，要求重新 preview。
 - 不允许配方直接拼接 shell；所有外部命令走 `server/lib/exec.js` 白名单。
 - 不做“自动安装外部项目”；配方只生成/部署用户确认过的内容。
 
-## 六、实现顺序
+## 六、已落地（1.15.0）
 
-1. 1.16.0-alpha：`server/lib/procedure.js` 注册表 + preview/execute 路由 + 审计 + plan 过期。
-2. 接入 `ops.openresty.site`，先把“备份 + `-t` + 回滚”做实。
-3. 接入 `media.library.migrate`，先同盘 rename，再跨盘 copy+hash。
-4. 把 Docker rebuild 改为同一 envelope（保留现有 `dryRun` 兼容）。
-5. 补 `scripts/procedure-accept.mjs`：preview 不写、execute 读回、失败回滚、plan 重放拒绝。
+- `server/lib/procedure.js`：`planId`、10 分钟过期、一次性消费、输入 hash、确认词校验。
+- **OpenResty 站点配置**：
+  - `POST /api/ops/sites/:id/apply/preview` → `planId`、确认词 `APPLY <code>`、配置全文、运行态与警告。
+  - `POST /api/ops/sites/:id/apply` → 备份旧 `conf.d`/`stream.d`、写入、`openresty -t` + reload、失败自动回滚旧配置并审计；无 OpenResty 容器时返回 `409 EOPENRESTY`，不做“假生效”。
+- **媒体根迁移**：
+  - `POST /api/media/roots/migrate/preview` → 文件数/字节/manifest hash、同盘判断、目标冲突、媒体根关联。
+  - `POST /api/media/roots/migrate/apply` → 同盘 `rename`；跨盘 `cpSync` + 结构 hash 校验；成功后更新 `settings.media.roots` 与 `downloadRoot`；失败清理目标。
+- 验收：`npm run accept:procedure`（18/0，含 OpenResty 校验失败回滚、计划过期、重放拒绝、同盘迁移、Compose 预检、地图诊断结构）。
+
+后续可把 Docker rebuild 的 `dryRun` 结果也登记为同一 `planId`，但不改变现有接口兼容性。

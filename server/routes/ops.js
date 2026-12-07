@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { sh, which, toAbs, resolveInside } from '../lib/util.js';
 import * as dockercli from '../lib/dockercli.js';
+import { createPlan, consumePlan, hashInput } from '../lib/procedure.js';
 
 /* 说明：站点/证书/数据库/模板优先管理 FnBox 自己的实例；
  * 可选择“接管 OpenResty”：对已存在的 OpenResty 容器做只加配置、先备份、可回滚的托管，
@@ -407,6 +408,22 @@ function writeSite(ctx, site) {
   if (sc && streamPath) fs.writeFileSync(streamPath, sc);
   else if (streamPath) try { fs.rmSync(streamPath, { force: true }); } catch {}
   return { configPath: file, file, streamPath: sc ? streamPath : '' };
+}
+
+function readOrNull(file) {
+  try { return fs.readFileSync(file, 'utf8'); } catch { return null; }
+}
+
+function restoreOrDelete(file, content) {
+  if (!file) return;
+  if (content === null) { try { fs.rmSync(file, { force: true }); } catch {} return; }
+  ensureDir(path.dirname(file));
+  fs.writeFileSync(file, content);
+}
+
+async function openrestyRuntime(ctx) {
+  const st = await openrestyStatus(ctx).catch(() => null);
+  return { available: !!(st && (st.managed || st.adopted)), status: st };
 }
 
 
@@ -881,6 +898,80 @@ export default function routes(ctx) {
           openresty: await openrestyStatus(ctx),
           note: '报表为本地只读统计；资源同步请使用「备份同步」页的 rsync 任务。',
         } });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/ops/sites/:id/apply/preview',
+      handler: async (req, res, p) => {
+        const list = readList(ctx, 'ops.sites');
+        const raw = list.find((s) => s.id === p.id);
+        if (!raw) throw fail('站点不存在', 404);
+        const site = normalizeSite(ctx, raw);
+        const paths = sitePaths(ctx, site);
+        const config = siteConfig(site);
+        const stream = paths.streamPath ? streamConfig(site) : '';
+        const runtime = await openrestyRuntime(ctx);
+        const warnings = [];
+        if (!runtime.available) warnings.push('未发现可执行的 OpenResty 容器；当前只能预演，不能应用。');
+        if (!paths.streamPath && site.streams.length) warnings.push('当前 OpenResty 未挂载 stream.d，四层转发不会生效。');
+        const plan = createPlan({
+          kind: 'ops.site.apply', target: site.id,
+          hash: hashInput({ config, stream, code: site.code }),
+          preview: { code: site.code, configPath: paths.configPath, streamPath: paths.streamPath, runtime: runtime.available, warnings },
+          confirm: `APPLY ${slug(site.code || site.name, 40) || 'site'}`,
+        });
+        ctx.json(res, { ok: true, planId: plan.id, confirm: plan.confirm, runtime: runtime.available, warnings, site: site.name, code: site.code, config, streamConfig: stream, configPath: paths.configPath, streamPath: paths.streamPath, expiresAt: plan.expiresAt });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/ops/sites/:id/apply',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        const list = readList(ctx, 'ops.sites');
+        const raw = list.find((s) => s.id === p.id);
+        if (!raw) throw fail('站点不存在', 404);
+        const site = normalizeSite(ctx, raw);
+        const paths = sitePaths(ctx, site);
+        const config = siteConfig(site);
+        const stream = paths.streamPath ? streamConfig(site) : '';
+        const runtime = await openrestyRuntime(ctx);
+        if (!runtime.available) throw Object.assign(fail('未发现可执行的 OpenResty 容器，已拒绝应用；可先创建/接管 OpenResty，或继续使用站点预览。', 409, 'EOPENRESTY'), { planId: body.planId || '', runtime: false });
+        consumePlan(String(body.planId || ''), {
+          kind: 'ops.site.apply', target: site.id,
+          hash: hashInput({ config, stream, code: site.code }),
+          confirm: String(body.confirm || ''),
+        });
+        const oldConfig = readOrNull(paths.configPath);
+        const oldStream = paths.streamPath ? readOrNull(paths.streamPath) : null;
+        const backupDir = path.join(opsDir(ctx), 'backups', 'openresty', `${slug(site.code || site.name, 40) || 'site'}-${Date.now()}`);
+        ensureDir(backupDir);
+        const backup = [];
+        if (oldConfig !== null) { const f = path.join(backupDir, 'site.conf'); fs.writeFileSync(f, oldConfig); backup.push(f); }
+        if (paths.streamPath && oldStream !== null) { const f = path.join(backupDir, 'site.stream.conf'); fs.writeFileSync(f, oldStream); backup.push(f); }
+        let written = null;
+        let reload = null;
+        try {
+          written = writeSite(ctx, site);
+          reload = await reloadOpenresty(ctx);
+          if (!reload.ok) throw Object.assign(fail('OpenResty 校验/重载失败，已回滚配置', 500, 'ERELOAD'), { reload, backup });
+        } catch (e) {
+          restoreOrDelete(paths.configPath, oldConfig);
+          if (paths.streamPath) restoreOrDelete(paths.streamPath, oldStream);
+          try { await reloadOpenresty(ctx); } catch {}
+          ctx.audit('站点配置应用失败并回滚', `${site.name} · ${e.message}`, { before: { config: oldConfig, stream: oldStream }, danger: true, backup });
+          throw Object.assign(e, { rolledBack: true, backup });
+        }
+        const readback = {
+          configPath: written.configPath,
+          exists: fs.existsSync(written.configPath),
+          bytes: fs.existsSync(written.configPath) ? fs.statSync(written.configPath).size : 0,
+          streamPath: written.streamPath,
+          streamExists: written.streamPath ? fs.existsSync(written.streamPath) : false,
+        };
+        ctx.audit('应用站点配置', `${site.name} · ${site.domain}`, { before: oldConfig, after: config, reload, backup, planId: body.planId, danger: true });
+        ctx.json(res, { ok: true, applied: true, readback, reload, backup, planId: body.planId });
       },
     },
     {

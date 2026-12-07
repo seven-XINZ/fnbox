@@ -147,7 +147,7 @@ export function createMapService(ctx) {
     agg.ingest({
       ts: ev.ts, code, country: g.country || '未知', province: g.province || '',
       lat: g.lat, lon: g.lon, ip: ev.ip, maskedIp: ev.ip.replace(/\.\d{1,3}$/, '.0.0/24'),
-      status: ev.status, uri: ev.uri, blocked: ev.blocked, uniq,
+      status: ev.status, uri: ev.uri, host: ev.host, blocked: ev.blocked, uniq,
     });
     events++;
   }

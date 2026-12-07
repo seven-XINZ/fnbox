@@ -104,7 +104,8 @@ function walkTar(dir, base = '') {
 
 function tarBuffer(dir) {
   const chunks = [];
-  const mtime = Math.floor(Date.now() / 1000);
+  // 可复现构建：默认固定 mtime（可用 SOURCE_DATE_EPOCH 复现历史构建）
+  const mtime = Math.max(0, Number(process.env.SOURCE_DATE_EPOCH || 0) || 0);
   for (const entry of walkTar(dir)) {
     chunks.push(tarHeader(entry.name, entry.size, entry.mode, entry.type, mtime));
     if (entry.type === '0') {
@@ -138,13 +139,14 @@ function assertFile(file) {
   }
 }
 
-function buildAppTgz(appDir) {
+function buildAppTgz(appDir, appVersion) {
   // 应用本体：server + web + data + package.json（零第三方依赖，无需 node_modules）
   fs.mkdirSync(appDir, { recursive: true });
   copyDir(path.join(ROOT, 'server'), path.join(appDir, 'server'));
   copyDir(path.join(ROOT, 'web'), path.join(appDir, 'web'));
   copyDir(path.join(ROOT, 'data'), path.join(appDir, 'data'));
-  fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(appDir, 'package.json'));
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ ...pkg, version: appVersion }, null, 2) + '\n');
   for (const extra of ['README.md', 'LICENSE', 'docs', 'release']) {
     if (fs.existsSync(path.join(ROOT, extra))) copyDir(path.join(ROOT, extra), path.join(appDir, extra));
   }
@@ -159,7 +161,7 @@ function buildOne(platform, version) {
   fs.mkdirSync(stage, { recursive: true });
 
   const appDir = path.join(stage, 'app');
-  const appTgz = buildAppTgz(appDir);
+  const appTgz = buildAppTgz(appDir, version);
   const checksum = crypto.createHash('md5').update(appTgz).digest('hex');
 
   const pkgDir = path.join(stage, 'package');

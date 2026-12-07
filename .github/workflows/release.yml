@@ -21,21 +21,24 @@ jobs:
       - run: npm run release
       - name: 校验结构
         run: |
-          node scripts/verify-fpk.mjs dist/fnbox_1.0.0_x86.fpk
-          node scripts/verify-fpk.mjs dist/fnbox_1.0.0_arm.fpk
+          VERSION=$(node -p "require('./package.json').version")
+          node scripts/verify-fpk.mjs "dist/fnbox_${VERSION}_x86.fpk"
+          node scripts/verify-fpk.mjs "dist/fnbox_${VERSION}_arm.fpk"
       - name: 源码包与校验和
         run: |
           sudo apt-get update && sudo apt-get install -y zip
-          zip -qr /tmp/fnbox_1.0.0_src.zip . -x 'dist/*' 'stage/*' 'node_modules/*' '.git/*'
-          mv /tmp/fnbox_1.0.0_src.zip dist/fnbox_1.0.0_src.zip
+          VERSION=$(node -p "require('./package.json').version")
+          zip -qr "/tmp/fnbox_${VERSION}_src.zip" . -x 'dist/*' 'stage/*' 'node_modules/*' '.git/*'
+          mv "/tmp/fnbox_${VERSION}_src.zip" "dist/fnbox_${VERSION}_src.zip"
           cd dist
-          sha256sum *.fpk *.zip > SHA256SUMS.txt
+          sha256sum *.fpk *.zip SBOM.json > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/*.fpk
             dist/*.zip
+            dist/SBOM.json
             dist/SHA256SUMS.txt
           generate_release_notes: true
           body: |

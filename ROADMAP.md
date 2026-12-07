@@ -1,6 +1,6 @@
 # FnBox 路线图
 
-> 基线：`1.14.0`（`d7d4290`）。本文件是 FnBox 唯一公开路线图，按“版本 + 四栏”维护；README 只保留入口链接。
+> 基线：`1.15.0`。本文件是 FnBox 唯一公开路线图，按“版本 + 四栏”维护；README 只保留入口链接。
 >
 > 最后更新：2026-12-07
 
@@ -8,76 +8,68 @@
 
 FnBox 的底座优势已经成立：原生 `.fpk`、Node 单进程、零第三方依赖、root 运行 + `server/lib/exec.js` 单点执行器、Ed25519 更新校验、六视口适配、append-only 审计。
 
-当前瓶颈不在“功能不够多”，而在“功能广度已经打开，体系化深度没有收口”：
+1.15.0 已把“功能广度打开、体系化深度不足”的主要缺口收口：模块边界有 `npm run arch`，导航权限有 67 个权限键与三角色矩阵，核心 API v1 有 OpenAPI 与错误码冻结，Procedure 已落到 OpenResty 与媒体迁移，媒体索引升级为预检，地图升级为诊断钻取，MCP/SBOM/废弃策略也已落地。
 
-- `server/core/` 与 `server/lib/` 的边界在变模糊：core 既承载领域契约，又直接调用 docker/proc/http/store 等实现；部分 `core` 文件只是 `lib` 的转发壳。
-- `server/routes/` 之间出现横向依赖：`media.js`、`paths.js` 直接引用 `files.js` 的 `isGuarded`，新增路由容易继续复制。
-- `web/modules/` 目前是 21 个 IIFE 文件、20 个导航项，共享全局 `FB` 与 `app.js`；公共层没有显式接口，新增页面倾向于往 `FB` 里继续塞方法。
-- 成熟度不均：Docker 重建已有 `dryRun`、变更说明、失败回滚；OpenResty 配置、媒体库路径迁移仍缺少同等级的预检/回滚；媒体中心仍是“索引 + 风险提示”；IP 地图偏可视化，诊断钻取不足。
-- 规划缺位：README 只有版本更新重点，没有 roadmap、issue 标签和废弃窗口；外部脚本与社区贡献者无法判断什么稳定、什么会变。
-
-因此路线图不追求继续加页面，而是先把“边界、契约、验收、发布治理”补齐，再把 FnBox 从页面集合变成可安全调用的管理能力层。
+**当前主要矛盾已经从“机制缺失”转为“真机证据不足”**：本 VM 无法直连目标机 `192.168.3.20` 的 SSH/服务端口，OpenResty 应用、媒体跨盘迁移、三角色 × 20 导航、MCP 客户端兼容仍只有 fake/临时实例证据。1.16 的重点不是继续铺页面，而是把这些机制放到真实 fnOS 上跑通，再决定是否扩展。
 
 ## 二、四栏路线图
 
-| 进行中（1.15.x） | 下一步（1.16.x–1.17.x） | 考虑中（1.18+） | 不做 |
+| 已完成（1.15.0） | 下一步（1.16.x） | 考虑中（1.17+） | 不做 |
 | --- | --- | --- | --- |
-| **1.15.0 工程底座收口**：模块分层契约、`scripts/arch-check.mjs` CI 校验、测试矩阵、ROADMAP + issue 模板、fnOS 兼容矩阵、`/api/v1` 四组别名与 envelope。 | **1.16.0 Procedure 层**：把 Docker `rebuild` 的 `dryRun → 变更说明 → 执行 → 回滚` 抽象为统一配方；首批落地 OpenResty 配置变更、媒体库路径迁移。 | **1.18.0 媒体中心半自动化**：一键生成 compose 片段、依赖冲突检测、端口/目录预检；仍不自动安装、不下载。 | 不做通用文件同步（只做 NAS 内文件管理与备份）。 |
-| **1.15.1 导航与权限闭环**：路由权限清单、viewer/operator/admin 页面矩阵、能力缺失四态、逐页读写读回。 | **1.16.1 核心 API v1**：Docker / 文件 / 存储 / Job 四组稳定契约，OpenAPI 描述，minor 内不破坏。 | **1.18.1 IP 地图诊断化**：异常访问 → 站点/容器 → 审计/告警的纵向钻取；归属地库更新与隐私边界。 | 不做媒体服务器本体（Emby/Jellyfin/MoviePilot 只做部署与连接）。 |
-| **1.15.2 真机验收**：三种角色 × 20 导航项、能力缺失注入、目标机真实读写读回。 | **1.17.0 OpenResty 接管闭环**：站点配置预演、备份、`-t` 校验、失败回滚、解除接管。 | **1.19.0 MCP / Agent 工具层**：默认关闭，只读 + dryRun 优先，写操作显式授权并强制审计。 | 不做多租户 SaaS 面板。 |
-| **文档同步**：README 路线图入口、`docs/architecture-contract.md`、`docs/fnos-compatibility.md`、`docs/api-v1-contract.md`、`docs/procedure-contract.md`。 | **1.17.1 发布治理**：SBOM、x86/ARM 可复现构建、`.fpk` privilege 逐项说明、废弃窗口。 | **2.0 生态位收口**：稳定 API + Procedure + 审计的 Agent 可调用管理面。 | 不做绕过 fnOS 权限模型的特权通道。 |
-|  |  |  | 不接管 1Panel 外部实例、不读 1Panel 面板数据、不调用 `1pctl`。 |
-|  |  |  | 不连接远程 Docker TCP、不修改外部 Compose。 |
+| **工程底座**：`ROADMAP.md`、issue 模板、架构契约 + `npm run arch`、测试矩阵、fnOS 兼容探测 + 启动自检。 | **真机回归**：目标机三角色 × 20 导航项；真实 OpenResty `preview → APPLY → -t → reload → 回滚`；媒体跨盘迁移；MCP 客户端实测。 | **1.17.0 Procedure 扩展**：把 Docker `rebuild` 的 `dryRun` 纳入统一 `planId`，不破坏现有接口。 | 不做通用文件同步（只做 NAS 内文件管理与备份）。 |
+| **导航权限**：67 权限键、`/api/capabilities`、`/api/nav`、`admin/operator/viewer`、前端按角色隐藏、路由 fail-closed。 | **1.16.1 稳定面补全**：OpenAPI 从 17 条代表路径扩到四组全量；按 OpenAPI 生成契约测试。 | **1.17.1 媒体多选预检**：多项目组合的冲突/端口/目录预检；仍不下载、不安装。 | 不做媒体服务器本体（Emby/Jellyfin/MoviePilot 只做部署与连接）。 |
+| **核心 API v1**：Docker/文件/存储/Job 四组别名 + envelope；21 个稳定错误码；`npm run api:check`。 | **1.16.2 外部消费方**：给脚本/Agent 的 Bearer Token 权限子集与过期策略做端到端验收。 | **1.18.0 地图归属地治理**：归属地库更新机制、隐私边界、旧 hits 的 `host` 回填。 | 不做多租户 SaaS 面板。 |
+| **Procedure**：`planId`、10 分钟 TTL、一次性；OpenResty 应用/备份/`-t`/reload/回滚；媒体同盘 rename + 跨盘 copy+hash。 | **1.16.3 告警联动**：地图诊断 → 告警事件 → 审计的自动关联，而不是手工钻取。 | **1.18.1 Agent 写操作**：仅限显式授权 + Procedure 确认词；默认仍关闭。 | 不做绕过 fnOS 权限模型的特权通道。 |
+| **媒体/地图**：生态冲突/端口预检/Compose 片段；地图命中 → 站点/容器 → Top URI/审计。 |  | **2.0 生态位收口**：稳定 API + Procedure + 审计的 Agent 可调用管理面。 | 不接管 1Panel 外部实例、不读 1Panel 面板数据、不调用 `1pctl`。 |
+| **治理**：MCP 8 个只读工具默认关闭；SPDX SBOM；固定 mtime 可复现构建；`privilege.md`、`deprecation.md`。 |  |  | 不连接远程 Docker TCP、不修改外部 Compose。 |
 |  |  |  | 不引入 CDN、npm 运行时依赖、外部数据库。 |
 
 ## 三、阶段与出口条件
 
-### 阶段一：1.15.x · 收口工程底座
+### 阶段一：1.15.0 · 收口工程底座（已完成）
 
 目标：功能继续增长，但“零依赖单进程”不变成维护负担。
 
-| 工作项 | 交付 | 出口条件 |
-| --- | --- | --- |
-| 模块边界契约 | `docs/architecture-contract.md`：core/lib/routes/modules 四层职责、允许依赖、JSDoc 契约、页面模块接口 | `npm run arch` 通过；新增跨层依赖必须显式登记；CI 阻断未登记依赖 |
-| 测试分层 | 现有 `accept:manage`、`accept:docker`；待补 `accept:openresty`、`accept:jobs`、`accept:sse`；矩阵见 `docs/testing-matrix.md` | 高风险链路有场景级验收；fake 只做回归，真机证据单独记录 |
-| 公开路线图 | `ROADMAP.md`、`.github/ISSUE_TEMPLATE/*`、`.github/labels.yml` | 四栏与版本号挂钩；bug/功能/安全入口可用 |
-| 兼容性矩阵 | `docs/fnos-compatibility.md` + `GET /api/compat` + 设置页状态 | 记录已验证 fnOS 版本；网关/WS/关键 API 失败时给出降级提示，不静默 |
+| 工作项 | 交付 | 出口条件 | 状态 |
+| --- | --- | --- | --- |
+| 模块边界契约 | `docs/architecture-contract.md`：core/lib/routes/modules 四层职责、允许依赖、页面模块接口 | `npm run arch` 通过；新增跨层依赖必须显式登记 | 完成（4/0） |
+| 测试分层 | `accept:manage`、`accept:docker`、`accept:procedure`、`accept:jobs`、`accept:sse`、`mcp`；矩阵见 `docs/testing-matrix.md` | 高风险链路有场景级验收；fake 与真机证据分开记录 | 机制完成；真机待补 |
+| 公开路线图 | `ROADMAP.md`、`.github/ISSUE_TEMPLATE/*`、`.github/labels.yml` | 四栏与版本号挂钩；bug/功能/安全入口可用 | 完成 |
+| 兼容性矩阵 | `docs/fnos-compatibility.md` + `GET /api/compat` + 启动自检 | 记录已验证 fnOS 版本；失败给出降级提示，不静默 | 完成（机制） |
 
-### 阶段二：1.16.x–1.17.x · 可编程管理平面
+### 阶段二：1.15.0 · 可编程管理平面（机制已完成，真机待验）
 
 目标：外部脚本、Agent 和内部前端都通过“稳定契约 + 配方”操作，而不是散落的底层接口。
 
-| 工作项 | 交付 | 出口条件 |
-| --- | --- | --- |
-| 核心 API v1 | `/api/v1` 契约文档 + OpenAPI；Docker / 文件 / 存储 / Job 四组 | 响应统一 `{ok,data,code,message}`；minor 内不破坏；废弃走窗口 |
-| Procedure 层 | `docs/procedure-contract.md`；OpenResty 配置变更、媒体库路径迁移接入 | 四阶段统一：`preview → diff → execute → rollback/readback`；每步有审计 |
-| 媒体中心半自动化 | compose 片段生成、依赖冲突、端口/目录预检 | 不自动安装、不下载；生成物需用户确认后才落盘/部署 |
-| 可观测性诊断 | 访问异常 → 站点/容器 → 审计/告警钻取 | 能从地图事件跳到具体对象与记录，不只展示热力 |
+| 工作项 | 交付 | 出口条件 | 状态 |
+| --- | --- | --- | --- |
+| 核心 API v1 | `/api/v1` 契约 + OpenAPI；Docker / 文件 / 存储 / Job | 统一 `{ok,data,code,message}`；minor 内不破坏；废弃走窗口 | 机制完成；全量 schema 待 1.16.1 |
+| Procedure 层 | `docs/procedure-contract.md`；OpenResty 配置变更、媒体库路径迁移 | `preview → 确认 → execute → rollback/readback`；每步有审计 | 机制完成（18/0）；真机待补 |
+| 媒体中心半自动化 | Compose 片段、依赖冲突、端口预检 | 不自动安装、不下载；生成物需用户确认 | 完成（单项目） |
+| 可观测性诊断 | 访问异常 → 站点/容器 → 审计钻取 | 能从地图事件跳到具体对象与记录 | 完成（API + UI） |
 
-### 阶段三：1.18+ · 生态位与治理
+### 阶段三：1.15.0 · 生态位与治理（机制已完成）
 
 目标：明确 FnBox 在飞牛生态中的独特位置，并建立可持续治理。
 
 - **边界**：只做 fnOS 网关内的可信管理闭环；不做通用同步、媒体服务器本体、多租户 SaaS、特权旁路。
-- **Agent 可调用**：在稳定 API 之上提供受限 MCP 工具集；默认关闭，只读 + dryRun 优先，写操作显式授权，全部审计。
-- **供应链**：发布附 SBOM；x86/ARM 可复现构建；`.fpk` privilege 逐项解释；签名与 SHA256 双校验保持。
-- **版本节奏**：minor 只新增、不破坏；major 才移除已标记废弃的接口/行为；至少保留一个 minor 的迁移窗口。
+- **Agent 可调用**：MCP 默认关闭，只暴露 8 个只读工具；写操作仍必须回 UI 走 Procedure 确认，全部审计。
+- **供应链**：`dist/SBOM.json`（SPDX-2.3）；x86/ARM 固定 mtime 可复现构建；`docs/privilege.md` 逐项解释 root 用途；签名与 SHA256 双校验保持。
+- **版本节奏**：minor 只新增、不破坏；major 才移除已标记废弃的接口/行为；至少保留一个 minor 的迁移窗口（`docs/deprecation.md`）。
 
 ## 四、优先级
 
-如果只能先做三件事，按顺序：
+1. **目标机真机回归**：三角色 × 20 导航、OpenResty 应用/回滚、媒体迁移、MCP 客户端。没有真机证据，不把 1.15 的“机制完成”说成“上线完成”。
+2. **OpenAPI 全量与契约测试**：四组从 17 条代表路径扩到全量，按 OpenAPI 生成测试。
+3. **Procedure 扩展**：Docker rebuild 纳入统一 planId；再评估更多高风险操作。
 
-1. **ROADMAP + issue 模板 + 标签体系**：成本最低，先把项目预期公开。
-2. **Procedure 抽象并落地两个高风险场景**：OpenResty 配置变更、媒体库路径迁移；用实践检验通用性。
-3. **核心 API v1 契约**：Docker / 文件 / 存储 / Job 四组；这是从“好用的面板”走向“可编程管理平面”的分水岭。
-
-其余方向（媒体半自动化、地图诊断化、MCP、SBOM）可以在前三件事推进中并行，不必等阶段一完全结束。
+其余方向（媒体多选、地图告警联动、MCP 写操作）在真机回归通过后再排期。
 
 ## 五、版本与废弃规则
 
-- `1.15.x`：工程底座与导航权限，不承诺外部 API 稳定。
-- `1.16.x`：`/api/v1` 进入稳定期；minor 内只加字段、不加必填参数、不改语义。
-- `1.17.x`：Procedure 与接管闭环；旧的底层接口标记 `deprecated`，保留至少一个 minor。
+- `1.15.x`：核心 API v1 字段与错误码冻结；minor 只追加可选字段/错误码。
+- `1.16.x`：真机回归与 OpenAPI 全量；minor 内只加字段、不加必填参数、不改语义。
+- `1.17.x`：Procedure 扩展；旧底层接口标记 `deprecated`，保留至少一个 minor。
 - `2.0`：只移除已公开废弃至少一个 minor 的接口/行为；移除前提供迁移说明。
 - 每个版本发布时同步更新本文件四栏；`README.md` 只链接本文件，不再复制整份路线图。
 
@@ -89,5 +81,8 @@ FnBox 的底座优势已经成立：原生 `.fpk`、Node 单进程、零第三�
 - [1.15.0 阶段验收记录](docs/验收-1.15.0.md)
 - [核心 API v1 契约](docs/api-v1-contract.md)
 - [Procedure 配方契约](docs/procedure-contract.md)
+- [MCP 只读工具层](docs/mcp.md)
+- [root 运行与 fpk 权限](docs/privilege.md)
+- [版本节奏与废弃策略](docs/deprecation.md)
 - [贡献指南](CONTRIBUTING.md)
 - [安全策略](SECURITY.md)

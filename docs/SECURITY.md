@@ -13,7 +13,7 @@ FnBox 1.5.0 起以 **root 运行**（1.6.0 延续），但 root 只用于完成 
 
 `server/lib/exec.js` 是 FnBox 唯一的外部命令入口，`server/` 下不再有第二处 `execFile` / `spawn`。
 
-- **命令白名单**：只有固定 basename 可执行（1pctl、appcenter-cli、docker、compose、smartctl、fstrim、rsync、iptables、nft、systemctl、journalctl、du、lsblk 等）；绝对路径只允许系统 PATH 与 `/usr/trim/bin`、`/usr/local/bin` 等固定目录。
+- **命令白名单**：只有固定 basename 可执行（appcenter-cli、docker、compose、smartctl、fstrim、rsync、iptables、nft、systemctl、journalctl、du、lsblk 等；不包含 1pctl）；绝对路径只允许系统 PATH 与 `/usr/trim/bin`、`/usr/local/bin` 等固定目录。
 - **参数校验**：拒绝 `;`、`&`、`|`、反引号、`<`、`>`、换行与 NUL，不拼接 shell，不经过 `sh -c`。
 - **资源边界**：统一 `timeout` 与 `maxBuffer`，超时/超限返回结构化错误，供页面显示。
 - **审计**：调用方写入动作、参数摘要与结果；审计条目含 `uid`，root 操作单独标记 `root: true`。

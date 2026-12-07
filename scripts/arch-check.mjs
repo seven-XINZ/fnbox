@@ -102,5 +102,16 @@ for (const file of topModules) {
 }
 if (fails === moduleFails) ok(`${topModules.length} 个页面模块均已注册且无相对 import`);
 
+console.log('\n[4/4] 1Panel 控制面已移除');
+let panelFails = fails;
+for (const p of ['server/lib/onepanel.js', 'server/routes/onepanel.js']) {
+  if (fs.existsSync(path.join(ROOT, p))) bad(`${p} 仍存在`);
+}
+for (const file of [...serverFiles, ...webFiles]) {
+  const text = fs.readFileSync(file, 'utf8');
+  if (/1pctl|\/api\/onepanel/.test(text)) bad(`${rel(file)} 仍引用 1Panel 控制面`);
+}
+if (fails === panelFails) ok('server/web 无 1pctl、无 /api/onepanel');
+
 console.log(`\n结果：${passes} 通过，${fails} 失败`);
 process.exit(fails ? 1 : 0);

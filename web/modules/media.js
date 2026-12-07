@@ -196,6 +196,7 @@
                   <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${(x.tags || []).map((t) => badge(t, 'info')).join('')}</div>
                   <div class="hint dim tiny" style="line-height:1.65;margin:4px 0 8px">${esc(x.risk)}</div>
                   <div class="app-foot"><span class="dim tiny">第三方 / 手动</span><div class="spacer" style="flex:1"></div>
+                    <button class="btn sm ghost js-eco-pre" data-id="${esc(x.id)}">${icon('file', 12)} 预检</button>
                     ${x.release ? `<a class="btn sm ghost" href="${esc(x.release)}" target="_blank" rel="noopener">${icon('external', 12)} 发布</a>` : ''}
                     ${x.docs ? `<a class="btn sm ghost" href="${esc(x.docs)}" target="_blank" rel="noopener">${icon('external', 12)} 文档</a>` : ''}
                     <a class="btn sm primary" href="${esc(x.repo)}" target="_blank" rel="noopener">${icon('external', 12)} GitHub</a></div>
@@ -262,6 +263,20 @@
             host.querySelectorAll('[data-eco-card]').forEach((c) => {
               c.style.display = ecoFilter === 'all' || c.dataset.ecoCard === ecoFilter ? '' : 'none';
             });
+          })
+        );
+        host.querySelectorAll('.js-eco-pre').forEach((b) =>
+          b.addEventListener('click', async () => {
+            try {
+              const r = await ctx.api('/api/media/ecosystem/preflight', { method: 'POST', body: JSON.stringify({ ids: [b.dataset.id] }) });
+              const d = r.data || {};
+              const warn = (d.warnings || []).map((x) => `<li>${esc(x)}</li>`).join('');
+              const conflict = (d.conflicts || []).map((x) => `<li>${esc(x.a)} ↔ ${esc(x.b)}：${esc(x.reason)}</li>`).join('');
+              FB.drawer('部署预检 · ' + esc(b.dataset.id), `<div class="hint dim tiny mb10">${esc(d.note || '')}</div>
+                ${warn || conflict ? `<div class="card mb10"><div class="card-body small"><div class="b">预检提示</div><ul style="margin:6px 0 0 18px">${warn}${conflict}</ul></div></div>` : ''}
+                <div class="b mb6">Compose 片段（复制后自行核对镜像/端口/卷）</div>
+                <pre class="mono small" style="white-space:pre-wrap;word-break:break-all;background:var(--bg-soft);padding:12px;border-radius:8px">${esc(d.compose || '')}</pre>`, { wide: true });
+            } catch (e) { FB.toast(e.message, 'err'); }
           })
         );
         host.querySelectorAll('.js-install').forEach((b) =>

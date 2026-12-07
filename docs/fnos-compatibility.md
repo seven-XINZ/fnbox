@@ -13,7 +13,7 @@ FnBox 依赖 fnOS 的私有网关和 WebSocket 协议，这些协议不是公开
 
 ## 二、最小兼容探测
 
-探测只做非阻塞、可降级检查，不因为 fnOS 不可用就拒绝启动 FnBox 本体。`1.15.x` 已实现按需探测接口 `GET /api/compat`；接入启动流程留待后续版本，避免启动时被外部依赖拖慢。
+探测只做非阻塞、可降级检查，不因为 fnOS 不可用就拒绝启动 FnBox 本体。`1.15.0` 已实现按需探测接口 `GET /api/compat`，并在启动时异步自检；失败只 `console.warn`，不阻塞启动。
 
 | 探测项 | 方法 | 失败表现 | 降级 |
 | --- | --- | --- | --- |
@@ -32,9 +32,10 @@ FnBox 依赖 fnOS 的私有网关和 WebSocket 协议，这些协议不是公开
   "at": 1796630296557,
   "fnosVersion": "",
   "node": "v22.23.4",
-  "appVersion": "1.14.0",
+  "appVersion": "1.15.0",
   "host": "",
   "port": 5666,
+  "startup": { "at": 1796630296557, "healthy": false },
   "checks": [
     { "id": "fnos", "ok": false, "message": "未配置 fnOS 地址" },
     { "id": "tcp", "ok": null, "message": "跳过" }
@@ -42,7 +43,7 @@ FnBox 依赖 fnOS 的私有网关和 WebSocket 协议，这些协议不是公开
 }
 ```
 
-约定：`ok` 只表示“探测请求本身成功”，`healthy` 才表示“核心探测通过”；单检查项的 `ok` 可为 `false`（失败）、`true`（通过）、`null`（跳过/待页面降级）。缓存 30 秒，`?force=1` 强制刷新。这样通用只读断言不会把“fnOS 未配置”误判为接口故障。
+约定：`ok` 只表示“探测请求本身成功”，`healthy` 才表示“核心探测通过”；单检查项的 `ok` 可为 `false`（失败）、`true`（通过）、`null`（跳过/待页面降级）。缓存 30 秒，`?force=1` 强制刷新；`startup` 来自 `compat.last`，只表示启动时那一次探测。这样通用只读断言不会把“fnOS 未配置”误判为接口故障。
 
 ## 三、失败映射
 

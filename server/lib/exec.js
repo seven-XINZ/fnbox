@@ -18,7 +18,7 @@ const PATH_DIRS = (process.env.PATH || '/usr/local/sbin:/usr/local/bin:/usr/sbin
   .filter(Boolean);
 
 const WHITELIST = new Set([
-  '1pctl', 'appcenter-cli', 'check_token', 'compose', 'docker', 'dotnet', 'du',
+  'appcenter-cli', 'check_token', 'compose', 'docker', 'dotnet', 'du',
   'firewall-cmd', 'fstrim', 'go', 'id', 'ip', 'iptables', 'journalctl', 'lsblk', 'nft',
   'node', 'openssl', 'php', 'ping', 'python3', 'rm', 'rsync', 'smartctl', 'ss',
   'systemctl', 'tar', 'ufw', 'acme.sh', 'shutdown', 'reboot', 'df', 'find',

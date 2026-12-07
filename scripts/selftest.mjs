@@ -12,7 +12,6 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildCompose, normalizeImage, templateById, TEMPLATES, resolveMediaImage } from '../server/lib/media.js';
 import { composeFor, resolveImageChoice } from '../server/routes/apps.js';
-import { ONEPANEL_UNINSTALL_INPUT, parseAddress } from '../server/lib/onepanel.js';
 import { normalizeEntry, normalizeList, parseImport } from '../server/lib/guard.js';
 import { renderNotify, mergeNotify, healthTrend } from '../server/lib/adminops.js';
 import { parseDfRows, parseSize } from '../server/lib/dockercli.js';
@@ -231,9 +230,6 @@ async function main() {
   (bridgeOk ? ok : bad)('安装向导生成 Compose（bridge/端口/环境/用户）');
   const hostYaml = composeFor({ id: 'demoapp', port: 8080, env: [] }, { ...appCfg, networkMode: 'host' }, path.join(authDir, 'stacks/demoapp'));
   (hostYaml.includes('network_mode: host') && !hostYaml.includes('ports:') ? ok : bad)('host 网络模式不映射端口');
-  (ONEPANEL_UNINSTALL_INPUT === 'y\nn\n' ? ok : bad)('1Panel 卸载固定保留数据目录', JSON.stringify(ONEPANEL_UNINSTALL_INPUT));
-  const parsed = parseAddress('面板地址: https://1p.example.com:26911/\n用户: seven', 'nas.local');
-  (parsed.url === 'https://1p.example.com:26911/' && parsed.port === 26911 ? ok : bad)('1Panel 安全入口地址解析', parsed.url);
 
   /* 站点工坊 */
   console.log('\n[站点工坊]');

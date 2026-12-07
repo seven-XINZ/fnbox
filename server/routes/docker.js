@@ -364,8 +364,9 @@ export default function routes(ctx) {
     {
       method: 'POST',
       path: '/api/docker/:id/:action',
-      handler: async (req, res, p) => {
+      handler: async (req, res, p, { session }) => {
         const { id, action } = p;
+        if (['delete', 'remove', 'prune'].includes(action) && session?.role !== 'admin') throw Object.assign(new Error('删除/清理容器仅管理员可执行'), { status: 403, code: 'EPERM' });
         if (!/^[a-zA-Z0-9_.-]+$/.test(id)) throw Object.assign(new Error('无效的容器 ID'), { status: 400 });
         const r = await dockercli.action(id, action);
         ctx.audit('Docker 操作', `${action} ${id}`);

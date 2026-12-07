@@ -2,7 +2,7 @@
 
 ## 1. 安装
 
-1. 应用中心 → 手动安装 → 选择 `dist/fnbox_1.0.0_x86.fpk`（ARM 设备选 `_arm`）。
+1. 应用中心 → 手动安装 → 选择 `dist/fnbox_1.15.0_x86.fpk`（ARM 设备选 `_arm`）。
 2. 安装向导可填访问密码，留空则不启用登录。
 3. 安装完成后桌面出现「飞牛管家」图标，点击进入。
 4. 在「应用设置 → 可访问的文件」中授权需要管理的目录；文件管理只在这些目录内工作。
@@ -72,7 +72,7 @@
 ## 7. 手动校验安装包
 
 ```bash
-tar -tzf dist/fnbox_1.0.0_x86.fpk | head -30
-tar -xOzf dist/fnbox_1.0.0_x86.fpk manifest | grep checksum
-tar -xOzf dist/fnbox_1.0.0_x86.fpk app.tgz | md5sum   # 应等于上面的 checksum
+tar -tzf dist/fnbox_1.15.0_x86.fpk | head -30
+tar -xOzf dist/fnbox_1.15.0_x86.fpk manifest | grep checksum
+tar -xOzf dist/fnbox_1.15.0_x86.fpk app.tgz | md5sum   # 应等于上面的 checksum
 ```

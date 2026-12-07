@@ -261,21 +261,35 @@
     const qs = new URLSearchParams(location.search);
     const legacy = qs.get('page');
     const { page: hashPage } = parseHash();
-    const page = PAGES[legacy] ? legacy : PAGES[hashPage] ? hashPage : 'dashboard';
+    let page = PAGES[legacy] ? legacy : PAGES[hashPage] ? hashPage : 'dashboard';
     try {
       const s = await api('/api/session');
       state.session = s;
       CSRF = s.csrf || '';
       if (!s.loggedIn) { location.href = FB.url('/login'); return; }
       $('#foot-ver').textContent = 'v' + s.version;
+      const roleLabel = s.roleLabel || (s.role === 'admin' ? '管理员' : s.role === 'operator' ? '运维' : '只读');
       const roleEl = $('#pill-role');
       if (roleEl) {
-        const admin = s.role === 'admin';
-        roleEl.innerHTML = FB.icon(admin ? 'shield' : 'lock', 13) + '<b>' + (admin ? '管理员' : '只读') + '</b>';
+        roleEl.innerHTML = FB.icon(s.role === 'admin' ? 'shield' : 'lock', 13) + '<b>' + FB.esc(roleLabel) + '</b>';
         const tmRole = $('#tm-role');
-        if (tmRole) tmRole.innerHTML = '身份 <b style="margin-left:auto">' + (admin ? '管理员' : '只读') + '</b>';
+        if (tmRole) tmRole.innerHTML = '身份 <b style="margin-left:auto">' + FB.esc(roleLabel) + '</b>';
         roleEl.title = s.user ? (s.source === 'fnos' ? 'fnOS 账号：' + s.user : '本机账号：' + s.user) : '登录身份';
       }
+      const allowed = new Set((s.nav || []).map((x) => x.id));
+      document.querySelectorAll('.nav-item').forEach((n) => {
+        n.style.display = allowed.has(n.dataset.page) ? '' : 'none';
+      });
+      document.querySelectorAll('.nav-group').forEach((g) => {
+        let node = g.nextElementSibling;
+        let visible = false;
+        while (node && !node.classList.contains('nav-group')) {
+          if (node.classList.contains('nav-item') && node.style.display !== 'none') visible = true;
+          node = node.nextElementSibling;
+        }
+        g.style.display = visible ? '' : 'none';
+      });
+      if (!allowed.has(page)) page = 'dashboard';
       document.title = '飞牛管家';
       const ui = s.ui || {};
       applyUi(ui);

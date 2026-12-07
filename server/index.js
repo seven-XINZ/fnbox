@@ -143,6 +143,9 @@ import auditRoutes from './routes/audit.js';
 import mediaOpsRoutes from './routes/mediaops.js';
 import adminOpsRoutes from './routes/adminops.js';
 import orchRoutes from './routes/orch.js';
+import metaRoutes from './routes/meta.js';
+import mcpRoutes from './routes/mcp.js';
+import { permFor, can } from './core/perms.js';
 
 const table = [];
 const modules = [
@@ -174,6 +177,8 @@ const modules = [
   mediaOpsRoutes,
   adminOpsRoutes,
   orchRoutes,
+  metaRoutes,
+  mcpRoutes,
 ];
 
 for (const mod of modules) {
@@ -193,7 +198,9 @@ for (const mod of modules) {
           .join('/') +
         '$'
     );
-    table.push({ ...r, re, keys });
+    const perm = r.perm || permFor(r.method, r.path);
+    if (!perm) throw new Error(`[perms] 路由未声明权限: ${r.method} ${r.path}`);
+    table.push({ ...r, re, keys, perm });
   }
 }
 
@@ -308,28 +315,26 @@ async function handle(req, res) {
       ctx.json(res, { ok: false, error: '未登录', code: 'UNAUTHORIZED', message: '未登录' }, 401);
       return;
     }
-    // CSRF + 角色：写操作需携带会话 token，且只有管理员可执行
-    if (session && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-      const token = req.headers['x-csrf-token'];
-      if (!session.token && !PUBLIC.has(urlPath) && token !== session.csrf) {
-        ctx.json(res, { ok: false, error: 'CSRF 校验失败，请刷新页面', code: 'CSRF', message: 'CSRF 校验失败，请刷新页面' }, 403);
-        return;
-      }
-      if (session.role !== 'admin') {
-        const candidate = table.find((r) => r.method === req.method && r.re.exec(urlPath));
-        const operatorOk = session.role === 'operator' && candidate && !/delete|prune|uninstall|remove|kick|restore|revoke|stop/i.test(urlPath) && /^\/api\/(jobs|media|services|notify|backupv2\/run|schedules\/[^/]+\/catchup|access\/roles)/.test(urlPath);
-        if (!operatorOk) {
-          ctx.json(res, { ok: false, error: '当前角色无权执行该写操作', code: 'READONLY', message: '当前角色无权执行该写操作' }, 403);
-          return;
-        }
-      }
-    }
-
     const route = table.find((r) => r.method === req.method && r.re.exec(urlPath));
     if (!route) {
       ctx.json(res, { ok: false, error: '接口不存在', code: 'NOT_FOUND', message: '接口不存在' }, 404);
       return;
     }
+    // CSRF + 角色：写操作需携带会话 token；读/写都由路由权限声明决定
+    if (session) {
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+        const token = req.headers['x-csrf-token'];
+        if (!session.token && !PUBLIC.has(urlPath) && token !== session.csrf) {
+          ctx.json(res, { ok: false, error: 'CSRF 校验失败，请刷新页面', code: 'CSRF', message: 'CSRF 校验失败，请刷新页面' }, 403);
+          return;
+        }
+      }
+      if (!can(session.role, route.perm, req.method, urlPath)) {
+        ctx.json(res, { ok: false, error: '当前角色无权执行该操作', code: session.role === 'viewer' ? 'READONLY' : 'EPERM', message: '当前角色无权执行该操作' }, 403);
+        return;
+      }
+    }
+
     const m = route.re.exec(urlPath);
     const params = {};
     route.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1])));
@@ -421,6 +426,14 @@ server.listen(PORT, BIND, () => {
   console.log(`[fnbox] data=${DATA_DIR} roots=${ctx.roots().join(':') || '(none)'}`);
   proc.resetPrev();
   startTelemetry(ctx);
+  // 启动自检：不阻塞端口，不改变 fnOS 配置；结果落 compat.last 供设置页展示
+  import('./lib/compat.js').then(({ probe }) => probe(ctx, { force: true })).then((r) => {
+    store.set('compat.last', { at: r.at, healthy: r.healthy, checks: r.checks, host: r.host, port: r.port, node: r.node });
+    if (!r.healthy) {
+      const bad = r.checks.filter((c) => c.ok === false).map((c) => `${c.id}:${c.message}`).join('; ');
+      console.warn(`[fnbox] compat degraded: ${bad || 'unknown'}`);
+    }
+  }).catch((e) => console.warn('[fnbox] compat probe skipped:', e.message));
 });
 
 /* 指标采样：每 2 秒，供历史曲线 */

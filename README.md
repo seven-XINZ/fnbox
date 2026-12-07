@@ -2,13 +2,24 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.14.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.14.0)
+[![Version](https://img.shields.io/badge/version-1.15.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.15.0)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
-> 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)。
+> 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.15.0 更新重点
+
+- **工程底座收口**：`ROADMAP.md`、issue 模板、`docs/architecture-contract.md` + `npm run arch`、fnOS 兼容探测 + 启动自检、`docs/testing-matrix.md`。
+- **导航与权限闭环**：67 个权限键、`GET /api/capabilities` / `GET /api/nav`、`admin/operator/viewer` 三角色、前端按角色隐藏导航、路由注册 fail-closed。
+- **核心 API v1**：Docker / 文件 / 存储 / Job 四组 `/api/v1` 别名与统一 envelope，OpenAPI 17 条路径、21 个稳定错误码，`npm run api:check` 冻结字段。
+- **Procedure 引擎**：`planId` 一次性 + 10 分钟 TTL；OpenResty 站点配置 `preview → 确认词 → 应用 → -t/reload → 失败回滚`；媒体根迁移同盘 rename / 跨盘 copy+hash。
+- **媒体半自动化**：11 个影视生态项目依赖冲突、端口预检、Compose 片段生成（不下载、不安装、不拉镜像）。
+- **地图诊断**：命中 → 站点/容器 → Top URI / 审计的纵向钻取，viewer 只读聚合。
+- **阶段三治理**：MCP 默认关闭、8 个只读工具；SPDX SBOM；固定 mtime 的可复现 fpk；root 权限与废弃策略文档。
+- 验收：`npm run check` 159/0、`arch` 4/0、`test` 168/0、`nav` 13/0、`rbac` 18/0、`api:check` 8/0、`accept:procedure` 18/0、`accept:jobs` 6/0、`accept:sse` 6/0、`mcp` 11/0、`accept:manage` 36/0、`accept:docker` 79/0，六视口 × 20 页面 UI 全绿；真实 fnOS 版本矩阵仍需目标机回归。
 
 ## 1.14.0 更新重点
 
@@ -158,7 +169,7 @@ POST /api/docker/prune   { kind, ids: [...] }
 
 ## 安全模型
 
-1. **运行身份**：`fpk/config/privilege` 固定 `run-as: root`；`fpk/cmd/main` 启动前断言 `id -u = 0`，否则 `report_failure` 退出，不静默降级。
+1. **运行身份**：`fpk/config/privilege` 固定 `run-as: root`；`fpk/cmd/main` 启动前断言 `id -u = 0`，否则 `report_failure` 退出，不静默降级。逐项用途与约束见 [`docs/privilege.md`](docs/privilege.md)。
 2. **网络面**：只监听 `127.0.0.1:8621` 与 fnOS 注入的 unix socket，不监听 `0.0.0.0`。
 3. **执行面**：`server/lib/exec.js` 是唯一外部命令入口；命令白名单、参数正则、超时、maxBuffer，禁止 `sh -c`。
 4. **文件面**：服务端按 scope 解析绝对路径，不信任前端；危险目录需 override；默认软删。
@@ -269,6 +280,9 @@ docs/                SECURITY、media-stack、PR、验收记录
 ## 相关文档
 
 - [安全模型](docs/SECURITY.md)
+- [root 运行与 fpk 权限](docs/privilege.md)
+- [MCP 只读工具层](docs/mcp.md)
+- [版本节奏与废弃策略](docs/deprecation.md)
 - [部署与升级](docs/deploy.md)
 - [飞牛影视 GitHub 生态](docs/media-ecosystem.md)
 - [IP 访问地图](docs/map.md)

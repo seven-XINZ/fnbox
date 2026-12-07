@@ -32,6 +32,20 @@ jobs:
         run: npm run arch
       - name: 实跑自检
         run: npm test
+      - name: 导航权限
+        run: npm run nav
+      - name: 角色 RBAC
+        run: npm run rbac
+      - name: API v1 契约
+        run: npm run api:check
+      - name: Procedure / OpenResty 回滚
+        run: npm run accept:procedure
+      - name: Job 并发/取消
+        run: npm run accept:jobs
+      - name: SSE 断线重连
+        run: npm run accept:sse
+      - name: MCP 只读工具层
+        run: npm run mcp
 
   package:
     name: Build & verify fpk
@@ -42,18 +56,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: 构建 x86 / ARM
+      - name: 构建 SBOM + x86 / ARM
         run: npm run release
-      - name: 校验 fpk 结构
+      - name: 校验 fpk 结构与版本
         run: |
-          node scripts/verify-fpk.mjs dist/fnbox_1.0.0_x86.fpk
-          node scripts/verify-fpk.mjs dist/fnbox_1.0.0_arm.fpk
+          VERSION=$(node -p "require('./package.json').version")
+          node scripts/verify-fpk.mjs "dist/fnbox_${VERSION}_x86.fpk"
+          node scripts/verify-fpk.mjs "dist/fnbox_${VERSION}_arm.fpk"
+      - name: 可复现构建（x86 二次构建对比）
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          cp "dist/fnbox_${VERSION}_x86.fpk" /tmp/fnbox-first.fpk
+          npm run build:fpk -- --platform x86
+          cmp /tmp/fnbox-first.fpk "dist/fnbox_${VERSION}_x86.fpk"
+          sha256sum /tmp/fnbox-first.fpk "dist/fnbox_${VERSION}_x86.fpk"
       - name: 生成校验和
-        run: cd dist && sha256sum *.fpk > SHA256SUMS.txt
+        run: cd dist && sha256sum *.fpk SBOM.json > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: fnbox-fpk
           path: dist/*.fpk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fnbox-sbom
+          path: dist/SBOM.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

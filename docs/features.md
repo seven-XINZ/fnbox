@@ -16,7 +16,7 @@
 | tasks | `/api/tasks` `/:id` `/:id/run` | 6s | cron 非法表达式拒绝保存 |
 | backups | `/api/backups` `/:id/run` `/:id/log` | 5s | 无 rsync 时提示安装 |
 | alerts | `/api/alerts` `/rules` `/read` `/clear` `/test` | 15s | Webhook 失败不影响本地事件 |
-| ops | `/api/ops/sites` `/site-sources` `/site-presets` `/sites/preview` `/sites/mkdir` `/sites/health` `/report` `/certs` `/databases` `/runtimes` `/templates` `/security` | 手动 | 外部 OpenResty / 1Panel 只读；Docker 不可用时显示原因 |
+| ops | `/api/ops/sites` `/site-sources` `/site-presets` `/sites/preview` `/sites/mkdir` `/sites/health` `/report` `/certs` `/databases` `/runtimes` `/templates` `/security` | 手动 | 外部 OpenResty 只读；不接管 1Panel 等外部面板；Docker 不可用时显示原因 |
 | settings | `/api/settings` `/roots` `/export` `/audit` `/api/auth/password` `/api/fnos/*` | 手动 | 系统授权目录优先于手工设置 |
 
 ## 与参考项目的关系

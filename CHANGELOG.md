@@ -1,5 +1,44 @@
 # FnBox CHANGELOG
 
+## 1.15.0（2026-12-07）
+
+### 工程底座
+- 新增 `ROADMAP.md`、issue 模板、`docs/architecture-contract.md` + `npm run arch`、`docs/testing-matrix.md`、`docs/fnos-compatibility.md`。
+- fnOS 兼容探测 5 项（fnos/tcp/ws/gateway/schema），`/api/compat` 30s 缓存；启动异步自检写 `compat.last`，失败只警告不阻塞。
+- 移除 1Panel 控制面：删除 `server/lib/onepanel.js`、`server/routes/onepanel.js`、`exec.js` 的 `1pctl`；1Panel 仅作为历史记录出现在旧文档中。
+
+### 导航与权限
+- 67 个权限键、261 条路由 fail-closed；新增 `GET /api/capabilities`、`GET /api/nav`。
+- 本地账号支持 `admin` / `operator` / `viewer`；会话下发 `roleLabel` 与 `nav`，前端按角色隐藏导航。
+- operator 可日常启停/编辑，但 Docker `delete/remove/prune`、TRIM、用户/备份/硬删仍归 admin。
+- 新增 `npm run nav`（13/0）、`npm run rbac`（18/0）。
+
+### 核心 API v1
+- `/api/v1` 覆盖 Docker / 文件 / 存储 / Job 四组，统一 `{ok,data,code}` envelope；二进制下载不包 envelope。
+- `docs/openapi-v1.yaml`：17 条路径、18 个方法、21 个稳定错误码；`x-contract-version: 1.15.0`、字段冻结。
+- 新增 `npm run api:check`（8/0）。
+
+### Procedure
+- `server/lib/procedure.js`：一次性 `planId`、10 分钟 TTL、输入 hash、确认词校验、防重放。
+- OpenResty 站点配置：`preview → APPLY <code> → 应用 → openresty -t/reload → 失败自动回滚`；备份到 `backups/openresty/<code>-<timestamp>/`。
+- 媒体根迁移：同盘 `rename`；跨盘 `cpSync` + 文件数/字节/manifest hash 校验；成功后更新媒体根与下载根。
+- 新增 `npm run accept:procedure`（18/0）。
+
+### 媒体与地图
+- 媒体生态预检：依赖冲突、端口占用、Compose 片段；不下载、不安装、不拉镜像。
+- 地图诊断：`GET /api/map/diagnose` 返回站点、容器、Top URI、状态分布、时间线与审计；UI 增加诊断抽屉。
+
+### 阶段三治理
+- MCP HTTP JSON-RPC 只读层：默认关闭，8 个只读工具，无写工具，每次调用写审计；新增 `npm run mcp`（11/0）。
+- `dist/SBOM.json`：SPDX-2.3，131 个文件，零第三方依赖。
+- fpk 可复现：固定 tar mtime、包内版本覆盖；x86 二次构建 SHA256 一致。
+- 新增 `docs/privilege.md`（root 用途逐项）、`docs/deprecation.md`（minor/major 废弃窗口）、`docs/mcp.md`。
+
+### 测试
+- `npm run check` 159/0、`npm run arch` 4/0、`npm test` 168/0、`accept:manage` 36/0、`accept:docker` 79/0。
+- Job 6/0、SSE 6/0、六视口 × 20 页面 UI 全绿。
+- 目标机 `192.168.3.20` 三角色 × 20 导航、真实 OpenResty/媒体迁移、MCP 客户端仍未回归；fake 证据不等于真机证据。
+
 ## 1.14.0（2026-12-07）
 
 ### 容器重建

@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
+import { createPlan, consumePlan, hashInput } from '../lib/procedure.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { candidates as pathCandidates } from '../lib/pathcatalog.js';
+import { ecosystemList, ECOSYSTEM_CONFLICTS } from '../lib/media-ecosystem.js';
+import * as dockercli from '../lib/dockercli.js';
 import {
   STANDARD_DIRS, SOURCE_KINDS, ensureSkeleton, auditNaming, applyNamingFix,
   probeSource, probeComponent, rootFromSettings, libraryLock, canRefresh, resetRefresh,
@@ -20,6 +23,42 @@ function saveMedia(ctx, patch) {
 }
 function fail(message, status = 400, code = '') {
   return Object.assign(new Error(message), { status, code: code || undefined });
+}
+
+function insideRoots(ctx, abs) {
+  const roots = ctx.roots();
+  return roots.some((r) => abs === r || abs.startsWith(r.replace(/\/+$/, '') + '/'));
+}
+
+function portFree(port) {
+  return new Promise((resolve) => {
+    import('node:net').then(({ createServer }) => {
+      const srv = createServer();
+      srv.once('error', () => resolve(false));
+      srv.once('listening', () => srv.close(() => resolve(true)));
+      srv.listen(port, '127.0.0.1');
+    });
+  });
+}
+
+function scanTree(root) {
+  let count = 0; let bytes = 0; const lines = [];
+  const walk = (dir, rel) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, ent.name);
+      const relPath = rel ? rel + '/' + ent.name : ent.name;
+      if (ent.isSymbolicLink()) throw fail('迁移目录包含符号链接，已拒绝以避免越界：' + relPath, 400, 'EPATH');
+      if (ent.isDirectory()) walk(abs, relPath);
+      else if (ent.isFile()) {
+        const st = fs.statSync(abs);
+        count++; bytes += st.size;
+        lines.push(relPath + '\t' + st.size);
+      }
+    }
+  };
+  walk(root, '');
+  lines.sort();
+  return { count, bytes, manifestHash: hashInput(lines), manifest: lines.slice(0, 20) };
 }
 function sourceHealth(ctx) {
   const { media } = mediaOf(ctx);
@@ -237,6 +276,142 @@ export default function routes(ctx) {
         if (!media.webhookHash || hash !== media.webhookHash) throw Object.assign(new Error('webhook token 无效'), { status: 401, code: 'EUNAUTH' });
         ctx.events.emit('media.refresh.request', { legs: { event: true }, source: 'webhook' });
         ctx.json(res, { ok: true, data: { accepted: true } });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/media/roots/migrate/preview',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const from = path.resolve(String(body.from || ''));
+        const to = path.resolve(String(body.to || ''));
+        if (!body.from || !body.to) throw fail('请填写源目录和目标目录', 400, 'EPATH');
+        if (from === to) throw fail('源目录和目标目录不能相同', 400, 'EPATH');
+        if (!fs.existsSync(from) || !fs.statSync(from).isDirectory()) throw fail('源目录不存在或不是目录', 404, 'ENOTFOUND');
+        if (!insideRoots(ctx, from)) throw fail('源目录不在授权范围内', 403, 'EPATH');
+        if (!insideRoots(ctx, to)) throw fail('目标目录不在授权范围内', 403, 'EPATH');
+        if (to.startsWith(from + path.sep)) throw fail('目标目录不能位于源目录内部', 400, 'EPATH');
+        if (fs.existsSync(to)) throw fail('目标目录已存在，请换一个目标或先手动处理', 409, 'EEXIST');
+        const parent = path.dirname(to);
+        const parentExists = fs.existsSync(parent);
+        const sameDevice = parentExists ? fs.statSync(parent).dev === fs.statSync(from).dev : false;
+        const scan = scanTree(from);
+        const settings = ctx.store.get('settings') || {};
+        const media = settings.media || {};
+        const roots = Array.isArray(media.roots) ? media.roots : [];
+        const affected = roots.filter((r) => r === from);
+        const downloadRoot = String(media.downloadRoot || '');
+        const dlAffected = downloadRoot === from || downloadRoot.startsWith(from + path.sep);
+        const warnings = [];
+        if (!roots.length) warnings.push('尚未保存媒体根，迁移后只移动目录，不修改媒体根设置。');
+        if (!affected.length && roots.length) warnings.push('源目录不是已保存的媒体根，迁移后不会改动媒体根设置。');
+        if (!sameDevice) warnings.push('源/目标不在同一设备：将复制并校验结构，源目录保留，需人工确认后删除。');
+        if (!parentExists) warnings.push('目标父目录不存在，应用时将自动创建。');
+        const confirm = 'MIGRATE ' + path.basename(from);
+        const plan = createPlan({
+          kind: 'media.root.migrate', target: from,
+          hash: hashInput({ from, to, sameDevice, roots, downloadRoot }),
+          preview: { from, to, sameDevice, fileCount: scan.count, bytes: scan.bytes, manifestHash: scan.manifestHash, affected, dlAffected, warnings },
+          confirm,
+        });
+        ctx.json(res, { ok: true, planId: plan.id, confirm, from, to, sameDevice, fileCount: scan.count, bytes: scan.bytes, manifestHash: scan.manifestHash, affected, dlAffected, warnings, expiresAt: plan.expiresAt });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/media/roots/migrate/apply',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const from = path.resolve(String(body.from || ''));
+        const to = path.resolve(String(body.to || ''));
+        if (!from || !to) throw fail('请填写源目录和目标目录', 400, 'EPATH');
+        if (!insideRoots(ctx, from) || !insideRoots(ctx, to)) throw fail('目录不在授权范围内', 403, 'EPATH');
+        if (!fs.existsSync(from) || !fs.statSync(from).isDirectory()) throw fail('源目录不存在或不是目录', 404, 'ENOTFOUND');
+        if (to.startsWith(from + path.sep)) throw fail('目标目录不能位于源目录内部', 400, 'EPATH');
+        if (fs.existsSync(to)) throw fail('目标目录已存在，请重新预演', 409, 'EEXIST');
+        const parent = path.dirname(to);
+        const parentExists = fs.existsSync(parent);
+        const sameDevice = parentExists ? fs.statSync(parent).dev === fs.statSync(from).dev : false;
+        const settings = ctx.store.get('settings') || {};
+        const media = settings.media || {};
+        const roots = Array.isArray(media.roots) ? media.roots : [];
+        const downloadRoot = String(media.downloadRoot || '');
+        consumePlan(String(body.planId || ''), {
+          kind: 'media.root.migrate', target: from,
+          hash: hashInput({ from, to, sameDevice, roots, downloadRoot }),
+          confirm: String(body.confirm || ''),
+        });
+        const before = scanTree(from);
+        let mode = sameDevice ? 'rename' : 'copy';
+        try {
+          if (!parentExists) fs.mkdirSync(parent, { recursive: true });
+          if (sameDevice) fs.renameSync(from, to);
+          else fs.cpSync(from, to, { recursive: true, force: false, errorOnExist: true });
+        } catch (e) {
+          if (!sameDevice && fs.existsSync(to)) { try { fs.rmSync(to, { recursive: true, force: true }); } catch {} }
+          throw Object.assign(e, { status: 500, code: 'EMIGRATE', mode, from, to });
+        }
+        const after = scanTree(to);
+        if (after.count !== before.count || after.bytes !== before.bytes || after.manifestHash !== before.manifestHash) {
+          if (!sameDevice) { try { fs.rmSync(to, { recursive: true, force: true }); } catch {} }
+          throw fail('迁移校验失败（文件数/字节/结构不一致），已拒绝完成' + (sameDevice ? '' : '并清理目标目录'), 500, 'EVERIFY');
+        }
+        const nextRoots = roots.map((r) => (r === from ? to : r));
+        const mediaPatch = { roots: nextRoots };
+        if (downloadRoot === from || downloadRoot.startsWith(from + path.sep)) mediaPatch.downloadRoot = to + downloadRoot.slice(from.length);
+        if (roots.length) {
+          settings.media = { ...media, ...mediaPatch };
+          ctx.store.set('settings', settings);
+        }
+        ctx.audit('迁移媒体库目录', `${from} -> ${to}`, { before, after, mode, danger: true, planId: body.planId });
+        ctx.json(res, { ok: true, applied: true, mode, from, to, before: { count: before.count, bytes: before.bytes, manifestHash: before.manifestHash }, after: { count: after.count, bytes: after.bytes, manifestHash: after.manifestHash }, roots: roots.length ? mediaPatch.roots : roots, downloadRoot: mediaPatch.downloadRoot ?? downloadRoot, planId: body.planId });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/media/ecosystem/preflight',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter(Boolean);
+        if (!ids.length) throw fail('请选择至少一个生态项目', 400, 'EINVAL');
+        const all = ecosystemList();
+        const selected = ids.map((id) => all.find((x) => x.id === id));
+        if (selected.some((x) => !x)) throw fail('生态项目不存在：' + ids.filter((id) => !all.some((x) => x.id === id)).join(', '), 404, 'ENOTFOUND');
+        const images = body.images && typeof body.images === 'object' ? body.images : {};
+        const ports = body.ports && typeof body.ports === 'object' ? body.ports : {};
+        const containers = await dockercli.ps(true).catch(() => []);
+        const used = new Set();
+        for (const c of containers) {
+          for (const m of String(c.ports || '').matchAll(/(?:^|,)\s*(?:0\.0\.0\.0|127\.0\.0\.1|::):([0-9]{2,5})->/g)) used.add(Number(m[1]));
+        }
+        const warnings = [];
+        const conflicts = [];
+        const seen = new Set();
+        for (const x of selected) for (const c of ECOSYSTEM_CONFLICTS[x.id] || []) {
+          if (ids.includes(c)) {
+            const key = [x.id, c].sort().join('|');
+            if (!seen.has(key)) { seen.add(key); conflicts.push({ a: x.id, b: c, reason: '会接管同一影视入口/同一能力面，二选一' }); }
+          }
+        }
+        if (ids.includes('fntv') && !ids.includes('danmu-api')) warnings.push('FNTV 弹幕能力需要 danmu_api；不选则客户端无弹幕源（可选）。');
+        const portChecks = [];
+        const services = [];
+        for (const x of selected) {
+          const image = String(images[x.id] || '').trim();
+          const requestedPort = Number(ports[x.id] || x.defaultPort || 0);
+          if (!image) warnings.push(`${x.name}: 未提供镜像，片段保留 REPLACE_ME_${x.id} 占位；FnBox 不猜测镜像地址。`);
+          if (requestedPort) {
+            const conflict = used.has(requestedPort);
+            const free = await portFree(requestedPort);
+            portChecks.push({ id: x.id, port: requestedPort, free, usedByContainer: conflict });
+            if (conflict) warnings.push(`${x.name}: 端口 ${requestedPort} 已被容器占用。`);
+            else if (!free) warnings.push(`${x.name}: 端口 ${requestedPort} 当前在本机不可用。`);
+          }
+          const sname = x.id.replace(/[^a-z0-9_-]/gi, '-').toLowerCase();
+          services.push(`  ${sname}:\n    image: ${image || 'REPLACE_ME_' + x.id}\n    container_name: fnbox-eco-${sname}\n    restart: unless-stopped${requestedPort ? `\n    ports:\n      - "${requestedPort}:${requestedPort}"` : ''}\n    volumes:\n      - "./${sname}:/data"`);
+        }
+        const compose = `# FnBox 生态部署预检片段 — 不自动安装，请核对镜像/端口/卷后再部署\nservices:\n${services.join('\n')}\n`;
+        ctx.json(res, { ok: true, data: { ids, services: selected.map((x) => ({ id: x.id, name: x.name, kind: x.kind, repo: x.repo, image: String(images[x.id] || '') || null, defaultPort: x.defaultPort || 0 })), compose, warnings, conflicts, portChecks, note: '只生成片段与预检，不创建 Compose、不拉镜像、不启动容器；镜像必须来自项目文档或用户输入。' } });
       },
     },
   ];

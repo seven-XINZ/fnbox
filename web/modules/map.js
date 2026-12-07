@@ -274,9 +274,30 @@
         try {
           const r = await ctx.api(`/api/map/hits?code=${encodeURIComponent(code)}&mode=${state.mode}&limit=50`);
           const list = r.data.list || [];
-          drawer.body.innerHTML = `<div class="toolbar"><span class="mono small">${esc(code)}</span><div class="spacer"></div><span class="dim tiny">${list.length} 条 · IP 掩码 /24</span></div>
-            <div class="table-wrap mt10"><table class="tbl"><thead><tr><th>时间</th><th>IP</th><th>状态</th><th>URI</th><th>类型</th></tr></thead><tbody>
-            ${list.map((h) => `<tr><td class="dim tiny nowrap">${esc(new Date(h.ts).toLocaleTimeString())}</td><td class="mono small">${esc(h.ip)}</td><td>${h.status}</td><td class="mono small" style="word-break:break-all">${esc(h.uri || '-')}</td><td>${h.blocked ? badge('拦截', 'bad') : badge('访问', 'ok')}</td></tr>`).join('') || `<tr><td colspan="5">${FB.empty('info', '窗口内没有命中', '仅保留最近 12 分钟')}</td></tr>`}</tbody></table></div>`;
+          drawer.body.innerHTML = `<div class="toolbar"><span class="mono small">${esc(code)}</span><div class="spacer"></div><span class="dim tiny">${list.length} 条 · IP 掩码 /24</span><button class="btn sm ghost" id="map-diag">${icon('search', 12)} 诊断钻取</button></div>
+            <div class="table-wrap mt10"><table class="tbl"><thead><tr><th>时间</th><th>IP</th><th>状态</th><th>主机</th><th>URI</th><th>类型</th></tr></thead><tbody>
+            ${list.map((h) => `<tr><td class="dim tiny nowrap">${esc(new Date(h.ts).toLocaleTimeString())}</td><td class="mono small">${esc(h.ip)}</td><td>${h.status}</td><td class="mono small">${esc(h.host || '-')}</td><td class="mono small" style="word-break:break-all">${esc(h.uri || '-')}</td><td>${h.blocked ? badge('拦截', 'bad') : badge('访问', 'ok')}</td></tr>`).join('') || `<tr><td colspan="6">${FB.empty('info', '窗口内没有命中', '仅保留最近 12 分钟')}</td></tr>`}</tbody></table></div>
+            <div id="map-diag-result" class="mt16"></div>`;
+          drawer.body.querySelector('#map-diag')?.addEventListener('click', async () => {
+            const btn = drawer.body.querySelector('#map-diag');
+            btn.disabled = true;
+            try {
+              const dg = await ctx.api(`/api/map/diagnose?code=${encodeURIComponent(code)}&limit=100`);
+              const d = dg.data || {};
+              const sites = (d.sites || []).map((x) => `<li><span class="b">${esc(x.name)}</span> <span class="mono dim">${esc(x.domains.join(', '))}</span> · ${esc(x.mode)} · ${esc(x.upstream || '无 upstream')}</li>`).join('') || '<li class="dim">未匹配到站点</li>';
+              const containers = (d.containers || []).map((x) => `<li><span class="b">${esc(x.name)}</span> <span class="mono dim">${esc(x.image)}</span> · ${esc(x.state)}</li>`).join('') || '<li class="dim">未匹配到容器（按站点 upstream 端口匹配）</li>';
+              const uris = (d.topUris || []).map((x) => `<li><span class="mono">${esc(x.uri)}</span> · ${x.count}</li>`).join('') || '<li class="dim">无 URI</li>';
+              const audits = (d.audits || []).map((a) => `<li><span class="dim tiny">${esc(new Date(a.at || a.ts || 0).toLocaleTimeString())}</span> ${esc(a.action || a.target || '')}</li>`).join('') || '<li class="dim">无关联审计</li>';
+              drawer.body.querySelector('#map-diag-result').innerHTML = `<div class="card"><div class="card-head"><div><div class="card-title">异常访问 → 站点/容器 → 审计</div><div class="card-sub">${d.hits || 0} 条命中 · ${d.blocked || 0} 条拦截 · 12 分钟窗口 · ${esc(d.privacy || '')}</div></div><div class="spacer"></div>${badge('只读', 'ok')}</div><div class="card-body small">
+                <div class="b">站点</div><ul style="margin:6px 0 0 18px">${sites}</ul>
+                <div class="b mt10">容器</div><ul style="margin:6px 0 0 18px">${containers}</ul>
+                <div class="b mt10">Top URI</div><ul style="margin:6px 0 0 18px">${uris}</ul>
+                <div class="b mt10">关联审计</div><ul style="margin:6px 0 0 18px">${audits}</ul>
+                <div class="hint dim tiny mt10">跳转入口：${esc((d.links || {}).site || '')} · ${esc((d.links || {}).container || '')} · ${esc((d.links || {}).audit || '')}</div>
+              </div></div>`;
+            } catch (e) { drawer.body.querySelector('#map-diag-result').innerHTML = FB.empty('warning', '诊断失败', esc(e.message)); }
+            finally { btn.disabled = false; }
+          });
         } catch (e) { drawer.body.innerHTML = FB.empty('warning', '读取失败', esc(e.message)); }
       }
 

@@ -1,5 +1,11 @@
 // 飞牛影视（trim.media）第三方生态索引。
 // 只做项目发现与链接，不下载、不执行、不自动安装；所有项目均为第三方，与飞牛官方无关。
+export const ECOSYSTEM_CONFLICTS = Object.freeze({
+  'fnmedia-ext': ['fnmedia-ext-turbo'],
+  'fnmedia-ext-turbo': ['fnmedia-ext'],
+  'fnos-media-ext': ['fnmedia-ext', 'fnmedia-ext-turbo'],
+});
+
 export const FNOS_ECOSYSTEM = Object.freeze([
   {
     id: 'anibox',
@@ -139,6 +145,7 @@ export const FNOS_ECOSYSTEM = Object.freeze([
     desc: '兼容弹弹play 接口规范的弹幕 API 服务，聚合 B 站、腾讯、爱奇艺等弹幕源；FNTV、AniBox 等客户端可对接，默认端口 9321。',
     risk: '第三方弹幕源可能失效或限流；默认 token 仅适合内网，暴露公网前必须改 token 并加反代鉴权。',
     tags: ['弹幕服务', '9321', '配套'],
+    defaultPort: 9321,
   },
 ]);
 
