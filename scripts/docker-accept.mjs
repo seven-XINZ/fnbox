@@ -126,6 +126,44 @@ if (args[0] === 'update') {
   const mem = valAfter('--memory'); if (mem) h.memory = /[mM]/.test(mem) ? parseInt(mem) * 1024 * 1024 : /[gG]/.test(mem) ? parseInt(mem) * 1024 * 1024 * 1024 : parseInt(mem);
   save(); out('');
 }
+if (args[0] === 'system' && args[1] === 'df') {
+  const nl = String.fromCharCode(10);
+  if (args.includes('-v')) out('');
+  else out(['{"Type":"Images","TotalCount":"4","Active":"1","Size":"583MB","Reclaimable":"100MB (10%)"}','{"Type":"Containers","TotalCount":"3","Active":"1","Size":"0B","Reclaimable":"0B"}','{"Type":"Local Volumes","TotalCount":"2","Active":"1","Size":"1.2kB","Reclaimable":"0B"}','{"Type":"Build Cache","TotalCount":"0","Active":"0","Size":"0B","Reclaimable":"0B"}'].join(nl));
+}
+if (args[0] === 'run') {
+  let name = '', image = '', network = '', restart = '', cpus = '', memory = '';
+  const ports = [], envs = [], vols = [];
+  for (let i = 1; i < args.length; i++) {
+    const a = args[i];
+    if (a === '-d' || a === '--detach') continue;
+    if (['--name', '--network', '--restart', '--cpus', '--memory', '--label', '--env', '--publish', '--volume'].includes(a)) {
+      const v = args[++i] || '';
+      if (a === '--name') name = v;
+      else if (a === '--network') network = v;
+      else if (a === '--restart') restart = v;
+      else if (a === '--cpus') cpus = v;
+      else if (a === '--memory') memory = v;
+      else if (a === '--env') envs.push(v);
+      else if (a === '--publish') ports.push(v);
+      else if (a === '--volume') vols.push(v);
+      continue;
+    }
+    if (!a.startsWith('-')) image = a;
+  }
+  if (!name) err('container name is required');
+  if (s.containers.some((c) => c.name === name)) err('Conflict: container name is already in use');
+  const im = s.images.find((x) => x.id === image || x.tags.includes(image) || (x.repo + ':' + x.tag) === image);
+  if (!im) err('No such image: ' + image);
+  if (network && !s.networks.some((n) => n.name === network)) err('network not found: ' + network);
+  const id = 'ct' + s.containers.length + '_' + Date.now().toString(36);
+  const portText = ports.map((p) => { const x = p.split('/'); const y = x[0].split(':'); return y[0] + '->' + y[1] + '/' + (x[1] || 'tcp'); }).join(',');
+  const labelsObj = { 'fnbox.managed': '1' };
+  s.containers.push({ id, name, image, state: 'running', status: 'Up 1 second', ports: portText, labels: 'fnbox.managed=1', labelsObj, mounts: vols, envs });
+  s.hostConfig[id] = { restart: restart.split(':')[0] || 'no', nanoCpus: cpus ? Number(cpus) * 1e9 : 0, memory: memory ? parseInt(memory) * 1024 * 1024 : 0 };
+  save();
+  out(id + '\\n');
+}
 if (args[0] === 'start' || args[0] === 'stop' || args[0] === 'restart' || args[0] === 'pause' || args[0] === 'unpause') {
   const c = findC(args[1]); if (!c) err('container not found');
   if (args[0] === 'stop') c.state = 'exited'; else if (args[0] === 'start') c.state = 'running'; else if (args[0] === 'restart') c.state = 'running'; else if (args[0] === 'pause') c.state = 'paused'; else c.state = 'running';
@@ -160,6 +198,25 @@ async function call(method, p, body) {
 try {
   let c = await call('GET', '/api/docker');
   (c.body.list?.length === 3 ? ok : bad)('容器列表读取', 'count=' + (c.body.list || []).length);
+  const ctBody = { name: 'accept-new', image: 'nginx:1.27', ports: '8099:80', env: 'TZ=Asia/Shanghai\nSECRET=abc', volumes: '/tmp:/data:ro', network: 'app-net', restartPolicy: 'unless-stopped', cpus: 1, memoryMb: 128 };
+  const cp = await call('POST', '/api/docker/containers', { ...ctBody, dryRun: true });
+  (cp.status === 200 && cp.data.commandPreview?.includes('SECRET=***') && !cp.data.commandPreview?.includes('SECRET=abc') ? ok : bad)('容器创建命令预览与敏感值打码', cp.data.commandPreview || '');
+  const cn = await call('POST', '/api/docker/containers', ctBody);
+  (cn.status === 400 && cn.body.code === 'EPERM' ? ok : bad)('容器创建缺少确认词被拒', cn.body.code || 'status=' + cn.status);
+  const cc = await call('POST', '/api/docker/containers', { ...ctBody, confirm: 'CREATE_CONTAINER' });
+  (cc.status === 200 && cc.data.id && cc.data.name === 'accept-new' && cc.data.container?.state === 'running' ? ok : bad)('容器创建并启动', cc.data.id || '');
+  c = await call('GET', '/api/docker');
+  (c.body.list?.some((x) => x.name === 'accept-new' && x.running) ? ok : bad)('创建后容器列表读回', 'name=accept-new');
+  const dup = await call('POST', '/api/docker/containers', { ...ctBody, confirm: 'CREATE_CONTAINER' });
+  (dup.status === 409 && dup.body.code === 'ENAME' ? ok : bad)('容器重名被拒', dup.body.code || 'status=' + dup.status);
+  const mi = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-missing', image: 'nope:1', confirm: 'CREATE_CONTAINER' });
+  (mi.status === 404 && mi.body.code === 'EIMAGE' ? ok : bad)('缺失镜像被拒', mi.body.code || 'status=' + mi.status);
+  const mp = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-port', ports: 'bad', confirm: 'CREATE_CONTAINER' });
+  (mp.status === 400 && mp.body.code === 'EINVALID' ? ok : bad)('非法端口映射被拒', mp.body.code || 'status=' + mp.status);
+  const mv = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-sock', volumes: '/var/run/docker.sock:/var/run/docker.sock', confirm: 'CREATE_CONTAINER' });
+  (mv.status === 400 && mv.body.code === 'EPERM' ? ok : bad)('Docker socket 挂载被拒', mv.body.code || 'status=' + mv.status);
+  const mr = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-root', volumes: '/:/data', confirm: 'CREATE_CONTAINER' });
+  (mr.status === 400 && mr.body.code === 'EPERM' ? ok : bad)('宿主根目录挂载被拒', mr.body.code || 'status=' + mr.status);
   let pv = await call('GET', '/api/docker/c1/remove-preview');
   (pv.status === 200 && pv.data.running === true && pv.data.warnings.length >= 1 ? ok : bad)('运行容器删除预检', pv.data.warnings?.join(' | ') || '');
   let rm = await call('POST', '/api/docker/c1/remove', { confirm: 'REMOVE_CONTAINER', force: false });
@@ -175,7 +232,7 @@ try {
   d = await call('GET', '/api/docker/c2/detail'); (d.body.detail?.restartPolicy?.name === 'on-failure' && d.body.detail?.resources?.nanoCpus === 1500000000 ? ok : bad)('资源限制读回', JSON.stringify(d.body.detail?.resources || {}));
 
   let im = await call('GET', '/api/docker/images'); (im.body.list?.length === 4 ? ok : bad)('镜像列表读取', 'count=' + (im.body.list || []).length);
-  let idet = await call('GET', '/api/docker/images/nginx%3A1.27/detail'); (idet.status === 200 && idet.data.usedBy?.length === 0 ? ok : bad)('镜像详情', idet.data.tags?.join(',') || '');
+  let idet = await call('GET', '/api/docker/images/nginx%3A1.27/detail'); (idet.status === 200 && idet.data.usedBy?.some((x) => x.name === 'accept-new') ? ok : bad)('镜像详情', idet.data.tags?.join(',') || '');
   let tag = await call('POST', '/api/docker/images/nginx%3A1.27/tag', { target: 'local/nginx:test' }); (tag.status === 200 ? ok : bad)('镜像打标签', tag.body.target);
   let rmi = await call('POST', '/api/docker/images/busybox%3A1.36/remove', { confirm: 'REMOVE_IMAGE' }); (rmi.status === 200 ? ok : bad)('删除未使用镜像', 'status=' + rmi.status);
   im = await call('GET', '/api/docker/images'); (im.body.list?.some((x) => x.repo === 'busybox') === false ? ok : bad)('镜像删除读回', 'count=' + (im.body.list || []).length);

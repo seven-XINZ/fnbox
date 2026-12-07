@@ -1,5 +1,26 @@
 # FnBox CHANGELOG
 
+## 1.12.0（2026-12-07）
+
+### 容器创建向导
+- Docker 容器页新增「新建容器」：镜像、名称、端口、环境变量、挂载、网络、重启策略、CPU/内存一次配置。
+- 新增 `POST /api/docker/containers`，支持 `dryRun` 预检与 `CREATE_CONTAINER` 确认；实际执行 `docker run -d`，参数数组不经过 shell。
+- 创建前预检镜像、网络、名称；镜像缺失 404 `EIMAGE`，重名 409 `ENAME`，非法端口 400 `EINVALID`。
+- 拒绝 Docker socket 与宿主根目录挂载；端口最多 32 条、环境变量最多 100 条、挂载最多 50 条。
+- 预览命令对 `--env` 值打码，审计只记录脱敏命令；容器带 `fnbox.managed=1` 标签。
+- 容器页工具栏新增按钮，移动端 390px 抽屉无横向溢出；移动端 tab 改为可换行。
+- `scripts/docker-accept.mjs` 扩到 63 条，覆盖创建、读回、重名、缺镜像、非法端口、危险挂载、敏感值打码。
+
+### 1Panel 只借鉴，不做外部
+- Docker 页移除「1Panel 实例」卡片与启停/卸载入口；应用中心移除 1Panel 卡片；引导页移除 1Panel 纳管步骤；设置页改为“只管理 FnBox 自建 Compose/容器，不接管 1Panel 等外部实例”。
+- `/api/onepanel`、`/api/onepanel/impact`、`/api/onepanel/action` 与 `/api/migrate/1panel/*` 从路由表移除，访问返回 404。
+- 1Panel 仅保留为交互与功能设计参考，不作为 FnBox 的外部依赖或数据源。
+
+### 验收
+- `npm run check` 147/0，`npm test` 161/0，`accept:manage` 36/0，`accept:docker` 63/0。
+- 浏览器容器创建 8/0；`node scripts/ui-check.mjs` 六视口 × 19 页面全部通过。
+- 验收记录：`docs/验收-1.12.0.md`。
+
 ## 1.11.1（2026-12-07）
 
 ### 编排归 FnBox 自有，全部可读写

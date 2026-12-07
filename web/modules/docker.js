@@ -21,9 +21,8 @@
 
 
       host.innerHTML = `
-        <div id="onepanel-card" class="card mb16 fade-up" data-anchor="app-onepanel"><div class="card-body dim small">正在探测 1Panel 实例…</div></div>
         <div class="grid g4" id="dk-stats" data-anchor="docker-overview"></div>
-        <div class="card mt16 fade-up" id="dk-disk-card"><div class="card-head"><div><div class="card-title">磁盘占用</div><div class="card-sub">镜像 / 容器 / 本地卷 / 构建缓存 · 对齐 1Panel</div></div><div class="spacer"></div><button class="btn sm ghost" id="dk-disk-refresh">${icon('refresh', 12)} 刷新</button></div><div class="card-body" id="dk-disk"><div class="dim small">读取 docker system df…</div></div></div>
+        <div class="card mt16 fade-up" id="dk-disk-card"><div class="card-head"><div><div class="card-title">磁盘占用</div><div class="card-sub">镜像 / 容器 / 本地卷 / 构建缓存 · 本机统计</div></div><div class="spacer"></div><button class="btn sm ghost" id="dk-disk-refresh">${icon('refresh', 12)} 刷新</button></div><div class="card-body" id="dk-disk"><div class="dim small">读取 docker system df…</div></div></div>
         <div class="card mt16 fade-up">
           <div class="toolbar">
             <div class="tabs" id="dk-tabs">
@@ -151,7 +150,7 @@
         const searchBox = host.querySelector('#dk-search');
         if (searchBox) { searchBox.placeholder = tab === 'images' ? '搜索镜像 / 标签' : tab === 'compose' ? '搜索编排项目' : tab === 'networks' ? '搜索网络' : tab === 'volumes' ? '搜索数据卷' : '搜索容器'; searchBox.style.display = tab === 'overview' ? 'none' : ''; }
         if (!d.available) {
-          host.querySelector('#dk-panel').innerHTML = FB.empty('docker', 'Docker 不可用', esc(d.reason || '未检测到可用的 docker 守护进程') + '<br><br>请在 fnOS 应用中心安装并启动 Docker；1Panel 实例仍可在上方独立管理。');
+          host.querySelector('#dk-panel').innerHTML = FB.empty('docker', 'Docker 不可用', esc(d.reason || '未检测到可用的 docker 守护进程') + '<br><br>请在 fnOS 应用中心安装并启动 Docker。');
           return;
         }
         if (tab === 'overview') {
@@ -174,8 +173,10 @@
               <button class="btn sm ghost js-logs" data-id="${esc(c.id)}" data-name="${esc(c.name)}" title="日志">${icon('terminal', 12)}</button>
               <button class="btn sm ghost js-rm" data-id="${esc(c.id)}" data-name="${esc(c.name)}" title="删除" style="color:#ffb0b0">${icon('trash', 12)}</button>
             </td></tr>`).join('');
-          host.querySelector('#dk-panel').innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr>
-            <th class="cb"><input type="checkbox" class="js-all" data-kind="ct" aria-label="全选容器" /></th><th>名称</th><th>镜像</th><th>状态</th><th>端口 / 打开</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="6">${FB.empty('docker', filterRunning === 'running' ? '当前没有运行中的容器' : filterRunning === 'stopped' ? '当前没有已停止的容器' : '暂无容器', '在应用中心手动安装，或使用 docker run')}</td></tr>`}</tbody></table></div>`;
+          host.querySelector('#dk-panel').innerHTML = `<div class="toolbar"><span class="dim small">共 ${d.list.length} 个容器</span><div class="spacer" style="flex:1"></div><button class="btn sm primary" id="dk-ct-new" ${canWrite ? '' : 'disabled'}>${icon('plus', 12)} 新建容器</button></div>
+            <div class="table-wrap"><table class="tbl"><thead><tr>
+            <th class="cb"><input type="checkbox" class="js-all" data-kind="ct" aria-label="全选容器" /></th><th>名称</th><th>镜像</th><th>状态</th><th>端口 / 打开</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="6">${FB.empty('docker', filterRunning === 'running' ? '当前没有运行中的容器' : filterRunning === 'stopped' ? '当前没有已停止的容器' : '暂无容器', '使用“新建容器”向导创建，或在应用中心安装应用')}</td></tr>`}</tbody></table></div>`;
+          host.querySelector('#dk-ct-new')?.addEventListener('click', openContainerCreate);
           bindContainer();
           bindBatch();
           applySearch();
@@ -488,6 +489,75 @@
         host.querySelectorAll('.js-rm').forEach((b) => b.addEventListener('click', () => openRemoveContainer(b.dataset.id, b.dataset.name)));
         host.querySelectorAll('.js-detail').forEach((b) => b.addEventListener('click', () => openContainerDetail(b.dataset.id, b.dataset.name)));
         host.querySelectorAll('.js-logs').forEach((b) => b.addEventListener('click', () => openContainerLogs(b.dataset.id, b.dataset.name)));
+      }
+
+      async function openContainerCreate() {
+        const dr = FB.drawer('新建容器', '<div class="dim small">加载镜像与网络…</div>', { wide: true });
+        let imageList = [], networkList = [];
+        try {
+          const [im, nw] = await Promise.all([ctx.api('/api/docker/images'), ctx.api('/api/docker/networks')]);
+          imageList = im.list || []; networkList = nw.list || [];
+        } catch (e) { dr.body.innerHTML = FB.empty('warning', '读取镜像/网络失败', esc(e.message)); return; }
+        const picks = imageList.filter((x) => x.repo && x.repo !== '<none>' && x.tag && x.tag !== '<none>').slice(0, 12)
+          .map((x) => `<button type="button" class="btn sm ghost js-img-pick" data-ref="${esc(x.repo + ':' + x.tag)}">${esc(x.repo + ':' + x.tag)}</button>`).join('') || '<span class="dim tiny">镜像页暂无可用镜像，请先拉取</span>';
+        const nets = ['<option value="">默认 bridge</option>'].concat(networkList.filter((n) => n.name).map((n) => `<option value="${esc(n.name)}">${esc(n.name)} · ${esc(n.driver)}</option>`)).join('');
+        dr.body.innerHTML = `<div class="grid g2" style="gap:12px">
+          <label class="fld"><span>容器名称</span><input id="ct-name" placeholder="例如 my-app" autocomplete="off" /></label>
+          <label class="fld"><span>镜像</span><input id="ct-image" placeholder="例如 nginx:1.27" autocomplete="off" /></label>
+        </div>
+        <div class="row wrap" style="gap:6px;margin:-2px 0 12px">${picks}</div>
+        <label class="fld"><span>端口映射（每行一条，主机:容器[/tcp|udp]）</span><textarea id="ct-ports" rows="2" placeholder="8080:80&#10;8443:443"></textarea></label>
+        <div class="grid g2" style="gap:12px">
+          <label class="fld"><span>网络</span><select id="ct-net">${nets}</select></label>
+          <label class="fld"><span>重启策略</span><select id="ct-restart">
+            <option value="unless-stopped" selected>unless-stopped</option><option value="always">always</option><option value="on-failure">on-failure</option><option value="no">no</option>
+          </select></label>
+        </div>
+        <label class="fld"><span>环境变量（每行 KEY=value，值不会写入审计）</span><textarea id="ct-env" rows="3" placeholder="TZ=Asia/Shanghai&#10;APP_ENV=production"></textarea></label>
+        <label class="fld"><span>挂载（每行 源:目标[:ro]）</span><textarea id="ct-volumes" rows="2" placeholder="/vol1/1000/app:/app:ro&#10;/vol1/1000/data:/data"></textarea></label>
+        <div class="grid g3" style="gap:12px">
+          <label class="fld"><span>CPU 核数（可空）</span><input id="ct-cpus" type="number" min="0.01" max="128" step="0.01" placeholder="如 1.5" /></label>
+          <label class="fld"><span>内存 MB（可空）</span><input id="ct-mem" type="number" min="6" max="1048576" step="1" placeholder="如 512" /></label>
+          <label class="fld"><span>on-failure 重试次数</span><input id="ct-retries" type="number" min="0" max="100" value="0" /></label>
+        </div>
+        <div class="hint dim tiny">镜像必须已在本地；不会在创建时静默拉取。端口冲突、名称冲突会由 Docker 拒绝并返回明确错误。</div>
+        <div id="ct-msg" class="hint mt10" style="min-height:18px"></div>
+        <div class="row wrap mt6" style="gap:8px"><button class="btn" id="ct-preview">${icon('terminal', 12)} 预览命令</button><button class="btn primary" id="ct-go">${icon('plus', 12)} 创建并启动</button></div>
+        <div class="b mt16 mb6">等价命令（环境变量值已打码）</div><pre class="code log" id="ct-cmd" style="max-height:180px">填写参数后点“预览命令”。</pre>
+        <div class="hint dim tiny mt10">实际创建使用参数数组执行，不经过 shell；容器会带 fnbox.managed=1 标签，便于后续筛选与审计。</div>`;
+        const val = (id) => String(dr.body.querySelector(id)?.value || '').trim();
+        const collect = () => ({
+          name: val('#ct-name'), image: val('#ct-image'), ports: val('#ct-ports'), env: val('#ct-env'), volumes: val('#ct-volumes'),
+          network: val('#ct-net'), restartPolicy: val('#ct-restart'), maximumRetryCount: Number(val('#ct-retries') || 0),
+          cpus: val('#ct-cpus'), memoryMb: val('#ct-mem'),
+        });
+        const msg = (m, bad) => { const el = dr.body.querySelector('#ct-msg'); el.textContent = m; el.style.color = bad ? '#f87171' : 'var(--muted)'; };
+        const preview = async () => {
+          msg('正在预检镜像、网络与名称…', false);
+          try {
+            const r = await ctx.api('/api/docker/containers', { method: 'POST', body: JSON.stringify({ ...collect(), dryRun: true }) });
+            const p = r.data || {};
+            dr.body.querySelector('#ct-cmd').textContent = p.commandPreview || '(未生成)';
+            msg('预检通过；确认后才会创建并启动。', false);
+            return p;
+          } catch (e) { msg(e.message, true); dr.body.querySelector('#ct-cmd').textContent = '预检失败：' + e.message; return null; }
+        };
+        dr.body.querySelectorAll('.js-img-pick').forEach((b) => b.addEventListener('click', () => { dr.body.querySelector('#ct-image').value = b.dataset.ref; }));
+        dr.body.querySelector('#ct-preview').addEventListener('click', preview);
+        dr.body.querySelector('#ct-go').addEventListener('click', async () => {
+          const body = collect();
+          if (!body.name || !body.image) { msg('容器名称和镜像不能为空', true); return; }
+          const p = await preview();
+          if (!p) return;
+          const ok = await FB.confirm({ title: '创建并启动容器 · ' + body.name, text: `镜像 ${body.image}；端口 ${body.ports || '未映射'}；网络 ${body.network || '默认 bridge'}；重启 ${body.restartPolicy}。创建后会立即启动。`, okText: '创建并启动' });
+          if (!ok) return;
+          const btn = dr.body.querySelector('#ct-go'); btn.disabled = true;
+          try {
+            const r = await ctx.api('/api/docker/containers', { method: 'POST', body: JSON.stringify({ ...body, confirm: 'CREATE_CONTAINER' }) });
+            FB.toast('容器已创建：' + ((r.data && r.data.name) || body.name), 'ok');
+            dr.close(); tab = 'containers'; render();
+          } catch (e) { msg(e.message, true); btn.disabled = false; }
+        });
       }
 
       async function openContainerDetail(id, name) {
@@ -854,49 +924,7 @@
       host.querySelector('#dk-prune').addEventListener('click', () => openPrune('images'));
       host.querySelector('#dk-disk-refresh')?.addEventListener('click', renderDisk);
 
-      async function loadOnePanel() {
-        const box = host.querySelector('#onepanel-card');
-        if (!box) return;
-        try {
-          const p = await ctx.api('/api/onepanel');
-          if (!p.installed) {
-            box.innerHTML = `<div class="card-body"><div class="row wrap"><b>1Panel 实例</b>${badge('未安装', 'mute')}<span class="spacer" style="flex:1"></span><span class="dim tiny">FnBox 不会自动安装 1Panel；安装需在 NAS 终端按官方文档执行。</span></div></div>`;
-            return;
-          }
-          const rootReady = p.rootAuth && p.rootAuth.configured;
-          box.innerHTML = `<div class="card-head"><div><div class="card-title">1Panel 实例</div><div class="card-sub">独立管理 · ${esc(p.version || '已安装')} · 端口 ${p.port}</div></div><div class="spacer"></div>${badge(p.running ? '运行中' : '已停止', p.running ? 'ok' : 'warn')}</div>
-            <div class="card-body">
-              <div class="row wrap" style="gap:7px">
-                ${p.url ? `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开 1Panel</a>` : `<span class="badge warn">读取到安全入口后显示 1Panel 地址</span>`}
-                ${p.running ? `<button class="btn sm ghost" data-op="stop">${icon('pause', 12)} 停止</button><button class="btn sm ghost" data-op="restart">${icon('refresh', 12)} 重启</button>` : `<button class="btn sm" data-op="start">${icon('play', 12)} 启动</button>`}
-                <button class="btn sm ghost" data-op="uninstall" style="color:#ffb0b0">${icon('trash', 12)} 卸载 1Panel</button>
-              </div>
-              <div class="hint dim tiny mt10">${rootReady ? '应用以 root 运行，启停/卸载直接通过单点执行器调用 1pctl。' : '若运行身份不是 root，启停/卸载会被拒绝；请检查 fpk 的 privilege 配置并重装。'} 卸载只会调用 1Panel 自身卸载脚本，<b>不会删除 Docker 容器、其它应用或数据卷</b>。</div>
-            </div>`;
-          box.querySelectorAll('[data-op]').forEach((b) => b.addEventListener('click', async () => {
-            const action = b.dataset.op;
-            if (!rootReady) { FB.toast('当前不是 root 运行', 'err', 5000); FB.go('settings'); return; }
-            if (action === 'uninstall') {
-              let impact;
-              try { impact = await ctx.api('/api/onepanel/impact'); } catch (e) { FB.toast(e.message, 'err'); return; }
-              const items = (impact.containers || []).map((x) => `<li><b>${esc(x.name)}</b> <span class="dim tiny">${esc(x.image)}</span></li>`).join('') || '<li class="dim">未发现 1Panel 专属容器</li>';
-              const deps = (impact.dependent || []).map((x) => `<li><b>${esc(x.name)}</b> <span class="dim tiny">${esc(x.image)} · ${esc(x.state)}</span></li>`).join('') || '<li class="dim">未发现关联依赖</li>';
-              FB.modal({ title: '卸载 1Panel · 影响清单', wide: true, body: `<div class="b">1Panel 自身容器</div><ul class="small dim">${items}</ul><div class="b mt10">1Panel 管理的其它项目（不会被停止或删除）</div><ul class="small dim">${deps}</ul><div class="hint dim tiny mt10">${esc(impact.note)} 卸载前会自动备份 1Panel 数据目录。若未配置 root，请先去设置。</div><label class="fld mt10"><span><input type="checkbox" id="op-ack" /> 我已核对影响清单</span></label><label class="fld"><span>输入 <b>UNINSTALL_1PANEL</b> 确认</span><input id="op-confirm" placeholder="UNINSTALL_1PANEL" autocomplete="off" /></label>`, okText: '备份并卸载', onOk: async (box2) => {
-                if (!box2.querySelector('#op-ack').checked) { FB.toast('请先核对影响清单', 'err'); return false; }
-                if (box2.querySelector('#op-confirm').value.trim() !== 'UNINSTALL_1PANEL') { FB.toast('确认词不正确', 'err'); return false; }
-                try { const r = await ctx.api('/api/onepanel/action', { method: 'POST', body: JSON.stringify({ action: 'uninstall', confirm: 'UNINSTALL_1PANEL' }) }); FB.toast('1Panel 已卸载' + (r.backup ? '，备份：' + r.backup.path : ''), 'ok', 7000); loadOnePanel(); return true; }
-                catch (e) { FB.toast(e.message, 'err', 8000); return false; }
-              } });
-              return;
-            }
-            try { await ctx.api('/api/onepanel/action', { method: 'POST', body: JSON.stringify({ action }) }); FB.toast('1Panel ' + (action === 'stop' ? '已停止' : action === 'start' ? '已启动' : '已重启')); loadOnePanel(); }
-            catch (e) { FB.toast(e.message, 'err', 7000); }
-          }));
-        } catch (e) { box.innerHTML = `<div class="card-body small" style="color:var(--muted)">1Panel 探测失败：${esc(e.message)}</div>`; }
-      }
-
       await render();
-      await loadOnePanel();
       this.refresh = render;
       const off = FB.onStream('change', () => { if (!document.hidden && tab === 'containers') render().catch(() => {}); });
       timer = setInterval(async () => {

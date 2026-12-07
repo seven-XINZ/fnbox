@@ -1,4 +1,4 @@
-import { stackFile, managedStacks, createStack, writeStackCompose, removeStack, diffCompose, readCompose, snapshot1panel, verifyOnePanel, compose } from '../lib/orch.js';
+import { stackFile, managedStacks, createStack, writeStackCompose, removeStack, diffCompose, readCompose, compose } from '../lib/orch.js';
 import * as dockercli from '../lib/dockercli.js';
 
 const locks = new Set();
@@ -153,44 +153,6 @@ export default function routes(ctx) {
         } catch (e) { locks.delete(id); throw e; }
         ctx.audit('启动编排', id, { jobId: job.id });
         ctx.json(res, { ok: true, data: { job, locked: id } });
-      },
-    },
-    {
-      method: 'GET',
-      path: '/api/migrate/1panel/preview',
-      handler: async (req, res) => {
-        ctx.json(res, {
-          ok: true,
-          data: {
-            stages: [
-              { n: 1, name: '导出快照', detail: '站点/证书指纹/ACME 账户/端口映射；不含私钥' },
-              { n: 2, name: '并行 OpenResty', detail: '8088/8443 起新实例，不抢 80/443' },
-              { n: 3, name: '逐域名校验', detail: 'curl --resolve 对比 TLS 指纹与状态码' },
-              { n: 4, name: '切换 80/443', detail: '任一指纹不一致则停止' },
-              { n: 5, name: '24h 后卸载', detail: '仍手动四步确认，1pctl uninstall' },
-            ],
-            warnings: ['FnBox 自身入口若挂在 1Panel 反代上，禁止先卸载 1Panel。', 'ACME 账户与 DNS Token 无法导出，需在申请表重填。'],
-          },
-        });
-      },
-    },
-    {
-      method: 'POST',
-      path: '/api/migrate/1panel/snapshot',
-      handler: async (req, res) => {
-        const body = await ctx.readJson(req);
-        const out = snapshot1panel(ctx, body);
-        ctx.audit('导出 1Panel 快照', `${out.snapshot.sites.length} 站点 · sha ${out.sha256.slice(0, 12)}`);
-        ctx.json(res, { ok: true, data: out });
-      },
-    },
-    {
-      method: 'POST',
-      path: '/api/migrate/1panel/verify',
-      handler: async (req, res) => {
-        const body = await ctx.readJson(req);
-        const out = await verifyOnePanel(ctx, body);
-        ctx.json(res, { ok: true, data: out });
       },
     },
   ];

@@ -156,6 +156,17 @@ export default function routes(ctx) {
       },
     },
     {
+      method: 'POST',
+      path: '/api/docker/containers',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const r = await dockercli.createContainer(body);
+        if (r.preview) return ctx.json(res, { ok: true, data: r });
+        ctx.audit('创建并启动容器', `${r.name} · ${r.image} · ${r.id}`, { root: true, command: r.commandPreview });
+        ctx.json(res, { ok: true, data: r });
+      },
+    },
+    {
       method: 'GET',
       path: '/api/docker/:id/detail',
       handler: async (req, res, p) => {

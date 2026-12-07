@@ -922,6 +922,132 @@ export async function removeContainer(id, opts = {}) {
   return { ok: true, id, name: info.name, force: !!opts.force, volumes: !!opts.volumes };
 }
 
+function asList(v) {
+  if (Array.isArray(v)) return v;
+  if (v == null) return [];
+  return String(v).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+}
+
+function quoteArg(s) {
+  const v = String(s);
+  return /[^A-Za-z0-9_./:@=+-]/.test(v) ? `'${v.replace(/'/g, `'\\''`)}'` : v;
+}
+
+function validatePort(v) {
+  if (v && typeof v === 'object') {
+    const host = Number(v.hostPort ?? v.host);
+    const container = Number(v.containerPort ?? v.container);
+    const protocol = String(v.protocol || 'tcp').toLowerCase();
+    if (!Number.isInteger(host) || !Number.isInteger(container) || host < 1 || host > 65535 || container < 1 || container > 65535 || !['tcp', 'udp'].includes(protocol)) {
+      throw Object.assign(new Error('端口映射不合法，需为 主机端口:容器端口[/tcp|udp]'), { status: 400, code: 'EINVALID' });
+    }
+    return { host, container, protocol };
+  }
+  const m = String(v || '').trim().match(/^(\d{1,5}):(\d{1,5})(?:\/(tcp|udp))?$/);
+  if (!m) throw Object.assign(new Error('端口映射不合法，需为 主机端口:容器端口[/tcp|udp]'), { status: 400, code: 'EINVALID' });
+  const host = Number(m[1]); const container = Number(m[2]); const protocol = m[3] || 'tcp';
+  if (host < 1 || host > 65535 || container < 1 || container > 65535) throw Object.assign(new Error('端口必须在 1–65535'), { status: 400, code: 'EINVALID' });
+  return { host, container, protocol };
+}
+
+function validateEnv(v) {
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    const key = String(v.key || '').trim(); const value = String(v.value ?? '');
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw Object.assign(new Error('环境变量名不合法：' + key), { status: 400, code: 'EINVALID' });
+    if (/[\x00\r\n]/.test(value) || value.length > 4096) throw Object.assign(new Error('环境变量值不合法：' + key), { status: 400, code: 'EINVALID' });
+    return { key, value };
+  }
+  const raw = String(v || '');
+  const i = raw.indexOf('=');
+  if (i < 1) throw Object.assign(new Error('环境变量需为 KEY=value'), { status: 400, code: 'EINVALID' });
+  return validateEnv({ key: raw.slice(0, i), value: raw.slice(i + 1) });
+}
+
+function validateVolume(v) {
+  const raw = String(v || '').trim();
+  const parts = raw.split(':');
+  if (parts.length < 2 || parts.length > 3) throw Object.assign(new Error('挂载需为 源:目标[:ro]'), { status: 400, code: 'EINVALID' });
+  const source = parts[0].trim(); const destination = parts[1].trim(); const mode = parts[2] ? parts[2].trim() : '';
+  if (!source || !destination.startsWith('/')) throw Object.assign(new Error('挂载目标必须是绝对路径'), { status: 400, code: 'EINVALID' });
+  if (mode && !['ro', 'rw'].includes(mode)) throw Object.assign(new Error('挂载模式只支持 ro / rw'), { status: 400, code: 'EINVALID' });
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(source) && !source.startsWith('/')) throw Object.assign(new Error('挂载源不合法：' + source), { status: 400, code: 'EINVALID' });
+  if (/^\/(var\/run\/docker\.sock|run\/docker\.sock)$/.test(source)) throw Object.assign(new Error('不允许挂载 Docker socket，避免容器取得宿主 Docker 控制权'), { status: 400, code: 'EPERM' });
+  if (source === '/') throw Object.assign(new Error('不允许把宿主根目录挂载进容器'), { status: 400, code: 'EPERM' });
+  if (destination === '/') throw Object.assign(new Error('不允许把容器根目录挂载为宿主目录'), { status: 400, code: 'EPERM' });
+  return { source, destination, mode };
+}
+
+/** 创建并启动一个 FnBox 自建容器；先做参数校验、镜像/网络预检，再执行 docker run。 */
+export async function createContainer(body = {}) {
+  const name = safeName(body.name, '容器名称');
+  const image = safeImageRef(body.image);
+  const ports = asList(body.ports).map(validatePort);
+  const env = asList(body.env).map(validateEnv);
+  const volumes = asList(body.volumes).map(validateVolume);
+  const network = body.network ? safeName(body.network, '网络名称') : '';
+  const restartPolicy = ['no', 'on-failure', 'always', 'unless-stopped'].includes(String(body.restartPolicy || 'no')) ? String(body.restartPolicy || 'no') : null;
+  if (!restartPolicy) throw Object.assign(new Error('重启策略必须是 no / on-failure / always / unless-stopped'), { status: 400, code: 'EINVALID' });
+  const retries = body.maximumRetryCount == null ? 0 : Number(body.maximumRetryCount);
+  if (!Number.isInteger(retries) || retries < 0 || retries > 100) throw Object.assign(new Error('on-failure 重试次数需为 0–100'), { status: 400, code: 'EINVALID' });
+  const cpus = body.cpus == null || body.cpus === '' ? 0 : Number(body.cpus);
+  if (!Number.isFinite(cpus) || cpus < 0 || cpus > 128 || (cpus > 0 && cpus < 0.01)) throw Object.assign(new Error('CPU 核数需为 0 或 0.01–128'), { status: 400, code: 'EINVALID' });
+  const memMb = body.memoryMb == null || body.memoryMb === '' ? 0 : Number(body.memoryMb);
+  if (!Number.isInteger(memMb) || memMb < 0 || memMb > 1048576 || (memMb > 0 && memMb < 6)) throw Object.assign(new Error('内存 MB 需为 0 或 6–1048576'), { status: 400, code: 'EINVALID' });
+  if (ports.length > 32) throw Object.assign(new Error('端口映射最多 32 条'), { status: 400, code: 'EINVALID' });
+  if (env.length > 100) throw Object.assign(new Error('环境变量最多 100 条'), { status: 400, code: 'EINVALID' });
+  if (volumes.length > 50) throw Object.assign(new Error('挂载最多 50 条'), { status: 400, code: 'EINVALID' });
+  // 镜像必须已存在；不要在这里静默拉取，避免创建按钮变成隐式大流量操作。
+  try { await d(['image', 'inspect', image], { timeout: 12000 }); }
+  catch (e) {
+    if (/not found|no such|No such/i.test(e.message)) throw Object.assign(new Error('镜像不存在，请先在镜像页拉取：' + image), { status: 404, code: 'EIMAGE' });
+    throw e;
+  }
+  if (network) {
+    const nets = await networks();
+    if (!nets.some((n) => n.name === network)) throw Object.assign(new Error('网络不存在：' + network), { status: 404, code: 'ENETWORK' });
+  }
+  cache.clear();
+  const current = await ps(true);
+  if (current.some((c) => c.name === name)) throw Object.assign(new Error('容器名称已存在：' + name), { status: 409, code: 'ENAME' });
+
+  const args = ['run', '-d', '--name', name, '--label', 'fnbox.managed=1'];
+  for (const p of ports) args.push('--publish', `${p.host}:${p.container}/${p.protocol}`);
+  for (const e of env) args.push('--env', `${e.key}=${e.value}`);
+  for (const v of volumes) args.push('--volume', `${v.source}:${v.destination}${v.mode ? ':' + v.mode : ''}`);
+  if (network) args.push('--network', network);
+  if (restartPolicy !== 'no') args.push('--restart', restartPolicy === 'on-failure' ? `on-failure:${retries}` : restartPolicy);
+  if (cpus > 0) args.push('--cpus', String(cpus));
+  if (memMb > 0) args.push('--memory', `${memMb}m`);
+  args.push(image);
+
+  // 预览命令对 env 值打码，避免把密码写进日志/审计。
+  const previewArgs = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--env') {
+      previewArgs.push('--env', String(args[i + 1] || '').split('=')[0] + '=***');
+      i++;
+    } else if (args[i] === '--volume') {
+      previewArgs.push('--volume', args[i + 1]); i++;
+    } else previewArgs.push(args[i]);
+  }
+  const commandPreview = ['docker', ...previewArgs].map(quoteArg).join(' ');
+  if (body.dryRun === true || body.preview === true) return { ok: true, preview: true, name, image, commandPreview, warnings: [] };
+  if (body.confirm !== 'CREATE_CONTAINER') throw Object.assign(new Error('创建容器需要确认词 CREATE_CONTAINER'), { status: 400, code: 'EPERM' });
+  let out;
+  try { out = await d(args, { timeout: 30000 }); }
+  catch (e) {
+    if (/already in use|Conflict/i.test(e.message)) throw Object.assign(new Error('容器名称已存在：' + name), { status: 409, code: 'ENAME' });
+    if (/port is already allocated|address already in use/i.test(e.message)) throw Object.assign(new Error('主机端口已被占用：' + e.message), { status: 409, code: 'EPORT' });
+    if (/network.*not found|No such network/i.test(e.message)) throw Object.assign(new Error('网络不存在：' + network), { status: 404, code: 'ENETWORK' });
+    throw e;
+  }
+  const id = String(out || '').trim().split('\n').pop();
+  cache.clear();
+  const after = await ps(true);
+  const created = after.find((c) => c.name === name || (id && c.id.startsWith(id.slice(0, 12))));
+  return { ok: true, id, name, image, commandPreview, container: created || null, warnings: cpus > 0 || memMb > 0 ? ['资源限制已设置；如节点不支持会由 Docker 拒绝'] : [] };
+}
+
 export async function renameContainer(id, name) {
   if (!/^[a-zA-Z0-9_.-]+$/.test(String(id || ''))) throw Object.assign(new Error('无效的容器 ID'), { status: 400, code: 'EINVALID' });
   const next = safeName(name, '容器名称');

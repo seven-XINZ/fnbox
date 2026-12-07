@@ -10,7 +10,7 @@
 | 镜像 | 列表（仓库/标签/大小/创建时间） | 无拉取、详情、摘要、打标签、删除；「查看」只是锚点，不是详情 |
 | 网络 | 列表（名称/驱动/范围/ID） | 无创建、删除、inspect、连接容器列表；「查看」没有实际内容 |
 | 数据卷 | 列表（名称/驱动/挂载点） | 无创建、删除、inspect、占用大小、引用容器检查 |
-| Compose | 编排只展示 FnBox 自有栈；新建/编辑/部署/停止/重启/删除全部可读写 | 外部 Compose 不进入 FnBox 管理；项目日志、按服务过滤、容器创建向导仍未做 |
+| Compose | 编排只展示 FnBox 自有栈；新建/编辑/部署/停止/重启/删除全部可读写 | 外部 Compose 不进入 FnBox 管理；容器创建向导已完成；项目日志、按服务过滤仍未做 |
 | 磁盘 | `docker system df`、精确 prune 预演与按 ID 清理 | 无按项目/时间/大小筛选；无定时清理策略 |
 | daemon 配置 | 读取、编辑、备份、回读、回滚、重启 | 已闭环；后续只需补配置 diff 与变更历史 |
 | 观测 | 容器 change 后刷新列表 | 无 Docker events 流、无 stats 自动刷新、无健康状态和资源曲线 |
@@ -104,9 +104,9 @@ DELETE /api/docker/images/:id       ?force=false
 - 日志抽屉关闭后停止轮询；页面切换后 stats 停止刷新。
 - 新增至少 20 条 `docker-accept.mjs` 断言；本机无 Docker 时必须明确「不可用」，不能伪造成功。
 
-## 四、P1：1.11.x「Compose 与镜像供应链」
+## 四、P1：1.11.x–1.12.x「Compose 与镜像供应链」
 
-> 1.11.1 已完成 FnBox 自有 Compose 编排的新建/编辑/部署/停止/重启/删除；外部 Compose 不进入 FnBox 编排页。详见 `docs/验收-1.11.1.md`。
+> 1.11.1 已完成 FnBox 自有 Compose 编排的新建/编辑/部署/停止/重启/删除；外部 Compose 不进入 FnBox 编排页。1.12.0 已完成容器创建向导并清理 1Panel 外部入口。详见 `docs/验收-1.11.1.md`、`docs/验收-1.12.0.md`。
 
 - Docker 页新增「编排」tab（不新开一级模块）：
   - 列出 `com.docker.compose.project`、配置文件、工作目录、服务数、状态、容器数；
@@ -114,7 +114,7 @@ DELETE /api/docker/images/:id       ?force=false
   - 编辑做 `docker compose config` 校验、diff、备份、原子替换；
   - up / restart / stop；down 默认保留卷，需确认词 `COMPOSE_DOWN`；删除需 `REMOVE_STACK`，有容器 409，无容器移入 `.trash`。
   - **未做**：项目日志 `docker compose logs --tail`、按服务过滤。
-- 容器创建向导：镜像、名称、端口、环境变量（敏感值遮罩）、挂载、网络、重启策略、资源限制、健康检查；提交前展示等价 `docker run` 命令预览。
+- 容器创建向导（1.12.0 已完成）：镜像、名称、端口、环境变量（敏感值遮罩）、挂载、网络、重启策略、资源限制；提交前展示等价 `docker run` 命令预览；镜像/网络/名称预检，拒绝 Docker socket 与宿主根目录挂载。
 - 容器「重建」：只允许修改需要重建的字段；先导出配置 JSON，重建失败保留旧容器。
 - 镜像仓库：登录/登出、私有仓库拉取、镜像更新检查（本地 digest 与远端 digest 对比）。
 - Docker events SSE：container start/die/health_status、image pull、network connect；接入通知中心，默认只记录不打扰。
@@ -148,7 +148,7 @@ DELETE /api/docker/images/:id       ?force=false
 
 完成 P0 后，Docker 管理才从「能看能点几个按钮」变成「每个管理域都有读取、写入、影响预检、读回和失败恢复」。
 
-## 六、1Panel 对齐说明（1.10.0 已落地）
+## 六、与 1Panel 的交互参考（仅借鉴，不是外部依赖）
 
 | 1Panel 做法 | FnBox 对应 |
 | --- | --- |
@@ -159,4 +159,4 @@ DELETE /api/docker/images/:id       ?force=false
 | 镜像拉取与标签 | 按引用拉取（Job）、打标签、删除 |
 | 资源监控 | 统计卡 8 秒刷新；单容器 stats 仍为按需读取 |
 
-仍未对齐 1Panel 的能力：Compose 项目日志、容器创建向导、私有仓库、镜像更新检查、Docker events、交互式终端；FnBox 自有 Compose 编排已在 1.11.1 落地。
+仍未实现的能力：Compose 项目日志、私有仓库、镜像更新检查、Docker events、交互式终端；容器创建向导已在 1.12.0 落地，FnBox 自有 Compose 编排已在 1.11.1 落地。

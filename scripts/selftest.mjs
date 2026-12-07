@@ -454,8 +454,7 @@ async function main() {
   const cus = resolveImageChoice(emby, { image: 'ghcr.io/example/emby:test' }, true, 'community');
   (cus.image === 'ghcr.io/example/emby:test' ? ok : bad)('自定义镜像归入社区且尊重输入', cus.image || '');
   const one = await fetch(`http://127.0.0.1:${port}${BASE}/api/onepanel`, { headers: authHeaders });
-  const oned = await one.json();
-  (one.status === 200 && typeof oned.installed === 'boolean' ? ok : bad)('1Panel 实例探测 API', 'installed=' + oned.installed);
+  (one.status === 404 ? ok : bad)('1Panel 外部管理入口已移除', 'status=' + one.status);
 
   const vroot = path.join(authDir, 'mediaops');
   fs.mkdirSync(path.join(vroot, 'Movies'), { recursive: true });
@@ -563,9 +562,8 @@ async function main() {
   (sa.status === 200 && after.includes('busybox') ? ok : bad)('ResourceSync 应用后回读一致', sa.data.data?.backup || '');
   const pp = await call('POST', '/api/orch/procedure/preview', { stack: stackId }, authHeaders);
   (pp.status === 200 && pp.data.data.stages.length === 4 ? ok : bad)('Procedure 四阶段预览', 'stages=' + pp.data.data?.stages.length);
-  const mig = await call('POST', '/api/migrate/1panel/snapshot', { sites: [{ domain: 'xinz.fun', port: 443, tls: true }], certificates: [{ domain: 'xinz.fun', sha256: 'a'.repeat(64) }] }, authHeaders);
-  const ver = await call('POST', '/api/migrate/1panel/verify', { domain: 'xinz.fun', sha256: 'b'.repeat(64) }, authHeaders);
-  (mig.status === 200 && mig.data.data.sha256.length === 64 && ver.data.data.ok === false ? ok : bad)('1Panel 快照与证书指纹比对', mig.data.data?.snapshot?.sites?.length);
+  const mig = await call('POST', '/api/migrate/1panel/snapshot', { sites: [{ domain: 'xinz.fun', port: 443, tls: true }] }, authHeaders);
+  (mig.status === 404 ? ok : bad)('1Panel 迁移入口已移除', 'status=' + mig.status);
 
   const demoJobs = [];
   for (let i = 0; i < 5; i++) demoJobs.push(await call('POST', '/api/jobs', { type: 'demo', title: '并发 ' + i, durationMs: 2400 }, authHeaders));

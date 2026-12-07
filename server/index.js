@@ -119,7 +119,6 @@ import checkupRoutes from './routes/checkup.js';
 import mediaRoutes from './routes/media.js';
 import pathsRoutes from './routes/paths.js';
 import opsRoutes from './routes/ops.js';
-import onepanelRoutes from './routes/onepanel.js';
 import updateRoutes from './routes/update.js';
 import streamRoutes from './routes/stream.js';
 import guardRoutes from './routes/guard.js';
@@ -151,7 +150,6 @@ const modules = [
   mediaRoutes,
   pathsRoutes,
   opsRoutes,
-  onepanelRoutes,
   updateRoutes,
   streamRoutes,
   guardRoutes,

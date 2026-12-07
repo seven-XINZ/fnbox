@@ -26,19 +26,13 @@
     async mount(host, ctx) {
       let timer = null;
       let data = null;
-      let onepanel = null;
       let tab = 'discovered';
       let filter = '';
 
       host.innerHTML = `<div class="empty"><div class="icon spin">${icon('refresh', 24)}</div><h4>读取应用与已发现项目…</h4></div>`;
 
       async function fetchAll() {
-        const [a, p] = await Promise.all([
-          ctx.api('/api/apps'),
-          ctx.api('/api/onepanel').catch(() => ({ installed: false })),
-        ]);
-        data = a;
-        onepanel = p;
+        data = await ctx.api('/api/apps');
         if (data.discovered && data.discovered.length) tab = 'discovered';
         else if (data.fnos.available) tab = 'fnos';
         else tab = 'catalog';
@@ -76,55 +70,18 @@
           <div class="stat-value" style="font-size:26px">${v}</div><div class="stat-foot">${esc(f)}</div></div>`).join('');
       }
 
-      function onePanelCard() {
-        if (!onepanel || !onepanel.installed) return '';
-        return `<div class="card mb14" style="border-color:rgba(79,140,255,.3)"><div class="card-body" style="padding:13px 16px">
-          <div class="row wrap"><b>1Panel 实例</b>${badge(onepanel.running ? '运行中' : '已停止', onepanel.running ? 'ok' : 'warn')}<span class="dim tiny">${esc(onepanel.version || '')} · 端口 ${onepanel.port}</span>
-          <div class="spacer" style="flex:1"></div><a class="btn sm" href="${esc(onepanel.url)}" target="_blank" rel="noopener">${icon('external', 12)} 打开 1Panel</a>
-          <button class="btn sm ghost js-1panel-uninstall" style="color:#ffb0b0">${icon('trash', 12)} 卸载 1Panel</button></div>
-          <div class="hint dim tiny mt8">已自动纳入管理；启停、卸载在 Docker 页的「1Panel 实例」卡片中操作。卸载只针对 1Panel，不影响其它容器。</div>
-        </div></div>`;
-      }
-
       function panel(d) {
         host.querySelector('#ap-stats').innerHTML = stats(d);
         const policy = host.querySelector('#ap-policy');
         policy.innerHTML = `<span class="dim tiny">${icon('shield', 12)} 初始化不会自动安装任何项目。点击「安装」才会创建 Compose，安装前可填写端口、目录、时区、PUID/PGID、镜像与环境变量。</span>`;
         if (tab === 'discovered') {
           const list = (d.discovered || []).filter((x) => !filter || (x.name + ' ' + (x.appName || '')).toLowerCase().includes(filter));
-          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:14px">${onePanelCard()}
-            <div class="app-grid">${list.map(discoveredCard).join('') || FB.empty('search', '没有发现项目', '安装 Docker 应用或项目后，FnBox 会自动纳入；也可到「应用目录」手动安装')}</div></div>`;
+          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:14px"><div class="app-grid">${list.map(discoveredCard).join('') || FB.empty('search', '没有发现项目', '安装 Docker 应用或项目后，FnBox 会自动纳入；也可到「应用目录」手动安装')}</div></div>`;
           host.querySelectorAll('.js-goto-docker').forEach((b) => b.addEventListener('click', () => {
             const cid = b.dataset.cid;
             if (cid) FB.goto('/docker', '#container-' + cid);
             else FB.goto('/docker', '#app-' + encodeURIComponent(b.dataset.project || ''));
           }));
-          const ub = host.querySelector('.js-1panel-uninstall');
-          if (ub) ub.addEventListener('click', async () => {
-            try {
-              const impact = await ctx.api('/api/onepanel/impact');
-              const cs = (impact.containers || []).map((x) => `<li><b>${esc(x.name)}</b> <span class="dim tiny">${esc(x.image)} · ${esc(x.state)}</span></li>`).join('') || '<li class="dim">未发现 1Panel 专属容器</li>';
-              const deps = (impact.dependent || []).map((x) => `<li><b>${esc(x.name)}</b> <span class="dim tiny">${esc(x.image)} · ${esc(x.state)}</span></li>`).join('') || '<li class="dim">未发现关联依赖</li>';
-              FB.modal({
-                title: '卸载 1Panel（只卸载 1Panel）',
-                body: `<div class="hint" style="line-height:1.7">影响清单（仅展示，不会自动停止其它服务）：</div>
-                  <div class="b mt10">1Panel 自身容器</div><ul class="small dim">${cs}</ul>
-                  <div class="b mt10">可能关联的组件</div><ul class="small dim">${deps}</ul>
-                  <div class="hint dim tiny mt10">${esc(impact.note)}</div>
-                  <label class="fld mt10"><span><input type="checkbox" id="op-ack" /> 我已核对影响清单，确认只卸载 1Panel</span></label>
-                  <label class="fld"><span>确认词</span><input id="op-confirm" placeholder="输入 UNINSTALL_1PANEL" /></label>
-                  <div class="hint dim tiny">1.5.0 起应用以 root 运行，无需额外授权；卸载前会自动备份 1Panel 数据目录。</div>`,
-                okText: '备份并卸载', wide: true,
-                onOk: async (box) => {
-                  if (!box.querySelector('#op-ack').checked) { FB.toast('请先勾选核对确认', 'err'); return false; }
-                  if (box.querySelector('#op-confirm').value.trim() !== 'UNINSTALL_1PANEL') { FB.toast('确认词不正确', 'err'); return false; }
-                  const r = await ctx.api('/api/onepanel/action', { method: 'POST', body: JSON.stringify({ action: 'uninstall', confirm: 'UNINSTALL_1PANEL' }) });
-                  FB.toast('1Panel 已卸载' + (r.backup ? '，备份：' + r.backup.path : ''), 'ok', 7000);
-                  setTimeout(load, 1200); return true;
-                }
-              });
-            } catch (e) { FB.toast(e.message, 'err'); }
-          });
         } else if (tab === 'fnos') {
           if (!d.fnos.available) {
             host.querySelector('#ap-panel').innerHTML = FB.empty('apps', '未连接 fnOS 原生接口', esc(d.fnos.reason || '') + '<br>在「设置 → fnOS 连接」中填写 NAS 地址与账号后，可读取应用商店与系统入口。');
@@ -297,8 +254,7 @@
 
       async function load() {
         try {
-          const [a, p] = await Promise.all([ctx.api('/api/apps'), ctx.api('/api/onepanel').catch(() => ({ installed: false }))]);
-          data = a; onepanel = p; panel(data);
+          data = await ctx.api('/api/apps'); panel(data);
         } catch (e) {}
       }
 

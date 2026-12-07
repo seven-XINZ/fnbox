@@ -144,7 +144,7 @@
         <div class="card mt16 fade-up">
           <div class="card-head"><div class="card-title">安装与联动策略</div><div class="spacer"></div><span class="badge info">手动安装</span></div>
           <div class="card-body small dim" style="line-height:1.8">
-            FnBox 初始化、启动和升级时<b>不会自动安装任何项目</b>。应用中心/媒体中心只展示模板，点击安装后才会创建 Compose；安装前会弹出配置框，每个字段都有说明、默认值和“留空使用默认”的规则。已安装的 Docker、Compose、1Panel 项目会被自动发现并纳入管理，不修改原容器或原 Compose；点击端口即可打开对应 Web。
+            FnBox 初始化、启动和升级时<b>不会自动安装任何项目</b>。应用中心/媒体中心只展示模板，点击安装后才会创建 Compose；安装前会弹出配置框，每个字段都有说明、默认值和“留空使用默认”的规则。FnBox 只管理自己创建的 Compose 与容器；已有 Docker 容器可查看和操作，但不接管 1Panel 等外部实例，也不修改外部 Compose。点击端口即可打开对应 Web。
           </div>
         </div>
 
