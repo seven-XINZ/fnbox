@@ -125,7 +125,7 @@
         </div>
 
         <div class="card mt16 fade-up" id="docker-config" data-anchor="docker-config">
-          <div class="card-head"><div><div class="card-title">Docker 配置</div><div class="card-sub">只读展示 /etc/docker/daemon.json · 修改需人工确认并自行决定是否重启 Docker</div></div><div class="spacer"></div><span class="badge info">只读</span></div>
+          <div class="card-head"><div><div class="card-title">Docker 配置</div><div class="card-sub">读写 /etc/docker/daemon.json · 写入前自动备份并校验，重启需二次确认</div></div><div class="spacer"></div><span class="badge ok">可读写</span></div>
           <div class="card-body" id="dc-body"><div class="dim small">读取中…</div></div>
         </div>
 
@@ -216,26 +216,69 @@
       }
       loadRoot();
 
-      /* ---------- Docker 配置（只读） ---------- */
+      /* ---------- Docker 配置（可读写） ---------- */
       async function loadDockerConfig() {
         const box = host.querySelector('#dc-body');
         if (!box) return;
-        try {
-          const c = await ctx.api('/api/docker/config');
-          if (!c.ok) { box.innerHTML = `<div class="small dim">${esc(c.error || '解析失败')} <span class="mono">${esc(c.file)}</span></div><div class="hint dim tiny mt8">Docker 使用默认配置；需要修改时请手工编辑该文件并评估重启影响。</div>`; return; }
-          const sm = c.summary || {};
-          const arr = (x) => (Array.isArray(x) && x.length ? x.map((v) => `<span class="badge mute mono">${esc(v)}</span>`).join(' ') : '<span class="dim">未配置</span>');
-          box.innerHTML = `<dl class="kv">
-            <dt>Socket</dt><dd class="mono">${esc(c.socket)}</dd>
-            <dt>镜像加速</dt><dd>${arr(sm.registryMirrors)}</dd>
-            <dt>私有仓库</dt><dd>${arr(sm.insecureRegistries)}</dd>
-            <dt>IPv6</dt><dd>${sm.ipv6 ? '启用' : '未启用'}</dd>
-            <dt>日志切割</dt><dd>${esc(sm.logDriver || 'json-file')}${sm.logMaxSize ? ' · ' + esc(sm.logMaxSize) + ' × ' + esc(sm.logMaxFile || '1') : ''}</dd>
-            <dt>iptables</dt><dd>${sm.iptables ? '启用' : '关闭'}</dd>
-            <dt>NVIDIA GPU</dt><dd>${sm.nvidia ? '已配置' : '未配置'}</dd>
-            <dt>Live restore</dt><dd>${sm.liveRestore ? '启用' : '未启用'}</dd>
-          </dl><div class="hint dim tiny mt10">${esc(c.file)} 仅只读解析；FnBox 不会在此页面直接写 daemon.json，避免意外重启影响现有容器。</div>`;
-        } catch (e) { box.innerHTML = `<div class="small dim">读取失败：${esc(e.message)}</div>`; }
+        let c;
+        try { c = await ctx.api('/api/docker/config'); }
+        catch (e) { box.innerHTML = `<div class="small dim">读取失败：${esc(e.message)}</div>`; return; }
+        const sm = c.summary || {};
+        const arr = (x) => (Array.isArray(x) && x.length ? x.map((v) => `<span class="badge mute mono">${esc(v)}</span>`).join(' ') : '<span class="dim">未配置</span>');
+        const raw = c.raw || (c.data ? JSON.stringify(c.data, null, 2) + '\n' : '{}\n');
+        box.innerHTML = `<dl class="kv">
+          <dt>Socket</dt><dd class="mono">${esc(c.socket)}</dd>
+          <dt>镜像加速</dt><dd>${arr(sm.registryMirrors)}</dd>
+          <dt>私有仓库</dt><dd>${arr(sm.insecureRegistries)}</dd>
+          <dt>IPv6</dt><dd>${sm.ipv6 ? '启用' : '未启用'}</dd>
+          <dt>日志切割</dt><dd>${esc(sm.logDriver || 'json-file')}${sm.logMaxSize ? ' · ' + esc(sm.logMaxSize) + ' × ' + esc(sm.logMaxFile || '1') : ''}</dd>
+          <dt>iptables</dt><dd>${sm.iptables ? '启用' : '关闭'}</dd>
+          <dt>NVIDIA GPU</dt><dd>${sm.nvidia ? '已配置' : '未配置'}</dd>
+          <dt>Live restore</dt><dd>${sm.liveRestore ? '启用' : '未启用'}</dd>
+        </dl>
+        ${c.ok === false ? `<div class="hint mt12" style="color:var(--warn,#fbbf24)">当前 daemon.json 解析失败：${esc(c.error || '未知错误')}。修正下面的 JSON 后保存即可。</div>` : ''}
+        <label class="fld mt12"><span>daemon.json（直接编辑，保存前做 JSON 与关键字段校验）</span><textarea id="dc-json" class="code" spellcheck="false" rows="14" style="width:100%;min-height:260px;resize:vertical;font-size:12px;line-height:1.55" ${isAdmin ? '' : 'disabled'}>${esc(raw)}</textarea></label>
+        <div id="dc-msg" class="hint dim tiny mt8">原文件：<span class="mono">${esc(c.file)}</span>${c.backup ? ` · 最近备份：<span class="mono">${esc(c.backup)}</span>` : ''}</div>
+        <div class="row wrap mt10">
+          <button class="btn sm primary" id="dc-save" ${isAdmin ? '' : 'disabled'}>${icon('check', 12)} 保存配置</button>
+          <button class="btn sm danger" id="dc-save-restart" ${isAdmin ? '' : 'disabled'}>${icon('refresh', 12)} 保存并重启 Docker</button>
+          <button class="btn sm ghost" id="dc-rollback" ${isAdmin && c.backup ? '' : 'disabled'} ${c.backup ? '' : 'style="display:none"'}>${icon('backup', 12)} 回滚最近备份</button>
+        </div>
+        <div class="hint dim tiny mt10">保存会先备份原文件，再原子写入并回读校验；失败自动回滚。重启使用 systemctl restart docker.service，未启用 live-restore 时运行中的容器会按重启策略变化。</div>`;
+        const msg = (text, bad) => { const el = box.querySelector('#dc-msg'); if (el) { el.textContent = text; el.style.color = bad ? 'var(--bad,#f87171)' : 'var(--ok,#34d399)'; } };
+        async function save(restart) {
+          let data;
+          try { data = JSON.parse(box.querySelector('#dc-json').value || '{}'); }
+          catch (e) { msg('JSON 解析失败：' + e.message, true); return; }
+          if (restart) {
+            const ok = await FB.confirm({ title: '保存并重启 Docker', text: '将写入 daemon.json 并执行 systemctl restart docker.service。未启用 live-restore 时，运行中的容器可能按重启策略重启。', okText: '确认重启' });
+            if (!ok) return;
+          }
+          const btn = box.querySelector(restart ? '#dc-save-restart' : '#dc-save');
+          if (btn) btn.disabled = true;
+          msg(restart ? '正在写入并重启 Docker…' : '正在写入并回读校验…');
+          try {
+            const body = { data, confirm: 'DOCKER_DAEMON' };
+            if (restart) { body.restart = true; body.restartConfirm = 'DOCKER_RESTART'; }
+            const r = await ctx.api('/api/docker/config', { method: 'POST', body: JSON.stringify(body) });
+            FB.toast(r.restarted ? '配置已保存，Docker 已重启' : '配置已保存，重启后生效', 'ok', 6000);
+            loadDockerConfig();
+          } catch (e) {
+            msg(e.message + (e.code === 'ERESTART' ? '（配置已写入并备份，可回滚）' : ''), true);
+            if (btn) btn.disabled = false;
+          }
+        }
+        box.querySelector('#dc-save')?.addEventListener('click', () => save(false));
+        box.querySelector('#dc-save-restart')?.addEventListener('click', () => save(true));
+        box.querySelector('#dc-rollback')?.addEventListener('click', async () => {
+          const ok = await FB.confirm({ title: '回滚 Docker 配置', text: '将用最近一份 FnBox 备份覆盖 daemon.json；当前文件会再备份一份。', okText: '回滚' });
+          if (!ok) return;
+          try {
+            const r = await ctx.api('/api/docker/config/rollback', { method: 'POST', body: JSON.stringify({ confirm: 'DOCKER_ROLLBACK' }) });
+            FB.toast(r.restartRequired ? '已回滚，重启 Docker 后生效' : '已回滚', 'ok', 6000);
+            loadDockerConfig();
+          } catch (e) { msg('回滚失败：' + e.message, true); }
+        });
       }
       loadDockerConfig();
 

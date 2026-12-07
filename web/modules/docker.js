@@ -106,7 +106,7 @@
           } else {
             const s = c.summary || {};
             const arr = (x) => (Array.isArray(x) && x.length ? x.map((v) => `<span class="badge mute mono">${esc(v)}</span>`).join(' ') : '<span class="dim">未配置</span>');
-            box.innerHTML = `<div class="card"><div class="card-head"><div><div class="card-title">Docker 配置</div><div class="card-sub">只读解析 ${esc(c.file)} · 不会直接写文件或重启 Docker</div></div><div class="spacer"></div><button class="btn sm ghost" id="dk-config-go">${icon('settings', 12)} 去修改</button></div>
+            box.innerHTML = `<div class="card"><div class="card-head"><div><div class="card-title">Docker 配置</div><div class="card-sub">读写 ${esc(c.file)} · 保存前自动备份，重启需二次确认</div></div><div class="spacer"></div><span class="badge ok">可读写</span><button class="btn sm ghost" id="dk-config-go">${icon('settings', 12)} 去编辑</button></div>
               <div class="card-body"><dl class="kv">
                 <dt>Socket 路径</dt><dd class="mono">${esc(c.socket)}</dd>
                 <dt>镜像加速</dt><dd>${arr(s.registryMirrors)}</dd>
@@ -116,7 +116,7 @@
                 <dt>日志切割</dt><dd>${esc(s.logDriver || '')}${s.logMaxSize ? ' · ' + esc(s.logMaxSize) + ' × ' + esc(s.logMaxFile || '1') : ''}</dd>
                 <dt>NVIDIA GPU</dt><dd>${badge(s.nvidia ? '已配置' : '未配置', s.nvidia ? 'ok' : 'mute')}</dd>
                 <dt>Live restore</dt><dd>${badge(s.liveRestore ? '启用' : '未启用', s.liveRestore ? 'ok' : 'mute')}</dd>
-              </dl><div class="hint dim tiny mt10">修改跳转到「设置 → Docker 配置」，由用户显式编辑并自行决定是否重启 Docker；FnBox 不直接改 daemon.json，避免影响 ${last && last.containers ? last.containers : '全部'} 个容器。</div></div></div>`;
+              </dl><div class="hint dim tiny mt10">修改跳转到「设置 → Docker 配置」；保存会原子写入并回读校验，重启需显式确认。未启用 live-restore 时可能影响 ${last && last.containers ? last.containers : '全部'} 个容器。</div></div></div>`;
           }
           box.querySelector('#dk-config-go')?.addEventListener('click', () => FB.goto('/settings', '#docker-config'));
         } catch (e) {

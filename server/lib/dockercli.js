@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { sh, which } from './util.js';
 
 let binCache = null;
@@ -564,32 +565,165 @@ export async function pruneExecute(kind = 'images', ids = []) {
   };
 }
 
+const DAEMON_FILE = '/etc/docker/daemon.json';
+function daemonFile() { return process.env.FNBOX_DOCKER_DAEMON_FILE || DAEMON_FILE; }
+
+function daemonSummary(data = {}) {
+  return {
+    registryMirrors: data['registry-mirrors'] || [],
+    insecureRegistries: data['insecure-registries'] || [],
+    ipv6: !!data.ipv6,
+    iptables: data.iptables !== false,
+    liveRestore: !!data['live-restore'],
+    logDriver: data['log-driver'] || 'json-file',
+    logMaxSize: data['log-opts']?.['max-size'] || '',
+    logMaxFile: data['log-opts']?.['max-file'] || '',
+    defaultRuntime: data['default-runtime'] || 'runc',
+    nvidia: !!data['default-runtime'] && /nvidia/i.test(data['default-runtime']) || Array.isArray(data.runtimes) && Object.keys(data.runtimes).some((k) => /nvidia/i.test(k)),
+  };
+}
+
+function latestBackup(file = daemonFile()) {
+  const dir = path.dirname(file);
+  if (!fs.existsSync(dir)) return '';
+  try {
+    const prefix = path.basename(file) + '.fnbox-bak.';
+    return fs.readdirSync(dir)
+      .filter((n) => n.startsWith(prefix))
+      .sort()
+      .reverse()
+      .map((n) => path.join(dir, n))[0] || '';
+  } catch (e) {
+    console.error('[docker] 读取 daemon.json 备份失败', e.message);
+    return '';
+  }
+}
+
+/** 只校验会影响 Docker 启动的常见字段，未知字段原样保留。 */
+export function validateDaemonConfig(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw Object.assign(new Error('daemon.json 必须是 JSON 对象'), { status: 400, code: 'EJSON' });
+  const json = JSON.stringify(data);
+  if (Buffer.byteLength(json, 'utf8') > 64 * 1024) throw Object.assign(new Error('配置超过 64KB 上限'), { status: 400, code: 'ETOOLARGE' });
+  const arr = (k) => {
+    if (data[k] === undefined) return;
+    if (!Array.isArray(data[k]) || data[k].some((x) => typeof x !== 'string' || !x.trim())) throw Object.assign(new Error(`${k} 必须是非空字符串数组`), { status: 400, code: 'EINVALID' });
+  };
+  arr('registry-mirrors'); arr('insecure-registries'); arr('hosts');
+  for (const k of ['ipv6', 'iptables', 'ip6tables', 'live-restore', 'userland-proxy', 'experimental', 'debug']) {
+    if (data[k] !== undefined && typeof data[k] !== 'boolean') throw Object.assign(new Error(`${k} 必须是布尔值`), { status: 400, code: 'EINVALID' });
+  }
+  if (data['registry-mirrors']) {
+    for (const u of data['registry-mirrors']) {
+      if (!/^https?:\/\/[^\s]+$/i.test(u)) throw Object.assign(new Error(`镜像加速地址必须是 http(s) URL：${u}`), { status: 400, code: 'EINVALID' });
+    }
+  }
+  for (const u of data['insecure-registries'] || []) {
+    if (!/^[a-z0-9][a-z0-9.-]*(?::\d+)?$/i.test(u)) throw Object.assign(new Error(`私有仓库地址不合法：${u}`), { status: 400, code: 'EINVALID' });
+  }
+  for (const u of data.hosts || []) {
+    if (!/^(unix|fd):\/\//.test(u)) throw Object.assign(new Error(`为避免暴露未认证 Docker API，hosts 只允许 unix:// 或 fd://：${u}`), { status: 400, code: 'EINVALID' });
+  }
+  if (data['log-driver'] !== undefined && !/^[a-z0-9][a-z0-9_-]{0,40}$/i.test(String(data['log-driver']))) throw Object.assign(new Error('log-driver 名称不合法'), { status: 400, code: 'EINVALID' });
+  if (data['log-opts'] !== undefined) {
+    if (!data['log-opts'] || typeof data['log-opts'] !== 'object' || Array.isArray(data['log-opts'])) throw Object.assign(new Error('log-opts 必须是对象'), { status: 400, code: 'EINVALID' });
+    for (const [k, v] of Object.entries(data['log-opts'])) {
+      if (typeof v !== 'string') throw Object.assign(new Error(`log-opts.${k} 必须是字符串`), { status: 400, code: 'EINVALID' });
+    }
+    if (data['log-opts']['max-size'] && !/^\d+(?:[kKmMgG])?$/.test(data['log-opts']['max-size'])) throw Object.assign(new Error('max-size 需形如 100m 或 1048576'), { status: 400, code: 'EINVALID' });
+    if (data['log-opts']['max-file'] && !/^\d+$/.test(data['log-opts']['max-file'])) throw Object.assign(new Error('max-file 必须是整数'), { status: 400, code: 'EINVALID' });
+  }
+  for (const k of ['data-root', 'exec-root', 'pidfile']) {
+    if (data[k] !== undefined && (typeof data[k] !== 'string' || !path.isAbsolute(data[k]))) throw Object.assign(new Error(`${k} 必须是绝对路径`), { status: 400, code: 'EINVALID' });
+  }
+  if (data.runtimes !== undefined) {
+    if (!data.runtimes || typeof data.runtimes !== 'object' || Array.isArray(data.runtimes)) throw Object.assign(new Error('runtimes 必须是对象'), { status: 400, code: 'EINVALID' });
+    for (const [k, v] of Object.entries(data.runtimes)) {
+      if (!v || typeof v !== 'object' || typeof v.path !== 'string' || !path.isAbsolute(v.path)) throw Object.assign(new Error(`runtimes.${k}.path 必须是绝对路径`), { status: 400, code: 'EINVALID' });
+    }
+  }
+  if (data['default-runtime'] !== undefined && (typeof data['default-runtime'] !== 'string' || !data['default-runtime'].trim())) throw Object.assign(new Error('default-runtime 必须是非空字符串'), { status: 400, code: 'EINVALID' });
+  return true;
+}
+
+/**
+ * 原子写 daemon.json。写前备份、写后回读校验；任何一步失败都回滚原文件。
+ * file 参数只用于测试；生产路由固定 /etc/docker/daemon.json。
+ */
+export function writeDaemonConfig(data, file = daemonFile()) {
+  validateDaemonConfig(data);
+  const text = JSON.stringify(data, null, 2) + '\n';
+  const dir = path.dirname(file);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o755 });
+  const exists = fs.existsSync(file);
+  const st = exists ? fs.lstatSync(file) : null;
+  if (st?.isSymbolicLink()) throw Object.assign(new Error('拒绝写入：daemon.json 是符号链接'), { status: 400, code: 'EPERM' });
+  const backup = st ? `${file}.fnbox-bak.${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}` : '';
+  if (backup) fs.copyFileSync(file, backup, fs.constants.COPYFILE_EXCL);
+  const tmp = `${file}.fnbox-tmp.${process.pid}.${Date.now()}`;
+  let fd = null;
+  try {
+    fd = fs.openSync(tmp, 'wx', 0o600);
+    fs.writeFileSync(fd, text, 'utf8');
+    try { fs.fsyncSync(fd); } catch (e) { console.error('[docker] fsync daemon.json 失败', e.message); }
+    fs.closeSync(fd); fd = null;
+    fs.renameSync(tmp, file);
+    const readback = fs.readFileSync(file, 'utf8');
+    const parsed = JSON.parse(readback);
+    if (JSON.stringify(parsed) !== JSON.stringify(data)) throw new Error('回读校验不一致');
+    try { fs.chmodSync(file, 0o600); } catch (e) { console.error('[docker] chmod daemon.json 失败', e.message); }
+    return { ok: true, file, backup, bytes: Buffer.byteLength(text), savedAt: Date.now() };
+  } catch (e) {
+    try { if (fd !== null) fs.closeSync(fd); } catch (closeErr) { console.error('[docker] 关闭临时文件失败', closeErr.message); }
+    try { fs.unlinkSync(tmp); } catch (unlinkErr) { if (unlinkErr.code !== 'ENOENT') console.error('[docker] 删除临时文件失败', unlinkErr.message); }
+    if (backup) {
+      try { fs.copyFileSync(backup, file); } catch (restoreErr) { console.error('[docker] daemon.json 回滚失败', restoreErr.message); }
+    }
+    throw Object.assign(new Error('写入 daemon.json 失败：' + e.message), { status: 500, code: 'EWRITE' });
+  } finally {
+    // 只保留最近 5 份 FnBox 备份，避免长期堆积。
+    const prefix = path.basename(file) + '.fnbox-bak.';
+    try {
+      const olds = fs.readdirSync(dir).filter((n) => n.startsWith(prefix)).sort().reverse().slice(5);
+      for (const n of olds) fs.unlinkSync(path.join(dir, n));
+    } catch (e) { console.error('[docker] 清理旧 daemon.json 备份失败', e.message); }
+  }
+}
+
+export function rollbackDaemonConfig(file = daemonFile()) {
+  const backup = latestBackup(file);
+  if (!backup) throw Object.assign(new Error('没有可回滚的 FnBox 备份'), { status: 404, code: 'ENOTFOUND' });
+  return { ok: true, ...writeDaemonConfig(JSON.parse(fs.readFileSync(backup, 'utf8')), file), restoredFrom: backup };
+}
+
+export async function restartDaemon() {
+  const started = Date.now();
+  const bin = which('systemctl');
+  if (!bin) throw Object.assign(new Error('未找到 systemctl，无法重启 Docker'), { status: 503, code: 'ENOTOOL' });
+  const r = await sh(bin, ['restart', 'docker.service'], { timeout: 90000 });
+  if (!r.ok) throw Object.assign(new Error('Docker 重启失败：' + (r.stderr || r.stdout || `exit ${r.code}`).slice(0, 500)), { status: 500, code: 'ERESTART' });
+  invalidate();
+  let up = false;
+  for (let i = 0; i < 20; i++) {
+    await new Promise((resolve) => setTimeout(resolve, i < 5 ? 1000 : 2000));
+    if (await dockerBin()) { up = true; break; }
+  }
+  if (!up) throw Object.assign(new Error('Docker 已发出重启命令，但 30 秒内未恢复响应；请查看 systemctl status docker'), { status: 500, code: 'ENOTUP' });
+  return { ok: true, elapsedMs: Date.now() - started };
+}
+
 export async function daemonConfig() {
-  const file = '/etc/docker/daemon.json';
+  const file = daemonFile();
   const socket = process.env.DOCKER_HOST || '/var/run/docker.sock';
+  const base = { file, socket, backup: latestBackup(file), restartRequired: true };
   try {
     const raw = fs.readFileSync(file, 'utf8');
     const data = JSON.parse(raw);
-    return {
-      ok: true,
-      file,
-      socket,
-      data,
-      summary: {
-        registryMirrors: data['registry-mirrors'] || [],
-        insecureRegistries: data['insecure-registries'] || [],
-        ipv6: !!data.ipv6,
-        iptables: data.iptables !== false,
-        liveRestore: !!data['live-restore'],
-        logDriver: data['log-driver'] || 'json-file',
-        logMaxSize: data['log-opts']?.['max-size'] || '',
-        logMaxFile: data['log-opts']?.['max-file'] || '',
-        defaultRuntime: data['default-runtime'] || 'runc',
-        nvidia: !!data['default-runtime'] && /nvidia/i.test(data['default-runtime']) || Array.isArray(data.runtimes) && Object.keys(data.runtimes).some((k) => /nvidia/i.test(k)),
-      },
-    };
+    return { ok: true, exists: true, raw, ...base, data, summary: daemonSummary(data) };
   } catch (e) {
-    return { ok: false, file, socket, error: e.code === 'ENOENT' ? '文件不存在，Docker 使用默认配置' : e.message, data: null, summary: null };
+    if (e.code === 'ENOENT') return { ok: true, exists: false, raw: '{}\n', error: '文件不存在，Docker 使用默认配置', ...base, data: {}, summary: daemonSummary({}) };
+    let raw = '';
+    try { raw = fs.readFileSync(file, 'utf8'); } catch (readErr) { console.error('[docker] 读取原始 daemon.json 失败', readErr.message); }
+    return { ok: false, exists: true, raw, error: e.message, ...base, data: null, summary: null };
   }
 }
 

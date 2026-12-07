@@ -102,6 +102,51 @@ export default function routes(ctx) {
       handler: async (req, res) => ctx.json(res, await dockercli.daemonConfig()),
     },
     {
+      method: 'POST',
+      path: '/api/docker/config',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        if (body.restart !== undefined && typeof body.restart !== 'boolean') throw Object.assign(new Error('restart 必须是布尔值'), { status: 400, code: 'EINVALID' });
+        if (body.confirm !== 'DOCKER_DAEMON') throw Object.assign(new Error('写入 daemon.json 需要确认词 DOCKER_DAEMON'), { status: 400, code: 'EPERM' });
+        if (body.restart && body.restartConfirm !== 'DOCKER_RESTART') throw Object.assign(new Error('重启 Docker 需要确认词 DOCKER_RESTART'), { status: 400, code: 'EPERM' });
+        let data = body.data;
+        if (typeof data === 'string') {
+          try { data = JSON.parse(data); } catch (e) { throw Object.assign(new Error('JSON 解析失败：' + e.message), { status: 400, code: 'EJSON' }); }
+        }
+        const before = await dockercli.daemonConfig();
+        const saved = dockercli.writeDaemonConfig(data);
+        ctx.audit('写入 Docker 配置', `备份 ${saved.backup || '无原文件'} · ${saved.bytes}B`, { root: true, before: before.data || null, after: data, file: saved.file });
+        if (body.restart) {
+          try {
+            const restart = await dockercli.restartDaemon();
+            ctx.audit('重启 Docker', `配置写入后重启成功 · ${restart.elapsedMs}ms`, { root: true, backup: saved.backup });
+            return ctx.json(res, { ok: true, ...saved, restarted: true, restart });
+          } catch (e) {
+            ctx.audit('重启 Docker 失败', e.message, { root: true, backup: saved.backup });
+            return ctx.json(res, { ok: false, configSaved: true, ...saved, restarted: false, error: e.message, code: e.code || 'ERESTART' }, 500);
+          }
+        }
+        ctx.json(res, { ok: true, ...saved, restarted: false, restartRequired: true });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/config/rollback',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        if (body.restart !== undefined && typeof body.restart !== 'boolean') throw Object.assign(new Error('restart 必须是布尔值'), { status: 400, code: 'EINVALID' });
+        if (body.confirm !== 'DOCKER_ROLLBACK') throw Object.assign(new Error('回滚 daemon.json 需要确认词 DOCKER_ROLLBACK'), { status: 400, code: 'EPERM' });
+        if (body.restart && body.restartConfirm !== 'DOCKER_RESTART') throw Object.assign(new Error('重启 Docker 需要确认词 DOCKER_RESTART'), { status: 400, code: 'EPERM' });
+        const r = dockercli.rollbackDaemonConfig();
+        ctx.audit('回滚 Docker 配置', `从 ${r.restoredFrom} 恢复 · 新备份 ${r.backup || '无'}`, { root: true });
+        if (body.restart) {
+          const restart = await dockercli.restartDaemon();
+          return ctx.json(res, { ok: true, ...r, restarted: true, restart });
+        }
+        ctx.json(res, { ok: true, ...r, restarted: false, restartRequired: true });
+      },
+    },
+    {
       method: 'GET',
       path: '/api/docker/prune/preview',
       handler: async (req, res, _p, { qs }) => {

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = fs.mkdtempSync('/tmp/fnbox-crud-');const dataDir=path.join(tmp,'var'),etcDir=path.join(tmp,'etc'),filesDir=path.join(tmp,'files');fs.mkdirSync(filesDir,{recursive:true});let port;
 const free=()=>new Promise(r=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{port=s.address().port;s.close(()=>r())})});
-await free();let child=spawn(process.execPath,[path.join(ROOT,'server/index.js')],{env:{...process.env,SS_PORT:String(port),SS_HOST:'127.0.0.1',SS_BASE:'/app/fnbox',SS_DATA_DIR:dataDir,SS_ETC_DIR:etcDir,SS_AUTH_FILE:path.join(etcDir,'auth.env'),SS_PATHS_FILE:path.join(etcDir,'paths.env'),SS_ROOTS:filesDir,SS_SOCKETS:''},stdio:'ignore'});
+await free();let child=spawn(process.execPath,[path.join(ROOT,'server/index.js')],{env:{...process.env,SS_PORT:String(port),SS_HOST:'127.0.0.1',SS_BASE:'/app/fnbox',SS_DATA_DIR:dataDir,SS_ETC_DIR:etcDir,SS_AUTH_FILE:path.join(etcDir,'auth.env'),SS_PATHS_FILE:path.join(etcDir,'paths.env'),SS_ROOTS:filesDir,SS_SOCKETS:'',FNBOX_DOCKER_DAEMON_FILE:path.join(tmp,'docker/daemon.json')},stdio:'ignore'});
 const B=`http://127.0.0.1:${port}/app/fnbox`;
 for(let i=0;i<60;i++){try{if((await fetch(B+'/api/health')).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
 let pass=0,fail=0;const ok=(n,d='')=>{pass++;console.log('✓',n,d)};const bad=(n,d='')=>{fail++;console.log('✗',n,d)};
@@ -24,6 +24,17 @@ try{
  let f=await call('POST','/api/files/mkdir',{path:path.join(filesDir,'mgmt')});eq('files mkdir',f.status,200);let fd=await call('PUT','/api/files/write?path='+encodeURIComponent(path.join(filesDir,'mgmt/a.txt')),{content:'hello-mgmt'});eq('files write',fd.status,200);let fr=await call('GET','/api/files/read?path='+encodeURIComponent(path.join(filesDir,'mgmt/a.txt')));eq('files 读回',fr.data.content,'hello-mgmt');let mv=await call('POST','/api/files/rename',{path:path.join(filesDir,'mgmt/a.txt'),name:'b.txt'});eq('files rename',mv.status,200);let del=await call('POST','/api/files/delete',{path:path.join(filesDir,'mgmt/b.txt')});eq('files delete',del.status,200);let tr=await call('GET','/api/files/trash');const trid=tr.data.items.find(x=>String(x.original).includes('mgmt/b.txt'))?.id;if(trid)await call('DELETE',`/api/files/trash/${trid}`);eq('files 回收站',!!trid,true);
  let m=await call('GET','/api/map/meta');const hub=m.data.hub;let mh=await call('POST','/api/map/hub',{name:'mgmt-hub',lat:30.1,lon:104.1});eq('map hub POST',mh.status,200);m=await call('GET','/api/map/meta');eq('map hub 读回',m.data.hub.name,'mgmt-hub');await call('POST','/api/map/hub',hub);
  let mr=await call('GET','/api/media/roots');const oldRoots=mr.data.roots;const nr=path.join(filesDir,'mediaroot');fs.mkdirSync(nr,{recursive:true});let mw=await call('POST','/api/media/roots',{roots:[nr]});eq('media roots POST',mw.status,200);mr=await call('GET','/api/media/roots');eq('media roots 读回',mr.data.roots.includes(nr),true);await call('POST','/api/media/roots',{roots:oldRoots});
+ let dc=await call('GET','/api/docker/config');eq('docker config 初次读取',dc.status,200);
+ const badDc=await call('POST','/api/docker/config',{data:{},confirm:'WRONG'});eq('docker config 缺确认拒绝',badDc.status,400);
+ const badDc2=await call('POST','/api/docker/config',{data:{'registry-mirrors':['not-a-url']},confirm:'DOCKER_DAEMON'});eq('docker config 非法镜像地址拒绝',badDc2.status,400);
+ const badDc3=await call('POST','/api/docker/config',{data:{hosts:['tcp://0.0.0.0:2375']},confirm:'DOCKER_DAEMON'});eq('docker config 拒绝暴露 TCP API',badDc3.status,400);
+ const cfg1={'registry-mirrors':['https://docker.1ms.run'],'log-driver':'json-file','log-opts':{'max-size':'100m','max-file':'5'},'live-restore':true};
+ let dw=await call('POST','/api/docker/config',{data:cfg1,confirm:'DOCKER_DAEMON'});eq('docker config 写入',dw.status,200);dc=await call('GET','/api/docker/config');eq('docker config 读回',JSON.stringify(dc.body.data),JSON.stringify(cfg1));
+ const cfg2={...cfg1,'registry-mirrors':['https://docker.fnnas.com']};
+ const badRestart=await call('POST','/api/docker/config',{data:cfg2,confirm:'DOCKER_DAEMON',restart:true});eq('docker config 重启缺确认拒绝且不写盘',badRestart.status,400);dc=await call('GET','/api/docker/config');eq('docker config 拒绝后未变',JSON.stringify(dc.body.data),JSON.stringify(cfg1));
+ const badRollback=await call('POST','/api/docker/config/rollback',{});eq('docker config 回滚缺确认拒绝',badRollback.status,400);
+ dw=await call('POST','/api/docker/config',{data:cfg2,confirm:'DOCKER_DAEMON'});eq('docker config 二次写入',dw.status,200);eq('docker config 生成备份',!!dw.data.backup,true);
+ let rb=await call('POST','/api/docker/config/rollback',{confirm:'DOCKER_ROLLBACK'});eq('docker config 回滚',rb.status,200);dc=await call('GET','/api/docker/config');eq('docker config 回滚读回',JSON.stringify(dc.body.data),JSON.stringify(cfg1));
  let j=await call('POST','/api/jobs',{type:'demo',title:'mgmt-job',durationMs:200});eq('jobs POST',j.status,200);const jid=j.data.job?.id;let jl=await call('GET','/api/jobs');eq('jobs 读回',jl.data.jobs?.some(x=>x.id===jid)||jl.data.list?.some(x=>x.id===jid),true);
  console.log(`\n管理功能读写结果：${pass} 通过，${fail} 失败`);
 }catch(e){console.error(e);fail++}

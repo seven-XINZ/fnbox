@@ -537,7 +537,7 @@ async function main() {
   (consent.status === 403 && consent.data.code === 'EIMAGE_CONSENT' ? ok : bad)('社区镜像未勾免责返回 403 EIMAGE_CONSENT', 'status=' + consent.status);
   const dcfg = await fetch(`http://127.0.0.1:${port}${BASE}/api/docker/config`, { headers: authHeaders });
   const dcfgd = await dcfg.json();
-  (dcfg.status === 200 && typeof dcfgd.file === 'string' ? ok : bad)('Docker daemon 配置只读 API', dcfgd.file || '');
+  (dcfg.status === 200 && typeof dcfgd.file === 'string' ? ok : bad)('Docker daemon 配置读取 API', dcfgd.file || '');
   const sz = parseSize('4.752GB');
   (sz === 4752000000 ? ok : bad)('Docker 单位解析', sz + 'B');
   const dfv = parseDfRows('Images space usage:\nREPOSITORY  TAG  IMAGE ID  CREATED  SIZE  SHARED SIZE  UNIQUE SIZE  CONTAINERS\n<none>  <none>  abc123  2 days ago  250MB  100MB  50MB  0\nBuild cache usage: 1GB\nCACHE ID  CACHE TYPE  SIZE  CREATED  LAST USED  USAGE  SHARED\nabc  regular  1MB  2 days ago  1 day ago  1  false');

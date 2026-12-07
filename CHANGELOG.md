@@ -1,5 +1,17 @@
 # FnBox CHANGELOG
 
+## 1.9.2（2026-12-07）
+
+### Docker 配置可读写
+- `GET /api/docker/config` 现在返回原文、备份路径、文件是否存在；`daemon.json` 缺失时按默认空对象展示，不再把「无文件」当作错误。
+- 新增 `POST /api/docker/config`：确认词 `DOCKER_DAEMON`，校验 JSON、镜像地址、私有仓库、日志切割、runtimes、路径等字段；原子写入 `0600`、写后回读、失败回滚，写前备份并只保留最近 5 份。
+- 新增 `POST /api/docker/config/rollback`：确认词 `DOCKER_ROLLBACK`，从最近 FnBox 备份恢复，并把当前文件再备份一份。
+- 「保存并重启 Docker」需 `DOCKER_RESTART` 二次确认；重启使用 `systemctl restart docker.service`，30 秒内轮询 Docker 恢复，失败明确返回「配置已写入但重启失败」。
+- 安全限制：`hosts` 只允许 `unix://` / `fd://`，拒绝通过 `tcp://0.0.0.0:2375` 暴露未认证 Docker API；符号链接 daemon.json 拒绝写入。
+- 设置页和 Docker 页文案改为「可读写」，提供原始 JSON 编辑、保存、保存并重启、回滚最近备份。
+- `scripts/management-accept.mjs` 35→36 条，覆盖读取、拒绝无确认、非法镜像、拒绝 TCP API、写入读回、二次写入生成备份、重启缺确认不落盘、回滚。
+- `npm run check` 146/0，`npm test` 161/0。
+
 ## 1.9.1（2026-12-07）
 
 ### 仪表盘
