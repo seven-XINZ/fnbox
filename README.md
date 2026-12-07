@@ -2,13 +2,19 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.16.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.16.0)
+[![Version](https://img.shields.io/badge/version-1.16.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.16.1)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.16.1 更新重点
+
+- **管理员可查看明文 Key**：AI 管家模型卡新增「查看 Key」，点击后二次确认，服务端 `POST /api/ai/providers/:id/reveal` 返回单次明文；列表/状态仍只给掩码。
+- **查看即审计**：每次查看写 `查看 AI 模型 Key`，标记 `danger`；响应 `Cache-Control: no-store`，界面 30 秒后自动隐藏，并可手动隐藏/复制。
+- 验收：`npm run accept:terminal-ai` 29/0。
 
 ## 1.16.0 更新重点
 

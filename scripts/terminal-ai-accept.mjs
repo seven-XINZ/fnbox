@@ -119,6 +119,11 @@ async function main() {
     const rawFile = fs.readFileSync(path.join(tmp, 'var/ai/providers.json'), 'utf8');
     const keyMode = fs.statSync(path.join(tmp, 'var/ai/key.bin')).mode & 0o777;
     (!rawFile.includes('sk-test-secret-123456') && keyMode === 0o600 ? ok : bad)('Key 密文落盘 + 0600', 'mode=' + keyMode.toString(8));
+    const rev = await call('POST', `/api/ai/providers/${provider.id}/reveal`, {}, H);
+    (rev.status === 200 && rev.data?.data?.apiKey === 'sk-test-secret-123456' ? ok : bad)('管理员查看明文 Key', 'status=' + rev.status);
+    const revAudit = await call('GET', '/api/audit?limit=100', null, H);
+    const revList = revAudit.data?.data?.list || revAudit.data?.list || [];
+    (revList.some((x) => x.action === '查看 AI 模型 Key') ? ok : bad)('查看 Key 写审计');
     const st = await call('GET', '/api/ai/status', null, H);
     const d = st.data?.data || st.data;
     (d.settings && d.settings.autoImprove === false ? ok : bad)('自动完善默认关闭');

@@ -50,7 +50,7 @@ SSE 不是唯一通道：轮询保留最近 256KB，断线后可按 `seq` 续读
 - 最多 8 个 OpenAI-compatible 端点；字段为 `name/baseUrl/model/apiKey/enabled`。
 - `baseUrl` 支持 `.../v1`、`.../v1/chat/completions` 或裸域名；自动补 `/v1/chat/completions`。
 - Key 用 AES-256-GCM 加密，主密钥 `data/ai/key.bin` 权限 `0600`；`data/ai/providers.json` 权限 `0600`，其中只有 `apiKeyEnc`。
-- 列表/状态只返回 `keySet` 与掩码（如 `sk-…abcd`），任何 GET 都不返回明文。
+- 列表/状态只返回 `keySet` 与掩码（如 `sk-…abcd`），任何 GET 都不返回明文。管理员可在模型卡点「查看 Key」，经二次确认后由专用 POST 接口返回单次明文，并写审计；界面 30 秒自动隐藏。
 - 测试连接会发一条最小 `chat/completions`，返回耗时与回复片段；失败统一 `EAICALL`，不吞网络错误。
 
 ### 3.2 接管开关
@@ -81,6 +81,7 @@ SSE 不是唯一通道：轮询保留最近 256KB，断线后可按 `seq` 续读
 | PUT | `/api/ai/providers/:id` | 更新；`apiKey` 留空表示不改 |
 | DELETE | `/api/ai/providers/:id` | 需 `{confirm:"DELETE_MODEL"}` |
 | POST | `/api/ai/providers/:id/test` | 连通测试 |
+| POST | `/api/ai/providers/:id/reveal` | 管理员查看单次明文 Key；写审计、禁缓存，界面 30 秒自动隐藏 |
 | POST | `/api/ai/settings` | `takeover/autoImprove/improveHours/defaultProviderId/systemPrompt` |
 | POST | `/api/ai/chat` | `{providerId,messages,terminalOutput?}`；只读上下文 |
 | GET | `/api/ai/improvements` | 最近改进清单与上次体检时间 |
@@ -103,7 +104,7 @@ npm run accept:terminal-ai
 npm run api:check
 ```
 
-`accept:terminal-ai` 覆盖：PTY 创建、SSE 实时输出、轮询补发、输入审计、关闭会话、operator/viewer Token 拒绝、Key 掩码与密文落盘/0600、接管与自动完善开关、不可达模型 502、mock 模型成功对话与成功体检、改进清单落盘、删除确认词、无模型 400（27 项）。
+`accept:terminal-ai` 覆盖：PTY 创建、SSE 实时输出、轮询补发、输入审计、关闭会话、operator/viewer Token 拒绝、Key 掩码与密文落盘/0600、接管与自动完善开关、不可达模型 502、mock 模型成功对话与成功体检、改进清单落盘、删除确认词、无模型 400、管理员查看明文 Key 与审计（29 项）。
 
 ## 6. UI 证据
 

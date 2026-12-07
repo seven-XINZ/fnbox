@@ -1,7 +1,7 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 269,
+  "routeCount": 270,
   "v1RouteCount": 61,
   "groups": {
     "Docker": [
@@ -8165,6 +8165,30 @@
       "method": "PUT",
       "path": "/api/ai/providers/:id",
       "v1Path": "/api/v1/ai/providers/{id}",
+      "perm": "ai.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "POST",
+      "path": "/api/ai/providers/:id/reveal",
+      "v1Path": "/api/v1/ai/providers/{id}/reveal",
       "perm": "ai.write",
       "public": false,
       "write": true,

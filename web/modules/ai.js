@@ -25,10 +25,16 @@
               <div class="ai-provider-name">${esc(p.name)} ${p.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge warn">停用</span>'}</div>
               <div class="dim tiny mono">${esc(p.baseUrl)}</div>
               <div class="ai-provider-tags"><span class="tag">${esc(p.model)}</span><span class="tag">Key ${p.keySet ? esc(p.apiKeyMasked) : '未设置'}</span></div>
+              <div class="ai-key-reveal" data-key-for="${esc(p.id)}" hidden>
+                <span class="ai-key-label">明文 Key</span><code class="mono"></code>
+                <button class="btn sm ghost ai-copy-key" type="button">复制</button>
+                <button class="btn sm ghost ai-hide-key" type="button">隐藏</button>
+              </div>
             </div>
           </div>
           <div class="ai-provider-actions">
             <button class="btn sm ghost ai-test" data-id="${esc(p.id)}">${icon('wifi', 12)} 测试</button>
+            <button class="btn sm ghost ai-reveal" data-id="${esc(p.id)}">${icon('lock', 12)} 查看 Key</button>
             <button class="btn sm ghost ai-edit" data-id="${esc(p.id)}">${icon('edit', 12)} 编辑</button>
             <button class="btn sm ghost danger-text ai-del" data-id="${esc(p.id)}">${icon('trash', 12)}</button>
           </div>
@@ -45,7 +51,7 @@
             <div class="ai-hero-text">
               <div class="ai-kicker">${icon('shield', 14)} FnBox AI 管家</div>
               <div class="ai-hero-title">把运维上下文交给模型，把执行权留给你</div>
-              <div class="ai-hero-sub">支持任意 OpenAI 兼容接口（OpenAI / 火山方舟 / DeepSeek / 自建 one-api）。Key 使用 AES-256-GCM 加密落盘，界面只显示掩码；所有对话与配置变更写入审计。</div>
+              <div class="ai-hero-sub">支持任意 OpenAI 兼容接口（OpenAI / 火山方舟 / DeepSeek / 自建 one-api）。Key 使用 AES-256-GCM 加密落盘，界面默认只显示掩码；管理员可点「查看 Key」临时显示明文，查看操作会写审计。</div>
             </div>
             <div class="ai-takeover-card ${settings.takeover ? 'on' : ''}">
               <div class="row"><b>接管 FnBox</b><span class="spacer" style="flex:1"></span>
@@ -90,7 +96,7 @@
                 <div class="ai-safety">
                   <div class="ai-safety-row">${icon('check', 13)} 只读上下文：仪表盘、告警、容器状态、终端最近输出</div>
                   <div class="ai-safety-row">${icon('check', 13)} 写操作仍需界面 preview + 你本人确认</div>
-                  <div class="ai-safety-row">${icon('lock', 13)} 模型 Key 加密存储，GET 永不返回明文</div>
+                  <div class="ai-safety-row">${icon('lock', 13)} 模型 Key 加密存储，默认只显示掩码；查看明文需管理员二次确认并写审计</div>
                 </div>
                 <button class="btn primary sm mt10" id="ai-save">${icon('check', 12)} 保存设置</button>
               </div>
@@ -201,11 +207,65 @@
         finally { btn.disabled = false; btn.innerHTML = old; }
       }
 
+      async function revealKey(id, btn) {
+        const p = (status.providers || []).find((x) => x.id === id);
+        const box = host.querySelector(`.ai-key-reveal[data-key-for="${id}"]`);
+        if (!box) return;
+        if (!box.hidden) {
+          box.hidden = true;
+          box.querySelector('code').textContent = '';
+          return;
+        }
+        const ok = await FB.confirm({
+          title: '查看明文 API Key',
+          text: `将显示 <b>${esc(p?.name || id)}</b> 的明文 Key。本次查看会写入审计；请勿在截图或聊天中暴露。`,
+          okText: '查看',
+        });
+        if (!ok) return;
+        const old = btn.innerHTML;
+        btn.disabled = true;
+        try {
+          const r = await ctx.api(`/api/ai/providers/${encodeURIComponent(id)}/reveal`, { method: 'POST', body: '{}' });
+          const key = unwrap(r).apiKey || '';
+          if (!key) throw new Error('没有可显示的 Key');
+          box.querySelector('code').textContent = key;
+          box.hidden = false;
+          clearTimeout(box._hideTimer);
+          box._hideTimer = setTimeout(() => {
+            if (!box.isConnected) return;
+            box.hidden = true;
+            box.querySelector('code').textContent = '';
+          }, 30000);
+        } catch (e) { toast(e.message, 'err', 5000); }
+        finally { btn.disabled = false; btn.innerHTML = old; }
+      }
+
+      async function copyKey(btn) {
+        const code = btn.closest('.ai-key-reveal')?.querySelector('code')?.textContent || '';
+        if (!code) return;
+        try {
+          await navigator.clipboard.writeText(code);
+          toast('Key 已复制到剪贴板', 'ok');
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = code; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); toast('Key 已复制到剪贴板', 'ok'); } catch { toast('复制失败，请手动选择', 'warn'); }
+          ta.remove();
+        }
+      }
+
       function bind() {
         host.querySelector('#ai-add-btn')?.addEventListener('click', addProvider);
         host.querySelector('#ai-save')?.addEventListener('click', saveSettings);
         host.querySelector('#ai-improve-now')?.addEventListener('click', runImproveNow);
         host.querySelectorAll('.ai-test').forEach((b) => b.addEventListener('click', () => testProvider(b.dataset.id, b)));
+        host.querySelectorAll('.ai-reveal').forEach((b) => b.addEventListener('click', () => revealKey(b.dataset.id, b)));
+        host.querySelectorAll('.ai-copy-key').forEach((b) => b.addEventListener('click', () => copyKey(b)));
+        host.querySelectorAll('.ai-hide-key').forEach((b) => b.addEventListener('click', () => {
+          const box = b.closest('.ai-key-reveal');
+          if (box) { box.hidden = true; box.querySelector('code').textContent = ''; clearTimeout(box._hideTimer); }
+        }));
         host.querySelectorAll('.ai-edit').forEach((b) => b.addEventListener('click', () => editProvider(b.dataset.id)));
         host.querySelectorAll('.ai-del').forEach((b) => b.addEventListener('click', () => {
           const p = (status.providers || []).find((x) => x.id === b.dataset.id);

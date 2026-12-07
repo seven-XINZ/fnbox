@@ -32,6 +32,17 @@ export default function routes(ctx) {
       },
     },
     {
+      method: 'POST',
+      path: '/api/ai/providers/:id/reveal',
+      perm: 'ai.write',
+      handler: async (req, res, p, { session }) => {
+        const out = ai.reveal(ctx, p.id);
+        ctx.audit('查看 AI 模型 Key', `${out.name} · ${out.model}`, { who: session?.user || 'ai', actor: session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'ai'), target: out.id, danger: true });
+        res.setHeader('Cache-Control', 'no-store');
+        ctx.json(res, { ok: true, data: out });
+      },
+    },
+    {
       method: 'DELETE',
       path: '/api/ai/providers/:id',
       perm: 'ai.write',

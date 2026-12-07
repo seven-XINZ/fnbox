@@ -1,5 +1,15 @@
 # FnBox CHANGELOG
 
+## 1.16.1（2026-12-08）
+
+### 新增
+- AI 管家模型卡支持管理员查看明文 API Key；仅 `POST /api/ai/providers/:id/reveal`，列表与状态接口仍只返回掩码。
+- 明文 Key 展示需二次确认，30 秒自动隐藏，支持复制与手动隐藏；每次查看写入 `查看 AI 模型 Key` 审计（danger），响应禁止缓存。
+- `accept:terminal-ai` 增至 29 项，覆盖明文返回与审计落盘。
+
+### 安全
+- 查看接口仍要求 `ai.write`，仅 admin 可用；operator/viewer 无法调用。
+
 ## 1.16.0（2026-12-08）
 
 ### 新增

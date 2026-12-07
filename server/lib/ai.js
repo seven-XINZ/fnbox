@@ -244,6 +244,12 @@ export function update(ctx, id, body = {}) {
   return publicProvider(hydrate(ctx, p));
 }
 
+export function reveal(ctx, id) {
+  const { p, key } = providerById(ctx, id);
+  if (!key) throw Object.assign(new Error('模型 Key 不可用，请重新填写'), { status: 400, code: 'ENOKEY' });
+  return { id: p.id, name: p.name, model: p.model, apiKey: key, keySet: true };
+}
+
 export function remove(ctx, id, confirm) {
   if (String(confirm || '') !== 'DELETE_MODEL') throw Object.assign(new Error('删除模型需要确认词 DELETE_MODEL'), { status: 400, code: 'EPERM' });
   const { d } = providerById(ctx, id);
