@@ -1,7 +1,7 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 254,
+  "routeCount": 269,
   "v1RouteCount": 61,
   "groups": {
     "Docker": [
@@ -1575,6 +1575,9 @@
     "CONFIRM_MISMATCH",
     "CONFIRM_REQUIRED",
     "EADVANCED",
+    "EAICALL",
+    "EAIDISABLED",
+    "EAILIMIT",
     "EBACKUPINVALID",
     "EBUSY",
     "ECAPMISS",
@@ -1595,6 +1598,7 @@
     "EIMAGE_CONSENT",
     "EIMAGE_UNAVAILABLE",
     "EINUSE",
+    "EINVAL",
     "EINVALID",
     "EJOBCANCELED",
     "EJSON",
@@ -1605,6 +1609,8 @@
     "ENAMING",
     "ENETWORK",
     "ENOCOMPONENT",
+    "ENOKEY",
+    "ENOPROVIDER",
     "ENOTFOUND",
     "ENOTOOL",
     "ENOTUP",
@@ -1614,9 +1620,13 @@
     "EPERM",
     "EPORT",
     "EPULL",
+    "ERATE",
     "EREBUILD",
     "ERESTART",
     "ERUNNING",
+    "ETERM",
+    "ETERMDEAD",
+    "ETERMLIMIT",
     "ETIMEDOUT",
     "ETOKENEXPIRED",
     "ETOOLARGE",
@@ -7973,6 +7983,342 @@
           "role",
           "pages",
           "nav"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "terminal",
+      "group": "terminal",
+      "method": "GET",
+      "path": "/api/terminal",
+      "v1Path": "/api/v1/terminal",
+      "perm": "terminal.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "terminal",
+      "group": "terminal",
+      "method": "POST",
+      "path": "/api/terminal",
+      "v1Path": "/api/v1/terminal",
+      "perm": "terminal.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "terminal",
+      "group": "terminal",
+      "method": "GET",
+      "path": "/api/terminal/poll",
+      "v1Path": "/api/v1/terminal/poll",
+      "perm": "terminal.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "terminal",
+      "group": "terminal",
+      "method": "GET",
+      "path": "/api/terminal/stream",
+      "v1Path": "/api/v1/terminal/stream",
+      "perm": "terminal.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "terminal",
+      "group": "terminal",
+      "method": "POST",
+      "path": "/api/terminal/input",
+      "v1Path": "/api/v1/terminal/input",
+      "perm": "terminal.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok",
+        "session"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "session"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "terminal",
+      "group": "terminal",
+      "method": "POST",
+      "path": "/api/terminal/close",
+      "v1Path": "/api/v1/terminal/close",
+      "perm": "terminal.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok",
+        "session"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "session"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "GET",
+      "path": "/api/ai/status",
+      "v1Path": "/api/v1/ai/status",
+      "perm": "ai.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "POST",
+      "path": "/api/ai/providers",
+      "v1Path": "/api/v1/ai/providers",
+      "perm": "ai.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "PUT",
+      "path": "/api/ai/providers/:id",
+      "v1Path": "/api/v1/ai/providers/{id}",
+      "perm": "ai.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "DELETE",
+      "path": "/api/ai/providers/:id",
+      "v1Path": "/api/v1/ai/providers/{id}",
+      "perm": "ai.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "POST",
+      "path": "/api/ai/providers/:id/test",
+      "v1Path": "/api/v1/ai/providers/{id}/test",
+      "perm": "ai.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "POST",
+      "path": "/api/ai/settings",
+      "v1Path": "/api/v1/ai/settings",
+      "perm": "ai.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "GET",
+      "path": "/api/ai/improvements",
+      "v1Path": "/api/v1/ai/improvements",
+      "perm": "ai.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "POST",
+      "path": "/api/ai/improve",
+      "v1Path": "/api/v1/ai/improve",
+      "perm": "ai.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok",
+        "session"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "session"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "POST",
+      "path": "/api/ai/chat",
+      "v1Path": "/api/v1/ai/chat",
+      "perm": "ai.read",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok",
+        "session"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "session"
         ]
       ],
       "responseDynamic": false

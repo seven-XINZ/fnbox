@@ -1,6 +1,6 @@
 {
   "name": "fnbox",
-  "version": "1.15.1",
+  "version": "1.16.0",
   "private": true,
   "description": "飞牛全范围管理助手 —— 原生 .fpk，零第三方依赖",
   "type": "module",
@@ -30,7 +30,8 @@
     "accept:sse": "node scripts/sse-accept.mjs",
     "sbom": "node scripts/sbom.mjs",
     "mcp": "node scripts/mcp-accept.mjs",
-    "accept:all": "npm run nav && npm run rbac && npm run accept:token && npm run api:check && npm run accept:procedure && npm run accept:jobs && npm run accept:sse && npm run mcp && npm run e2e:contract && npm run accept:manage && npm run accept:docker"
+    "accept:all": "npm run nav && npm run rbac && npm run accept:token && npm run api:check && npm run accept:procedure && npm run accept:jobs && npm run accept:sse && npm run mcp && npm run e2e:contract && npm run accept:manage && npm run accept:terminal-ai && npm run accept:docker",
+    "accept:terminal-ai": "node scripts/terminal-ai-accept.mjs"
   },
   "dependencies": {},
   "devDependencies": {},

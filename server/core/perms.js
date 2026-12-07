@@ -67,6 +67,8 @@ const DOMAIN_PERM = {
   stream: 'dashboard',
   events: 'dashboard',
   mcp: 'mcp',
+  terminal: 'terminal',
+  ai: 'ai',
 };
 
 const DESTRUCTIVE = /(delete|remove|prune|uninstall|restore|clear|trim|rebuild|kick|apply|execute|action)$|(delete|remove|prune|uninstall|restore|clear|trim|rebuild|kick|apply|execute|action)\//i;
@@ -181,11 +183,16 @@ export function permFor(method, path) {
   if (base === 'guide') return READ_METHODS.has(m) ? 'guide.read' : 'guide.check';
   if (base === 'dashboard') return READ_METHODS.has(m) ? 'dashboard.read' : 'dashboard.write';
   if (base === 'mcp') return READ_METHODS.has(m) ? 'mcp.read' : 'mcp.invoke';
+  if (base === 'terminal') return READ_METHODS.has(m) ? 'terminal.read' : 'terminal.write';
+  if (base === 'ai') {
+    if (path.endsWith('/chat') || path.endsWith('/status')) return 'ai.read';
+    return READ_METHODS.has(m) ? 'ai.read' : 'ai.write';
+  }
   if (base === 'ops') return READ_METHODS.has(m) ? 'ops.read' : 'ops.write';
   return READ_METHODS.has(m) ? `${base}.read` : `${base}.write`;
 }
 
-const OPERATOR_READ_DENY = new Set(['users.read', 'settings.read', 'settings.update', 'mcp.read']);
+const OPERATOR_READ_DENY = new Set(['users.read', 'settings.read', 'settings.update', 'mcp.read', 'ai.read', 'terminal.read']);
 const OPERATOR_WRITE_ALLOW = new Set([
   'jobs.write', 'jobs.run',
   'tasks.write', 'tasks.run', 'tasks.destructive',
@@ -198,7 +205,7 @@ const OPERATOR_WRITE_ALLOW = new Set([
   'alerts.event.ack',
   'map.source.write',
 ]);
-const VIEWER_READ_DENY = new Set(['users.read', 'guard.read', 'audit.read', 'settings.read', 'settings.update', 'mcp.read']);
+const VIEWER_READ_DENY = new Set(['users.read', 'guard.read', 'audit.read', 'settings.read', 'settings.update', 'mcp.read', 'ai.read', 'terminal.read']);
 
 export function can(role, perm, method, path) {
   const r = normalizeRole(role);
@@ -233,6 +240,8 @@ export const NAV_PAGES = [
   { id: 'storage', label: '存储与硬盘', group: '资源', perm: 'storage.read', roles: ['viewer', 'operator', 'admin'], cap: 'smartctl' },
   { id: 'network', label: '网络', group: '资源', perm: 'network.read', roles: ['viewer', 'operator', 'admin'], cap: 'ip' },
   { id: 'logs', label: '日志', group: '资源', perm: 'logs.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
+  { id: 'terminal', label: '终端', group: '智能', perm: 'terminal.read', roles: ['admin'], cap: 'bash' },
+  { id: 'ai', label: 'AI 管家', group: '智能', perm: 'ai.read', roles: ['admin'], cap: '' },
   { id: 'users', label: '用户与权限', group: '系统', perm: 'users.read', roles: ['admin'], cap: '' },
   { id: 'guard', label: '防护名单', group: '系统', perm: 'guard.read', roles: ['operator', 'admin'], cap: '' },
   { id: 'audit', label: '审计', group: '系统', perm: 'audit.read', roles: ['operator', 'admin'], cap: '' },

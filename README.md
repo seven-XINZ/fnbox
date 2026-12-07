@@ -2,13 +2,21 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.15.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.15.1)
+[![Version](https://img.shields.io/badge/version-1.16.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.16.0)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
-> 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+> 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.16.0 更新重点
+
+- **导航新增「智能」**：终端（受控 PTY、多皮肤/字体颜色）与 AI 管家（多模型、加密 Key、接管开关、终端 AI），均 admin-only。
+- **终端**：`script` PTY + SSE/轮询双通道，4 会话上限、30 分钟空闲回收；`打开/输入/关闭` 全审计；ANSI 颜色渲染。
+- **AI 管家**：最多 8 个 OpenAI-compatible 端点；AES-256-GCM 加密 Key、只掩码返回、连通测试；`takeover` 只授予只读上下文。
+- **自动完善优化 FnBox**：开关打开后按 6–168 小时只读体检，生成 P0/P1/P2 改进清单；不自动改代码、不自动执行命令，实际落地仍走仓库测试门禁。
+- 验收：`npm run accept:terminal-ai` 27/0（含 mock 模型成功路径）；`npm run check` 179/0、`npm test` 168/0、`npm run arch` 4/0、`npm run api:check` 通过；`npm run ui-check` 已覆盖终端/AI 两页六视口。
 
 ## 1.15.1 更新重点
 

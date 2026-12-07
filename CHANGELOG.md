@@ -1,5 +1,20 @@
 # FnBox CHANGELOG
 
+## 1.16.0（2026-12-08）
+
+### 新增
+- 导航「智能」组：终端与 AI 管家（admin-only）。
+- 终端：固定 shell + `script` PTY，SSE + 轮询双通道，4 会话上限、单账号 2 个、30 分钟空闲回收；五种皮肤、字体/字号/颜色可调；ANSI 16/256/truecolor 渲染；打开/输入/关闭全审计。
+- AI 管家：最多 8 个 OpenAI-compatible 模型；AES-256-GCM 加密 API Key，GET 仅掩码；连通测试；`takeover` 只读上下文；终端 AI 支持代码块一键插入。
+- 自动完善优化 FnBox：`autoImprove` 开关 + 6–168 小时间隔；只读体检生成 P0/P1/P2 改进清单，保留最近 20 次；手动「立即体检」。
+
+### 安全
+- `terminal.read/write`、`ai.read/write` 仅 admin；operator/viewer 读也被服务端拒绝。
+- AI Key 主密钥 `data/ai/key.bin` 与配置 `providers.json` 均 0600；审计不记录对话正文。
+
+### 验收
+- `npm run accept:terminal-ai` 27/0（含 mock 模型成功路径）；`npm run check` 179/0、`npm test` 168/0、`npm run arch` 4/0、`npm run api:check` 通过；UI 六视口已加入终端/AI 页面。
+
 ## 1.15.1（2026-12-07）
 
 ### 修复

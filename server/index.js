@@ -13,6 +13,7 @@ import * as events from './core/events.js';
 import * as jobs from './core/jobs.js';
 import { buildDashboard } from './core/dashboard.js';
 import { startTelemetry } from './core/telemetry.js';
+import { startAutoImprove } from './lib/ai.js';
 import * as proc from './lib/proc.js';
 import { FnOSManager } from './lib/fnosmgr.js';
 import { normalizeRoots, autoRoots, which } from './lib/util.js';
@@ -161,6 +162,8 @@ import adminOpsRoutes from './routes/adminops.js';
 import orchRoutes from './routes/orch.js';
 import metaRoutes from './routes/meta.js';
 import mcpRoutes from './routes/mcp.js';
+import terminalRoutes from './routes/terminal.js';
+import aiRoutes from './routes/ai.js';
 import { permFor, can } from './core/perms.js';
 
 const table = [];
@@ -195,6 +198,8 @@ const modules = [
   orchRoutes,
   metaRoutes,
   mcpRoutes,
+  terminalRoutes,
+  aiRoutes,
 ];
 
 for (const mod of modules) {
@@ -465,6 +470,7 @@ server.listen(PORT, BIND, () => {
   console.log(`[fnbox] data=${DATA_DIR} roots=${ctx.roots().join(':') || '(none)'}`);
   proc.resetPrev();
   startTelemetry(ctx);
+  startAutoImprove(ctx);
   // 启动自检：不阻塞端口，不改变 fnOS 配置；结果落 compat.last 供设置页展示
   import('./lib/compat.js').then(({ probe }) => probe(ctx, { force: true })).then((r) => {
     store.set('compat.last', { at: r.at, healthy: r.healthy, checks: r.checks, host: r.host, port: r.port, node: r.node });

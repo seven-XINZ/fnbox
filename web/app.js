@@ -28,6 +28,8 @@
     guard: ['防护名单', '飞牛原生 IP 允许 / 封禁名单，支持批量新增、删除与预演'],
     alerts: ['告警中心', '阈值规则、事件时间线与通知 Webhook'],
     audit: ['审计', '所有写操作 append-only 记录，按天 JSONL 导出'],
+    terminal: ['终端', '受控 PTY、多皮肤与终端 AI（admin only）'],
+    ai: ['AI 管家', '多模型 API、加密 Key、只读接管与终端 AI'],
     settings: ['设置', '访问密码、fnOS 连接、授权目录与审计'],
   };
 

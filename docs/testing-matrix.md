@@ -10,17 +10,18 @@
 | 架构 | `npm run arch` | core/lib/routes/web 依赖方向、页面模块注册、横向依赖白名单 | 4 / 0 |
 | 实跑 | `npm test` | 临时实例启动、读接口、媒体模板、站点、文件、任务、登录/角色、地图、Job、审计、`/api/v1` 四组 envelope | 168 / 0 |
 | 管理验收 | `npm run accept:manage` | settings/alerts/tasks/backups/files/map/media/docker config/jobs 写读回 | 36 / 0 |
-| 导航 | `npm run nav` | 261 条路由可解析权限、admin/operator/viewer 可见性 | 13 / 0 |
+| 导航 | `npm run nav` | 269 条路由可解析权限、admin/operator/viewer 可见性 | 13 / 0 |
 | RBAC | `npm run rbac` | 三角色登录、读写拒绝、admin 高危操作 | 18 / 0 |
-| API 契约 | `npm run api:check` | 四组 60 条操作 100% 覆盖、25 条冻结字段、86 错误码收敛 | 3 组断言 / 0 |
+| API 契约 | `npm run api:check` | 四组 61 条操作 100% 覆盖、25 条冻结字段、95 错误码收敛 | 3 组断言 / 0 |
 | API 反断言 | `npm run api:tamper` | 删除 `containers` 响应字段后必须失败 | 2 / 0 |
 | Procedure | `npm run accept:procedure` | OpenResty 预览/应用/回滚、媒体迁移、生态预检、地图诊断 | 18 / 0 |
 | Job | `npm run accept:jobs` | 完成、idemKey、取消、resourceKey 排队 | 6 / 0 |
 | SSE | `npm run accept:sse` | hello/dashboard/change、Last-Event-ID 补发、旧入口兼容 | 6 / 0 |
+| 终端/AI | `npm run accept:terminal-ai` | PTY/SSE/轮询、审计、Key 加密与掩码、admin-only、接管/自动完善开关、失败路径 | 27 / 0 |
 | MCP | `npm run mcp` | 默认关闭、8 只读工具全调、写工具拒绝、8 条审计 | 18 / 0 |
 | 2.0 E2E | `npm run e2e:contract` | 登录/Token、preview、确认、执行、读回、审计 | 11 / 0 |
 | Docker 验收 | `npm run accept:docker` | fake CLI：创建、重建、回滚、端口冲突、网络、卷、编排 | 79 / 0 |
-| UI | `node scripts/ui-check.mjs` | 六视口 × 20 页面；无脚本异常、无横向溢出 | 120 / 120 |
+| UI | `node scripts/ui-check.mjs` | 六视口 × 22 页面；无脚本异常、无横向溢出 | 132 / 132 |
 | 真机 | 目标机手工矩阵 | 三角色导航、OpenResty 应用/回滚、媒体同盘 + loop ext4 跨设备、MCP HTTP JSON-RPC、审计、六视口 × 20 页面 | 通过（2026-12-07，详见 `docs/真机验收-1.15.1.md`） |
 
 ## 二、高风险链路矩阵

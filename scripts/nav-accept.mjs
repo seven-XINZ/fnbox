@@ -56,7 +56,7 @@ for (const [role, method, p, perm, expect] of cases) {
 }
 
 const navCounts = normalizeRole('viewer') && ['viewer', 'operator', 'admin'].map((r) => `${r}=${navFor(r).length}`).join(' ');
-if (navFor('viewer').every((p) => p.roles.includes('viewer')) && navFor('admin').length === 20) ok('导航角色可见性', navCounts);
+if (navFor('viewer').every((p) => p.roles.includes('viewer')) && navFor('admin').length === 22) ok('导航角色可见性', navCounts);
 else bad('导航角色可见性', navCounts);
 
 console.log(`\n结果：${pass} 通过，${fail} 失败`);

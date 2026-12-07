@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = '/app/fnbox';
 const OUT = path.join(ROOT, 'docs', 'screenshots');
-const VIEWPORTS = [
+const ALL_VIEWPORTS = [
   { w: 390, h: 844, mobile: true },
   { w: 414, h: 896, mobile: true },
   { w: 768, h: 1024, mobile: true },
@@ -23,7 +23,8 @@ const VIEWPORTS = [
   { w: 1280, h: 800, mobile: false },
   { w: 1920, h: 1080, mobile: false },
 ];
-const PAGES = ['dashboard', 'guide', 'monitor', 'storage', 'docker', 'apps', 'media', 'medialib', 'ops', 'files', 'users', 'network', 'map', 'logs', 'tasks', 'backups', 'guard', 'alerts', 'audit', 'settings'];
+const VIEWPORTS = process.env.UI_VP ? ALL_VIEWPORTS.filter((v) => process.env.UI_VP.split(',').map(Number).includes(v.w)) : ALL_VIEWPORTS;
+const PAGES = ['dashboard', 'guide', 'monitor', 'storage', 'docker', 'apps', 'media', 'medialib', 'ops', 'files', 'users', 'network', 'map', 'logs', 'tasks', 'backups', 'guard', 'alerts', 'audit', 'terminal', 'ai', 'settings'];
 
 const require = createRequire(import.meta.url);
 let chromium;

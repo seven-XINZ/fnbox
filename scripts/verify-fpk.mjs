@@ -47,7 +47,7 @@ if (inner.status !== 0) {
 } else {
   const list = spawnSync('tar', ['tzf', '-'], { input: inner.stdout, maxBuffer: 64 * 1024 * 1024 });
   const files = (list.stdout || '').toString().split('\n').filter(Boolean);
-  for (const need of ['server/index.js', 'server/routes/media.js', 'server/lib/media.js', 'web/modules/media.js']) {
+  for (const need of ['server/index.js', 'server/routes/media.js', 'server/lib/media.js', 'web/modules/media.js', 'server/routes/terminal.js', 'server/routes/ai.js', 'web/modules/terminal.js', 'web/modules/ai.js']) {
     files.includes(need) || files.includes(`./${need}`) ? ok(`app.tgz 包含 ${need}`) : bad(`app.tgz 缺少 ${need}`);
   }
 }
