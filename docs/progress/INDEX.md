@@ -10,8 +10,13 @@
 | T4 Docker rebuild 纳入 Procedure | DONE | `docs/progress/T4-procedure.md` |
 | T5 告警联动诊断快照 | DONE | `docs/progress/T5-alert-diagnostics.md` |
 | T6 归属地溯源 | DONE | `docs/geoip-provenance.md`、`docs/geoip-sample-report.json` |
-| T7 MCP 桌面互操作验收 | PENDING | — |
+| T7 MCP 桌面互操作验收 | PENDING-CLIENT | `docs/mcp-interop-checklist.md`；HTTP 18/18 PASS |
 | T8 2.0 可替代性检查 | PENDING | — |
+
+## T7 摘要
+
+- HTTP JSON-RPC 验收清单完成：握手、8 只读工具全调、默认关闭 403、8 条审计全覆盖，`npm run mcp` 18/18。
+- 真实桌面客户端未接入，按任务书标 `PENDING-CLIENT`，未伪造互操作结果。
 
 ## T6 摘要
 
