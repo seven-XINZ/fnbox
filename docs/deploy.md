@@ -2,10 +2,17 @@
 
 ## 1. 安装
 
-1. 应用中心 → 手动安装 → 选择 `dist/fnbox_1.15.0_x86.fpk`（ARM 设备选 `_arm`）。
+1. 应用中心 → 手动安装 → 选择 `dist/fnbox_1.15.1_x86.fpk`（ARM 设备选 `_arm`）。
 2. 安装向导可填访问密码，留空则不启用登录。
 3. 安装完成后桌面出现「飞牛管家」图标，点击进入。
 4. 在「应用设置 → 可访问的文件」中授权需要管理的目录；文件管理只在这些目录内工作。
+
+### 升级已有实例
+
+- 自动更新走 `server/routes/update.js`：下载校验后的 fpk，解包到临时目录，`appcenter-cli install-local -d <stage> -a yes -v 1`；会卸载旧包后重装，`/vol1/@appdata/fnbox` 数据保留。
+- `appcenter-cli install-fpk` 对已安装实例是 no-op：返回 `Application [fnbox] is installed.`，即使先 `stop` 或加 `-v 1` 也不覆盖。目标机 1.15.0 → 1.15.1 已复现，手动升级请用 `install-local`。
+- 升级后浏览器可能仍缓存旧 `app.css`；强制刷新（Ctrl/Cmd+Shift+R）一次，或禁用缓存重开页面。
+
 
 ## 2. 存放位置
 
@@ -73,7 +80,7 @@
 ## 7. 手动校验安装包
 
 ```bash
-tar -tzf dist/fnbox_1.15.0_x86.fpk | head -30
-tar -xOzf dist/fnbox_1.15.0_x86.fpk manifest | grep checksum
-tar -xOzf dist/fnbox_1.15.0_x86.fpk app.tgz | md5sum   # 应等于上面的 checksum
+tar -tzf dist/fnbox_1.15.1_x86.fpk | head -30
+tar -xOzf dist/fnbox_1.15.1_x86.fpk manifest | grep checksum
+tar -xOzf dist/fnbox_1.15.1_x86.fpk app.tgz | md5sum   # 应等于上面的 checksum
 ```

@@ -2,13 +2,20 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.15.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.15.0)
+[![Version](https://img.shields.io/badge/version-1.15.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.15.1)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
-> 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；目标机真机验收见 [`docs/真机验收-1.15.0.md`](docs/真机验收-1.15.0.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+> 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.15.1 更新重点
+
+- **媒体卡片视觉修复**：`app-grid` 最小列宽 270px，`≤900px` 两列、`≤700px` 单列；卡片标题单行省略，解决 768/1280 下 Emby 等标题逐字竖排。
+- **目标机真机复验**：`xinz-fnos` 安装 1.15.1，六视口 × 20 页面 120 项检查无横向溢出、无空白；30 张目标机截图见 [`docs/screenshots/target-1.15.1/`](docs/screenshots/target-1.15.1/)。
+- **升级注意**：静态资源可能命中 1.15.0 缓存，升级后强制刷新一次；`install-fpk` 不覆盖已有实例，自动更新使用 `install-local` 卸载重装并保留数据。
+- 不改变 API v1、权限键、路由与数据格式，详见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)。
 
 ## 1.15.0 更新重点
 
@@ -19,7 +26,7 @@
 - **媒体半自动化**：11 个影视生态项目依赖冲突、端口预检、Compose 片段生成（不下载、不安装、不拉镜像）。
 - **地图诊断**：命中 → 站点/容器 → Top URI / 审计的纵向钻取，viewer 只读聚合。
 - **阶段三治理**：MCP 默认关闭、8 个只读工具；SPDX SBOM；固定 mtime 的可复现 fpk；root 权限与废弃策略文档。
-- 验收：`npm run check` 159/0、`arch` 4/0、`test` 168/0、`nav` 13/0、`rbac` 18/0、`api:check` 8/0、`accept:procedure` 18/0、`accept:jobs` 6/0、`accept:sse` 6/0、`mcp` 11/0、`accept:manage` 36/0、`accept:docker` 79/0，六视口 × 20 页面 UI 全绿；真实 fnOS 版本矩阵仍需目标机回归。
+- 验收：`npm run check` 159/0、`arch` 4/0、`test` 168/0、`nav` 13/0、`rbac` 18/0、`api:check` 8/0、`accept:procedure` 18/0、`accept:jobs` 6/0、`accept:sse` 6/0、`mcp` 11/0、`accept:manage` 36/0、`accept:docker` 79/0，六视口 × 20 页面 UI 全绿；真实 fnOS 版本矩阵已在 1.15.1 完成目标机回归。
 
 ## 1.14.0 更新重点
 

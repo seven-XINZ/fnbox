@@ -32,7 +32,7 @@ FnBox 依赖 fnOS 的私有网关和 WebSocket 协议，这些协议不是公开
   "at": 1796630296557,
   "fnosVersion": "",
   "node": "v22.23.4",
-  "appVersion": "1.15.0",
+  "appVersion": "1.15.1",
   "host": "",
   "port": 5666,
   "startup": { "at": 1796630296557, "healthy": false },
