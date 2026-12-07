@@ -1,4 +1,4 @@
-import { stackFile, managedStacks, createStack, writeStackCompose, diffCompose, readCompose, snapshot1panel, verifyOnePanel, compose } from '../lib/orch.js';
+import { stackFile, managedStacks, createStack, writeStackCompose, removeStack, diffCompose, readCompose, snapshot1panel, verifyOnePanel, compose } from '../lib/orch.js';
 import * as dockercli from '../lib/dockercli.js';
 
 const locks = new Set();
@@ -30,6 +30,16 @@ export default function routes(ctx) {
         const body = await ctx.readJson(req);
         const r = await createStack(ctx, body);
         ctx.audit('新建编排项目', `${r.name} · ${r.bytes}B · 校验=${r.verified}`, { root: true, file: r.file });
+        ctx.json(res, { ok: true, data: r });
+      },
+    },
+    {
+      method: 'DELETE',
+      path: '/api/orch/stacks/:id',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        const r = await removeStack(ctx, p.id, body.confirm);
+        ctx.audit('删除编排项目', `${p.id} · 移入 ${r.trash}`, { root: true, file: r.trash });
         ctx.json(res, { ok: true, data: r });
       },
     },

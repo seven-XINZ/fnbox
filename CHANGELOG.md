@@ -1,5 +1,16 @@
 # FnBox CHANGELOG
 
+## 1.11.1（2026-12-07）
+
+### 编排归 FnBox 自有，全部可读写
+- Docker「编排」不再列出 1Panel/手工外部 Compose，只展示 FnBox 自建的 `data/stacks` 项目；不再出现「外部只读纳管」。
+- 所有编排卡片统一为可读写：新建、读取、编辑、部署/更新、停止、重启、删除。
+- 新增安全删除：`DELETE /api/orch/stacks/:id`，确认词 `REMOVE_STACK`；有容器时 409 `EBUSY`，无容器时把整个栈目录移入 `data/stacks/.trash`，保留 compose 便于恢复，不删除 Docker 数据卷。
+- 删除后同步移除 deploy 记录；删除接口立即 404，列表不再出现。
+- 编排页不再请求 `/api/docker/root` 做外部项目发现，外部项目保留给 Docker 原始环境，不进入 FnBox 编排管理。
+- `scripts/docker-accept.mjs` 扩到 54 条（新增运行中删除拒绝、确认词、回收站、列表读回、删除后 404）。
+- `npm run check` 147/0，`npm test` 161/0，`accept:manage` 36/0，`accept:docker` 54/0；浏览器自有编排 14/0，移动端 390px 无横向溢出。
+
 ## 1.11.0（2026-12-07）
 
 ### Docker Compose 编排（对齐 1Panel 项目视图）

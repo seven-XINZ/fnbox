@@ -1,6 +1,6 @@
 # Docker 管理功能规划
 
-基线：FnBox `1.11.0`（P0 与 Compose 项目视图已落地；1.9.2 起补 Docker 配置读写）。范围只覆盖本机 Docker，不接管 1Panel，不连接远程 Docker TCP。
+基线：FnBox `1.11.1`（P0 与 FnBox 自有 Compose 读写已落地；1.9.2 起补 Docker 配置读写）。范围只覆盖本机 Docker，不接管 1Panel，不连接远程 Docker TCP。
 
 ## 一、现状盘点
 
@@ -10,7 +10,7 @@
 | 镜像 | 列表（仓库/标签/大小/创建时间） | 无拉取、详情、摘要、打标签、删除；「查看」只是锚点，不是详情 |
 | 网络 | 列表（名称/驱动/范围/ID） | 无创建、删除、inspect、连接容器列表；「查看」没有实际内容 |
 | 数据卷 | 列表（名称/驱动/挂载点） | 无创建、删除、inspect、占用大小、引用容器检查 |
-| Compose | 容器卡片显示 project 标签；应用中心负责模板部署；1.11.0 已有编排项目视图、新建/编辑/部署/停止/重启 | 项目日志、按服务过滤、容器创建向导仍未做 |
+| Compose | 编排只展示 FnBox 自有栈；新建/编辑/部署/停止/重启/删除全部可读写 | 外部 Compose 不进入 FnBox 管理；项目日志、按服务过滤、容器创建向导仍未做 |
 | 磁盘 | `docker system df`、精确 prune 预演与按 ID 清理 | 无按项目/时间/大小筛选；无定时清理策略 |
 | daemon 配置 | 读取、编辑、备份、回读、回滚、重启 | 已闭环；后续只需补配置 diff 与变更历史 |
 | 观测 | 容器 change 后刷新列表 | 无 Docker events 流、无 stats 自动刷新、无健康状态和资源曲线 |
@@ -20,13 +20,13 @@
 1. **危险动作先预检**：删除容器、网络、卷、镜像前展示影响面；默认不强制、不删卷。
 2. **写后必读回**：每个写操作返回后重新读取列表或详情，不能只提示「操作完成」。
 3. **长任务走 Job**：镜像拉取、Compose up 不阻塞 HTTP；Job 支持进度、取消、终态。短周期状态用轮询，不强行造长连接。
-4. **编排单一真源**：FnBox 编排的 compose 只存在 `data/stacks`；部署/停止/重启统一走 `docker compose` + Job。外部 Compose 只读纳管，不写别人的文件。
+4. **编排单一真源**：FnBox 编排的 compose 只存在 `data/stacks`；部署/停止/重启/删除统一走 `docker compose` + Job。外部 Compose 不进入 FnBox 编排页，FnBox 不写别人的文件。
 5. **不做任意 shell**：P0/P1 不开放容器内交互式终端；如后续要做，仅管理员、一次性命令、白名单与完整审计。
 6. **基础设施容器要标记**：OpenResty、1Panel、fnOS 关键容器加「受管基础设施」标签，删除/停止需额外确认。
 
 ## 三、P0：1.10.0「Docker 读写完整」（已落地）
 
-> 2026-12-07 状态：P0 条目已实现，33 条 fake-docker 验收通过；1.11.0 扩到 47 条，见 `docs/验收-1.11.0.md`。真实 NAS 写操作仍需上线复验。
+> 2026-12-07 状态：P0 条目已实现，33 条 fake-docker 验收通过；1.11.1 扩到 54 条，见 `docs/验收-1.11.1.md`。真实 NAS 写操作仍需上线复验。
 
 目标：容器、镜像、网络、卷四个资源域都能从页面完成常用 CRUD，且删除安全。
 
@@ -104,15 +104,15 @@ DELETE /api/docker/images/:id       ?force=false
 - 日志抽屉关闭后停止轮询；页面切换后 stats 停止刷新。
 - 新增至少 20 条 `docker-accept.mjs` 断言；本机无 Docker 时必须明确「不可用」，不能伪造成功。
 
-## 四、P1：1.11.0「Compose 与镜像供应链」
+## 四、P1：1.11.x「Compose 与镜像供应链」
 
-> 1.11.0 已完成下列 Compose 项目视图、FnBox 编排新建/编辑/部署/停止/重启；外部 Compose 只读。详见 `docs/验收-1.11.0.md`。
+> 1.11.1 已完成 FnBox 自有 Compose 编排的新建/编辑/部署/停止/重启/删除；外部 Compose 不进入 FnBox 编排页。详见 `docs/验收-1.11.1.md`。
 
 - Docker 页新增「编排」tab（不新开一级模块）：
   - 列出 `com.docker.compose.project`、配置文件、工作目录、服务数、状态、容器数；
-  - FnBox 编排可读、可编辑、可部署、可停止、可重启；外部项目只读纳管；
+  - FnBox 编排可读、可编辑、可部署、可停止、可重启、可删除；外部项目不进入本页；
   - 编辑做 `docker compose config` 校验、diff、备份、原子替换；
-  - up / restart / stop；down 默认保留卷，需确认词 `COMPOSE_DOWN`。
+  - up / restart / stop；down 默认保留卷，需确认词 `COMPOSE_DOWN`；删除需 `REMOVE_STACK`，有容器 409，无容器移入 `.trash`。
   - **未做**：项目日志 `docker compose logs --tail`、按服务过滤。
 - 容器创建向导：镜像、名称、端口、环境变量（敏感值遮罩）、挂载、网络、重启策略、资源限制、健康检查；提交前展示等价 `docker run` 命令预览。
 - 容器「重建」：只允许修改需要重建的字段；先导出配置 JSON，重建失败保留旧容器。
@@ -159,4 +159,4 @@ DELETE /api/docker/images/:id       ?force=false
 | 镜像拉取与标签 | 按引用拉取（Job）、打标签、删除 |
 | 资源监控 | 统计卡 8 秒刷新；单容器 stats 仍为按需读取 |
 
-仍未对齐 1Panel 的能力：Compose 项目日志、容器创建向导、私有仓库、镜像更新检查、Docker events、交互式终端；Compose 项目视图已在 1.11.0 落地。
+仍未对齐 1Panel 的能力：Compose 项目日志、容器创建向导、私有仓库、镜像更新检查、Docker events、交互式终端；FnBox 自有 Compose 编排已在 1.11.1 落地。

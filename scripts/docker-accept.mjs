@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Docker 管理 CRUD 验收：用临时 fake docker CLI 跑真实 HTTP 路由，不接触本机 Docker。
- * 验证：容器安全删除、暂停/恢复、重命名、资源限制、镜像详情/标签/拉取任务、网络/卷 CRUD、Compose 新建/部署/停止。
+ * 验证：容器安全删除、暂停/恢复、重命名、资源限制、镜像详情/标签/拉取任务、网络/卷 CRUD、Compose 新建/部署/停止/删除。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -216,6 +216,7 @@ try {
   for (let i = 0; i < 30; i++) { const jr = await call('GET', '/api/jobs/' + encodeURIComponent(sup.data.job.id)); sj = jr.data.job; if (['succeeded', 'failed', 'canceled'].includes(sj?.state || sj?.status)) break; await new Promise((r) => setTimeout(r, 100)); }
   (sj?.state === 'succeeded' || sj?.status === 'succeeded' ? ok : bad)('编排部署任务完成', sj?.state || sj?.status || '');
   let afterUp = await call('GET', '/api/docker'); (afterUp.body.list?.some((x) => x.name === 'accept-app' && x.project === 'accept-stack') ? ok : bad)('编排部署后容器读回', afterUp.body.list?.map((x) => x.name).join(',') || '');
+  let delRun = await call('DELETE', '/api/orch/stacks/accept-stack', { confirm: 'REMOVE_STACK' }); (delRun.status === 409 && delRun.data.code === 'EBUSY' ? ok : bad)('运行编排删除拒绝', delRun.status + ' ' + (delRun.data.code || ''));
   const root = await call('GET', '/api/docker/root'); (root.data.composeProjects?.some((x) => x.project === 'accept-stack' && x.containers === 1) ? ok : bad)('Docker 发现编排项目', root.data.composeProjects?.map((x) => x.project).join(',') || '');
   const downNo = await call('POST', '/api/orch/stacks/accept-stack/action', { action: 'down' }); (downNo.status === 400 ? ok : bad)('停止编排需确认词', 'status=' + downNo.status);
   const down = await call('POST', '/api/orch/stacks/accept-stack/action', { action: 'down', confirm: 'COMPOSE_DOWN' });
@@ -224,6 +225,14 @@ try {
   (sj?.state === 'succeeded' || sj?.status === 'succeeded' ? ok : bad)('编排停止任务完成', sj?.state || sj?.status || '');
   afterUp = await call('GET', '/api/docker'); (afterUp.body.list?.some((x) => x.name === 'accept-app') === false ? ok : bad)('编排停止后容器移除', 'count=' + (afterUp.body.list || []).length);
   const rj = await call('POST', '/api/orch/stacks/accept-stack/action', { action: 'restart' }); (rj.status === 200 ? ok : bad)('编排重启任务创建', 'status=' + rj.status);
+  for (let i = 0; i < 30; i++) { const jr = await call('GET', '/api/jobs/' + encodeURIComponent(rj.data.job.id)); sj = jr.data.job; if (['succeeded', 'failed', 'canceled'].includes(sj?.state || sj?.status)) break; await new Promise((r) => setTimeout(r, 100)); }
+  (sj?.state === 'succeeded' || sj?.status === 'succeeded' ? ok : bad)('编排重启任务完成', sj?.state || sj?.status || '');
+  let delNo = await call('DELETE', '/api/orch/stacks/accept-stack', {}); (delNo.status === 400 && delNo.data.code === 'EPERM' ? ok : bad)('删除编排需确认词', delNo.data.code || delNo.status);
+  const dc = await call('POST', '/api/orch/stacks', { name: 'delete-stack', compose: 'services:\n  app:\n    image: nginx:1.27\n    container_name: delete-app\n' });
+  (dc.status === 200 ? ok : bad)('创建待删除编排', dc.data.file || '');
+  const del = await call('DELETE', '/api/orch/stacks/delete-stack', { confirm: 'REMOVE_STACK' }); (del.status === 200 && del.data.trash ? ok : bad)('删除编排并移入回收站', del.data.trash || '');
+  stacks = await call('GET', '/api/orch/stacks'); (stacks.data.stacks?.some((x) => x.id === 'delete-stack') === false ? ok : bad)('删除编排列表读回', 'count=' + (stacks.data.stacks || []).length);
+  const delGet = await call('GET', '/api/orch/stacks/delete-stack/compose'); (delGet.status === 404 ? ok : bad)('删除编排后读取 404', 'status=' + delGet.status);
 
   console.log(`\nDocker 管理验收：${pass} 通过，${fail} 失败`);
 } catch (e) { console.error(e); fail++; }

@@ -232,15 +232,16 @@
         const services = [...new Set(cs.map((c) => c.service).filter(Boolean))];
         const state = running ? '运行中' : cs.length ? '已停止' : p.status === 'failed' ? '部署失败' : '未部署';
         const anchor = ('compose-' + (p.id || p.name || 'unknown')).replace(/[^a-zA-Z0-9_.:-]/g, '-');
-        const actions = p.managed && canWrite
+        const actions = canWrite
           ? `<button class="btn sm" data-comp-action="up" data-key="${esc(p.key)}">${icon('play', 11)} 部署/更新</button>
              ${running ? `<button class="btn sm ghost" data-comp-action="down" data-key="${esc(p.key)}">${icon('pause', 11)} 停止</button>` : ''}
              <button class="btn sm ghost" data-comp-action="restart" data-key="${esc(p.key)}">${icon('refresh', 11)} 重启</button>
-             <button class="btn sm ghost" data-comp-action="edit" data-key="${esc(p.key)}">${icon('settings', 11)} 编辑</button>`
-          : `<span class="badge info">外部只读纳管</span>`;
+             <button class="btn sm ghost" data-comp-action="edit" data-key="${esc(p.key)}">${icon('settings', 11)} 编辑</button>
+             ${!cs.length ? `<button class="btn sm ghost" data-comp-action="remove" data-key="${esc(p.key)}" style="color:#ffb0b0">${icon('trash', 11)} 删除</button>` : ''}`
+          : `<span class="badge mute">当前账号只读</span>`;
         return `<div class="app-card compose-card" data-compose-card data-search="${esc((p.name + ' ' + (p.file || '') + ' ' + services.join(' ')).toLowerCase())}" data-anchor="${esc(anchor)}" id="${esc(anchor)}">
           <div class="app-head"><div class="app-ico">${icon('layers', 15)}</div>
-            <div style="min-width:0"><div class="app-name">${esc(p.name)}</div><div class="dim tiny">${p.managed ? 'FnBox 编排 · 可读写' : '外部 Compose · 只读'}</div></div></div>
+            <div style="min-width:0"><div class="app-name">${esc(p.name)}</div>${canWrite ? '<div class="dim tiny">FnBox 编排 · 可读写</div>' : '<div class="dim tiny">FnBox 编排 · 当前只读</div>'}</div></div>
           <div class="app-desc">${badge(state, running ? 'ok' : p.status === 'failed' ? 'err' : 'mute')}
             <span class="dim tiny">${cs.length ? `${running}/${cs.length} 个容器` : '暂无容器'}${services.length ? ' · ' + services.map(esc).join(', ') : ''}</span>
             <div class="mono tiny dim" style="word-break:break-all;margin-top:5px">${esc(p.file || p.workingDir || '—')}</div></div>
@@ -250,21 +251,14 @@
 
       async function renderCompose(d) {
         try {
-          const [st, root] = await Promise.all([ctx.api('/api/orch/stacks'), ctx.api('/api/docker/root')]);
+          const st = await ctx.api('/api/orch/stacks');
           const stacks = st.data?.stacks || [];
-          const rootData = root.data || root;
-          const projects = rootData.composeProjects || [];
-          const managedNames = new Set(stacks.map((x) => x.appId));
-          const external = projects.filter((p) => !managedNames.has(p.project));
-          composeList = [];
-          for (const s of stacks) {
-            composeList.push({ key: 'm:' + s.id, managed: true, id: s.id, appId: s.appId, name: s.name, file: s.file, workingDir: s.dir, status: s.status, containers: composeContainers({ appId: s.appId, file: s.file }, d.list) });
-          }
-          for (const p of external) {
-            composeList.push({ key: 'x:' + p.project, managed: false, id: p.project, appId: p.project, name: p.project, file: p.composeFile, workingDir: p.workingDir, status: '', containers: composeContainers({ appId: p.project, file: p.composeFile }, d.list) });
-          }
-          host.querySelector('#dk-panel').innerHTML = `<div class="toolbar"><span class="dim small">FnBox 编排 ${stacks.length} 个 · 外部项目 ${external.length} 个</span><div class="spacer"></div><span class="dim tiny">外部项目只读纳管；FnBox 编排可编辑、部署、停止</span><button class="btn sm primary" id="dk-compose-new" ${canWrite ? '' : 'disabled'}>${icon('plus', 12)} 新建编排</button></div>
-            <div class="card-body" style="padding-top:14px"><div class="app-grid">${composeList.map(composeCard).join('') || FB.empty('layers', '还没有编排项目', '点击「新建编排」创建 docker-compose.yml；外部项目会在 Docker 中自动发现')}</div></div>`;
+          composeList = stacks.map((s) => ({
+            key: 'm:' + s.id, id: s.id, appId: s.appId, name: s.name, file: s.file, workingDir: s.dir,
+            status: s.status, containers: composeContainers({ appId: s.appId, file: s.file }, d.list),
+          }));
+          host.querySelector('#dk-panel').innerHTML = `<div class="toolbar"><span class="dim small">FnBox 编排 ${stacks.length} 个</span><div class="spacer"></div><span class="dim tiny">${canWrite ? '全部可读写：新建、编辑、部署、停止、重启、删除' : '当前账号只读'}</span><button class="btn sm primary" id="dk-compose-new" ${canWrite ? '' : 'disabled'}>${icon('plus', 12)} 新建编排</button></div>
+            <div class="card-body" style="padding-top:14px"><div class="app-grid">${composeList.map(composeCard).join('') || FB.empty('layers', '还没有编排项目', '点击「新建编排」创建 FnBox 自建的 docker-compose.yml')}</div></div>`;
           host.querySelector('#dk-compose-new')?.addEventListener('click', openComposeCreate);
           host.querySelectorAll('[data-comp-action]').forEach((b) => b.addEventListener('click', async () => {
             const p = composeList.find((x) => x.key === b.dataset.key);
@@ -272,6 +266,7 @@
             const action = b.dataset.compAction;
             if (action === 'view') openComposeDetail(p);
             else if (action === 'edit') openComposeEdit(p);
+            else if (action === 'remove') removeCompose(p);
             else await composeAction(p.id, action, p.name);
           }));
           applySearch();
@@ -279,6 +274,21 @@
         } catch (e) {
           host.querySelector('#dk-panel').innerHTML = FB.empty('warning', '读取编排项目失败', esc(e.message));
         }
+      }
+
+      async function removeCompose(p) {
+        if (!canWrite) { FB.toast('当前账号没有写权限', 'err'); return; }
+        const ok = await FB.confirm({
+          title: '删除编排 · ' + p.name,
+          text: '将把该编排目录移入 .trash，保留 docker-compose.yml 以便恢复；不会删除 Docker 数据卷。运行中的编排请先停止。',
+          okText: '删除编排',
+        });
+        if (!ok) return;
+        try {
+          await ctx.api('/api/orch/stacks/' + encodeURIComponent(p.id), { method: 'DELETE', body: JSON.stringify({ confirm: 'REMOVE_STACK' }) });
+          FB.toast('编排已删除，目录已移入回收站', 'ok', 6000);
+          render();
+        } catch (e) { FB.toast(e.message, 'err', 8000); }
       }
 
       async function composeAction(id, action, name) {
@@ -317,24 +327,23 @@
       async function openComposeDetail(p) {
         const dr = FB.drawer('编排项目 · ' + p.name, '<div class="dim small">加载中…</div>', { wide: true });
         let compose = '';
-        if (p.managed) {
-          try { compose = (await ctx.api('/api/orch/stacks/' + encodeURIComponent(p.id) + '/compose')).data?.compose || ''; }
-          catch (e) { compose = '读取失败：' + e.message; }
-        }
+        try { compose = (await ctx.api('/api/orch/stacks/' + encodeURIComponent(p.id) + '/compose')).data?.compose || ''; }
+        catch (e) { compose = '读取失败：' + e.message; }
         const cs = p.containers || [];
         const rows = [
-          ['名称', p.name], ['来源', p.managed ? 'FnBox 管理（可读写）' : '外部 Compose（只读纳管）'],
+          ['名称', p.name], ['来源', canWrite ? 'FnBox 自建编排（可读写）' : 'FnBox 自建编排（当前账号只读）'],
           ['状态', cs.filter((c) => c.running).length ? '运行中' : cs.length ? '已停止' : '未部署'],
           ['容器', `${cs.filter((c) => c.running).length}/${cs.length}`],
           ['Compose 文件', p.file || '—'], ['工作目录', p.workingDir || '—'], ['项目名', p.appId || '—'],
         ].map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono" style="word-break:break-all">${esc(v ?? '—')}</dd>`).join('');
         const list = cs.map((c) => `<div class="row wrap" style="gap:6px;margin:5px 0"><span class="led ${c.running ? 'ok' : 'mute'}"></span><b>${esc(c.name)}</b><span class="dim tiny">${esc(c.service || '')} · ${esc(c.state)} · ${esc(c.image || '')}</span></div>`).join('') || '<div class="dim small">暂无容器</div>';
         dr.body.innerHTML = `<dl class="kv">${rows}</dl><div class="b mt16 mb6">容器</div>${list}
-          ${p.managed ? `<div class="b mt16 mb6">docker-compose.yml</div><pre class="code" style="max-height:300px">${esc(compose || '读取中…')}</pre>` : `<div class="hint dim tiny mt16">外部项目由其它工具或手工维护，FnBox 只展示状态与路径，不会写入它的 compose；需要修改请在原工具中进行。</div>`}
-          ${p.managed && canWrite ? `<div class="row wrap mt16" style="gap:8px"><button class="btn sm primary" id="cmp-detail-edit">${icon('settings', 12)} 编辑 Compose</button><button class="btn sm" id="cmp-detail-up">${icon('play', 12)} 部署/更新</button><button class="btn sm ghost" id="cmp-detail-restart">${icon('refresh', 12)} 重启</button></div>` : ''}`;
+          <div class="b mt16 mb6">docker-compose.yml</div><pre class="code" style="max-height:300px">${esc(compose || '读取中…')}</pre>
+          ${canWrite ? `<div class="row wrap mt16" style="gap:8px"><button class="btn sm primary" id="cmp-detail-edit">${icon('settings', 12)} 编辑 Compose</button><button class="btn sm" id="cmp-detail-up">${icon('play', 12)} 部署/更新</button><button class="btn sm ghost" id="cmp-detail-restart">${icon('refresh', 12)} 重启</button>${!cs.length ? `<button class="btn sm ghost" id="cmp-detail-remove" style="color:#ffb0b0">${icon('trash', 12)} 删除编排</button>` : ''}</div>` : '<div class="dim small mt16">当前账号只读，编辑与生命周期操作已禁用。</div>'}`;
         dr.body.querySelector('#cmp-detail-edit')?.addEventListener('click', () => { dr.close(); openComposeEdit(p); });
         dr.body.querySelector('#cmp-detail-up')?.addEventListener('click', () => { dr.close(); composeAction(p.id, 'up', p.name); });
         dr.body.querySelector('#cmp-detail-restart')?.addEventListener('click', () => { dr.close(); composeAction(p.id, 'restart', p.name); });
+        dr.body.querySelector('#cmp-detail-remove')?.addEventListener('click', () => { dr.close(); removeCompose(p); });
       }
 
       async function openComposeEdit(p) {

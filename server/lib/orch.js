@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { start as startCommand, killTree } from './exec.js';
-import { dockerBin } from './dockercli.js';
+import { dockerBin, ps as dockerPs } from './dockercli.js';
 
 /** FnBox 自建栈的 compose 文件是唯一真源；只允许操作 data/stacks 下的文件。 */
 export function stackFile(ctx, id) {
@@ -116,6 +116,27 @@ export async function createStack(ctx, body = {}) {
   }
   try { fs.renameSync(tmp, file); } catch (e) { try { fs.unlinkSync(tmp); } catch {}; throw e; }
   return { ok: true, id: name, name, dir, file, verified, verifyError, bytes: Buffer.byteLength(text, 'utf8') };
+}
+
+/** 删除 FnBox 编排：有容器时拒绝；无容器时把整个栈目录移入 .trash，保留可恢复性。 */
+export async function removeStack(ctx, id, confirm) {
+  if (String(confirm || '') !== 'REMOVE_STACK') throw Object.assign(new Error('删除编排需要确认词 REMOVE_STACK'), { status: 400, code: 'EPERM' });
+  const { dir, file } = stackFile(ctx, id);
+  const key = path.basename(dir);
+  let containers = [];
+  try {
+    containers = (await dockerPs(true)).filter((c) => c.project === key || c.composeFile === file);
+  } catch (e) {
+    throw Object.assign(new Error('Docker 不可用，无法确认容器状态，已拒绝删除'), { status: 503, code: 'EDOCKER' });
+  }
+  if (containers.length) throw Object.assign(new Error(`仍有 ${containers.length} 个容器，请先停止编排再删除`), { status: 409, code: 'EBUSY' });
+  const trashRoot = path.join(stacksRoot(ctx), '.trash');
+  fs.mkdirSync(trashRoot, { recursive: true, mode: 0o755 });
+  const trash = path.join(trashRoot, `${key}-${Date.now()}`);
+  fs.renameSync(dir, trash);
+  const list = (ctx.store.get('deploy') || []).filter((d) => d.id !== id && d.appId !== key);
+  ctx.store.set('deploy', list);
+  return { ok: true, id, dir, trash, bytes: fs.existsSync(path.join(trash, 'docker-compose.yml')) ? fs.statSync(path.join(trash, 'docker-compose.yml')).size : 0 };
 }
 
 function norm(text) {
