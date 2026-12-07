@@ -1,8 +1,8 @@
 # 核心 API v1 契约
 
-状态：`1.15.0` 已冻结字段名与错误码；minor 只做兼容性增补。`/api/v1/*` 四组别名已接入，内部复用现有 `/api/*` 路由并在响应层统一包 `data`；`/api/*` 保留到至少 `2.0`，避免现有前端和脚本立即断掉。
+状态：`1.16.0` 起由 `routes-manifest.json` 生成四组全量契约；字段名与错误码冻结，minor 只做兼容性增补。`/api/v1/*` 四组别名已接入，内部复用现有 `/api/*` 路由并在响应层统一包 `data`；`/api/*` 保留到至少 `2.0`，避免现有前端和脚本立即断掉。
 
-> 实现说明：`1.15.x` 的别名覆盖 Docker / 文件 / 存储 / Job 四组的现有路径，返回统一 envelope；`/api/v1/files/download` 与 `/api/v1/jobs/{id}/log?download=1` 是二进制/流式响应，不包 envelope。OpenAPI schema 已补齐错误码枚举，并由 `npm run api:check` 做静态契约校验；运行时契约覆盖见 `npm test` 的 v1 envelope 断言。
+> 实现说明：`1.15.x` 的别名覆盖 Docker / 文件 / 存储 / Job 四组的现有路径，返回统一 envelope；`/api/v1/files/download` 与 `/api/v1/jobs/{id}/log?download=1` 是二进制/流式响应，不包 envelope。`npm run api:check` 依次生成 `routes-manifest.json`、`openapi.json` 并做 schema 驱动断言：四组 60 条操作 100% 覆盖、25 条冻结响应契约、86 个源码错误码收敛。`npm run api:tamper` 删除一个响应字段后必须失败，作为 CI 反断言。运行时契约覆盖见 `npm test` 的 v1 envelope 断言。
 
 范围只包括四组：**Docker / 文件 / 存储 / Job**。其余页面接口先不进 v1，避免把不稳定能力提前承诺出去。
 
@@ -128,4 +128,6 @@ TRIM 必须确认词 + 审计；执行后返回命令输出和成功状态。
 - `1.15.x` 起，`/api/v1` 的路径、字段、错误码在 minor 内不破坏。
 - 只新增可选字段、可选参数；不把可选变必填，不改已有字段语义。
 - 废弃：先标 `deprecated` 并保留至少一个 minor，再在 major 移除；文档给迁移路径。
-- 真实 OpenAPI 文件：[`docs/openapi-v1.yaml`](openapi-v1.yaml)。自 1.15.0 起为稳定契约；新增错误码只能追加，不能改变既有含义。
+- 全量生成契约：[`openapi.json`](../openapi.json)，由 `scripts/extract-routes.js` + `scripts/build-openapi.js` 生成。
+- 历史 17 路径 YAML：[`docs/openapi-v1.yaml`](openapi-v1.yaml)，仅作 1.15.0 冻结样本保留。
+- 唯一事实源：[`routes-manifest.json`](../routes-manifest.json)。新增/删除路由后重跑 `npm run api:check`；字段重命名会同时让源码 responseKeys 与 schema 断言失败。

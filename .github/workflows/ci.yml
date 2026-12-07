@@ -38,6 +38,9 @@ jobs:
         run: npm run rbac
       - name: API v1 契约
         run: npm run api:check
+
+      - name: API contract tamper assertion
+        run: npm run api:tamper
       - name: Procedure / OpenResty 回滚
         run: npm run accept:procedure
       - name: Job 并发/取消

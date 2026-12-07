@@ -12,7 +12,8 @@
 | 管理验收 | `npm run accept:manage` | settings/alerts/tasks/backups/files/map/media/docker config/jobs 写读回 | 36 / 0 |
 | 导航 | `npm run nav` | 261 条路由可解析权限、admin/operator/viewer 可见性 | 13 / 0 |
 | RBAC | `npm run rbac` | 三角色登录、读写拒绝、admin 高危操作 | 18 / 0 |
-| API 契约 | `npm run api:check` | OpenAPI 17 路径/18 方法、21 错误码、内部路由映射 | 8 / 0 |
+| API 契约 | `npm run api:check` | 四组 60 条操作 100% 覆盖、25 条冻结字段、86 错误码收敛 | 3 组断言 / 0 |
+| API 反断言 | `npm run api:tamper` | 删除 `containers` 响应字段后必须失败 | 2 / 0 |
 | Procedure | `npm run accept:procedure` | OpenResty 预览/应用/回滚、媒体迁移、生态预检、地图诊断 | 18 / 0 |
 | Job | `npm run accept:jobs` | 完成、idemKey、取消、resourceKey 排队 | 6 / 0 |
 | SSE | `npm run accept:sse` | hello/dashboard/change、Last-Event-ID 补发、旧入口兼容 | 6 / 0 |

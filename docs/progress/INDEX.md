@@ -5,13 +5,18 @@
 | 任务 | 状态 | 交付 |
 | --- | --- | --- |
 | T1 磁盘故障验收包 | DONE（E2 PENDING-HW） | `docs/progress/T1-disk-fault.md`、`acceptance/disk-fault-20261207-190020.md` |
-| T2 OpenAPI 全量契约 | PENDING | — |
+| T2 OpenAPI 全量契约 | DONE | `docs/progress/T2-openapi.md`、`openapi.json`、`routes-manifest.json` |
 | T3 Token 拒绝路径验收 | PENDING | — |
 | T4 Docker rebuild 纳入 Procedure | PENDING | — |
 | T5 告警联动诊断快照 | PENDING | — |
 | T6 归属地溯源 | PENDING | — |
 | T7 MCP 桌面互操作验收 | PENDING | — |
 | T8 2.0 可替代性检查 | PENDING | — |
+
+## T2 摘要
+
+- 四组 60 条 / 56 路径 100% 覆盖；25 条字段冻结；86 错误码收敛。
+- `api:tamper` 反断言通过：删除 `containers` 后检查失败。
 
 ## T1 摘要
 

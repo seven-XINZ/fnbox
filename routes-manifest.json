@@ -1,0 +1,7914 @@
+{
+  "generator": "scripts/extract-routes.js",
+  "source": "server/index.js route imports",
+  "routeCount": 253,
+  "v1RouteCount": 60,
+  "groups": {
+    "Docker": [
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker",
+        "v1Path": "/api/v1/docker",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "available",
+          "containers",
+          "images",
+          "list",
+          "ok",
+          "reason",
+          "refresh",
+          "running",
+          "stopped",
+          "version"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "list",
+            "refresh"
+          ],
+          [
+            "ok",
+            "available",
+            "reason",
+            "containers",
+            "running",
+            "stopped",
+            "images",
+            "version",
+            "list",
+            "refresh"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/images",
+        "v1Path": "/api/v1/docker/images",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "available",
+          "list",
+          "ok",
+          "reason"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "list"
+          ],
+          [
+            "ok",
+            "available",
+            "reason",
+            "list"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/networks",
+        "v1Path": "/api/v1/docker/networks",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "available",
+          "list",
+          "ok",
+          "reason"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "list"
+          ],
+          [
+            "ok",
+            "available",
+            "reason",
+            "list"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/volumes",
+        "v1Path": "/api/v1/docker/volumes",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "available",
+          "list",
+          "ok",
+          "reason"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "list"
+          ],
+          [
+            "ok",
+            "available",
+            "reason",
+            "list"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/root",
+        "v1Path": "/api/v1/docker/root",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/df",
+        "v1Path": "/api/v1/docker/df",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "df",
+          "ok",
+          "verbose"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "df",
+            "verbose"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/events",
+        "v1Path": "/api/v1/docker/events",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "available",
+          "count",
+          "data",
+          "events",
+          "ok",
+          "reason"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ],
+          [
+            "ok",
+            "available",
+            "reason",
+            "events",
+            "count"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/config",
+        "v1Path": "/api/v1/docker/config",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [],
+        "responseVariants": [],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/config",
+        "v1Path": "/api/v1/docker/config",
+        "perm": "docker.daemon.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "code",
+          "configSaved",
+          "error",
+          "ok",
+          "restart",
+          "restartRequired",
+          "restarted"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "restarted",
+            "restart"
+          ],
+          [
+            "ok",
+            "configSaved",
+            "restarted",
+            "error",
+            "code"
+          ],
+          [
+            "ok",
+            "restarted",
+            "restartRequired"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/config/rollback",
+        "v1Path": "/api/v1/docker/config/rollback",
+        "perm": "docker.daemon.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "ok",
+          "restart",
+          "restartRequired",
+          "restarted"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "restarted",
+            "restart"
+          ],
+          [
+            "ok",
+            "restarted",
+            "restartRequired"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/prune/preview",
+        "v1Path": "/api/v1/docker/prune/preview",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "generatedAt",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "generatedAt"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/containers",
+        "v1Path": "/api/v1/docker/containers",
+        "perm": "docker.container.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ],
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/:id/detail",
+        "v1Path": "/api/v1/docker/{id}/detail",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "detail",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "detail"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/:id/logs",
+        "v1Path": "/api/v1/docker/{id}/logs",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "logs",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "logs"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/:id/stats",
+        "v1Path": "/api/v1/docker/{id}/stats",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "ok",
+          "stats"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "stats"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/:id/remove-preview",
+        "v1Path": "/api/v1/docker/{id}/remove-preview",
+        "perm": "docker.container.destructive",
+        "public": false,
+        "write": false,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/:id/remove",
+        "v1Path": "/api/v1/docker/{id}/remove",
+        "perm": "docker.container.destructive",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/:id/rename",
+        "v1Path": "/api/v1/docker/{id}/rename",
+        "perm": "docker.container.write",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/:id/update",
+        "v1Path": "/api/v1/docker/{id}/update",
+        "perm": "docker.container.write",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/:id/rebuild",
+        "v1Path": "/api/v1/docker/{id}/rebuild",
+        "perm": "docker.container.destructive",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ],
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/images/:id/detail",
+        "v1Path": "/api/v1/docker/images/{id}/detail",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/images/pull",
+        "v1Path": "/api/v1/docker/images/pull",
+        "perm": "docker.image.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/images/:id/tag",
+        "v1Path": "/api/v1/docker/images/{id}/tag",
+        "perm": "docker.image.write",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/images/:id/remove",
+        "v1Path": "/api/v1/docker/images/{id}/remove",
+        "perm": "docker.image.destructive",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/networks/:name/detail",
+        "v1Path": "/api/v1/docker/networks/{name}/detail",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [
+          "name"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/networks",
+        "v1Path": "/api/v1/docker/networks",
+        "perm": "docker.network.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "DELETE",
+        "path": "/api/docker/networks/:name",
+        "v1Path": "/api/v1/docker/networks/{name}",
+        "perm": "docker.network.write",
+        "public": false,
+        "write": true,
+        "params": [
+          "name"
+        ],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/volumes/:name/detail",
+        "v1Path": "/api/v1/docker/volumes/{name}/detail",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [
+          "name"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/volumes",
+        "v1Path": "/api/v1/docker/volumes",
+        "perm": "docker.volume.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "DELETE",
+        "path": "/api/docker/volumes/:name",
+        "v1Path": "/api/v1/docker/volumes/{name}",
+        "perm": "docker.volume.write",
+        "public": false,
+        "write": true,
+        "params": [
+          "name"
+        ],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/:id/:action",
+        "v1Path": "/api/v1/docker/{id}/{action}",
+        "perm": "docker.container.write",
+        "public": false,
+        "write": true,
+        "params": [
+          "id",
+          "action"
+        ],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
+        "path": "/api/docker/prune",
+        "v1Path": "/api/v1/docker/prune",
+        "perm": "docker.image.destructive",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "elapsedMs",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "elapsedMs"
+          ]
+        ],
+        "responseDynamic": true
+      }
+    ],
+    "Files": [
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "GET",
+        "path": "/api/files",
+        "v1Path": "/api/v1/files",
+        "perm": "files.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "count",
+          "guarded",
+          "items",
+          "ok",
+          "overrideRequired",
+          "page",
+          "pageSize",
+          "pages",
+          "parent",
+          "path",
+          "reason",
+          "roots",
+          "scope",
+          "total",
+          "writable"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "scope",
+            "roots",
+            "path",
+            "parent",
+            "items",
+            "count",
+            "page",
+            "pages",
+            "reason"
+          ],
+          [
+            "ok",
+            "scope",
+            "roots",
+            "path",
+            "parent",
+            "items",
+            "count",
+            "total",
+            "page",
+            "pages",
+            "pageSize",
+            "writable",
+            "guarded",
+            "overrideRequired"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "GET",
+        "path": "/api/files/scopes",
+        "v1Path": "/api/v1/files/scopes",
+        "perm": "files.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "all",
+          "fnos",
+          "layers",
+          "ok",
+          "root",
+          "uid"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "uid",
+            "fnos",
+            "root",
+            "all",
+            "layers"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "GET",
+        "path": "/api/files/stat",
+        "v1Path": "/api/v1/files/stat",
+        "perm": "files.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "dir",
+          "mode",
+          "mtime",
+          "ok",
+          "path",
+          "scope",
+          "sha256",
+          "size",
+          "sizeText"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "scope",
+            "path",
+            "dir",
+            "size",
+            "sizeText",
+            "mtime",
+            "mode",
+            "sha256"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "GET",
+        "path": "/api/files/read",
+        "v1Path": "/api/v1/files/read",
+        "perm": "files.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "content",
+          "ok",
+          "path",
+          "scope",
+          "size"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "scope",
+            "path",
+            "size",
+            "content"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "PUT",
+        "path": "/api/files/write",
+        "v1Path": "/api/v1/files/write",
+        "perm": "files.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "guarded",
+          "ok",
+          "path",
+          "size"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "path",
+            "size",
+            "guarded"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "POST",
+        "path": "/api/files/mkdir",
+        "v1Path": "/api/v1/files/mkdir",
+        "perm": "files.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "ok",
+          "path"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "path"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "POST",
+        "path": "/api/files/rename",
+        "v1Path": "/api/v1/files/rename",
+        "perm": "files.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "ok",
+          "path"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "path"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "POST",
+        "path": "/api/files/move",
+        "v1Path": "/api/v1/files/move",
+        "perm": "files.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "ok",
+          "path"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "path"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "POST",
+        "path": "/api/files/delete",
+        "v1Path": "/api/v1/files/delete",
+        "perm": "files.hard_delete",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "deleted",
+          "hard",
+          "items",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "deleted",
+            "hard",
+            "items"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "PUT",
+        "path": "/api/files/upload",
+        "v1Path": "/api/v1/files/upload",
+        "perm": "files.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "ok",
+          "path",
+          "size",
+          "sizeText"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "path",
+            "size",
+            "sizeText"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "GET",
+        "path": "/api/files/trash",
+        "v1Path": "/api/v1/files/trash",
+        "perm": "files.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "count",
+          "dir",
+          "items",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "items",
+            "count",
+            "dir"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "POST",
+        "path": "/api/files/restore",
+        "v1Path": "/api/v1/files/restore",
+        "perm": "files.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "ok",
+          "path"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "path"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "DELETE",
+        "path": "/api/files/trash/:id",
+        "v1Path": "/api/v1/files/trash/{id}",
+        "perm": "files.hard_delete",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "GET",
+        "path": "/api/files/download",
+        "v1Path": "/api/v1/files/download",
+        "perm": "files.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [],
+        "responseVariants": [],
+        "responseDynamic": true
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "GET",
+        "path": "/api/files/stream",
+        "v1Path": "/api/v1/files/stream",
+        "perm": "files.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [],
+        "responseVariants": [],
+        "responseDynamic": true
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "GET",
+        "path": "/api/files/search",
+        "v1Path": "/api/v1/files/search",
+        "perm": "files.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "base",
+          "count",
+          "ok",
+          "q",
+          "results",
+          "scope",
+          "truncated"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "scope",
+            "q",
+            "base",
+            "results",
+            "count",
+            "truncated"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "GET",
+        "path": "/api/files/du",
+        "v1Path": "/api/v1/files/du",
+        "perm": "files.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "ok",
+          "output"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "output"
+          ]
+        ],
+        "responseDynamic": false
+      }
+    ],
+    "Storage": [
+      {
+        "module": "storage",
+        "group": "Storage",
+        "method": "GET",
+        "path": "/api/storage",
+        "v1Path": "/api/v1/storage",
+        "perm": "storage.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "devices",
+          "ok",
+          "smartAvailable",
+          "totalSize",
+          "totalUsed",
+          "volumes"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "volumes",
+            "devices",
+            "totalSize",
+            "totalUsed",
+            "smartAvailable"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "storage",
+        "group": "Storage",
+        "method": "GET",
+        "path": "/api/storage/smart",
+        "v1Path": "/api/v1/storage/smart",
+        "perm": "storage.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "device",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "device"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "storage",
+        "group": "Storage",
+        "method": "GET",
+        "path": "/api/storage/pools",
+        "v1Path": "/api/v1/storage/pools",
+        "perm": "storage.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "available",
+          "data",
+          "ok",
+          "reason",
+          "volumes"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "available",
+            "reason",
+            "volumes"
+          ],
+          [
+            "ok",
+            "available",
+            "data"
+          ],
+          [
+            "ok",
+            "available",
+            "reason",
+            "volumes"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "storage",
+        "group": "Storage",
+        "method": "POST",
+        "path": "/api/storage/trim",
+        "v1Path": "/api/v1/storage/trim",
+        "perm": "storage.trim",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "ok",
+          "output"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "output"
+          ]
+        ],
+        "responseDynamic": false
+      }
+    ],
+    "Jobs": [
+      {
+        "module": "jobs",
+        "group": "Jobs",
+        "method": "GET",
+        "path": "/api/jobs",
+        "v1Path": "/api/v1/jobs",
+        "perm": "jobs.read",
+        "public": false,
+        "write": false,
+        "params": [],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "jobs",
+        "group": "Jobs",
+        "method": "POST",
+        "path": "/api/jobs",
+        "v1Path": "/api/v1/jobs",
+        "perm": "jobs.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "jobs",
+        "group": "Jobs",
+        "method": "GET",
+        "path": "/api/jobs/:id",
+        "v1Path": "/api/v1/jobs/{id}",
+        "perm": "jobs.read",
+        "public": false,
+        "write": false,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "jobs",
+        "group": "Jobs",
+        "method": "POST",
+        "path": "/api/jobs/:id/cancel",
+        "v1Path": "/api/v1/jobs/{id}/cancel",
+        "perm": "jobs.write",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "jobs",
+        "group": "Jobs",
+        "method": "POST",
+        "path": "/api/jobs/:id/retry",
+        "v1Path": "/api/v1/jobs/{id}/retry",
+        "perm": "jobs.write",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "jobs",
+        "group": "Jobs",
+        "method": "GET",
+        "path": "/api/jobs/:id/log",
+        "v1Path": "/api/v1/jobs/{id}/log",
+        "perm": "jobs.read",
+        "public": false,
+        "write": false,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "jobs",
+        "group": "Jobs",
+        "method": "DELETE",
+        "path": "/api/jobs/history",
+        "v1Path": "/api/v1/jobs/history",
+        "perm": "jobs.clear",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      }
+    ]
+  },
+  "errorCodes": [
+    "COMMAND_REJECTED",
+    "CONFIRM_MISMATCH",
+    "CONFIRM_REQUIRED",
+    "EADVANCED",
+    "EBACKUPINVALID",
+    "EBUSY",
+    "ECAPMISS",
+    "ECD2DOCKER",
+    "ECOMPOSE",
+    "ECOMPOSEINVALID",
+    "ECONNREFUSED",
+    "ECROSSFS",
+    "EDISK_OFFLINE",
+    "EDISK_READONLY",
+    "EDOCKER",
+    "EEXIST",
+    "EFOREIGN",
+    "EGUARDED",
+    "EIDS_REQUIRED",
+    "EIMAGE",
+    "EIMAGEINVALID",
+    "EIMAGE_CONSENT",
+    "EIMAGE_UNAVAILABLE",
+    "EINUSE",
+    "EINVALID",
+    "EJOBCANCELED",
+    "EJSON",
+    "ELOCKED",
+    "EMAFTERWHITELIST",
+    "EMIGRATE",
+    "ENAME",
+    "ENAMING",
+    "ENETWORK",
+    "ENOCOMPONENT",
+    "ENOTFOUND",
+    "ENOTOOL",
+    "ENOTUP",
+    "EPARTIAL",
+    "EPATH",
+    "EPAUSED",
+    "EPERM",
+    "EPLAN",
+    "EPLANSTALE",
+    "EPORT",
+    "EPULL",
+    "EREBUILD",
+    "ERESTART",
+    "ERUNNING",
+    "ETIMEDOUT",
+    "ETOOLARGE",
+    "EUNAUTH",
+    "EVERIFY",
+    "EWRITE",
+    "GUARD_BAD_KIND",
+    "GUARD_BAD_OP",
+    "GUARD_INVALID",
+    "GUARD_LIMIT",
+    "LOGIN_DECRYPT",
+    "NAS_SSO_OFF",
+    "NAS_TOKEN_INVALID",
+    "NO_NAS_SESSION",
+    "NO_NAS_TOKEN",
+    "NO_ORIGIN",
+    "OAUTH_EXCHANGE_FAILED",
+    "OAUTH_NO_CODE",
+    "OAUTH_NO_USER",
+    "READONLY",
+    "ROOTAUTH_REMOVED",
+    "ROOT_BLOCKED",
+    "ROOT_EXEC_FAILED",
+    "ROOT_INVALID",
+    "ROOT_REQUIRED",
+    "SYMLINK",
+    "UPDATE_BAD_ARCHIVE",
+    "UPDATE_BAD_HOST",
+    "UPDATE_BAD_MANIFEST",
+    "UPDATE_BAD_SHA",
+    "UPDATE_BAD_SIGNATURE",
+    "UPDATE_BAD_URL",
+    "UPDATE_DOWNLOAD",
+    "UPDATE_FETCH",
+    "UPDATE_NO_PLATFORM",
+    "UPDATE_TOO_BIG"
+  ],
+  "routes": [
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "GET",
+      "path": "/api/session",
+      "v1Path": "/api/v1/session",
+      "perm": "public",
+      "public": true,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "appName",
+        "authEnabled",
+        "authMode",
+        "base",
+        "csrf",
+        "fnosAuthEnabled",
+        "localAccounts",
+        "localAuthEnabled",
+        "loggedIn",
+        "nasSession",
+        "nasSso",
+        "nav",
+        "ok",
+        "role",
+        "roleLabel",
+        "source",
+        "ui",
+        "user",
+        "version"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "authEnabled",
+          "authMode",
+          "localAuthEnabled",
+          "fnosAuthEnabled",
+          "nasSso",
+          "nasSession",
+          "localAccounts",
+          "loggedIn",
+          "role",
+          "roleLabel",
+          "nav",
+          "user",
+          "source",
+          "csrf",
+          "appName",
+          "version",
+          "base",
+          "ui"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "GET",
+      "path": "/api/login/key",
+      "v1Path": "/api/v1/login/key",
+      "perm": "public",
+      "public": true,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "algorithm",
+        "ok",
+        "publicKey"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "algorithm",
+          "publicKey"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "GET",
+      "path": "/api/auth/accounts/public",
+      "v1Path": "/api/v1/auth/accounts/public",
+      "perm": "public",
+      "public": true,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "accounts",
+        "admin",
+        "appName",
+        "clientId",
+        "ok",
+        "redirectUri",
+        "state",
+        "url",
+        "user"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "accounts"
+        ],
+        [
+          "ok",
+          "url",
+          "state",
+          "clientId",
+          "appName",
+          "redirectUri"
+        ],
+        [
+          "ok",
+          "user",
+          "admin"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "POST",
+      "path": "/api/login",
+      "v1Path": "/api/v1/login",
+      "perm": "public",
+      "public": true,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "authMode",
+        "csrf",
+        "ok",
+        "role",
+        "user"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "role",
+          "user",
+          "csrf",
+          "authMode"
+        ],
+        [
+          "ok",
+          "role",
+          "user",
+          "csrf",
+          "authMode"
+        ],
+        [
+          "ok",
+          "role",
+          "user",
+          "csrf",
+          "authMode"
+        ],
+        [
+          "ok",
+          "role",
+          "csrf",
+          "authMode"
+        ],
+        [
+          "ok",
+          "role",
+          "csrf",
+          "authMode"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "POST",
+      "path": "/api/logout",
+      "v1Path": "/api/v1/logout",
+      "perm": "public",
+      "public": true,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "POST",
+      "path": "/api/auth/password",
+      "v1Path": "/api/v1/auth/password",
+      "perm": "settings.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "authEnabled",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "authEnabled"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "GET",
+      "path": "/api/auth/accounts",
+      "v1Path": "/api/v1/auth/accounts",
+      "perm": "users.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "accounts",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "accounts"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "POST",
+      "path": "/api/auth/accounts",
+      "v1Path": "/api/v1/auth/accounts",
+      "perm": "users.account.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "account",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "account"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "PATCH",
+      "path": "/api/auth/accounts/:id",
+      "v1Path": "/api/v1/auth/accounts/{id}",
+      "perm": "users.account.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "account",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "account"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "DELETE",
+      "path": "/api/auth/accounts/:id",
+      "v1Path": "/api/v1/auth/accounts/{id}",
+      "perm": "users.account.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "GET",
+      "path": "/api/auth/root",
+      "v1Path": "/api/v1/auth/root",
+      "perm": "settings.root.write",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "sudoAvailable"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "sudoAvailable"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "POST",
+      "path": "/api/auth/root",
+      "v1Path": "/api/v1/auth/root",
+      "perm": "settings.root.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "uid",
+        "verified"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "verified",
+          "uid"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "POST",
+      "path": "/api/auth/root/test",
+      "v1Path": "/api/v1/auth/root/test",
+      "perm": "settings.root.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "DELETE",
+      "path": "/api/auth/root",
+      "v1Path": "/api/v1/auth/root",
+      "perm": "settings.root.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "GET",
+      "path": "/api/health",
+      "v1Path": "/api/v1/health",
+      "perm": "public",
+      "public": true,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "uptime",
+        "version"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "uptime",
+          "version"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "GET",
+      "path": "/api/system",
+      "v1Path": "/api/v1/system",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "arch",
+        "authEnabled",
+        "caps",
+        "capsSummary",
+        "cores",
+        "cpuModel",
+        "fnos",
+        "hostname",
+        "i18n",
+        "kernel",
+        "load",
+        "mem",
+        "ok",
+        "platform",
+        "roots",
+        "temps",
+        "timezone",
+        "uptime",
+        "version"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "version",
+          "hostname",
+          "platform",
+          "arch",
+          "kernel",
+          "cpuModel",
+          "cores",
+          "uptime",
+          "mem",
+          "load",
+          "temps",
+          "caps",
+          "capsSummary",
+          "roots",
+          "authEnabled",
+          "timezone",
+          "fnos",
+          "i18n"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "GET",
+      "path": "/api/compat",
+      "v1Path": "/api/v1/compat",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "startup"
+      ],
+      "responseVariants": [
+        [
+          "startup"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "GET",
+      "path": "/api/dashboard",
+      "v1Path": "/api/v1/dashboard",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "GET",
+      "path": "/api/history",
+      "v1Path": "/api/v1/history",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "points"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "points"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "POST",
+      "path": "/api/power/execute",
+      "v1Path": "/api/v1/power/execute",
+      "perm": "monitor.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "scheduled"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "scheduled"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "monitor",
+      "group": "monitor",
+      "method": "GET",
+      "path": "/api/metrics",
+      "v1Path": "/api/v1/metrics",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "history",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "history"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "monitor",
+      "group": "monitor",
+      "method": "GET",
+      "path": "/api/processes",
+      "v1Path": "/api/v1/processes",
+      "perm": "monitor.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "monitor",
+      "group": "monitor",
+      "method": "POST",
+      "path": "/api/processes/kill",
+      "v1Path": "/api/v1/processes/kill",
+      "perm": "monitor.process.kill",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "monitor",
+      "group": "monitor",
+      "method": "GET",
+      "path": "/api/monitor/io",
+      "v1Path": "/api/v1/monitor/io",
+      "perm": "monitor.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "disks",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "disks"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "monitor",
+      "group": "monitor",
+      "method": "GET",
+      "path": "/api/monitor/uptime",
+      "v1Path": "/api/v1/monitor/uptime",
+      "perm": "monitor.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "load",
+        "ok",
+        "uptime"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "uptime",
+          "load"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "storage",
+      "group": "Storage",
+      "method": "GET",
+      "path": "/api/storage",
+      "v1Path": "/api/v1/storage",
+      "perm": "storage.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "devices",
+        "ok",
+        "smartAvailable",
+        "totalSize",
+        "totalUsed",
+        "volumes"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "volumes",
+          "devices",
+          "totalSize",
+          "totalUsed",
+          "smartAvailable"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "storage",
+      "group": "Storage",
+      "method": "GET",
+      "path": "/api/storage/smart",
+      "v1Path": "/api/v1/storage/smart",
+      "perm": "storage.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "device",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "device"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "storage",
+      "group": "Storage",
+      "method": "GET",
+      "path": "/api/storage/pools",
+      "v1Path": "/api/v1/storage/pools",
+      "perm": "storage.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "available",
+        "data",
+        "ok",
+        "reason",
+        "volumes"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "available",
+          "reason",
+          "volumes"
+        ],
+        [
+          "ok",
+          "available",
+          "data"
+        ],
+        [
+          "ok",
+          "available",
+          "reason",
+          "volumes"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "storage",
+      "group": "Storage",
+      "method": "POST",
+      "path": "/api/storage/trim",
+      "v1Path": "/api/v1/storage/trim",
+      "perm": "storage.trim",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "output"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "output"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker",
+      "v1Path": "/api/v1/docker",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "available",
+        "containers",
+        "images",
+        "list",
+        "ok",
+        "reason",
+        "refresh",
+        "running",
+        "stopped",
+        "version"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list",
+          "refresh"
+        ],
+        [
+          "ok",
+          "available",
+          "reason",
+          "containers",
+          "running",
+          "stopped",
+          "images",
+          "version",
+          "list",
+          "refresh"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/images",
+      "v1Path": "/api/v1/docker/images",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "available",
+        "list",
+        "ok",
+        "reason"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list"
+        ],
+        [
+          "ok",
+          "available",
+          "reason",
+          "list"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/networks",
+      "v1Path": "/api/v1/docker/networks",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "available",
+        "list",
+        "ok",
+        "reason"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list"
+        ],
+        [
+          "ok",
+          "available",
+          "reason",
+          "list"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/volumes",
+      "v1Path": "/api/v1/docker/volumes",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "available",
+        "list",
+        "ok",
+        "reason"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list"
+        ],
+        [
+          "ok",
+          "available",
+          "reason",
+          "list"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/root",
+      "v1Path": "/api/v1/docker/root",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/df",
+      "v1Path": "/api/v1/docker/df",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "df",
+        "ok",
+        "verbose"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "df",
+          "verbose"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/events",
+      "v1Path": "/api/v1/docker/events",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "available",
+        "count",
+        "data",
+        "events",
+        "ok",
+        "reason"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "available",
+          "reason",
+          "events",
+          "count"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/config",
+      "v1Path": "/api/v1/docker/config",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/config",
+      "v1Path": "/api/v1/docker/config",
+      "perm": "docker.daemon.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "code",
+        "configSaved",
+        "error",
+        "ok",
+        "restart",
+        "restartRequired",
+        "restarted"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "restarted",
+          "restart"
+        ],
+        [
+          "ok",
+          "configSaved",
+          "restarted",
+          "error",
+          "code"
+        ],
+        [
+          "ok",
+          "restarted",
+          "restartRequired"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/config/rollback",
+      "v1Path": "/api/v1/docker/config/rollback",
+      "perm": "docker.daemon.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "restart",
+        "restartRequired",
+        "restarted"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "restarted",
+          "restart"
+        ],
+        [
+          "ok",
+          "restarted",
+          "restartRequired"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/prune/preview",
+      "v1Path": "/api/v1/docker/prune/preview",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "generatedAt",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "generatedAt"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/containers",
+      "v1Path": "/api/v1/docker/containers",
+      "perm": "docker.container.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/:id/detail",
+      "v1Path": "/api/v1/docker/{id}/detail",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "detail",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "detail"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/:id/logs",
+      "v1Path": "/api/v1/docker/{id}/logs",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "logs",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "logs"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/:id/stats",
+      "v1Path": "/api/v1/docker/{id}/stats",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok",
+        "stats"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "stats"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/:id/remove-preview",
+      "v1Path": "/api/v1/docker/{id}/remove-preview",
+      "perm": "docker.container.destructive",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/:id/remove",
+      "v1Path": "/api/v1/docker/{id}/remove",
+      "perm": "docker.container.destructive",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/:id/rename",
+      "v1Path": "/api/v1/docker/{id}/rename",
+      "perm": "docker.container.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/:id/update",
+      "v1Path": "/api/v1/docker/{id}/update",
+      "perm": "docker.container.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/:id/rebuild",
+      "v1Path": "/api/v1/docker/{id}/rebuild",
+      "perm": "docker.container.destructive",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/images/:id/detail",
+      "v1Path": "/api/v1/docker/images/{id}/detail",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/images/pull",
+      "v1Path": "/api/v1/docker/images/pull",
+      "perm": "docker.image.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/images/:id/tag",
+      "v1Path": "/api/v1/docker/images/{id}/tag",
+      "perm": "docker.image.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/images/:id/remove",
+      "v1Path": "/api/v1/docker/images/{id}/remove",
+      "perm": "docker.image.destructive",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/networks/:name/detail",
+      "v1Path": "/api/v1/docker/networks/{name}/detail",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "name"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/networks",
+      "v1Path": "/api/v1/docker/networks",
+      "perm": "docker.network.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "DELETE",
+      "path": "/api/docker/networks/:name",
+      "v1Path": "/api/v1/docker/networks/{name}",
+      "perm": "docker.network.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "name"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/volumes/:name/detail",
+      "v1Path": "/api/v1/docker/volumes/{name}/detail",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "name"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/volumes",
+      "v1Path": "/api/v1/docker/volumes",
+      "perm": "docker.volume.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "DELETE",
+      "path": "/api/docker/volumes/:name",
+      "v1Path": "/api/v1/docker/volumes/{name}",
+      "perm": "docker.volume.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "name"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/:id/:action",
+      "v1Path": "/api/v1/docker/{id}/{action}",
+      "perm": "docker.container.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id",
+        "action"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
+      "path": "/api/docker/prune",
+      "v1Path": "/api/v1/docker/prune",
+      "perm": "docker.image.destructive",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "elapsedMs",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "elapsedMs"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "apps",
+      "group": "apps",
+      "method": "GET",
+      "path": "/api/apps",
+      "v1Path": "/api/v1/apps",
+      "perm": "apps.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "catalog",
+        "deployed",
+        "discovered",
+        "docker",
+        "fnos",
+        "host",
+        "installPolicy",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "fnos",
+          "docker",
+          "discovered",
+          "host",
+          "catalog",
+          "deployed",
+          "installPolicy"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "apps",
+      "group": "apps",
+      "method": "GET",
+      "path": "/api/apps/catalog",
+      "v1Path": "/api/v1/apps/catalog",
+      "perm": "apps.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "catalog",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "catalog"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "apps",
+      "group": "apps",
+      "method": "POST",
+      "path": "/api/apps/preflight",
+      "v1Path": "/api/v1/apps/preflight",
+      "perm": "apps.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "canInstall",
+        "checks",
+        "id",
+        "name",
+        "ok",
+        "recommended"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "id",
+          "name",
+          "checks",
+          "canInstall",
+          "recommended"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "apps",
+      "group": "apps",
+      "method": "POST",
+      "path": "/api/apps/image/verify",
+      "v1Path": "/api/v1/apps/image/verify",
+      "perm": "apps.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "code",
+        "data",
+        "digest",
+        "fixHint",
+        "message",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "code",
+          "message",
+          "fixHint"
+        ],
+        [
+          "ok",
+          "data",
+          "code",
+          "message",
+          "fixHint"
+        ],
+        [
+          "ok",
+          "data",
+          "digest"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "apps",
+      "group": "apps",
+      "method": "POST",
+      "path": "/api/apps/deploy",
+      "v1Path": "/api/v1/apps/deploy",
+      "perm": "apps.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "entry",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "entry"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "apps",
+      "group": "apps",
+      "method": "POST",
+      "path": "/api/apps/deploy/:id/:action",
+      "v1Path": "/api/v1/apps/deploy/{id}/{action}",
+      "perm": "apps.remove",
+      "public": false,
+      "write": true,
+      "params": [
+        "id",
+        "action"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ],
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "apps",
+      "group": "apps",
+      "method": "GET",
+      "path": "/api/apps/:id/compose",
+      "v1Path": "/api/v1/apps/{id}/compose",
+      "perm": "apps.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "compose",
+        "dir",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "compose",
+          "dir"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "GET",
+      "path": "/api/files",
+      "v1Path": "/api/v1/files",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "count",
+        "guarded",
+        "items",
+        "ok",
+        "overrideRequired",
+        "page",
+        "pageSize",
+        "pages",
+        "parent",
+        "path",
+        "reason",
+        "roots",
+        "scope",
+        "total",
+        "writable"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "scope",
+          "roots",
+          "path",
+          "parent",
+          "items",
+          "count",
+          "page",
+          "pages",
+          "reason"
+        ],
+        [
+          "ok",
+          "scope",
+          "roots",
+          "path",
+          "parent",
+          "items",
+          "count",
+          "total",
+          "page",
+          "pages",
+          "pageSize",
+          "writable",
+          "guarded",
+          "overrideRequired"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "GET",
+      "path": "/api/files/scopes",
+      "v1Path": "/api/v1/files/scopes",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "all",
+        "fnos",
+        "layers",
+        "ok",
+        "root",
+        "uid"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "uid",
+          "fnos",
+          "root",
+          "all",
+          "layers"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "GET",
+      "path": "/api/files/stat",
+      "v1Path": "/api/v1/files/stat",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "dir",
+        "mode",
+        "mtime",
+        "ok",
+        "path",
+        "scope",
+        "sha256",
+        "size",
+        "sizeText"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "scope",
+          "path",
+          "dir",
+          "size",
+          "sizeText",
+          "mtime",
+          "mode",
+          "sha256"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "GET",
+      "path": "/api/files/read",
+      "v1Path": "/api/v1/files/read",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "content",
+        "ok",
+        "path",
+        "scope",
+        "size"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "scope",
+          "path",
+          "size",
+          "content"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "PUT",
+      "path": "/api/files/write",
+      "v1Path": "/api/v1/files/write",
+      "perm": "files.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "guarded",
+        "ok",
+        "path",
+        "size"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "path",
+          "size",
+          "guarded"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "POST",
+      "path": "/api/files/mkdir",
+      "v1Path": "/api/v1/files/mkdir",
+      "perm": "files.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "path"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "path"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "POST",
+      "path": "/api/files/rename",
+      "v1Path": "/api/v1/files/rename",
+      "perm": "files.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "path"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "path"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "POST",
+      "path": "/api/files/move",
+      "v1Path": "/api/v1/files/move",
+      "perm": "files.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "path"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "path"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "POST",
+      "path": "/api/files/delete",
+      "v1Path": "/api/v1/files/delete",
+      "perm": "files.hard_delete",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "deleted",
+        "hard",
+        "items",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "deleted",
+          "hard",
+          "items"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "PUT",
+      "path": "/api/files/upload",
+      "v1Path": "/api/v1/files/upload",
+      "perm": "files.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "path",
+        "size",
+        "sizeText"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "path",
+          "size",
+          "sizeText"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "GET",
+      "path": "/api/files/trash",
+      "v1Path": "/api/v1/files/trash",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "count",
+        "dir",
+        "items",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "items",
+          "count",
+          "dir"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "POST",
+      "path": "/api/files/restore",
+      "v1Path": "/api/v1/files/restore",
+      "perm": "files.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "path"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "path"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "DELETE",
+      "path": "/api/files/trash/:id",
+      "v1Path": "/api/v1/files/trash/{id}",
+      "perm": "files.hard_delete",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "GET",
+      "path": "/api/files/download",
+      "v1Path": "/api/v1/files/download",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "GET",
+      "path": "/api/files/stream",
+      "v1Path": "/api/v1/files/stream",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "GET",
+      "path": "/api/files/search",
+      "v1Path": "/api/v1/files/search",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "base",
+        "count",
+        "ok",
+        "q",
+        "results",
+        "scope",
+        "truncated"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "scope",
+          "q",
+          "base",
+          "results",
+          "count",
+          "truncated"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "GET",
+      "path": "/api/files/du",
+      "v1Path": "/api/v1/files/du",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "output"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "output"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "users",
+      "group": "users",
+      "method": "GET",
+      "path": "/api/users",
+      "v1Path": "/api/v1/users",
+      "perm": "users.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "current",
+        "groups",
+        "nativeAuth",
+        "ok",
+        "reason",
+        "source",
+        "users"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "source",
+          "users",
+          "current"
+        ],
+        [
+          "ok",
+          "source",
+          "nativeAuth",
+          "reason",
+          "users",
+          "groups"
+        ],
+        [
+          "ok",
+          "source",
+          "nativeAuth",
+          "reason",
+          "users",
+          "groups"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "users",
+      "group": "users",
+      "method": "GET",
+      "path": "/api/users/current",
+      "v1Path": "/api/v1/users/current",
+      "perm": "users.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "reason",
+        "source",
+        "user"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "source",
+          "user"
+        ],
+        [
+          "ok",
+          "source",
+          "user"
+        ],
+        [
+          "ok",
+          "source",
+          "user"
+        ],
+        [
+          "ok",
+          "source",
+          "reason",
+          "user"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "users",
+      "group": "users",
+      "method": "POST",
+      "path": "/api/users/:name/password",
+      "v1Path": "/api/v1/users/{name}/password",
+      "perm": "users.account.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "name"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "network",
+      "group": "network",
+      "method": "GET",
+      "path": "/api/network",
+      "v1Path": "/api/v1/network",
+      "perm": "network.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "dns",
+        "hostname",
+        "ifaces",
+        "listeners",
+        "ok",
+        "routes"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "hostname",
+          "ifaces",
+          "routes",
+          "dns",
+          "listeners"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "network",
+      "group": "network",
+      "method": "GET",
+      "path": "/api/network/traffic",
+      "v1Path": "/api/v1/network/traffic",
+      "perm": "network.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ifaces",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "ifaces"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "network",
+      "group": "network",
+      "method": "POST",
+      "path": "/api/network/ping",
+      "v1Path": "/api/v1/network/ping",
+      "perm": "network.test",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "output",
+        "reachable",
+        "target"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "target",
+          "reachable",
+          "output"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "network",
+      "group": "network",
+      "method": "GET",
+      "path": "/api/network/speedtest",
+      "v1Path": "/api/v1/network/speedtest",
+      "perm": "network.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "bytes",
+        "mbps",
+        "ok",
+        "seconds"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "bytes",
+          "seconds",
+          "mbps"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "network",
+      "group": "network",
+      "method": "GET",
+      "path": "/api/network/firewall",
+      "v1Path": "/api/v1/network/firewall",
+      "perm": "network.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "error",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ],
+        [
+          "ok",
+          "error"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "network",
+      "group": "network",
+      "method": "POST",
+      "path": "/api/network/firewall/prefer",
+      "v1Path": "/api/v1/network/firewall/prefer",
+      "perm": "network.firewall.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "preferred",
+        "recommended"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "preferred",
+          "recommended"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "map",
+      "group": "map",
+      "method": "GET",
+      "path": "/api/map/meta",
+      "v1Path": "/api/v1/map/meta",
+      "perm": "map.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "map",
+      "group": "map",
+      "method": "GET",
+      "path": "/api/map/summary",
+      "v1Path": "/api/v1/map/summary",
+      "perm": "map.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "mode",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "mode"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "map",
+      "group": "map",
+      "method": "GET",
+      "path": "/api/map/hits",
+      "v1Path": "/api/v1/map/hits",
+      "perm": "map.export",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "map",
+      "group": "map",
+      "method": "GET",
+      "path": "/api/map/diagnose",
+      "v1Path": "/api/v1/map/diagnose",
+      "perm": "map.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "map",
+      "group": "map",
+      "method": "GET",
+      "path": "/api/map/hits/export",
+      "v1Path": "/api/v1/map/hits/export",
+      "perm": "map.export",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "map",
+      "group": "map",
+      "method": "POST",
+      "path": "/api/map/hub",
+      "v1Path": "/api/v1/map/hub",
+      "perm": "map.read",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "map",
+      "group": "map",
+      "method": "POST",
+      "path": "/api/map/geo/upload",
+      "v1Path": "/api/v1/map/geo/upload",
+      "perm": "map.geo.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "logs",
+      "group": "logs",
+      "method": "GET",
+      "path": "/api/logs/sources",
+      "v1Path": "/api/v1/logs/sources",
+      "perm": "logs.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "sources"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "sources"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "logs",
+      "group": "logs",
+      "method": "GET",
+      "path": "/api/logs",
+      "v1Path": "/api/v1/logs",
+      "perm": "logs.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "count",
+        "lines",
+        "name",
+        "ok",
+        "path",
+        "source"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "source",
+          "name",
+          "path",
+          "lines",
+          "count"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "logs",
+      "group": "logs",
+      "method": "GET",
+      "path": "/api/logs/stream",
+      "v1Path": "/api/v1/logs/stream",
+      "perm": "logs.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "logs",
+      "group": "logs",
+      "method": "POST",
+      "path": "/api/logs/clear",
+      "v1Path": "/api/v1/logs/clear",
+      "perm": "logs.clear",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "tasks",
+      "group": "tasks",
+      "method": "GET",
+      "path": "/api/tasks",
+      "v1Path": "/api/v1/tasks",
+      "perm": "tasks.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "now",
+        "ok",
+        "tasks"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "tasks",
+          "now"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "tasks",
+      "group": "tasks",
+      "method": "POST",
+      "path": "/api/tasks",
+      "v1Path": "/api/v1/tasks",
+      "perm": "tasks.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "task"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "task"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "tasks",
+      "group": "tasks",
+      "method": "PATCH",
+      "path": "/api/tasks/:id",
+      "v1Path": "/api/v1/tasks/{id}",
+      "perm": "tasks.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok",
+        "task"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "task"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "tasks",
+      "group": "tasks",
+      "method": "DELETE",
+      "path": "/api/tasks/:id",
+      "v1Path": "/api/v1/tasks/{id}",
+      "perm": "tasks.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "tasks",
+      "group": "tasks",
+      "method": "POST",
+      "path": "/api/tasks/:id/run",
+      "v1Path": "/api/v1/tasks/{id}/run",
+      "perm": "tasks.run",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok",
+        "started"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "started"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "GET",
+      "path": "/api/alerts",
+      "v1Path": "/api/v1/alerts",
+      "perm": "alerts.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "events",
+        "ok",
+        "rules",
+        "unread"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "rules",
+          "events",
+          "unread"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "POST",
+      "path": "/api/alerts/rules",
+      "v1Path": "/api/v1/alerts/rules",
+      "perm": "alerts.rule.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "rules"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "rules"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "POST",
+      "path": "/api/alerts/read",
+      "v1Path": "/api/v1/alerts/read",
+      "perm": "alerts.rule.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "POST",
+      "path": "/api/alerts/clear",
+      "v1Path": "/api/v1/alerts/clear",
+      "perm": "alerts.clear",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "POST",
+      "path": "/api/alerts/test",
+      "v1Path": "/api/v1/alerts/test",
+      "perm": "alerts.event.ack",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "backups",
+      "group": "backups",
+      "method": "GET",
+      "path": "/api/backups",
+      "v1Path": "/api/v1/backups",
+      "perm": "backups.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "history",
+        "jobs",
+        "ok",
+        "roots",
+        "rsync"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "jobs",
+          "history",
+          "rsync",
+          "roots"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "backups",
+      "group": "backups",
+      "method": "POST",
+      "path": "/api/backups",
+      "v1Path": "/api/v1/backups",
+      "perm": "backups.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "job",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "job"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "backups",
+      "group": "backups",
+      "method": "DELETE",
+      "path": "/api/backups/:id",
+      "v1Path": "/api/v1/backups/{id}",
+      "perm": "backups.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "backups",
+      "group": "backups",
+      "method": "POST",
+      "path": "/api/backups/:id/run",
+      "v1Path": "/api/v1/backups/{id}/run",
+      "perm": "backups.run",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok",
+        "started"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "started"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "backups",
+      "group": "backups",
+      "method": "GET",
+      "path": "/api/backups/:id/log",
+      "v1Path": "/api/v1/backups/{id}/log",
+      "perm": "backups.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok",
+        "output",
+        "status"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "status",
+          "output"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "settings",
+      "group": "settings",
+      "method": "GET",
+      "path": "/api/settings",
+      "v1Path": "/api/v1/settings",
+      "perm": "settings.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "audit",
+        "authEnabled",
+        "dataDir",
+        "ok",
+        "roots",
+        "settings",
+        "version"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "settings",
+          "roots",
+          "version",
+          "dataDir",
+          "authEnabled",
+          "audit"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "settings",
+      "group": "settings",
+      "method": "POST",
+      "path": "/api/settings",
+      "v1Path": "/api/v1/settings",
+      "perm": "settings.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "settings"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "settings"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "settings",
+      "group": "settings",
+      "method": "POST",
+      "path": "/api/settings/roots",
+      "v1Path": "/api/v1/settings/roots",
+      "perm": "settings.root.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "applied",
+        "invalid",
+        "note",
+        "ok",
+        "roots"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "roots",
+          "applied",
+          "note",
+          "invalid"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "settings",
+      "group": "settings",
+      "method": "GET",
+      "path": "/api/settings/audit",
+      "v1Path": "/api/v1/settings/audit",
+      "perm": "settings.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "audit",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "audit"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "settings",
+      "group": "settings",
+      "method": "GET",
+      "path": "/api/settings/export",
+      "v1Path": "/api/v1/settings/export",
+      "perm": "settings.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "fnos",
+      "group": "fnos",
+      "method": "GET",
+      "path": "/api/fnos/status",
+      "v1Path": "/api/v1/fnos/status",
+      "perm": "settings.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "fnos",
+      "group": "fnos",
+      "method": "POST",
+      "path": "/api/fnos/test",
+      "v1Path": "/api/v1/fnos/test",
+      "perm": "settings.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "fnos",
+      "group": "fnos",
+      "method": "POST",
+      "path": "/api/fnos/connect",
+      "v1Path": "/api/v1/fnos/connect",
+      "perm": "settings.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "status"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "status"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "fnos",
+      "group": "fnos",
+      "method": "POST",
+      "path": "/api/fnos/disconnect",
+      "v1Path": "/api/v1/fnos/disconnect",
+      "perm": "settings.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "status"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "status"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "fnos",
+      "group": "fnos",
+      "method": "GET",
+      "path": "/api/fnos/apps",
+      "v1Path": "/api/v1/fnos/apps",
+      "perm": "settings.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "list",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "fnos",
+      "group": "fnos",
+      "method": "GET",
+      "path": "/api/fnos/entries",
+      "v1Path": "/api/v1/fnos/entries",
+      "perm": "settings.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "list",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "fnos",
+      "group": "fnos",
+      "method": "GET",
+      "path": "/api/fnos/users",
+      "v1Path": "/api/v1/fnos/users",
+      "perm": "settings.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "list",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "fnos",
+      "group": "fnos",
+      "method": "GET",
+      "path": "/api/fnos/storage",
+      "v1Path": "/api/v1/fnos/storage",
+      "perm": "settings.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "checkup",
+      "group": "checkup",
+      "method": "GET",
+      "path": "/api/checkup",
+      "v1Path": "/api/v1/checkup",
+      "perm": "guide.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "at",
+        "checks",
+        "level",
+        "ok",
+        "score",
+        "summary"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "checks",
+          "summary",
+          "score",
+          "level",
+          "at"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "GET",
+      "path": "/api/media/overview",
+      "v1Path": "/api/v1/media/overview",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "error",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "error"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/adopt",
+      "v1Path": "/api/v1/media/adopt",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "entry",
+        "ok",
+        "readOnly"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "entry",
+          "readOnly"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "GET",
+      "path": "/api/media/templates",
+      "v1Path": "/api/v1/media/templates",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "roots",
+        "templates"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "templates",
+          "roots"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/install",
+      "v1Path": "/api/v1/media/install",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "compose",
+        "crossFsWarning",
+        "entry",
+        "imageNotice",
+        "imageSource",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "entry",
+          "compose",
+          "imageNotice",
+          "crossFsWarning",
+          "imageSource"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "GET",
+      "path": "/api/media/deploy",
+      "v1Path": "/api/v1/media/deploy",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "list",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/stack-check",
+      "v1Path": "/api/v1/media/stack-check",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "dir",
+        "ok",
+        "results",
+        "summary"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "results",
+          "summary",
+          "dir"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/deploy/:id/compose",
+      "v1Path": "/api/v1/media/deploy/{id}/compose",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "entry",
+        "ok",
+        "redeploy"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "entry",
+          "redeploy"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/deploy/:id/:action",
+      "v1Path": "/api/v1/media/deploy/{id}/{action}",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [
+        "id",
+        "action"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ],
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/connect",
+      "v1Path": "/api/v1/media/connect",
+      "perm": "media.connect",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "connection",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "connection"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/refresh",
+      "v1Path": "/api/v1/media/refresh",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "connection",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "connection"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/libraries",
+      "v1Path": "/api/v1/media/libraries",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "connection",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "connection"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/scan",
+      "v1Path": "/api/v1/media/scan",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "media",
+      "group": "media",
+      "method": "POST",
+      "path": "/api/media/disconnect",
+      "v1Path": "/api/v1/media/disconnect",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "paths",
+      "group": "paths",
+      "method": "GET",
+      "path": "/api/paths/candidates",
+      "v1Path": "/api/v1/paths/candidates",
+      "perm": "files.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "paths",
+      "group": "paths",
+      "method": "POST",
+      "path": "/api/paths/validate",
+      "v1Path": "/api/v1/paths/validate",
+      "perm": "files.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "code",
+        "crossFs",
+        "error",
+        "ok",
+        "warning"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "error",
+          "code"
+        ],
+        [
+          "ok",
+          "crossFs",
+          "warning"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/site-sources",
+      "v1Path": "/api/v1/ops/site-sources",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "apps",
+        "dockerAvailable",
+        "ok",
+        "presets",
+        "runtimes",
+        "sources"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "sources",
+          "runtimes",
+          "apps",
+          "presets",
+          "dockerAvailable"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/site-presets",
+      "v1Path": "/api/v1/ops/site-presets",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "apps",
+        "ok",
+        "presets",
+        "templates"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "presets",
+          "apps",
+          "templates"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/sites/mkdir",
+      "v1Path": "/api/v1/ops/sites/mkdir",
+      "perm": "ops.site.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "mode",
+        "ok",
+        "path",
+        "writable"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "path",
+          "writable",
+          "mode"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/sites/preview",
+      "v1Path": "/api/v1/ops/sites/preview",
+      "perm": "ops.site.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "config",
+        "ok",
+        "site",
+        "streamConfig",
+        "warnings"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "site",
+          "config",
+          "streamConfig",
+          "warnings"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/sites",
+      "v1Path": "/api/v1/ops/sites",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "groups",
+        "ok",
+        "openresty",
+        "sites",
+        "sources"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "sites",
+          "openresty",
+          "groups",
+          "sources"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/sites",
+      "v1Path": "/api/v1/ops/sites",
+      "perm": "ops.site.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "reload",
+        "site",
+        "warnings"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "site",
+          "reload",
+          "warnings"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "PUT",
+      "path": "/api/ops/sites/:id",
+      "v1Path": "/api/v1/ops/sites/{id}",
+      "perm": "ops.site.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok",
+        "reload",
+        "site"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "site",
+          "reload"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/sites/health",
+      "v1Path": "/api/v1/ops/sites/health",
+      "perm": "ops.site.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "items",
+        "ok",
+        "summary"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "summary",
+          "items"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/report",
+      "v1Path": "/api/v1/ops/report",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "report"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "report"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/sites/:id/apply/preview",
+      "v1Path": "/api/v1/ops/sites/{id}/apply/preview",
+      "perm": "ops.site.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "code",
+        "config",
+        "configPath",
+        "confirm",
+        "expiresAt",
+        "ok",
+        "planId",
+        "runtime",
+        "site",
+        "streamConfig",
+        "streamPath",
+        "warnings"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "planId",
+          "confirm",
+          "runtime",
+          "warnings",
+          "site",
+          "code",
+          "config",
+          "streamConfig",
+          "configPath",
+          "streamPath",
+          "expiresAt"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/sites/:id/apply",
+      "v1Path": "/api/v1/ops/sites/{id}/apply",
+      "perm": "ops.site.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "applied",
+        "backup",
+        "ok",
+        "planId",
+        "readback",
+        "reload"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "applied",
+          "readback",
+          "reload",
+          "backup",
+          "planId"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/sites/:id/:action",
+      "v1Path": "/api/v1/ops/sites/{id}/{action}",
+      "perm": "ops.site.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id",
+        "action"
+      ],
+      "responseKeys": [
+        "ok",
+        "reload",
+        "site"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "site",
+          "reload"
+        ],
+        [
+          "ok",
+          "site"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "DELETE",
+      "path": "/api/ops/sites/:id",
+      "v1Path": "/api/v1/ops/sites/{id}",
+      "perm": "ops.site.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "note",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "note"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/openresty/discover",
+      "v1Path": "/api/v1/ops/openresty/discover",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/openresty/adopt",
+      "v1Path": "/api/v1/ops/openresty/adopt",
+      "perm": "ops.openresty.adopt",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/openresty/detach",
+      "v1Path": "/api/v1/ops/openresty/detach",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/openresty/create",
+      "v1Path": "/api/v1/ops/openresty/create",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "httpsPort",
+        "note",
+        "ok",
+        "port"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "port",
+          "httpsPort",
+          "note"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/openresty/:action",
+      "v1Path": "/api/v1/ops/openresty/{action}",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "action"
+      ],
+      "responseKeys": [
+        "adopted",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "adopted"
+        ],
+        [
+          "ok"
+        ],
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/certs",
+      "v1Path": "/api/v1/ops/certs",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "certs",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "certs"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/certs/upload",
+      "v1Path": "/api/v1/ops/certs/upload",
+      "perm": "ops.cert.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "cert",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "cert"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/certs/selfsigned",
+      "v1Path": "/api/v1/ops/certs/selfsigned",
+      "perm": "ops.cert.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "cert",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "cert"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "DELETE",
+      "path": "/api/ops/certs/:id",
+      "v1Path": "/api/v1/ops/certs/{id}",
+      "perm": "ops.cert.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/acme",
+      "v1Path": "/api/v1/ops/acme",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "accounts",
+        "available",
+        "bin",
+        "dns",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "accounts",
+          "dns",
+          "available",
+          "bin"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/acme/account",
+      "v1Path": "/api/v1/ops/acme/account",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "item",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "item"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/acme/issue",
+      "v1Path": "/api/v1/ops/acme/issue",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "available",
+        "command",
+        "hint",
+        "ok",
+        "output"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "available",
+          "command",
+          "hint"
+        ],
+        [
+          "ok",
+          "output",
+          "command"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/databases",
+      "v1Path": "/api/v1/ops/databases",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "list",
+        "ok",
+        "remote",
+        "templates"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list",
+          "remote",
+          "templates"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/databases",
+      "v1Path": "/api/v1/ops/databases",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "database",
+        "ok",
+        "output"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "database",
+          "output"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/databases/remote",
+      "v1Path": "/api/v1/ops/databases/remote",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "command",
+        "item",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "item",
+          "command"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/databases/:id/:action",
+      "v1Path": "/api/v1/ops/databases/{id}/{action}",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id",
+        "action"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/runtimes",
+      "v1Path": "/api/v1/ops/runtimes",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "extensions",
+        "list",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list",
+          "extensions"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/templates",
+      "v1Path": "/api/v1/ops/templates",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "list",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/templates",
+      "v1Path": "/api/v1/ops/templates",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "template"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "template"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "DELETE",
+      "path": "/api/ops/templates/:id",
+      "v1Path": "/api/v1/ops/templates/{id}",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "GET",
+      "path": "/api/ops/security",
+      "v1Path": "/api/v1/ops/security",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "audit",
+        "counts",
+        "integrity",
+        "ok",
+        "waf"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "waf",
+          "integrity",
+          "audit",
+          "counts"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/security/waf",
+      "v1Path": "/api/v1/ops/security/waf",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "waf"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "waf"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ops",
+      "group": "ops",
+      "method": "POST",
+      "path": "/api/ops/security/integrity/scan",
+      "v1Path": "/api/v1/ops/security/integrity/scan",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "changed",
+        "hasBaseline",
+        "ok",
+        "scanned"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "scanned",
+          "changed",
+          "hasBaseline"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "update",
+      "group": "update",
+      "method": "GET",
+      "path": "/api/update/status",
+      "v1Path": "/api/v1/update/status",
+      "perm": "settings.update",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "channel",
+        "ok",
+        "rootReady",
+        "schema",
+        "version"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "version",
+          "schema",
+          "channel",
+          "rootReady"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "update",
+      "group": "update",
+      "method": "POST",
+      "path": "/api/update/check",
+      "v1Path": "/api/v1/update/check",
+      "perm": "settings.update",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "current",
+        "latest",
+        "manifest",
+        "ok",
+        "update"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "current",
+          "latest",
+          "update",
+          "manifest"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "update",
+      "group": "update",
+      "method": "POST",
+      "path": "/api/update/apply",
+      "v1Path": "/api/v1/update/apply",
+      "perm": "settings.update",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "backup",
+        "file",
+        "message",
+        "ok",
+        "sha256",
+        "upToDate",
+        "version"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "upToDate",
+          "version"
+        ],
+        [
+          "ok",
+          "version",
+          "file",
+          "sha256",
+          "backup",
+          "message"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "guard",
+      "group": "guard",
+      "method": "GET",
+      "path": "/api/guard/status",
+      "v1Path": "/api/v1/guard/status",
+      "perm": "guard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "guard",
+      "group": "guard",
+      "method": "GET",
+      "path": "/api/guard/list",
+      "v1Path": "/api/v1/guard/list",
+      "perm": "guard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "guard",
+      "group": "guard",
+      "method": "POST",
+      "path": "/api/guard/batch",
+      "v1Path": "/api/v1/guard/batch",
+      "perm": "guard.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "code",
+        "data",
+        "error",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "code",
+          "error",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "guard",
+      "group": "guard",
+      "method": "POST",
+      "path": "/api/guard/import",
+      "v1Path": "/api/v1/guard/import",
+      "perm": "guard.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "guard",
+      "group": "guard",
+      "method": "POST",
+      "path": "/api/guard/toggle",
+      "v1Path": "/api/v1/guard/toggle",
+      "perm": "guard.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "jobs",
+      "group": "Jobs",
+      "method": "GET",
+      "path": "/api/jobs",
+      "v1Path": "/api/v1/jobs",
+      "perm": "jobs.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "jobs",
+      "group": "Jobs",
+      "method": "POST",
+      "path": "/api/jobs",
+      "v1Path": "/api/v1/jobs",
+      "perm": "jobs.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "jobs",
+      "group": "Jobs",
+      "method": "GET",
+      "path": "/api/jobs/:id",
+      "v1Path": "/api/v1/jobs/{id}",
+      "perm": "jobs.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "jobs",
+      "group": "Jobs",
+      "method": "POST",
+      "path": "/api/jobs/:id/cancel",
+      "v1Path": "/api/v1/jobs/{id}/cancel",
+      "perm": "jobs.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "jobs",
+      "group": "Jobs",
+      "method": "POST",
+      "path": "/api/jobs/:id/retry",
+      "v1Path": "/api/v1/jobs/{id}/retry",
+      "perm": "jobs.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "jobs",
+      "group": "Jobs",
+      "method": "GET",
+      "path": "/api/jobs/:id/log",
+      "v1Path": "/api/v1/jobs/{id}/log",
+      "perm": "jobs.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "jobs",
+      "group": "Jobs",
+      "method": "DELETE",
+      "path": "/api/jobs/history",
+      "v1Path": "/api/v1/jobs/history",
+      "perm": "jobs.clear",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "audit",
+      "group": "audit",
+      "method": "GET",
+      "path": "/api/audit",
+      "v1Path": "/api/v1/audit",
+      "perm": "audit.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "audit",
+      "group": "audit",
+      "method": "GET",
+      "path": "/api/audit/export",
+      "v1Path": "/api/v1/audit/export",
+      "perm": "audit.export",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "GET",
+      "path": "/api/media/roots",
+      "v1Path": "/api/v1/media/roots",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/roots",
+      "v1Path": "/api/v1/media/roots",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/roots/skeleton",
+      "v1Path": "/api/v1/media/roots/skeleton",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "GET",
+      "path": "/api/media/naming/audit",
+      "v1Path": "/api/v1/media/naming/audit",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "GET",
+      "path": "/api/media/naming/fix/preview",
+      "v1Path": "/api/v1/media/naming/fix/preview",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/naming/fix/apply",
+      "v1Path": "/api/v1/media/naming/fix/apply",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "code",
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "code"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "GET",
+      "path": "/api/media/sources",
+      "v1Path": "/api/v1/media/sources",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/sources",
+      "v1Path": "/api/v1/media/sources",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "GET",
+      "path": "/api/media/sources/probe",
+      "v1Path": "/api/v1/media/sources/probe",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "code",
+        "data",
+        "fixHint",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "code",
+          "fixHint"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "GET",
+      "path": "/api/media/probes",
+      "v1Path": "/api/v1/media/probes",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "GET",
+      "path": "/api/media/library-settings",
+      "v1Path": "/api/v1/media/library-settings",
+      "perm": "media.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/library-settings",
+      "v1Path": "/api/v1/media/library-settings",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/link",
+      "v1Path": "/api/v1/media/link",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/refresh-all",
+      "v1Path": "/api/v1/media/refresh-all",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/webhook-token",
+      "v1Path": "/api/v1/media/webhook-token",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/webhook",
+      "v1Path": "/api/v1/media/webhook",
+      "perm": "public",
+      "public": true,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/roots/migrate/preview",
+      "v1Path": "/api/v1/media/roots/migrate/preview",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "affected",
+        "bytes",
+        "confirm",
+        "dlAffected",
+        "expiresAt",
+        "fileCount",
+        "from",
+        "manifestHash",
+        "ok",
+        "planId",
+        "sameDevice",
+        "to",
+        "warnings"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "planId",
+          "confirm",
+          "from",
+          "to",
+          "sameDevice",
+          "fileCount",
+          "bytes",
+          "manifestHash",
+          "affected",
+          "dlAffected",
+          "warnings",
+          "expiresAt"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/roots/migrate/apply",
+      "v1Path": "/api/v1/media/roots/migrate/apply",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "after",
+        "applied",
+        "before",
+        "downloadRoot",
+        "from",
+        "mode",
+        "ok",
+        "planId",
+        "roots",
+        "to"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "applied",
+          "mode",
+          "from",
+          "to",
+          "before",
+          "after",
+          "roots",
+          "downloadRoot",
+          "planId"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mediaops",
+      "group": "mediaops",
+      "method": "POST",
+      "path": "/api/media/ecosystem/preflight",
+      "v1Path": "/api/v1/media/ecosystem/preflight",
+      "perm": "media.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "GET",
+      "path": "/api/services/matrix",
+      "v1Path": "/api/v1/services/matrix",
+      "perm": "backups.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/services/:name/action",
+      "v1Path": "/api/v1/services/{name}/action",
+      "perm": "backups.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "name"
+      ],
+      "responseKeys": [
+        "code",
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "code"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "GET",
+      "path": "/api/backupv2/targets",
+      "v1Path": "/api/v1/backupv2/targets",
+      "perm": "backups.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "GET",
+      "path": "/api/backupv2",
+      "v1Path": "/api/v1/backupv2",
+      "perm": "backups.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/backupv2/run",
+      "v1Path": "/api/v1/backupv2/run",
+      "perm": "backups.run",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/backupv2/restore/preview",
+      "v1Path": "/api/v1/backupv2/restore/preview",
+      "perm": "backups.restore",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "code",
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data",
+          "code"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/backupv2/restore/apply",
+      "v1Path": "/api/v1/backupv2/restore/apply",
+      "perm": "backups.restore",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "GET",
+      "path": "/api/schedules",
+      "v1Path": "/api/v1/schedules",
+      "perm": "tasks.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/schedules/:id/catchup",
+      "v1Path": "/api/v1/schedules/{id}/catchup",
+      "perm": "tasks.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "GET",
+      "path": "/api/notify",
+      "v1Path": "/api/v1/notify",
+      "perm": "settings.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/notify",
+      "v1Path": "/api/v1/notify",
+      "perm": "settings.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/notify/test",
+      "v1Path": "/api/v1/notify/test",
+      "perm": "settings.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/notify/event",
+      "v1Path": "/api/v1/notify/event",
+      "perm": "settings.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "GET",
+      "path": "/api/health/trend",
+      "v1Path": "/api/v1/health/trend",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "GET",
+      "path": "/api/access/roles",
+      "v1Path": "/api/v1/access/roles",
+      "perm": "users.role.write",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/access/roles",
+      "v1Path": "/api/v1/access/roles",
+      "perm": "users.role.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "GET",
+      "path": "/api/access/sessions",
+      "v1Path": "/api/v1/access/sessions",
+      "perm": "users.session.kick",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/access/sessions/:sid/kick",
+      "v1Path": "/api/v1/access/sessions/{sid}/kick",
+      "perm": "users.session.kick",
+      "public": false,
+      "write": true,
+      "params": [
+        "sid"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/access/tokens",
+      "v1Path": "/api/v1/access/tokens",
+      "perm": "users.token.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "DELETE",
+      "path": "/api/access/tokens/:id",
+      "v1Path": "/api/v1/access/tokens/{id}",
+      "perm": "users.token.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "GET",
+      "path": "/api/orch/stacks",
+      "v1Path": "/api/v1/orch/stacks",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "GET",
+      "path": "/api/orch/stacks/:id/compose",
+      "v1Path": "/api/v1/orch/stacks/{id}/compose",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "GET",
+      "path": "/api/orch/stacks/:id/logs",
+      "v1Path": "/api/v1/orch/stacks/{id}/logs",
+      "perm": "ops.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "POST",
+      "path": "/api/orch/stacks",
+      "v1Path": "/api/v1/orch/stacks",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "DELETE",
+      "path": "/api/orch/stacks/:id",
+      "v1Path": "/api/v1/orch/stacks/{id}",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "POST",
+      "path": "/api/orch/stacks/:id/action",
+      "v1Path": "/api/v1/orch/stacks/{id}/action",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "POST",
+      "path": "/api/orch/sync/preview",
+      "v1Path": "/api/v1/orch/sync/preview",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "POST",
+      "path": "/api/orch/sync/apply",
+      "v1Path": "/api/v1/orch/sync/apply",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "POST",
+      "path": "/api/orch/procedure/preview",
+      "v1Path": "/api/v1/orch/procedure/preview",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "orch",
+      "group": "orch",
+      "method": "POST",
+      "path": "/api/orch/procedure/run",
+      "v1Path": "/api/v1/orch/procedure/run",
+      "perm": "ops.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "meta",
+      "group": "meta",
+      "method": "GET",
+      "path": "/api/capabilities",
+      "v1Path": "/api/v1/capabilities",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "at",
+        "caps",
+        "items",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "at",
+          "items",
+          "caps"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "meta",
+      "group": "meta",
+      "method": "GET",
+      "path": "/api/nav",
+      "v1Path": "/api/v1/nav",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "nav",
+        "ok",
+        "pages",
+        "role"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "role",
+          "pages",
+          "nav"
+        ]
+      ],
+      "responseDynamic": false
+    }
+  ]
+}
