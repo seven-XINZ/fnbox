@@ -40,6 +40,7 @@ const state = {
     { name: 'scratch', driver: 'local', mountpoint: '/var/lib/docker/volumes/scratch/_data', created: '2026-01-03T00:00:00Z', labels: {}, containers: [], sizeBytes: 0 },
   ],
   hostConfig: { c1: { restart: 'unless-stopped', nanoCpus: 500000000, memory: 536870912 }, c2: { restart: 'no', nanoCpus: 0, memory: 0 }, c3: { restart: 'no', nanoCpus: 0, memory: 0 } },
+  busyHostPorts: ['3003'],
 };
 fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
 
@@ -157,6 +158,13 @@ if (args[0] === 'run') {
   if (!im) err('No such image: ' + image);
   if (network && !s.networks.some((n) => n.name === network)) err('network not found: ' + network);
   const id = 'ct' + s.containers.length + '_' + Date.now().toString(36);
+  const hostPort = ports[0] ? ports[0].split('/')[0].split(':')[0] : '';
+  if (s.busyHostPorts && s.busyHostPorts.includes(hostPort)) {
+    const portText0 = ports.map((p) => { const x = p.split('/'); const y = x[0].split(':'); return y[0] + '->' + y[1] + '/' + (x[1] || 'tcp'); }).join(',');
+    s.containers.push({ id, name, image, state: 'created', status: 'Created', ports: portText0, labels: 'fnbox.managed=1', labelsObj: { 'fnbox.managed': '1' }, mounts: vols, envs });
+    save();
+    err('docker: Error response from daemon: failed to set up container networking: Bind for 0.0.0.0:' + hostPort + ' failed: port is already allocated');
+  }
   const portText = ports.map((p) => { const x = p.split('/'); const y = x[0].split(':'); return y[0] + '->' + y[1] + '/' + (x[1] || 'tcp'); }).join(',');
   const labelsObj = { 'fnbox.managed': '1' };
   s.containers.push({ id, name, image, state: 'running', status: 'Up 1 second', ports: portText, labels: 'fnbox.managed=1', labelsObj, mounts: vols, envs });
@@ -213,6 +221,10 @@ try {
   (mi.status === 404 && mi.body.code === 'EIMAGE' ? ok : bad)('缺失镜像被拒', mi.body.code || 'status=' + mi.status);
   const mp = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-port', ports: 'bad', confirm: 'CREATE_CONTAINER' });
   (mp.status === 400 && mp.body.code === 'EINVALID' ? ok : bad)('非法端口映射被拒', mp.body.code || 'status=' + mp.status);
+  const pc = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-conflict', ports: '3003:80', confirm: 'CREATE_CONTAINER' });
+  (pc.status === 409 && pc.body.code === 'EPORT' ? ok : bad)('端口冲突返回 EPORT', pc.body.code || 'status=' + pc.status);
+  c = await call('GET', '/api/docker');
+  (c.body.list?.some((x) => x.name === 'accept-conflict') === false ? ok : bad)('端口冲突失败后无残留容器', 'count=' + (c.body.list || []).length);
   const mv = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-sock', volumes: '/var/run/docker.sock:/var/run/docker.sock', confirm: 'CREATE_CONTAINER' });
   (mv.status === 400 && mv.body.code === 'EPERM' ? ok : bad)('Docker socket 挂载被拒', mv.body.code || 'status=' + mv.status);
   const mr = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-root', volumes: '/:/data', confirm: 'CREATE_CONTAINER' });

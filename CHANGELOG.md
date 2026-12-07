@@ -1,5 +1,15 @@
 # FnBox CHANGELOG
 
+## 1.12.1（2026-12-07）
+
+### 修复
+- 创建容器在端口占用/启动阶段失败时，Docker 可能留下 `Created` 空壳；现在创建失败会按名称回收本次残留，名称冲突分支不回收，避免误删并发创建的容器。
+- 真机验证：NAS 上端口冲突返回 `409 EPORT` 且不再残留测试容器；正常创建、读回、HTTP 访问、停止、启动、重命名、删除全部通过。
+- `accept:docker` 扩到 65 条，新增端口冲突 `EPORT` 与失败后无残留容器回归用例。
+
+### 真机部署记录
+- fnOS 1.2.1202，`appcenter-cli` 以 `root` 直接执行会因 rpcbroker 权限失败；需以 `OfficialAppUsers` 组成员执行，实际使用 `runuser -u trim.preview -g OfficialAppUsers -- appcenter-cli install-local -d <stage>` 完成 1.9.1 → 1.12.0 升级。
+
 ## 1.12.0（2026-12-07）
 
 ### 容器创建向导

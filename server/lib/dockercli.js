@@ -1036,9 +1036,19 @@ export async function createContainer(body = {}) {
   let out;
   try { out = await d(args, { timeout: 30000 }); }
   catch (e) {
-    if (/already in use|Conflict/i.test(e.message)) throw Object.assign(new Error('容器名称已存在：' + name), { status: 409, code: 'ENAME' });
-    if (/port is already allocated|address already in use/i.test(e.message)) throw Object.assign(new Error('主机端口已被占用：' + e.message), { status: 409, code: 'EPORT' });
-    if (/network.*not found|No such network/i.test(e.message)) throw Object.assign(new Error('网络不存在：' + network), { status: 404, code: 'ENETWORK' });
+    const msg = String(e.message || '');
+    const portConflict = /port is already allocated|address already in use/i.test(msg);
+    // 端口冲突优先处理：Docker 已经建好容器、随后网络绑定失败，必须回收，否则会留下 Created 空壳。
+    if (portConflict) {
+      try { await d(['rm', '-f', name], { timeout: 12000 }); } catch {}
+      cache.clear();
+      throw Object.assign(new Error('主机端口已被占用：' + msg), { status: 409, code: 'EPORT' });
+    }
+    if (/already in use|Conflict/i.test(msg)) throw Object.assign(new Error('容器名称已存在：' + name), { status: 409, code: 'ENAME' });
+    // 其他启动失败也可能已创建容器；名称冲突分支不回收，避免误删并发创建的他人容器。
+    try { await d(['rm', '-f', name], { timeout: 12000 }); } catch {}
+    cache.clear();
+    if (/network.*not found|No such network/i.test(msg)) throw Object.assign(new Error('网络不存在：' + network), { status: 404, code: 'ENETWORK' });
     throw e;
   }
   const id = String(out || '').trim().split('\n').pop();
