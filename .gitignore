@@ -3,6 +3,7 @@ dist/
 *.log
 .DS_Store
 data/*.json
+!data/catalog.json
 data/*.env
 .tmp/
 coverage/

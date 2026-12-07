@@ -1,0 +1,482 @@
+[
+  {
+    "id": "jellyfin",
+    "name": "Jellyfin",
+    "category": "影音",
+    "desc": "开源媒体服务器，影视刮削与多端播放",
+    "image": "jellyfin/jellyfin:latest",
+    "port": 8096,
+    "volume": "config",
+    "extra": [
+      "- /dev/dri:/dev/dri"
+    ],
+    "defaultImage": "jellyfin/jellyfin:latest",
+    "communityImages": [
+      {
+        "name": "lscr.io/linuxserver/jellyfin:latest",
+        "tag": "latest",
+        "note": "LinuxServer 维护，硬件转码路径与官方镜像不同"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "navidrome",
+    "name": "Navidrome",
+    "category": "影音",
+    "desc": "轻量音乐服务器，支持 Subsonic 协议",
+    "image": "deluan/navidrome:latest",
+    "port": 4533,
+    "volume": "music",
+    "env": [
+      "ND_MUSICFOLDER=/music"
+    ],
+    "defaultImage": "deluan/navidrome:latest",
+    "communityImages": [
+      {
+        "name": "lscr.io/linuxserver/navidrome:latest",
+        "tag": "latest",
+        "note": "LinuxServer 打包，PUID/PGID 方式运行"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "audiobookshelf",
+    "name": "Audiobookshelf",
+    "category": "影音",
+    "desc": "有声书与播客库，手机端同步进度",
+    "image": "advplyr/audiobookshelf:latest",
+    "port": 13378,
+    "volume": "audiobooks",
+    "defaultImage": "advplyr/audiobookshelf:latest",
+    "communityImages": [
+      {
+        "name": "ghcr.io/advplyr/audiobookshelf:latest",
+        "tag": "latest",
+        "note": "与官方 Docker Hub 同源，GHCR 拉取"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "qbit",
+    "name": "qBittorrent",
+    "category": "下载",
+    "desc": "BT 下载器，Web UI 管理",
+    "image": "linuxserver/qbittorrent:latest",
+    "port": 8080,
+    "volume": "downloads",
+    "env": [
+      "WEBUI_PORT=8080"
+    ],
+    "defaultImage": "linuxserver/qbittorrent:latest",
+    "communityImages": [
+      {
+        "name": "qbittorrentofficial/qbittorrent-nox:latest",
+        "tag": "latest",
+        "note": "qBittorrent 官方 nox 镜像"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "transmission",
+    "name": "Transmission",
+    "category": "下载",
+    "desc": "轻量 BT 客户端，低资源占用",
+    "image": "linuxserver/transmission:latest",
+    "port": 9091,
+    "volume": "downloads",
+    "defaultImage": "linuxserver/transmission:latest",
+    "communityImages": [
+      {
+        "name": "haugene/transmission-openvpn:latest",
+        "tag": "latest",
+        "note": "带 VPN 的社区封装，需额外配置 VPN"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "aria2",
+    "name": "Aria2 + AriaNg",
+    "category": "下载",
+    "desc": "多协议下载器，HTTP/FTP/BT 全支持",
+    "image": "p3terx/aria2-pro:latest",
+    "port": 6800,
+    "volume": "downloads",
+    "defaultImage": "p3terx/aria2-pro:latest",
+    "communityImages": [
+      {
+        "name": "hurlenko/aria2-ariang:latest",
+        "tag": "latest",
+        "note": "AriaNg 前端社区整合版"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "alist",
+    "name": "AList",
+    "category": "网盘",
+    "desc": "聚合阿里云盘、百度网盘等 30+ 存储",
+    "image": "xhofe/alist:latest",
+    "port": 5244,
+    "volume": "alist",
+    "defaultImage": "xhofe/alist:latest",
+    "communityImages": [
+      {
+        "name": "alist666/alist:latest",
+        "tag": "latest",
+        "note": "社区镜像，更新节奏与官方不同"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "pansou",
+    "name": "PanSou",
+    "category": "网盘",
+    "desc": "网盘资源搜索聚合",
+    "image": "ghcr.io/fish2018/pansou:latest",
+    "port": 8888,
+    "volume": "pansou",
+    "defaultImage": "ghcr.io/fish2018/pansou:latest",
+    "communityImages": [
+      {
+        "name": "pansou/pansou:latest",
+        "tag": "latest",
+        "note": "社区同名镜像，来源需自行核验"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "filebrowser",
+    "name": "FileBrowser",
+    "category": "文件",
+    "desc": "网页文件管理器，支持分享与多用户",
+    "image": "filebrowser/filebrowser:latest",
+    "port": 8081,
+    "volume": "files",
+    "defaultImage": "filebrowser/filebrowser:latest",
+    "communityImages": [
+      {
+        "name": "hurlenko/filebrowser:latest",
+        "tag": "latest",
+        "note": "第三方打包，默认配置不同"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "syncthing",
+    "name": "Syncthing",
+    "category": "同步",
+    "desc": "点对点文件同步，跨设备实时一致",
+    "image": "syncthing/syncthing:latest",
+    "port": 8384,
+    "volume": "sync",
+    "defaultImage": "syncthing/syncthing:latest",
+    "communityImages": [
+      {
+        "name": "lscr.io/linuxserver/syncthing:latest",
+        "tag": "latest",
+        "note": "LinuxServer 维护"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "duplicati",
+    "name": "Duplicati",
+    "category": "备份",
+    "desc": "加密增量备份到云盘/NAS",
+    "image": "linuxserver/duplicati:latest",
+    "port": 8200,
+    "volume": "backup",
+    "defaultImage": "linuxserver/duplicati:latest",
+    "communityImages": [
+      {
+        "name": "duplicati/duplicati:latest",
+        "tag": "latest",
+        "note": "Duplicati 官方 Docker 镜像（与 LinuxServer 版并存）"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "vaultwarden",
+    "name": "Vaultwarden",
+    "category": "安全",
+    "desc": "Bitwarden 兼容密码库，自建更安全",
+    "image": "vaultwarden/server:latest",
+    "port": 8082,
+    "volume": "vaultwarden",
+    "defaultImage": "vaultwarden/server:latest",
+    "communityImages": [
+      {
+        "name": "vaultwarden/server:alpine",
+        "tag": "alpine",
+        "note": "Alpine 变体，体积更小"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "nginx-proxy-manager",
+    "name": "Nginx Proxy Manager",
+    "category": "网络",
+    "desc": "图形化反代与证书管理",
+    "image": "jc21/nginx-proxy-manager:latest",
+    "port": 8181,
+    "volume": "npm",
+    "defaultImage": "jc21/nginx-proxy-manager:latest",
+    "communityImages": [
+      {
+        "name": "nginxproxymanager/nginx-proxy-manager:latest",
+        "tag": "latest",
+        "note": "社区维护的 NPM 镜像"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "adguardhome",
+    "name": "AdGuard Home",
+    "category": "网络",
+    "desc": "全网 DNS 去广告与家长控制",
+    "image": "adguard/adguardhome:latest",
+    "port": 3000,
+    "volume": "adguard",
+    "defaultImage": "adguard/adguardhome:latest",
+    "communityImages": [
+      {
+        "name": "adguard/adguardhome:beta",
+        "tag": "beta",
+        "note": "Beta 通道，功能新但稳定性未知"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "tailscale",
+    "name": "Tailscale",
+    "category": "网络",
+    "desc": "零配置组网，外网安全访问 NAS",
+    "image": "tailscale/tailscale:latest",
+    "port": 41641,
+    "volume": "tailscale",
+    "env": [
+      "TS_STATE_DIR=/var/lib/tailscale"
+    ],
+    "defaultImage": "tailscale/tailscale:latest",
+    "communityImages": [
+      {
+        "name": "tailscale/tailscale:latest",
+        "tag": "latest",
+        "note": "官方镜像，需自备 auth key"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "uptime-kuma",
+    "name": "Uptime Kuma",
+    "category": "监控",
+    "desc": "站点与端口可用性监控，告警推送",
+    "image": "louislam/uptime-kuma:latest",
+    "port": 3001,
+    "volume": "uptime",
+    "defaultImage": "louislam/uptime-kuma:latest",
+    "communityImages": [
+      {
+        "name": "louislam/uptime-kuma:1",
+        "tag": "1",
+        "note": "固定 1.x 大版本，避免 latest 漂移"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "glances",
+    "name": "Glances",
+    "category": "监控",
+    "desc": "系统资源 Web 监控面板",
+    "image": "nicolargo/glances:latest",
+    "port": 61208,
+    "volume": "glances",
+    "defaultImage": "nicolargo/glances:latest",
+    "communityImages": [
+      {
+        "name": "nicolargo/glances:latest-full",
+        "tag": "latest-full",
+        "note": "完整依赖变体"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "grafana",
+    "name": "Grafana",
+    "category": "监控",
+    "desc": "可视化仪表盘，接 Prometheus",
+    "image": "grafana/grafana:latest",
+    "port": 3002,
+    "volume": "grafana",
+    "defaultImage": "grafana/grafana:latest",
+    "communityImages": [
+      {
+        "name": "grafana/grafana-oss:latest",
+        "tag": "latest",
+        "note": "开源版镜像"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "immich",
+    "name": "Immich",
+    "category": "照片",
+    "desc": "自建照片备份，人脸识别与相册",
+    "image": "ghcr.io/immich-app/immich-server:release",
+    "port": 2283,
+    "volume": "immich",
+    "defaultImage": "ghcr.io/immich-app/immich-server:release",
+    "communityImages": [
+      {
+        "name": "ghcr.io/immich-app/immich-server:release",
+        "tag": "release",
+        "note": "GHCR 官方发布通道"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "photoprism",
+    "name": "PhotoPrism",
+    "category": "照片",
+    "desc": "AI 相册，自动分类与搜索",
+    "image": "photoprism/photoprism:latest",
+    "port": 2342,
+    "volume": "photoprism",
+    "defaultImage": "photoprism/photoprism:latest",
+    "communityImages": [
+      {
+        "name": "photoprism/photoprism:latest",
+        "tag": "latest",
+        "note": "官方 latest"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "memos",
+    "name": "Memos",
+    "category": "笔记",
+    "desc": "轻量碎片化笔记与知识库",
+    "image": "neosmemo/memos:latest",
+    "port": 5230,
+    "volume": "memos",
+    "defaultImage": "neosmemo/memos:latest",
+    "communityImages": [
+      {
+        "name": "neosmemo/memos:stable",
+        "tag": "stable",
+        "note": "stable 通道"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "outline",
+    "name": "Outline",
+    "category": "笔记",
+    "desc": "团队 Wiki 与文档协作",
+    "image": "outlinewiki/outline:latest",
+    "port": 3003,
+    "volume": "outline",
+    "defaultImage": "outlinewiki/outline:latest",
+    "communityImages": [
+      {
+        "name": "outlinewiki/outline:latest",
+        "tag": "latest",
+        "note": "官方 latest"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "gitea",
+    "name": "Gitea",
+    "category": "开发",
+    "desc": "自建 Git 代码托管",
+    "image": "gitea/gitea:latest",
+    "port": 3004,
+    "volume": "gitea",
+    "defaultImage": "gitea/gitea:latest",
+    "communityImages": [
+      {
+        "name": "gitea/gitea:1",
+        "tag": "1",
+        "note": "固定 1.x 大版本"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "code-server",
+    "name": "Code Server",
+    "category": "开发",
+    "desc": "浏览器里的 VS Code",
+    "image": "codercom/code-server:latest",
+    "port": 8443,
+    "volume": "code",
+    "defaultImage": "codercom/code-server:latest",
+    "communityImages": [
+      {
+        "name": "codercom/code-server:latest",
+        "tag": "latest",
+        "note": "官方 latest"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "homeassistant",
+    "name": "Home Assistant",
+    "category": "智能家居",
+    "desc": "智能家居中枢，本地自动化",
+    "image": "ghcr.io/home-assistant/home-assistant:stable",
+    "port": 8123,
+    "volume": "hass",
+    "defaultImage": "ghcr.io/home-assistant/home-assistant:stable",
+    "communityImages": [
+      {
+        "name": "ghcr.io/home-assistant/home-assistant:stable",
+        "tag": "stable",
+        "note": "GHCR stable"
+      }
+    ],
+    "imagePolicy": "official-first"
+  },
+  {
+    "id": "emby",
+    "name": "Emby",
+    "category": "影音",
+    "desc": "媒体服务器，硬件转码支持好",
+    "image": "emby/embyserver:latest",
+    "port": 8097,
+    "volume": "emby",
+    "defaultImage": "emby/embyserver:latest",
+    "communityImages": [
+      {
+        "name": "amilys/embyserver:latest",
+        "tag": "latest",
+        "note": "社区第三方构建，不包含官方授权"
+      }
+    ],
+    "imagePolicy": "official-first"
+  }
+]
