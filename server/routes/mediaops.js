@@ -5,6 +5,7 @@ import path from 'node:path';
 import { candidates as pathCandidates } from '../lib/pathcatalog.js';
 import { ecosystemList, ECOSYSTEM_CONFLICTS } from '../lib/media-ecosystem.js';
 import * as dockercli from '../lib/dockercli.js';
+import { normalizeDiskError } from '../core/errors.js';
 import {
   STANDARD_DIRS, SOURCE_KINDS, ensureSkeleton, auditNaming, applyNamingFix,
   probeSource, probeComponent, rootFromSettings, libraryLock, canRefresh, resetRefresh,
@@ -287,7 +288,10 @@ export default function routes(ctx) {
         const to = path.resolve(String(body.to || ''));
         if (!body.from || !body.to) throw fail('请填写源目录和目标目录', 400, 'EPATH');
         if (from === to) throw fail('源目录和目标目录不能相同', 400, 'EPATH');
-        if (!fs.existsSync(from) || !fs.statSync(from).isDirectory()) throw fail('源目录不存在或不是目录', 404, 'ENOTFOUND');
+        let fromStat;
+        try { fromStat = fs.statSync(from); }
+        catch (e) { throw normalizeDiskError(e, { offlineOnMissing: true, message: '媒体根离线或挂载点不可达' }); }
+        if (!fromStat.isDirectory()) throw fail('源目录不是目录', 400, 'EPATH');
         if (!insideRoots(ctx, from)) throw fail('源目录不在授权范围内', 403, 'EPATH');
         if (!insideRoots(ctx, to)) throw fail('目标目录不在授权范围内', 403, 'EPATH');
         if (to.startsWith(from + path.sep)) throw fail('目标目录不能位于源目录内部', 400, 'EPATH');
@@ -326,7 +330,10 @@ export default function routes(ctx) {
         const to = path.resolve(String(body.to || ''));
         if (!from || !to) throw fail('请填写源目录和目标目录', 400, 'EPATH');
         if (!insideRoots(ctx, from) || !insideRoots(ctx, to)) throw fail('目录不在授权范围内', 403, 'EPATH');
-        if (!fs.existsSync(from) || !fs.statSync(from).isDirectory()) throw fail('源目录不存在或不是目录', 404, 'ENOTFOUND');
+        let fromStat;
+        try { fromStat = fs.statSync(from); }
+        catch (e) { throw normalizeDiskError(e, { offlineOnMissing: true, message: '媒体根离线或挂载点不可达' }); }
+        if (!fromStat.isDirectory()) throw fail('源目录不是目录', 400, 'EPATH');
         if (to.startsWith(from + path.sep)) throw fail('目标目录不能位于源目录内部', 400, 'EPATH');
         if (fs.existsSync(to)) throw fail('目标目录已存在，请重新预演', 409, 'EEXIST');
         const parent = path.dirname(to);
@@ -349,6 +356,8 @@ export default function routes(ctx) {
           else fs.cpSync(from, to, { recursive: true, force: false, errorOnExist: true });
         } catch (e) {
           if (!sameDevice && fs.existsSync(to)) { try { fs.rmSync(to, { recursive: true, force: true }); } catch {} }
+          const disk = normalizeDiskError(e, { message: '磁盘写入失败，迁移未完成' });
+          if (disk !== e) throw disk;
           throw Object.assign(e, { status: 500, code: 'EMIGRATE', mode, from, to });
         }
         const after = scanTree(to);

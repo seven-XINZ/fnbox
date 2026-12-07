@@ -1,0 +1,197 @@
+{
+  "generatedAt": "2026-12-07T11:00:20.644Z",
+  "sourceRoot": "server/lib",
+  "modules": [
+    {
+      "file": "server/lib/media-ecosystem.js",
+      "symbols": [
+        {
+          "name": "ECOSYSTEM_CONFLICTS",
+          "kind": "const",
+          "line": 3
+        },
+        {
+          "name": "FNOS_ECOSYSTEM",
+          "kind": "const",
+          "line": 9
+        },
+        {
+          "name": "ecosystemList",
+          "kind": "function",
+          "line": 152
+        }
+      ]
+    },
+    {
+      "file": "server/lib/media.js",
+      "symbols": [
+        {
+          "name": "TEMPLATES",
+          "kind": "const",
+          "line": 12
+        },
+        {
+          "name": "resolveMediaImage",
+          "kind": "function",
+          "line": 439
+        },
+        {
+          "name": "validateImageRef",
+          "kind": "function",
+          "line": 474
+        },
+        {
+          "name": "rejectsImageName",
+          "kind": "function",
+          "line": 489
+        },
+        {
+          "name": "normalizeImage",
+          "kind": "function",
+          "line": 493
+        },
+        {
+          "name": "templateById",
+          "kind": "function",
+          "line": 497
+        },
+        {
+          "name": "buildCompose",
+          "kind": "function",
+          "line": 505
+        },
+        {
+          "name": "request",
+          "kind": "function",
+          "line": 650
+        },
+        {
+          "name": "trimAuthx",
+          "kind": "function",
+          "line": 713
+        },
+        {
+          "name": "trimApi",
+          "kind": "function",
+          "line": 722
+        },
+        {
+          "name": "trimSnapshot",
+          "kind": "function",
+          "line": 751
+        },
+        {
+          "name": "embySnapshot",
+          "kind": "function",
+          "line": 780
+        },
+        {
+          "name": "embyAddLibrary",
+          "kind": "function",
+          "line": 803
+        },
+        {
+          "name": "embyScan",
+          "kind": "function",
+          "line": 818
+        },
+        {
+          "name": "plexSnapshot",
+          "kind": "function",
+          "line": 828
+        },
+        {
+          "name": "plexScan",
+          "kind": "function",
+          "line": 853
+        },
+        {
+          "name": "basicSnapshot",
+          "kind": "function",
+          "line": 866
+        },
+        {
+          "name": "portOpen",
+          "kind": "function",
+          "line": 876
+        },
+        {
+          "name": "matchContainer",
+          "kind": "function",
+          "line": 905
+        },
+        {
+          "name": "detectFromContainers",
+          "kind": "function",
+          "line": 914
+        }
+      ]
+    },
+    {
+      "file": "server/lib/mediaops.js",
+      "symbols": [
+        {
+          "name": "STANDARD_DIRS",
+          "kind": "const",
+          "line": 9
+        },
+        {
+          "name": "rootFromSettings",
+          "kind": "function",
+          "line": 11
+        },
+        {
+          "name": "ensureSkeleton",
+          "kind": "function",
+          "line": 24
+        },
+        {
+          "name": "desiredMovieDir",
+          "kind": "function",
+          "line": 44
+        },
+        {
+          "name": "auditNaming",
+          "kind": "function",
+          "line": 51
+        },
+        {
+          "name": "applyNamingFix",
+          "kind": "function",
+          "line": 113
+        },
+        {
+          "name": "probeSource",
+          "kind": "function",
+          "line": 183
+        },
+        {
+          "name": "SOURCE_KINDS",
+          "kind": "const",
+          "line": 235
+        },
+        {
+          "name": "probeComponent",
+          "kind": "function",
+          "line": 239
+        },
+        {
+          "name": "canRefresh",
+          "kind": "function",
+          "line": 275
+        },
+        {
+          "name": "resetRefresh",
+          "kind": "function",
+          "line": 283
+        },
+        {
+          "name": "libraryLock",
+          "kind": "function",
+          "line": 287
+        }
+      ]
+    }
+  ],
+  "total": 35
+}

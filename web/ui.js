@@ -125,6 +125,13 @@
     return t.content.firstElementChild;
   }
 
+  function errorText(e, fallback = '操作失败') {
+    const code = String((e && e.code) || '');
+    if (code === 'EDISK_OFFLINE') return '磁盘离线或挂载点不可达，请检查硬盘连接与存储挂载后重试';
+    if (code === 'EDISK_READONLY') return '磁盘处于只读状态，请检查文件系统只读标记或存储空间写保护';
+    return (e && (e.fixHint || e.message)) || fallback;
+  }
+
   function toast(msg, kind = 'ok', ms = 3200) {
     const box = document.getElementById('toasts');
     if (!box) return;
@@ -206,7 +213,7 @@
           const r = await opts.onOk(box);
           if (r !== false) close();
         } catch (e) {
-          toast(e.message || '操作失败', 'err');
+          toast(errorText(e), 'err');
         } finally { btn.disabled = false; }
       } else close();
     });
@@ -323,5 +330,5 @@
     return box;
   }
 
-  window.FB = { url, base: () => APP_BASE, icon, esc, bytes, rate, dur, ago, dateTime, pct, meterClass, levelClass, badge, el, toast, drawer, modal, confirm, sparkline, donut, empty, bar, overlay, player, embedPlayer: (src, title) => player(src, title, { embed: true }) };
+  window.FB = { url, base: () => APP_BASE, icon, esc, bytes, rate, dur, ago, dateTime, pct, meterClass, levelClass, badge, el, toast, errorText, drawer, modal, confirm, sparkline, donut, empty, bar, overlay, player, embedPlayer: (src, title) => player(src, title, { embed: true }) };
 })();

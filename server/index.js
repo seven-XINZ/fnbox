@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { sendJson, sendError, sendText, readJson, sseStart } from './core/http.js';
 import { Store } from './core/store.js';
 import { audit, auditList, configure as configureAudit } from './core/audit.js';
-import { ApiError, fail, okBody } from './core/errors.js';
+import { ApiError, fail, okBody, normalizeDiskError } from './core/errors.js';
 import * as capsLib from './core/caps.js';
 import * as events from './core/events.js';
 import * as jobs from './core/jobs.js';
@@ -111,8 +111,24 @@ const ctx = {
 };
 
 events.configure({ dataDir: DATA_DIR });
-jobs.configure({ dataDir: DATA_DIR, events });
 configureAudit({ dataDir: DATA_DIR });
+jobs.configure({
+  dataDir: DATA_DIR,
+  events,
+  onFailure: (job) => {
+    const reason = String(job.failureReason || '');
+    audit(store, '任务失败', job.title, {
+      who: 'system',
+      actor: 'system',
+      target: job.id,
+      jobId: job.id,
+      result: 'failed',
+      danger: true,
+      after: { errCode: job.errCode, reason, diskRef: job.diskRef || '' },
+      jobFailed: reason ? { reason, diskRef: job.diskRef || '' } : null,
+    });
+  },
+});
 
 /* ---------------- 路由注册 ---------------- */
 import authRoutes from './routes/auth.js';
@@ -359,9 +375,10 @@ async function handle(req, res) {
         } catch {}
       }
     } catch (e) {
-      if (!res.headersSent) sendError(res, e);
+      const normalized = normalizeDiskError(e);
+      if (!res.headersSent) sendError(res, normalized);
       else res.end();
-      if (process.env.SS_DEBUG) console.error('[route]', route.path, e);
+      if (process.env.SS_DEBUG) console.error('[route]', route.path, normalized, e);
     }
     if (process.env.SS_DEBUG) {
       console.log(`${req.method} ${urlPath} ${res.statusCode} ${Date.now() - started}ms`);

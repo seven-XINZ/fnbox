@@ -1,0 +1,20 @@
+# FnBox 自主推进进度
+
+任务书：T1–T8，一任务一 commit `[T<n>]`。状态只有 DONE / BLOCKED / PENDING-HW / PENDING-ENV / PENDING-CLIENT。
+
+| 任务 | 状态 | 交付 |
+| --- | --- | --- |
+| T1 磁盘故障验收包 | DONE（E2 PENDING-HW） | `docs/progress/T1-disk-fault.md`、`acceptance/disk-fault-20261207-190020.md` |
+| T2 OpenAPI 全量契约 | PENDING | — |
+| T3 Token 拒绝路径验收 | PENDING | — |
+| T4 Docker rebuild 纳入 Procedure | PENDING | — |
+| T5 告警联动诊断快照 | PENDING | — |
+| T6 归属地溯源 | PENDING | — |
+| T7 MCP 桌面互操作验收 | PENDING | — |
+| T8 2.0 可替代性检查 | PENDING | — |
+
+## T1 摘要
+
+- 已落地：`EDISK_OFFLINE`/`EDISK_READONLY`、`jobFailureFields`、Job 失败审计 `jobFailed`、媒体迁移 stat/copy 映射、前端错误文案、媒体符号导出脚本、磁盘故障验收脚本与报告。
+- 验证：`npm run check`、`npm test`（168 通过）、`npm run arch`（4 通过）、`accept-disk-fault.sh` E1 PASS / E3 PASS(SIMULATED)。
+- 未闭环：E2 需要真实 loop/只读挂载，当前沙箱无 mount 权限，标 `PENDING-HW` 并附清单。

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/seven-XINZ/fnbox/schema/audit-event.json",
+  "title": "FnBox audit event",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "id",
+    "at",
+    "who",
+    "actor",
+    "action",
+    "target",
+    "detail",
+    "result",
+    "jobId",
+    "uid",
+    "root",
+    "danger"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "at": { "type": "integer", "minimum": 0 },
+    "who": { "type": "string" },
+    "actor": { "type": "string" },
+    "ip": { "type": "string" },
+    "ua": { "type": "string" },
+    "action": { "type": "string", "minLength": 1 },
+    "target": { "type": "string" },
+    "detail": { "type": "string" },
+    "before": { "type": ["object", "array", "string", "number", "boolean", "null"] },
+    "after": { "type": ["object", "array", "string", "number", "boolean", "null"] },
+    "result": { "type": "string", "enum": ["ok", "fail", "failed", "canceled", "partial"] },
+    "jobId": { "type": "string" },
+    "uid": { "type": ["integer", "null"] },
+    "root": { "type": "boolean" },
+    "danger": { "type": "boolean" },
+    "jobFailed": {
+      "type": ["object", "null"],
+      "description": "job.failed 事件的结构化快照；非任务失败审计为 null。",
+      "required": ["reason", "diskRef"],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": ["disk_offline", "disk_readonly", "io_error", "hash_mismatch"]
+        },
+        "diskRef": { "type": "string" }
+      }
+    }
+  }
+}

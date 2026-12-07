@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { jobFailureFields } from './errors.js';
 
 const MAX_CONCURRENT = 3;
 const MAX_LOG = 500;
@@ -25,10 +26,12 @@ let seq = 0;
 let dataDir = '';
 let bus = null;
 let persistTimer = null;
+let onFailure = null;
 
 export function configure(opts = {}) {
   dataDir = opts.dataDir || dataDir;
   bus = opts.events || bus;
+  onFailure = typeof opts.onFailure === 'function' ? opts.onFailure : onFailure;
   if (!dataDir) return;
   try {
     const file = path.join(dataDir, 'jobs.json');
@@ -191,7 +194,17 @@ function runNow(job) {
     .catch((e) => {
       clearTimeout(timer);
       if (job.cancelRequested || abort.signal.aborted) finish(job, 'canceled', { result: null, errCode: 'EJOBCANCELED' });
-      else finish(job, 'failed', { error: String(e.message || e), errCode: e.code || 'EPERM' });
+      else {
+        const fields = jobFailureFields(e, {
+          diskRef: job.args?.diskRef || job.args?.root || job.args?.mediaRoot || job.args?.target || '',
+        });
+        finish(job, 'failed', {
+          error: String(e.message || e),
+          errCode: fields.errCode,
+          failureReason: fields.reason,
+          diskRef: fields.diskRef,
+        });
+      }
     });
 }
 
@@ -203,6 +216,9 @@ function finish(job, state, patch = {}) {
   if (job.resourceKey) activeResources.delete(job.resourceKey);
   save();
   emitJob(job, state);
+  if (state === 'failed') {
+    try { onFailure?.(job); } catch {}
+  }
   drain();
 }
 

@@ -81,7 +81,7 @@
         try {
           data = await ctx.api('/api/media/overview');
         } catch (e) {
-          host.innerHTML = FB.empty('warning', '读取媒体服务失败', esc(e.message));
+          host.innerHTML = FB.empty('warning', '读取媒体服务失败', esc(FB.errorText(e)));
           return;
         }
         render();
@@ -276,7 +276,7 @@
                 ${warn || conflict ? `<div class="card mb10"><div class="card-body small"><div class="b">预检提示</div><ul style="margin:6px 0 0 18px">${warn}${conflict}</ul></div></div>` : ''}
                 <div class="b mb6">Compose 片段（复制后自行核对镜像/端口/卷）</div>
                 <pre class="mono small" style="white-space:pre-wrap;word-break:break-all;background:var(--bg-soft);padding:12px;border-radius:8px">${esc(d.compose || '')}</pre>`, { wide: true });
-            } catch (e) { FB.toast(e.message, 'err'); }
+            } catch (e) { FB.toast(FB.errorText(e), 'err'); }
           })
         );
         host.querySelectorAll('.js-install').forEach((b) =>
@@ -292,7 +292,7 @@
                 <div class="table-wrap"><table class="tbl"><thead><tr><th>组件</th><th>端口</th><th>结果</th><th>详情</th></tr></thead><tbody>${rows}</tbody></table></div>
                 <div class="hint dim tiny mt10">自检只验证本机端口与 HTTP 活性；账号、API Key、站点索引器和媒体目录一致性仍需按官方文档在 Web 内完成。</div>`, { wide: true });
             } catch (e) {
-              FB.toast(e.message, 'err');
+              FB.toast(FB.errorText(e), 'err');
             }
           })
         );
@@ -308,7 +308,7 @@
               await ctx.api('/api/media/scan', { method: 'POST', body: JSON.stringify({ kind: b.dataset.kind }) });
               FB.toast('已触发扫描', 'ok');
             } catch (e) {
-              FB.toast(e.message, 'err');
+              FB.toast(FB.errorText(e), 'err');
             }
           })
         );
@@ -324,7 +324,7 @@
               await ctx.api('/api/media/adopt', { method: 'POST', body: JSON.stringify({ id: b.dataset.id }) });
               FB.toast('已接管，现有容器未改动', 'ok');
               load();
-            } catch (e) { FB.toast(e.message, 'err'); }
+            } catch (e) { FB.toast(FB.errorText(e), 'err'); }
           })
         );
         host.querySelectorAll('.js-dep-act').forEach((b) =>
@@ -338,7 +338,7 @@
               FB.toast('已提交', 'ok');
               setTimeout(load, 1200);
             } catch (e) {
-              FB.toast(e.message, 'err');
+              FB.toast(FB.errorText(e), 'err');
             }
           })
         );
@@ -383,7 +383,7 @@
                 dep.compose = ta.value;
                 FB.toast(redeploy ? '已保存并开始重新部署' : 'Compose 已保存', 'ok');
                 setTimeout(load, redeploy ? 1600 : 300);
-              } catch (e) { FB.toast(e.message, 'err'); }
+              } catch (e) { FB.toast(FB.errorText(e), 'err'); }
             };
             if (!adopted) {
               dr.body.querySelector('#dep-save').addEventListener('click', () => save(false));
@@ -677,7 +677,7 @@
             progress(r.entry, tpl, dr);
             load();
           } catch (e) {
-            FB.toast(e.message, 'err');
+            FB.toast(FB.errorText(e), 'err');
           }
         });
       }
@@ -769,7 +769,7 @@
             load();
           } catch (e) {
             btn.disabled = false;
-            dr.body.querySelector('#mc-result').innerHTML = `<div class="hint" style="color:#ffb0b0">${esc(e.message)}</div>`;
+            dr.body.querySelector('#mc-result').innerHTML = `<div class="hint" style="color:#ffb0b0">${esc(FB.errorText(e))}</div>`;
           }
         });
       }
@@ -810,7 +810,7 @@
             dr.close();
             load();
           } catch (e) {
-            FB.toast(e.message, 'err');
+            FB.toast(FB.errorText(e), 'err');
           }
         });
         dr.body.querySelector('#mc-off')?.addEventListener('click', async () => {
@@ -821,7 +821,7 @@
             dr.close();
             load();
           } catch (e) {
-            FB.toast(e.message, 'err');
+            FB.toast(FB.errorText(e), 'err');
           }
         });
         dr.body.querySelectorAll('.js-plex-scan').forEach((b) =>
@@ -830,7 +830,7 @@
               await ctx.api('/api/media/scan', { method: 'POST', body: JSON.stringify({ kind: 'plex', section: b.dataset.key }) });
               FB.toast('已触发 Plex 扫描', 'ok');
             } catch (e) {
-              FB.toast(e.message, 'err');
+              FB.toast(FB.errorText(e), 'err');
             }
           })
         );
@@ -853,7 +853,7 @@
             load();
           } catch (e) {
             btn.disabled = false;
-            FB.toast(e.message, 'err');
+            FB.toast(FB.errorText(e), 'err');
           }
         });
       }

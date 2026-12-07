@@ -50,23 +50,23 @@
 
           host.querySelectorAll('.js-toggle').forEach((c) => c.addEventListener('change', async () => {
             try { await ctx.api('/api/tasks/' + c.dataset.id, { method: 'PATCH', body: JSON.stringify({ enabled: c.checked }) }); load(); }
-            catch (e) { FB.toast(e.message, 'err'); c.checked = !c.checked; }
+            catch (e) { FB.toast(FB.errorText(e), 'err'); c.checked = !c.checked; }
           }));
           host.querySelectorAll('.js-run').forEach((b) => b.addEventListener('click', async () => {
             try { await ctx.api('/api/tasks/' + b.dataset.id + '/run', { method: 'POST' }); FB.toast('已触发'); setTimeout(load, 800); }
-            catch (e) { FB.toast(e.message, 'err'); }
+            catch (e) { FB.toast(FB.errorText(e), 'err'); }
           }));
           host.querySelectorAll('.js-del').forEach((b) => b.addEventListener('click', async () => {
             const ok = await FB.confirm({ title: '删除任务', text: '删除后不可恢复。', okText: '删除' });
             if (!ok) return;
-            try { await ctx.api('/api/tasks/' + b.dataset.id, { method: 'DELETE' }); load(); } catch (e) { FB.toast(e.message, 'err'); }
+            try { await ctx.api('/api/tasks/' + b.dataset.id, { method: 'DELETE' }); load(); } catch (e) { FB.toast(FB.errorText(e), 'err'); }
           }));
           host.querySelectorAll('.js-edit').forEach((b) => b.addEventListener('click', () => {
             const t = tasks.find((x) => x.id === b.dataset.id);
             host.querySelector('#tk-out').textContent = t.lastOutput || '(尚未执行)';
             openForm(t);
           }));
-        } catch (e) { host.querySelector('#tk-body').innerHTML = `<tr><td colspan="6" class="dim">${esc(e.message)}</td></tr>`; }
+        } catch (e) { host.querySelector('#tk-body').innerHTML = `<tr><td colspan="6" class="dim">${esc(FB.errorText(e))}</td></tr>`; }
       }
 
       function openForm(t) {

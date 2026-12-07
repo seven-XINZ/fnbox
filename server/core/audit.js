@@ -59,6 +59,7 @@ export function audit(store, action, detail = '', meta = {}) {
     after: meta.after === undefined ? null : meta.after,
     result: meta.result || 'ok',
     jobId: meta.jobId || '',
+    jobFailed: meta.jobFailed && typeof meta.jobFailed === 'object' ? meta.jobFailed : null,
     uid,
     root: uid === 0,
     danger,
