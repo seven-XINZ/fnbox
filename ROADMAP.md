@@ -10,13 +10,13 @@ FnBox 的底座优势已经成立：原生 `.fpk`、Node 单进程、零第三�
 
 1.15.0 已把“功能广度打开、体系化深度不足”的主要缺口收口：模块边界有 `npm run arch`，导航权限有 67 个权限键与三角色矩阵，核心 API v1 有 OpenAPI 与错误码冻结，Procedure 已落到 OpenResty 与媒体迁移，媒体索引升级为预检，地图升级为诊断钻取，MCP/SBOM/废弃策略也已落地。
 
-**1.15.0 的三阶段机制已全部交付**：工程底座、RBAC、API v1、Procedure、媒体预检、地图诊断、MCP/SBOM/废弃策略均有代码、文档与自动化证据。目标机 `192.168.3.20` 的真实 OpenResty/媒体迁移、三角色导航和 MCP 客户端回归属于**发布后验证项**，不是本轮代码 DoD；本 VM 无法直连其 SSH/服务端口，不在本环境伪造真机结果。1.16 再把已验证的机制放到目标机跑通并扩展全量 OpenAPI。
+**1.15.0 的三阶段机制已全部交付，并已完成目标机 API 真机验收（2026-12-07）**：工程底座、RBAC、API v1、Procedure、媒体预检、地图诊断、MCP/SBOM/废弃策略均有代码、文档与自动化证据；目标机 `xinz-fnos` 已验证 1.15.0 安装/启动、三角色导航、OpenResty 应用/回滚、MCP 8 只读工具，以及媒体同盘 rename 与 loop ext4 跨设备 copy+hash。仍未覆盖目标机浏览器内嵌页的六视口视觉回归和物理双盘/磁盘故障场景，详见 [`docs/真机验收-1.15.0.md`](docs/真机验收-1.15.0.md)。
 
 ## 二、四栏路线图
 
 | 已完成（1.15.0） | 下一步（1.16.x） | 考虑中（1.17+） | 不做 |
 | --- | --- | --- | --- |
-| **工程底座**：`ROADMAP.md`、issue 模板、架构契约 + `npm run arch`、测试矩阵、fnOS 兼容探测 + 启动自检。 | **真机回归**：目标机三角色 × 20 导航项；真实 OpenResty `preview → APPLY → -t → reload → 回滚`；媒体跨盘迁移；MCP 客户端实测。 | **1.17.0 Procedure 扩展**：把 Docker `rebuild` 的 `dryRun` 纳入统一 `planId`，不破坏现有接口。 | 不做通用文件同步（只做 NAS 内文件管理与备份）。 |
+| **工程底座**：`ROADMAP.md`、issue 模板、架构契约 + `npm run arch`、测试矩阵、fnOS 兼容探测 + 启动自检。 | **真机收尾**：目标机六视口视觉回归；物理双盘/磁盘故障；真实 MCP 桌面客户端。 | **1.17.0 Procedure 扩展**：把 Docker `rebuild` 的 `dryRun` 纳入统一 `planId`，不破坏现有接口。 | 不做通用文件同步（只做 NAS 内文件管理与备份）。 |
 | **导航权限**：67 权限键、`/api/capabilities`、`/api/nav`、`admin/operator/viewer`、前端按角色隐藏、路由 fail-closed。 | **1.16.1 稳定面补全**：OpenAPI 从 17 条代表路径扩到四组全量；按 OpenAPI 生成契约测试。 | **1.17.1 媒体多选预检**：多项目组合的冲突/端口/目录预检；仍不下载、不安装。 | 不做媒体服务器本体（Emby/Jellyfin/MoviePilot 只做部署与连接）。 |
 | **核心 API v1**：Docker/文件/存储/Job 四组别名 + envelope；21 个稳定错误码；`npm run api:check`。 | **1.16.2 外部消费方**：给脚本/Agent 的 Bearer Token 权限子集与过期策略做端到端验收。 | **1.18.0 地图归属地治理**：归属地库更新机制、隐私边界、旧 hits 的 `host` 回填。 | 不做多租户 SaaS 面板。 |
 | **Procedure**：`planId`、10 分钟 TTL、一次性；OpenResty 应用/备份/`-t`/reload/回滚；媒体同盘 rename + 跨盘 copy+hash。 | **1.16.3 告警联动**：地图诊断 → 告警事件 → 审计的自动关联，而不是手工钻取。 | **1.18.1 Agent 写操作**：仅限显式授权 + Procedure 确认词；默认仍关闭。 | 不做绕过 fnOS 权限模型的特权通道。 |
@@ -33,7 +33,7 @@ FnBox 的底座优势已经成立：原生 `.fpk`、Node 单进程、零第三�
 | 工作项 | 交付 | 出口条件 | 状态 |
 | --- | --- | --- | --- |
 | 模块边界契约 | `docs/architecture-contract.md`：core/lib/routes/modules 四层职责、允许依赖、页面模块接口 | `npm run arch` 通过；新增跨层依赖必须显式登记 | 完成（4/0） |
-| 测试分层 | `accept:manage`、`accept:docker`、`accept:procedure`、`accept:jobs`、`accept:sse`、`mcp`；矩阵见 `docs/testing-matrix.md` | 高风险链路有场景级验收；fake 与真机证据分开记录 | 完成（fake/临时实例） |
+| 测试分层 | `accept:manage`、`accept:docker`、`accept:procedure`、`accept:jobs`、`accept:sse`、`mcp`；矩阵见 `docs/testing-matrix.md` | 高风险链路有场景级验收；fake 与真机证据分开记录 | 完成（fake/临时实例 + API 真机） |
 | 公开路线图 | `ROADMAP.md`、`.github/ISSUE_TEMPLATE/*`、`.github/labels.yml` | 四栏与版本号挂钩；bug/功能/安全入口可用 | 完成 |
 | 兼容性矩阵 | `docs/fnos-compatibility.md` + `GET /api/compat` + 启动自检 | 记录已验证 fnOS 版本；失败给出降级提示，不静默 | 完成（机制） |
 
@@ -44,7 +44,7 @@ FnBox 的底座优势已经成立：原生 `.fpk`、Node 单进程、零第三�
 | 工作项 | 交付 | 出口条件 | 状态 |
 | --- | --- | --- | --- |
 | 核心 API v1 | `/api/v1` 契约 + OpenAPI；Docker / 文件 / 存储 / Job | 统一 `{ok,data,code,message}`；minor 内不破坏；废弃走窗口 | 完成（17 路径 / 21 错误码）；全量扩展列入 1.16 |
-| Procedure 层 | `docs/procedure-contract.md`；OpenResty 配置变更、媒体库路径迁移 | `preview → 确认 → execute → rollback/readback`；每步有审计 | 完成（18/0；目标机回归见发布后验证） |
+| Procedure 层 | `docs/procedure-contract.md`；OpenResty 配置变更、媒体库路径迁移 | `preview → 确认 → execute → rollback/readback`；每步有审计 | 完成（18/0；目标机应用/回滚已验收） |
 | 媒体中心半自动化 | Compose 片段、依赖冲突、端口预检 | 不自动安装、不下载；生成物需用户确认 | 完成（单项目） |
 | 可观测性诊断 | 访问异常 → 站点/容器 → 审计钻取 | 能从地图事件跳到具体对象与记录 | 完成（API + UI） |
 
@@ -59,7 +59,7 @@ FnBox 的底座优势已经成立：原生 `.fpk`、Node 单进程、零第三�
 
 ## 四、优先级
 
-1. **目标机真机回归**：三角色 × 20 导航、OpenResty 应用/回滚、媒体迁移、MCP 客户端。没有真机证据，不把 1.15 的“机制完成”说成“上线完成”。
+1. **目标机真机收尾**：六视口视觉回归、物理双盘/磁盘故障、真实 MCP 桌面客户端。三角色导航、OpenResty 应用/回滚、媒体 loop ext4 跨设备、MCP HTTP JSON-RPC 已在 2026-12-07 验收。
 2. **OpenAPI 全量与契约测试**：四组从 17 条代表路径扩到全量，按 OpenAPI 生成测试。
 3. **Procedure 扩展**：Docker rebuild 纳入统一 planId；再评估更多高风险操作。
 

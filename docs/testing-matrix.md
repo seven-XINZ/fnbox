@@ -19,15 +19,15 @@
 | MCP | `npm run mcp` | 默认关闭、8 只读工具、写工具拒绝、审计 | 11 / 0 |
 | Docker 验收 | `npm run accept:docker` | fake CLI：创建、重建、回滚、端口冲突、网络、卷、编排 | 79 / 0 |
 | UI | `node scripts/ui-check.mjs` | 六视口 × 20 页面；无脚本异常、无横向溢出 | 全绿 |
-| 真机 | 目标机手工矩阵 | 目标机角色矩阵、真实读写读回、审计证据 | 待目标机回归 |
+| 真机 | 目标机手工矩阵 | 三角色导航、OpenResty 应用/回滚、媒体同盘 + loop ext4 跨设备、MCP HTTP JSON-RPC、审计 | 通过（2026-12-07，详见 `docs/真机验收-1.15.0.md`） |
 
 ## 二、高风险链路矩阵
 
 | 链路 | fake/单元 | 真机 | 拒绝路径 | 读回 |
 | --- | --- | --- | --- | --- |
 | Docker 容器重建 | `accept:docker` 已覆盖 | 1.14.0 已做；1.16 继续 | 缺确认词、foreign/compose 容器 | 新容器 ID、资源限制、旧容器回滚 |
-| OpenResty 配置变更 | `accept:procedure` 已覆盖 | 待目标机临时站点 | 未接管、无 `-t`、端口冲突 | 配置 hash、`-t`、reload、站点状态 |
-| 媒体库路径迁移 | `accept:procedure` 已覆盖同盘/冲突 | 待目标机临时目录 | 跨盘、目标已存在、非自管容器 | manifest、媒体根设置 |
+| OpenResty 配置变更 | `accept:procedure` 已覆盖 | 已做：临时站点 + pause 注入 reload 失败 | 未接管、无 `-t`、端口冲突 | 配置 hash、`-t`、reload、站点状态、回滚删除 |
+| 媒体库路径迁移 | `accept:procedure` 已覆盖同盘/冲突 | 已做：同盘 rename + loop ext4 跨设备 copy | 跨盘、目标已存在、非自管容器 | manifest、媒体根设置 |
 | Job 并发/取消 | `accept:jobs` + `npm test` | 不需要真机破坏性 | 超限、重复 idemKey | 状态、日志、审计 |
 | SSE 断线重连 | `accept:sse` + `npm test` | 浏览器弱网 | 断开、重连、Last-Event-ID | 事件不丢/不重复 |
 | 文件 scope/硬删 | `npm test` 已覆盖 | 1.15 真机临时文件 | 越界、危险目录、缺确认名 | 回收站/还原/硬删后 stat |
@@ -35,10 +35,10 @@
 
 ## 三、缺口与下一步
 
-1. 目标机 `192.168.3.20` 跑三种角色 × 20 导航项，每个写操作记录请求/响应/读回/审计；本 VM 无法直连其 SSH/服务端口。
-2. OpenResty 应用与媒体跨盘迁移需在目标机临时站点/临时目录做一次真实回归；fake 只证明逻辑，不证明宿主环境。
-3. UI 六视口 × 20 页面已全绿，但 viewer/operator 两种角色态的按钮隐藏仍需目标机会话复核。
-4. MCP 只读工具层的客户端兼容性（Claude Desktop / 其他 MCP 客户端）需在目标机实际连一次。
+1. 目标机 `192.168.3.20` API 真机矩阵已完成（三角色导航、写拒绝、OpenResty 应用/回滚、MCP、媒体同盘/跨设备），证据见 `docs/真机验收-1.15.0.md`。
+2. OpenResty 应用/回滚与媒体跨设备已在目标机真实回归；跨设备使用临时 ext4 loop 设备，物理双盘故障场景仍待补。
+3. 目标机浏览器内嵌页的六视口视觉回归未做；viewer/operator 角色态页面仍需桌面内嵌页复核。
+4. MCP HTTP JSON-RPC 已在目标机实测；Claude Desktop 等桌面客户端兼容性仍需接入一次。
 
 ## 四、门禁规则
 
