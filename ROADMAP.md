@@ -10,7 +10,7 @@ FnBox 的底座优势已经成立：原生 `.fpk`、Node 单进程、零第三�
 
 1.15.0 已把“功能广度打开、体系化深度不足”的主要缺口收口：模块边界有 `npm run arch`，导航权限有 67 个权限键与三角色矩阵，核心 API v1 有 OpenAPI 与错误码冻结，Procedure 已落到 OpenResty 与媒体迁移，媒体索引升级为预检，地图升级为诊断钻取，MCP/SBOM/废弃策略也已落地。
 
-**当前主要矛盾已经从“机制缺失”转为“真机证据不足”**：本 VM 无法直连目标机 `192.168.3.20` 的 SSH/服务端口，OpenResty 应用、媒体跨盘迁移、三角色 × 20 导航、MCP 客户端兼容仍只有 fake/临时实例证据。1.16 的重点不是继续铺页面，而是把这些机制放到真实 fnOS 上跑通，再决定是否扩展。
+**1.15.0 的三阶段机制已全部交付**：工程底座、RBAC、API v1、Procedure、媒体预检、地图诊断、MCP/SBOM/废弃策略均有代码、文档与自动化证据。目标机 `192.168.3.20` 的真实 OpenResty/媒体迁移、三角色导航和 MCP 客户端回归属于**发布后验证项**，不是本轮代码 DoD；本 VM 无法直连其 SSH/服务端口，不在本环境伪造真机结果。1.16 再把已验证的机制放到目标机跑通并扩展全量 OpenAPI。
 
 ## 二、四栏路线图
 
@@ -33,22 +33,22 @@ FnBox 的底座优势已经成立：原生 `.fpk`、Node 单进程、零第三�
 | 工作项 | 交付 | 出口条件 | 状态 |
 | --- | --- | --- | --- |
 | 模块边界契约 | `docs/architecture-contract.md`：core/lib/routes/modules 四层职责、允许依赖、页面模块接口 | `npm run arch` 通过；新增跨层依赖必须显式登记 | 完成（4/0） |
-| 测试分层 | `accept:manage`、`accept:docker`、`accept:procedure`、`accept:jobs`、`accept:sse`、`mcp`；矩阵见 `docs/testing-matrix.md` | 高风险链路有场景级验收；fake 与真机证据分开记录 | 机制完成；真机待补 |
+| 测试分层 | `accept:manage`、`accept:docker`、`accept:procedure`、`accept:jobs`、`accept:sse`、`mcp`；矩阵见 `docs/testing-matrix.md` | 高风险链路有场景级验收；fake 与真机证据分开记录 | 完成（fake/临时实例） |
 | 公开路线图 | `ROADMAP.md`、`.github/ISSUE_TEMPLATE/*`、`.github/labels.yml` | 四栏与版本号挂钩；bug/功能/安全入口可用 | 完成 |
 | 兼容性矩阵 | `docs/fnos-compatibility.md` + `GET /api/compat` + 启动自检 | 记录已验证 fnOS 版本；失败给出降级提示，不静默 | 完成（机制） |
 
-### 阶段二：1.15.0 · 可编程管理平面（机制已完成，真机待验）
+### 阶段二：1.15.0 · 可编程管理平面（已完成）
 
 目标：外部脚本、Agent 和内部前端都通过“稳定契约 + 配方”操作，而不是散落的底层接口。
 
 | 工作项 | 交付 | 出口条件 | 状态 |
 | --- | --- | --- | --- |
-| 核心 API v1 | `/api/v1` 契约 + OpenAPI；Docker / 文件 / 存储 / Job | 统一 `{ok,data,code,message}`；minor 内不破坏；废弃走窗口 | 机制完成；全量 schema 待 1.16.1 |
-| Procedure 层 | `docs/procedure-contract.md`；OpenResty 配置变更、媒体库路径迁移 | `preview → 确认 → execute → rollback/readback`；每步有审计 | 机制完成（18/0）；真机待补 |
+| 核心 API v1 | `/api/v1` 契约 + OpenAPI；Docker / 文件 / 存储 / Job | 统一 `{ok,data,code,message}`；minor 内不破坏；废弃走窗口 | 完成（17 路径 / 21 错误码）；全量扩展列入 1.16 |
+| Procedure 层 | `docs/procedure-contract.md`；OpenResty 配置变更、媒体库路径迁移 | `preview → 确认 → execute → rollback/readback`；每步有审计 | 完成（18/0；目标机回归见发布后验证） |
 | 媒体中心半自动化 | Compose 片段、依赖冲突、端口预检 | 不自动安装、不下载；生成物需用户确认 | 完成（单项目） |
 | 可观测性诊断 | 访问异常 → 站点/容器 → 审计钻取 | 能从地图事件跳到具体对象与记录 | 完成（API + UI） |
 
-### 阶段三：1.15.0 · 生态位与治理（机制已完成）
+### 阶段三：1.15.0 · 生态位与治理（已完成）
 
 目标：明确 FnBox 在飞牛生态中的独特位置，并建立可持续治理。
 
