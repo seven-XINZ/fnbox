@@ -66,6 +66,7 @@
 ## 6. 升级与卸载
 
 - 升级：直接安装新版本 `.fpk`，`var` 与 `etc` 保留；`upgrade_init` 先停服务，`upgrade_callback` 只补目录不覆盖配置。
+- 旧手工部署实例：若 `appcenter-cli install-fpk` 返回 `Application [fnbox] is installed.` 但版本未变，说明 App Center 只识别到已安装记录而不覆盖；用 `install-local` 先卸载再安装，或在 App Center 界面点升级。`/vol1/@appdata/fnbox` 数据目录会保留。
 - 卸载：默认保留数据；卸载向导选择「删除所有应用数据」才会清理 `var` / `etc`（有路径白名单保护）。
 - 已同步的备份文件、媒体文件永远不会被卸载流程删除。
 
