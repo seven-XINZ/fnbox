@@ -1,6 +1,6 @@
 import os from 'node:os';
 import * as dockercli from '../lib/dockercli.js';
-import { can } from '../core/perms.js';
+import * as rebuildProcedure from '../lib/procedure/kinds/docker.rebuild.js';
 
 
 function portLinks(ports, host) {
@@ -257,20 +257,43 @@ export default function routes(ctx) {
     },
     {
       method: 'POST',
-      path: '/api/docker/:id/rebuild',
+      path: '/api/docker/:id/rebuild/preview',
       perm: 'docker.read',
       previewRead: true,
-      handler: async (req, res, p, { session }) => {
+      handler: async (req, res, p) => {
         const body = await ctx.readJson(req);
-        if (body.dryRun !== true) {
-          const roleWrite = !!session && can(session.role, 'docker.container.destructive', 'POST', '/api/docker/:id/rebuild');
-          const tokenWrite = !(session?.token && Array.isArray(session.perms)) || session.perms.includes('docker.container.destructive');
-          if (!roleWrite || !tokenWrite) throw Object.assign(new Error('只读角色不能执行重建，仅可 dryRun 预检'), { status: 403, code: 'READONLY' });
+        const out = await rebuildProcedure.preview(p.id, body);
+        ctx.json(res, { ok: true, ...out.result, planId: out.planId, confirm: out.confirm, expiresAt: out.expiresAt });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/:id/rebuild',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        // 兼容旧调用：显式 dryRun 仍只做预检，不直接执行。
+        if (body.dryRun === true) {
+          const out = await rebuildProcedure.preview(p.id, body);
+          return ctx.json(res, { ok: true, ...out.result, planId: out.planId, confirm: out.confirm, expiresAt: out.expiresAt });
         }
-        const r = await dockercli.rebuildContainer(p.id, body);
-        if (r.preview) return ctx.json(res, { ok: true, data: r });
-        ctx.audit('重建容器', `${r.name} · ${r.oldId} → ${r.id} · 镜像 ${r.image}`, { root: true, before: { id: r.oldId, image: r.changes.image.from }, after: { id: r.id, image: r.image }, oldContainer: r.oldName || '', changes: r.changes });
-        ctx.json(res, { ok: true, data: r });
+        try {
+          const r = await rebuildProcedure.execute(p.id, body);
+          ctx.audit('重建容器', `${r.name} · ${r.oldId} → ${r.id} · 镜像 ${r.image}`, {
+            root: true,
+            target: p.id,
+            before: { id: r.oldId, image: r.changes?.image?.from || '' },
+            after: { id: r.id, image: r.image, planId: r.planId },
+            changes: r.changes,
+            danger: true,
+          });
+          ctx.json(res, { ok: true, data: r });
+        } catch (e) {
+          ctx.audit('重建容器失败', e.message, {
+            root: true, target: p.id, result: 'failed', danger: true,
+            after: { code: e.code || 'EREBUILD', planId: e.planId || '', rollback: e.rollback || null },
+          });
+          throw e;
+        }
       },
     },
     {

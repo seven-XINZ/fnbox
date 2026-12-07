@@ -1,8 +1,8 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 253,
-  "v1RouteCount": 60,
+  "routeCount": 254,
+  "v1RouteCount": 61,
   "groups": {
     "Docker": [
       {
@@ -515,6 +515,34 @@
         "module": "docker",
         "group": "Docker",
         "method": "POST",
+        "path": "/api/docker/:id/rebuild/preview",
+        "v1Path": "/api/v1/docker/{id}/rebuild/preview",
+        "perm": "docker.container.destructive",
+        "public": false,
+        "write": true,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "confirm",
+          "expiresAt",
+          "ok",
+          "planId"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "planId",
+            "confirm",
+            "expiresAt"
+          ]
+        ],
+        "responseDynamic": true
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "POST",
         "path": "/api/docker/:id/rebuild",
         "v1Path": "/api/v1/docker/{id}/rebuild",
         "perm": "docker.container.destructive",
@@ -524,20 +552,25 @@
           "id"
         ],
         "responseKeys": [
+          "confirm",
           "data",
-          "ok"
+          "expiresAt",
+          "ok",
+          "planId"
         ],
         "responseVariants": [
           [
             "ok",
-            "data"
+            "planId",
+            "confirm",
+            "expiresAt"
           ],
           [
             "ok",
             "data"
           ]
         ],
-        "responseDynamic": false
+        "responseDynamic": true
       },
       {
         "module": "docker",
@@ -1579,8 +1612,6 @@
     "EPATH",
     "EPAUSED",
     "EPERM",
-    "EPLAN",
-    "EPLANSTALE",
     "EPORT",
     "EPULL",
     "EREBUILD",
@@ -2906,6 +2937,34 @@
       "module": "docker",
       "group": "Docker",
       "method": "POST",
+      "path": "/api/docker/:id/rebuild/preview",
+      "v1Path": "/api/v1/docker/{id}/rebuild/preview",
+      "perm": "docker.container.destructive",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "confirm",
+        "expiresAt",
+        "ok",
+        "planId"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "planId",
+          "confirm",
+          "expiresAt"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "POST",
       "path": "/api/docker/:id/rebuild",
       "v1Path": "/api/v1/docker/{id}/rebuild",
       "perm": "docker.container.destructive",
@@ -2915,20 +2974,25 @@
         "id"
       ],
       "responseKeys": [
+        "confirm",
         "data",
-        "ok"
+        "expiresAt",
+        "ok",
+        "planId"
       ],
       "responseVariants": [
         [
           "ok",
-          "data"
+          "planId",
+          "confirm",
+          "expiresAt"
         ],
         [
           "ok",
           "data"
         ]
       ],
-      "responseDynamic": false
+      "responseDynamic": true
     },
     {
       "module": "docker",

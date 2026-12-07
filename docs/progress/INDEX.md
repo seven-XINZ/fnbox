@@ -7,11 +7,17 @@
 | T1 磁盘故障验收包 | DONE（E2 PENDING-HW） | `docs/progress/T1-disk-fault.md`、`acceptance/disk-fault-20261207-190020.md` |
 | T2 OpenAPI 全量契约 | DONE | `docs/progress/T2-openapi.md`、`openapi.json`、`routes-manifest.json` |
 | T3 Token 拒绝路径验收 | DONE | `docs/progress/T3-token-negative.md`、`scripts/accept-token-negative.js` |
-| T4 Docker rebuild 纳入 Procedure | PENDING | — |
+| T4 Docker rebuild 纳入 Procedure | DONE | `docs/progress/T4-procedure.md` |
 | T5 告警联动诊断快照 | PENDING | — |
 | T6 归属地溯源 | PENDING | — |
 | T7 MCP 桌面互操作验收 | PENDING | — |
 | T8 2.0 可替代性检查 | PENDING | — |
+
+## T4 摘要
+
+- 重建改为 `preview → planId+confirm → 执行 → dockercli 回滚`；跳过确认词/重复计划/容器变化均拒绝。
+- 预览单列 `docker.read`，执行恢复 `docker.container.destructive`；失败响应带 `planId/rollback` 并写审计。
+- `docker-accept` 79/79、`procedure-accept` 21/21、`accept:token` 12/12。
 
 ## T3 摘要
 

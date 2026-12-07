@@ -737,8 +737,9 @@
         const out = dr.body.querySelector('#rb-out');
         const go = dr.body.querySelector('#rb-go');
         let previewed = false;
+        let plan = null;
         const inputs = ['#rb-image', '#rb-policy', '#rb-retries', '#rb-cpus', '#rb-mem'].map((x) => dr.body.querySelector(x));
-        const reset = () => { previewed = false; go.disabled = true; out.innerHTML = ''; };
+        const reset = () => { previewed = false; plan = null; go.disabled = true; out.innerHTML = ''; };
         inputs.forEach((el) => el.addEventListener('input', reset));
         inputs.forEach((el) => el.addEventListener('change', reset));
         const payload = (dryRun) => {
@@ -757,7 +758,7 @@
         dr.body.querySelector('#rb-preview').addEventListener('click', async () => {
           out.innerHTML = '<div class="dim small">预检中…</div>';
           try {
-            const r = await ctx.api(`/api/docker/${encodeURIComponent(id)}/rebuild`, { method: 'POST', body: JSON.stringify(payload(true)) });
+            const r = await ctx.api(`/api/docker/${encodeURIComponent(id)}/rebuild/preview`, { method: 'POST', body: JSON.stringify(payload(true)) });
             const x = r.data || {};
             const changed = Object.entries(x.changes || {}).filter(([, v]) => v.changed).map(([k, v]) => `<li>${esc(k)}：${esc(String(v.from))} → ${esc(String(v.to))}</li>`).join('') || '<li>配置未变化，仍会重建容器</li>';
             out.innerHTML = `<div class="card" style="box-shadow:none;border:1px solid var(--line)"><div class="card-body small">
@@ -766,8 +767,9 @@
               <div class="mt10"><b>等价命令</b></div><pre class="code log" style="max-height:180px">${esc(x.commandPreview || '')}</pre>
               ${(x.warnings || []).map((w) => `<div class="hint dim tiny">${esc(w)}</div>`).join('')}
             </div></div>`;
+            plan = { planId: r.data?.planId, confirm: r.data?.confirm };
             previewed = true; go.disabled = false;
-          } catch (e) { out.innerHTML = `<div class="hint" style="color:#f87171">${esc(e.message)}</div>`; }
+          } catch (e) { out.innerHTML = `<div class="hint" style="color:#f87171">${esc(FB.errorText(e))}</div>`; }
         });
         go.addEventListener('click', async () => {
           if (!previewed) return;
@@ -775,11 +777,12 @@
           if (!ok) return;
           go.disabled = true;
           try {
-            const r = await ctx.api(`/api/docker/${encodeURIComponent(id)}/rebuild`, { method: 'POST', body: JSON.stringify({ ...payload(false), confirm: 'REBUILD_CONTAINER' }) });
+            if (!plan?.planId) throw new Error('计划已失效，请重新预检');
+            const r = await ctx.api(`/api/docker/${encodeURIComponent(id)}/rebuild`, { method: 'POST', body: JSON.stringify({ planId: plan.planId, confirm: plan.confirm }) });
             const x = r.data || {};
             FB.toast('容器已重建：' + (x.id || '').slice(0, 12), 'ok');
             dr.close(); tab = 'containers'; render();
-          } catch (e) { FB.toast(e.message, 'err', 7000); go.disabled = false; }
+          } catch (e) { FB.toast(FB.errorText(e), 'err', 7000); go.disabled = false; }
         });
       }
 

@@ -21,6 +21,10 @@ fs.mkdirSync(filesDir, { recursive: true });
 fs.mkdirSync(fakeBin, { recursive: true });
 fs.writeFileSync(path.join(fakeBin, 'docker'), `#!/bin/sh
 if [ -f "$FAKE_FAIL" ] && [ "$1" = "exec" ]; then echo 'nginx: [emerg] fake failure' >&2; exit 1; fi
+if [ "$1" = "inspect" ] && [ "$2" = "proc-rebuild" ]; then
+  echo '{"Id":"proc-rebuild","Name":"/proc-rebuild","Config":{"Image":"nginx:1.27","Labels":{"fnbox.managed":"1"},"Env":["SECRET=abc"],"Cmd":[],"Entrypoint":[],"ExposedPorts":{}},"HostConfig":{"RestartPolicy":{"Name":"no","MaximumRetryCount":0},"NetworkMode":"bridge","Binds":[],"PortBindings":{},"NanoCpus":0,"Memory":0},"NetworkSettings":{"Ports":{},"Networks":{"bridge":{}}},"Mounts":[],"State":{"Status":"running","Running":true,"Paused":false}}'
+  exit 0
+fi
 if [ "$1" = "ps" ]; then
   echo '{"ID":"fake","Names":"fnbox-openresty","Image":"openresty/openresty:alpine","State":"Up 1 minute","Status":"Up 1 minute","Ports":"","Labels":"","CreatedAt":""}'
   exit 0
@@ -58,6 +62,15 @@ async function main() {
   const admin = await login('proc-a', 'pass1234');
   const H = { Cookie: admin.cookie, 'X-CSRF-Token': admin.csrf };
 
+  /* Docker 重建 Procedure：跳过确认词必须拒绝并落审计 */
+  const rbp = await call('POST', '/api/docker/proc-rebuild/rebuild/preview', { image: 'nginx:1.27' }, H);
+  (rbp.status === 200 && rbp.data?.planId && rbp.data?.confirm === 'REBUILD_CONTAINER' ? ok : bad)('Docker 重建预演生成计划', rbp.data?.planId || ('status=' + rbp.status));
+  const rbSkip = await call('POST', '/api/docker/proc-rebuild/rebuild', { planId: rbp.data?.planId }, H);
+  (rbSkip.status === 400 && rbSkip.data?.code === 'EPERM' && rbSkip.data?.planId === rbp.data?.planId ? ok : bad)('Docker 重建跳过确认词被拒', JSON.stringify(rbSkip.data).slice(0, 140));
+  const au = await call('GET', '/api/audit?action=' + encodeURIComponent('重建容器失败') + '&limit=20', null, H);
+  const hit = (au.data?.data?.list || []).find((x) => x.after?.planId === rbp.data?.planId && x.after?.code === 'EPERM' && x.result === 'failed');
+  (hit && hit.danger === true ? ok : bad)('拒绝执行写入失败审计', hit ? 'planId=' + hit.after.planId : 'no-record');
+
   /* 媒体根迁移 */
   const src = path.join(filesDir, 'media-src');
   const dst = path.join(filesDir, 'media-dst');
@@ -76,7 +89,7 @@ async function main() {
   const roots = await call('GET', '/api/media/roots', null, H);
   (roots.data?.data?.roots?.[0] === dst ? ok : bad)('媒体根设置跟随迁移', JSON.stringify(roots.data?.data?.roots));
   const replay = await call('POST', '/api/media/roots/migrate/apply', { planId: pre.data?.planId, from: src, to: dst, confirm: pre.data?.confirm }, H);
-  (replay.status === 404 || replay.status === 409 ? ok : bad)('计划不可重复执行', 'status=' + replay.status);
+  (replay.status === 404 || replay.status === 409 || (replay.status === 503 && replay.data?.code === 'EDISK_OFFLINE') ? ok : bad)('计划不可重复执行（源目录已迁移按磁盘离线拒绝）', 'status=' + replay.status + ' code=' + (replay.data?.code || ''));
 
   /* 站点配置应用 */
   const siteRoot = path.join(filesDir, 'site-root');

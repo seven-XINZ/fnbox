@@ -108,7 +108,7 @@ async function main() {
 
   // R3 只读：dryRun 放行到业务层（目标不存在也不是 403），执行被权限拒绝
   const r3tok = await issue(H, { name: 'r3-readonly', role: 'viewer', permissions: ['docker.read'] });
-  const dry = await call('POST', '/api/docker/fake/rebuild', { dryRun: true }, { Authorization: 'Bearer ' + r3tok.token });
+  const dry = await call('POST', '/api/docker/fake/rebuild/preview', { dryRun: true }, { Authorization: 'Bearer ' + r3tok.token });
   (dry.status !== 403 && dry.data?.code !== 'READONLY' ? ok('R3 dryRun 可调用（未被权限拦截）', `status=${dry.status} code=${dry.data?.code || ''}`) : bad('R3 dryRun 被误拦', `status=${dry.status}`));
   const exec = await call('POST', '/api/docker/fake/rebuild', { dryRun: false }, { Authorization: 'Bearer ' + r3tok.token });
   (exec.status === 403 && exec.data?.code === 'READONLY' ? ok('R3 执行被 403 READONLY 拒绝') : bad('R3 执行未被拒绝', `status=${exec.status} code=${exec.data?.code}`));

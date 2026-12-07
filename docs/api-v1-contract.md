@@ -2,7 +2,7 @@
 
 状态：`1.16.0` 起由 `routes-manifest.json` 生成四组全量契约；字段名与错误码冻结，minor 只做兼容性增补。`/api/v1/*` 四组别名已接入，内部复用现有 `/api/*` 路由并在响应层统一包 `data`；`/api/*` 保留到至少 `2.0`，避免现有前端和脚本立即断掉。
 
-> 实现说明：`1.15.x` 的别名覆盖 Docker / 文件 / 存储 / Job 四组的现有路径，返回统一 envelope；`/api/v1/files/download` 与 `/api/v1/jobs/{id}/log?download=1` 是二进制/流式响应，不包 envelope。`npm run api:check` 依次生成 `routes-manifest.json`、`openapi.json` 并做 schema 驱动断言：四组 60 条操作 100% 覆盖、25 条冻结响应契约、86 个源码错误码收敛。`npm run api:tamper` 删除一个响应字段后必须失败，作为 CI 反断言。运行时契约覆盖见 `npm test` 的 v1 envelope 断言。
+> 实现说明：`1.15.x` 的别名覆盖 Docker / 文件 / 存储 / Job 四组的现有路径，返回统一 envelope；`/api/v1/files/download` 与 `/api/v1/jobs/{id}/log?download=1` 是二进制/流式响应，不包 envelope。`npm run api:check` 依次生成 `routes-manifest.json`、`openapi.json` 并做 schema 驱动断言：四组 61 条操作 100% 覆盖、25 条冻结响应契约、85 个源码错误码收敛。`npm run api:tamper` 删除一个响应字段后必须失败，作为 CI 反断言。运行时契约覆盖见 `npm test` 的 v1 envelope 断言。
 
 范围只包括四组：**Docker / 文件 / 存储 / Job**。其余页面接口先不进 v1，避免把不稳定能力提前承诺出去。
 
@@ -13,7 +13,7 @@
 - 浏览器：`fnbox_sid` Cookie（HttpOnly、SameSite=Lax；HTTPS 加 Secure）。写请求必须带 `x-csrf-token`。
 - 脚本/Agent：`Authorization: Bearer <token>`。Token 绑定角色，可用 `permissions` 限定权限子集、`expiresAt` 设置过期；Token 请求不需要 CSRF。
 - Token 过期：`401 {ok:false,code:"ETOKENEXPIRED"}`，与未登录 `UNAUTHORIZED` 区分。
-- Token 权限子集外：`403 {ok:false,code:"READONLY"}`；`docker rebuild` 的 `dryRun:true` 对只读 Token 放行，执行仍需写权限。
+- Token 权限子集外：`403 {ok:false,code:"READONLY"}`；`docker rebuild` 的预演 `POST /rebuild/preview` 对只读 Token 放行；执行 `/rebuild` 仍需 `docker.container.destructive`。
 - 未登录：`401 {ok:false,code:"UNAUTHORIZED"}`。
 - 无权限：`403 {ok:false,code:"READONLY"}`。
 - CSRF 失败：`403 {ok:false,code:"CSRF"}`。
@@ -58,7 +58,8 @@
 | GET | `/api/v1/docker/{id}/detail` | 容器详情 | `docker.read` |
 | GET | `/api/v1/docker/{id}/logs?tail=200` | 日志 | `docker.read` |
 | POST | `/api/v1/docker/{id}/{action}` | `start/stop/restart/pause/unpause` | `docker.container.write`（stop 归 operator，delete 归 admin） |
-| POST | `/api/v1/docker/{id}/rebuild` | 重建；`dryRun:true` 只返回预检 | `docker.container.destructive` |
+| POST | `/api/v1/docker/{id}/rebuild/preview` | 重建预检，返回 `planId/confirm/expiresAt`；只读可用 | `docker.read` |
+| POST | `/api/v1/docker/{id}/rebuild` | 按计划重建，必须 `planId + confirm=REBUILD_CONTAINER`；`dryRun:true` 兼容为预检 | `docker.container.destructive` |
 | POST | `/api/v1/docker/images/pull` | 拉取镜像 | `docker.image.write` |
 | POST | `/api/v1/docker/images/{id}/remove` | 删除镜像，必须 `confirm: REMOVE_IMAGE` | `docker.image.destructive` |
 | GET | `/api/v1/docker/prune/preview?kind=` | 清理预演，不写 | `docker.read` |
@@ -69,16 +70,20 @@
 ```json
 {
   "ok": true,
-  "data": {
-    "preview": true,
-    "name": "demo",
-    "image": "nginx:alpine",
-    "commandPreview": ["docker","create","--name","demo", "..."],
-    "changes": { "image": { "from": "nginx:1.25", "to": "nginx:alpine" } },
-    "warnings": []
-  }
+  "preview": true,
+  "id": "容器快照 ID",
+  "name": "demo",
+  "image": "nginx:alpine",
+  "commandPreview": "docker create --name demo ...",
+  "changes": { "image": { "from": "nginx:1.25", "to": "nginx:alpine" } },
+  "warnings": [],
+  "planId": "一次性计划 ID",
+  "confirm": "REBUILD_CONTAINER",
+  "expiresAt": 1790000000000
 }
 ```
+
+执行成功返回 `{ok:true,data:{...}}`；失败额外返回 `planId` 与 `rollback`，并写 `重建容器失败` 审计。
 
 ## 三、文件
 

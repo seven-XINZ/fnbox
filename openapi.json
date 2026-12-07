@@ -6,7 +6,7 @@
     "x-contract-version": "1.16.0",
     "x-frozen-fields": true,
     "x-generated-from": "routes-manifest.json",
-    "x-manifest-sha256": "1e97663a95f053f0aeb41a7ee5f739e4a7baa66e4b231fe48b51e0c46bf0a75c",
+    "x-manifest-sha256": "eb24b8720b7816e7b23dc99a2dcd67471fc2e146a0929bb3be9d3cb9c6f0c3d1",
     "x-generated-by": "scripts/build-openapi.js",
     "description": "Docker / 文件 / 存储 / Job 四组全量 /api/v1 别名。字段冻结由 scripts/api-check.js 对照 routes-manifest.json 的 responseKeys 校验；错误码枚举由源码扫描收敛。高危写操作先 preview 再确认执行。"
   },
@@ -2644,6 +2644,120 @@
         "summary": "Docker · POST /api/docker/:id/update",
         "description": "生成自 routes-manifest.json；权限 docker.container.write；源码 server/routes/docker.js",
         "operationId": "docker_post_api_docker_id_update",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功响应（data 为自由对象）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数/确认词错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或 Token 无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "角色权限或 CSRF 拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "目标不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态冲突/计划过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/docker/{id}/rebuild/preview": {
+      "post": {
+        "tags": [
+          "Docker"
+        ],
+        "summary": "Docker · POST /api/docker/:id/rebuild/preview",
+        "description": "生成自 routes-manifest.json；权限 docker.container.destructive；源码 server/routes/docker.js",
+        "operationId": "docker_post_api_docker_id_rebuild_preview",
         "security": [
           {
             "cookieAuth": []
@@ -6835,8 +6949,6 @@
           "EPATH",
           "EPAUSED",
           "EPERM",
-          "EPLAN",
-          "EPLANSTALE",
           "EPORT",
           "EPULL",
           "EREBUILD",
@@ -6932,5 +7044,5 @@
       }
     }
   },
-  "x-core-route-count": 60
+  "x-core-route-count": 61
 }

@@ -13,7 +13,7 @@
 | `routes/` | `server/routes/` |
 | `modules/` | `web/modules/` |
 | `lib/errors.js` | `server/core/errors.js` |
-| `lib/procedure/kinds/` | 目前无此目录，仅有 `server/lib/procedure.js`；T4 按现有结构扩展 |
+| `lib/procedure/kinds/` | `server/lib/procedure/kinds/`；T4 已把原单文件拆为 `procedure/index.js`，保留 `procedure.js` 兼容入口 |
 | `core/audit/schema.json` | `server/core/audit/schema.json` |
 
 ## D2 磁盘故障分类（T1）
@@ -37,3 +37,11 @@ Job 失败由 `jobs.configure({ onFailure })` 单点注入回调，`server/index
 ## D4 不增加测试专用后门（T1）
 
 `accept-disk-fault.sh` 的 E3 使用隔离数据目录直接驱动 `core/jobs` + `core/audit`，不新增“故意失败”路由或测试开关。E1 通过真实 HTTP 路由验证；E2 需要真实 loop/只读挂载，无权限时明确输出 `PENDING-HW`，不伪造 PASS。
+
+
+## D5 Docker rebuild 的 Procedure 边界（T4）
+
+- `server/lib/procedure.js` 仍是稳定导入路径，内容只做 `export * from './procedure/index.js'`；新增 kind 放 `server/lib/procedure/kinds/`。
+- Procedure 负责“预览快照、一次性计划、执行前 staleness 校验、失败审计”，容器 stop/rename/create/start/rm 与实际回滚仍只在 `server/lib/dockercli.js`。
+- 预览与执行拆成两个路由：`/rebuild/preview` 为 `docker.read`（只读 Token 可用），`/rebuild` 为 `docker.container.destructive`。这样既满足只读预演，也不把执行权限放宽。
+- 执行必须来自同一计划的 `planId + confirm`；旧 `dryRun:true` 只做预检兼容，不再直接执行。

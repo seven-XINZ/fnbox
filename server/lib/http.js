@@ -16,7 +16,11 @@ export function sendError(res, err) {
   const message = (err && err.message) || '内部错误';
   const raw = String((err && err.code) || 'ERROR');
   const code = raw.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
-  sendJson(res, { ok: false, data: null, error: message, message, code, fixHint: (err && err.fixHint) || '' }, status);
+  const extra = {};
+  for (const key of ['rollback', 'planId', 'confirm', 'expiresAt']) {
+    if (err && err[key] !== undefined) extra[key] = err[key];
+  }
+  sendJson(res, { ok: false, data: null, error: message, message, code, fixHint: (err && err.fixHint) || '', ...extra }, status);
 }
 
 export function sendText(res, text, status = 200, type = 'text/plain; charset=utf-8') {
