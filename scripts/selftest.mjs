@@ -129,6 +129,23 @@ async function main() {
     else bad(`GET ${p}`, `status=${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
   }
 
+  /* /api/v1 稳定别名：四组核心接口 + 统一 envelope */
+  const v1Groups = [
+    ['docker', '/api/v1/docker', (d) => Array.isArray(d.list)],
+    ['files', '/api/v1/files/scopes', (d) => Array.isArray(d.scopes) || d.layers],
+    ['storage', '/api/v1/storage', (d) => Array.isArray(d.devices) || d.devices],
+    ['jobs', '/api/v1/jobs', (d) => Array.isArray(d.list) || Array.isArray(d.jobs)],
+  ];
+  for (const [name, p, shape] of v1Groups) {
+    const r = await call('GET', p);
+    const d = r.data?.data;
+    if (r.status === 200 && r.data?.ok === true && r.data?.code === null && d && shape(d)) ok(`GET ${p} v1 envelope`, name);
+    else bad(`GET ${p} v1 envelope`, `status=${r.status} ${JSON.stringify(r.data).slice(0, 140)}`);
+  }
+  const v1Missing = await call('GET', '/api/v1/not-exists');
+  if (v1Missing.status === 404 && v1Missing.data?.ok === false && v1Missing.data?.data === null && v1Missing.data?.code === 'NOT_FOUND') ok('GET /api/v1/not-exists 错误 envelope', '404');
+  else bad('v1 错误 envelope', JSON.stringify(v1Missing.data).slice(0, 160));
+
   const compat = await call('GET', '/api/compat');
   const compatChecks = Array.isArray(compat.data?.checks) ? compat.data.checks : [];
   if (compat.status === 200 && compat.data?.ok === true && typeof compat.data?.healthy === 'boolean' && compatChecks.some((c) => c.id === 'fnos') && compatChecks.some((c) => c.id === 'ws')) {
@@ -299,6 +316,9 @@ async function main() {
   (setPwd.status === 200 ? ok : bad)('设置本机访问密码');
   const locked = await call('POST', '/api/tasks', { name: 'x', expr: '* * * * *', command: 'true' });
   (locked.status === 401 ? ok : bad)('未登录写操作被拒绝（401）', 'status=' + locked.status);
+  const v1Locked = await call('GET', '/api/v1/docker');
+  (v1Locked.status === 401 && v1Locked.data?.ok === false && v1Locked.data?.data === null && v1Locked.data?.code === 'UNAUTHORIZED'
+    ? ok : bad)('v1 未登录返回统一错误 envelope', 'status=' + v1Locked.status);
   const login = await call('POST', '/api/login', { kind: 'local', password: 'test1234' });
   const cookie = (login.headers && login.headers.get('set-cookie')) || '';
   if (login.status === 200 && login.data.role === 'admin' && cookie) ok('本机密码登录成功，角色 admin');
@@ -311,6 +331,9 @@ async function main() {
   (badEnc.status === 400 && badEnc.data.code === 'LOGIN_DECRYPT' ? ok : bad)('无效登录密文被拒绝', 'status=' + badEnc.status);
   const sid = cookie.split(';')[0];
   const csrf = login.data.csrf;
+  const v1Authed = await call('GET', '/api/v1/docker', null, { Cookie: sid });
+  (v1Authed.status === 200 && v1Authed.data?.ok === true && v1Authed.data?.data && Array.isArray(v1Authed.data.data.list)
+    ? ok : bad)('v1 登录后读取 Docker envelope', 'status=' + v1Authed.status);
   const noCsrf = await fetch(`http://127.0.0.1:${port}${BASE}/api/tasks`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: sid },

@@ -22,7 +22,7 @@ FnBox 的底座优势已经成立：原生 `.fpk`、Node 单进程、零第三�
 
 | 进行中（1.15.x） | 下一步（1.16.x–1.17.x） | 考虑中（1.18+） | 不做 |
 | --- | --- | --- | --- |
-| **1.15.0 工程底座收口**：模块分层契约、`scripts/arch-check.mjs` CI 校验、测试矩阵、ROADMAP + issue 模板、fnOS 兼容矩阵。 | **1.16.0 Procedure 层**：把 Docker `rebuild` 的 `dryRun → 变更说明 → 执行 → 回滚` 抽象为统一配方；首批落地 OpenResty 配置变更、媒体库路径迁移。 | **1.18.0 媒体中心半自动化**：一键生成 compose 片段、依赖冲突检测、端口/目录预检；仍不自动安装、不下载。 | 不做通用文件同步（只做 NAS 内文件管理与备份）。 |
+| **1.15.0 工程底座收口**：模块分层契约、`scripts/arch-check.mjs` CI 校验、测试矩阵、ROADMAP + issue 模板、fnOS 兼容矩阵、`/api/v1` 四组别名与 envelope。 | **1.16.0 Procedure 层**：把 Docker `rebuild` 的 `dryRun → 变更说明 → 执行 → 回滚` 抽象为统一配方；首批落地 OpenResty 配置变更、媒体库路径迁移。 | **1.18.0 媒体中心半自动化**：一键生成 compose 片段、依赖冲突检测、端口/目录预检；仍不自动安装、不下载。 | 不做通用文件同步（只做 NAS 内文件管理与备份）。 |
 | **1.15.1 导航与权限闭环**：路由权限清单、viewer/operator/admin 页面矩阵、能力缺失四态、逐页读写读回。 | **1.16.1 核心 API v1**：Docker / 文件 / 存储 / Job 四组稳定契约，OpenAPI 描述，minor 内不破坏。 | **1.18.1 IP 地图诊断化**：异常访问 → 站点/容器 → 审计/告警的纵向钻取；归属地库更新与隐私边界。 | 不做媒体服务器本体（Emby/Jellyfin/MoviePilot 只做部署与连接）。 |
 | **1.15.2 真机验收**：三种角色 × 20 导航项、能力缺失注入、目标机真实读写读回。 | **1.17.0 OpenResty 接管闭环**：站点配置预演、备份、`-t` 校验、失败回滚、解除接管。 | **1.19.0 MCP / Agent 工具层**：默认关闭，只读 + dryRun 优先，写操作显式授权并强制审计。 | 不做多租户 SaaS 面板。 |
 | **文档同步**：README 路线图入口、`docs/architecture-contract.md`、`docs/fnos-compatibility.md`、`docs/api-v1-contract.md`、`docs/procedure-contract.md`。 | **1.17.1 发布治理**：SBOM、x86/ARM 可复现构建、`.fpk` privilege 逐项说明、废弃窗口。 | **2.0 生态位收口**：稳定 API + Procedure + 审计的 Agent 可调用管理面。 | 不做绕过 fnOS 权限模型的特权通道。 |

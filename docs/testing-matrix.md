@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 静态 | `npm run check` | 语法、零依赖、前端自包含、fpk 结构、图标 | 149 / 0 |
 | 架构 | `npm run arch` | core/lib/routes/web 依赖方向、页面模块注册、横向依赖白名单 | 3 / 0 |
-| 实跑 | `npm test` | 临时实例启动、读接口、媒体模板、站点、文件、任务、登录/角色、地图、Job、审计 | 163 / 0 |
+| 实跑 | `npm test` | 临时实例启动、读接口、媒体模板、站点、文件、任务、登录/角色、地图、Job、审计、`/api/v1` 四组 envelope | 170 / 0 |
 | 管理验收 | `npm run accept:manage` | settings/alerts/tasks/backups/files/map/media/docker config/jobs 写读回 | 36 / 0 |
 | Docker 验收 | `npm run accept:docker` | fake CLI：创建、重建、回滚、端口冲突、网络、卷、编排 | 79 / 0 |
 | UI | `node scripts/ui-check.mjs` | 六视口 × 页面；当前未纳入本轮 | 待跑 |

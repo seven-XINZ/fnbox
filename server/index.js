@@ -54,6 +54,22 @@ function loadRoots() {
 }
 
 /* ---------------- 上下文 ---------------- */
+/**
+ * v1 响应适配：只对 `/api/v1/*` 生效，保留现有 `/api/*` 扁平响应不变。
+ * 成功：{ok:true,data:<payload>,code}
+ * 失败：{ok:false,data:null,code,error,message}
+ */
+function sendV1Json(res, body, status) {
+  if (!res || !res._fnboxV1) return sendJson(res, body, status);
+  if (!body || typeof body !== 'object') return sendJson(res, { ok: true, data: body ?? null, code: null }, status);
+  if (body.ok === false) {
+    return sendJson(res, { ...body, data: body.data ?? null }, status);
+  }
+  const { ok: _ok, code, data, ...rest } = body;
+  const payload = data !== undefined ? (Object.keys(rest).length ? { ...data, ...rest } : data) : rest;
+  return sendJson(res, { ok: true, data: payload ?? null, code: code ?? null }, status);
+}
+
 const ctx = {
   version: PKG.version,
   appName: 'fnbox',
@@ -69,14 +85,14 @@ const ctx = {
   proc,
   audit: (action, detail, meta = {}) => audit(store, action, detail, meta),
   auditList: (n) => auditList(store, n),
-  ok: (res, data, code) => sendJson(res, { ok: true, data, code: code || undefined }),
+  ok: (res, data, code) => sendV1Json(res, { ok: true, data, code: code || undefined }),
   fail,
   ApiError,
   events,
   jobs,
   dashboard: (session) => buildDashboard(ctx, session),
   authEnabled: () => authEnabled(AUTH_FILE),
-  json: sendJson,
+  json: sendV1Json,
   error: sendError,
   text: sendText,
   readJson,
@@ -259,6 +275,12 @@ async function handle(req, res) {
   if (BASE && BASE !== '/' && urlPath.startsWith(BASE)) urlPath = urlPath.slice(BASE.length) || '/';
   if (urlPath === '/app/fnbox' || urlPath === '/app/fnbox/') urlPath = '/';
 
+  // /api/v1 是稳定别名：内部复用现有 /api 路由，只在响应层包一层 data
+  if (urlPath === '/api/v1' || urlPath.startsWith('/api/v1/')) {
+    res._fnboxV1 = true;
+    urlPath = '/api' + urlPath.slice('/api/v1'.length);
+  }
+
   // 安全头
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'same-origin');
@@ -283,21 +305,21 @@ async function handle(req, res) {
       } catch {}
     }
     if (needAuth && !session) {
-      sendJson(res, { ok: false, error: '未登录', code: 'UNAUTHORIZED' }, 401);
+      ctx.json(res, { ok: false, error: '未登录', code: 'UNAUTHORIZED', message: '未登录' }, 401);
       return;
     }
     // CSRF + 角色：写操作需携带会话 token，且只有管理员可执行
     if (session && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const token = req.headers['x-csrf-token'];
       if (!session.token && !PUBLIC.has(urlPath) && token !== session.csrf) {
-        sendJson(res, { ok: false, error: 'CSRF 校验失败，请刷新页面', code: 'CSRF' }, 403);
+        ctx.json(res, { ok: false, error: 'CSRF 校验失败，请刷新页面', code: 'CSRF', message: 'CSRF 校验失败，请刷新页面' }, 403);
         return;
       }
       if (session.role !== 'admin') {
         const candidate = table.find((r) => r.method === req.method && r.re.exec(urlPath));
         const operatorOk = session.role === 'operator' && candidate && !/delete|prune|uninstall|remove|kick|restore|revoke|stop/i.test(urlPath) && /^\/api\/(jobs|media|services|notify|backupv2\/run|schedules\/[^/]+\/catchup|access\/roles)/.test(urlPath);
         if (!operatorOk) {
-          sendJson(res, { ok: false, error: '当前角色无权执行该写操作', code: 'READONLY' }, 403);
+          ctx.json(res, { ok: false, error: '当前角色无权执行该写操作', code: 'READONLY', message: '当前角色无权执行该写操作' }, 403);
           return;
         }
       }
@@ -305,7 +327,7 @@ async function handle(req, res) {
 
     const route = table.find((r) => r.method === req.method && r.re.exec(urlPath));
     if (!route) {
-      sendJson(res, { ok: false, error: '接口不存在', code: 'NOT_FOUND' }, 404);
+      ctx.json(res, { ok: false, error: '接口不存在', code: 'NOT_FOUND', message: '接口不存在' }, 404);
       return;
     }
     const m = route.re.exec(urlPath);
