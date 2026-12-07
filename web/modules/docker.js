@@ -138,6 +138,30 @@
         }
       }
 
+      async function loadEvents() {
+        const box = host.querySelector('#dk-ev-list');
+        if (!box) return;
+        const sel = host.querySelector('#dk-ev-type');
+        const type = sel ? sel.value : '';
+        try {
+          const r = await ctx.api('/api/docker/events?minutes=5&limit=200' + (type ? '&type=' + encodeURIComponent(type) : ''));
+          const d = r.data || r;
+          if (d.available === false) { box.innerHTML = `<div class="dim small">${esc(d.reason || 'Docker 事件不可用')}</div>`; return; }
+          const ev = (d.events || []).slice().reverse();
+          box.innerHTML = ev.length
+            ? `<div class="row wrap" style="gap:4px;flex-direction:column;align-items:stretch">${ev.map((e) => `<div class="row wrap" style="gap:7px;padding:5px 0;border-bottom:1px solid var(--line)">
+                <span class="mono dim tiny" style="min-width:62px">${esc(e.time ? new Date(e.time * 1000).toLocaleTimeString('zh-CN', { hour12: false }) : '')}</span>
+                ${badge(e.type || 'event', /container/i.test(e.type) ? 'info' : /image/i.test(e.type) ? 'ok' : 'mute')}
+                <b class="small">${esc(e.action || '')}</b>
+                <span class="dim small" style="word-break:break-all">${esc(e.name || e.id || '')}</span>
+                ${e.image && e.image !== e.name ? `<span class="mono tiny dim" style="word-break:break-all">${esc(e.image)}</span>` : ''}
+              </div>`).join('')}</div>`
+            : '<div class="dim small">最近 5 分钟没有 Docker 事件</div>';
+        } catch (e) {
+          box.innerHTML = `<div class="dim small">读取事件失败：${esc(e.message)}</div>`;
+        }
+      }
+
       async function render() {
         const oldWrap = host.querySelector('#dk-panel .table-wrap');
         const scrollTop = oldWrap ? oldWrap.scrollTop : 0;
@@ -154,8 +178,15 @@
           return;
         }
         if (tab === 'overview') {
-          host.querySelector('#dk-panel').innerHTML = '<div id="dk-config"><div class="dim small">加载 Docker 配置…</div></div>';
+          host.querySelector('#dk-panel').innerHTML = `<div id="dk-config"><div class="dim small">加载 Docker 配置…</div></div>
+            <div class="card mt16" id="dk-events-card"><div class="card-head"><div><div class="card-title">最近事件</div><div class="card-sub">容器 / 镜像 / 网络 / 卷 · 最近 5 分钟，每 8 秒刷新</div></div><div class="spacer"></div>
+              <select id="dk-ev-type" class="input" style="max-width:120px"><option value="">全部类型</option><option value="container">容器</option><option value="image">镜像</option><option value="network">网络</option><option value="volume">数据卷</option></select>
+              <button class="btn sm ghost" id="dk-ev-refresh">${icon('refresh', 12)} 刷新</button></div>
+              <div class="card-body" id="dk-ev-list"><div class="dim small">读取 Docker 事件…</div></div></div>`;
           loadConfig();
+          host.querySelector('#dk-ev-refresh')?.addEventListener('click', loadEvents);
+          host.querySelector('#dk-ev-type')?.addEventListener('change', loadEvents);
+          loadEvents();
         } else if (tab === 'containers') {
           const shown = d.list.filter((c) => filterRunning === 'all' || (filterRunning === 'running' ? c.running : !c.running));
           const rows = shown.map((c) => `<tr data-anchor="container-${esc(c.id)}" id="container-${esc(c.id)}">
@@ -246,7 +277,7 @@
           <div class="app-desc">${badge(state, running ? 'ok' : p.status === 'failed' ? 'err' : 'mute')}
             <span class="dim tiny">${cs.length ? `${running}/${cs.length} 个容器` : '暂无容器'}${services.length ? ' · ' + services.map(esc).join(', ') : ''}</span>
             <div class="mono tiny dim" style="word-break:break-all;margin-top:5px">${esc(p.file || p.workingDir || '—')}</div></div>
-          <div class="app-foot"><div class="row wrap" style="gap:5px">${actions}<button class="btn sm ghost" data-comp-action="view" data-key="${esc(p.key)}">${icon('info', 11)} 详情</button></div></div>
+          <div class="app-foot"><div class="row wrap" style="gap:5px">${actions}<button class="btn sm ghost" data-comp-action="logs" data-key="${esc(p.key)}">${icon('terminal', 11)} 日志</button><button class="btn sm ghost" data-comp-action="view" data-key="${esc(p.key)}">${icon('info', 11)} 详情</button></div></div>
         </div>`;
       }
 
@@ -266,6 +297,7 @@
             if (!p) return;
             const action = b.dataset.compAction;
             if (action === 'view') openComposeDetail(p);
+            else if (action === 'logs') openComposeLogs(p);
             else if (action === 'edit') openComposeEdit(p);
             else if (action === 'remove') removeCompose(p);
             else await composeAction(p.id, action, p.name);
@@ -340,11 +372,68 @@
         const list = cs.map((c) => `<div class="row wrap" style="gap:6px;margin:5px 0"><span class="led ${c.running ? 'ok' : 'mute'}"></span><b>${esc(c.name)}</b><span class="dim tiny">${esc(c.service || '')} · ${esc(c.state)} · ${esc(c.image || '')}</span></div>`).join('') || '<div class="dim small">暂无容器</div>';
         dr.body.innerHTML = `<dl class="kv">${rows}</dl><div class="b mt16 mb6">容器</div>${list}
           <div class="b mt16 mb6">docker-compose.yml</div><pre class="code" style="max-height:300px">${esc(compose || '读取中…')}</pre>
-          ${canWrite ? `<div class="row wrap mt16" style="gap:8px"><button class="btn sm primary" id="cmp-detail-edit">${icon('settings', 12)} 编辑 Compose</button><button class="btn sm" id="cmp-detail-up">${icon('play', 12)} 部署/更新</button><button class="btn sm ghost" id="cmp-detail-restart">${icon('refresh', 12)} 重启</button>${!cs.length ? `<button class="btn sm ghost" id="cmp-detail-remove" style="color:#ffb0b0">${icon('trash', 12)} 删除编排</button>` : ''}</div>` : '<div class="dim small mt16">当前账号只读，编辑与生命周期操作已禁用。</div>'}`;
+          <div class="row wrap mt16" style="gap:8px"><button class="btn sm" id="cmp-detail-logs">${icon('terminal', 12)} 项目日志</button>${canWrite ? `<button class="btn sm primary" id="cmp-detail-edit">${icon('settings', 12)} 编辑 Compose</button><button class="btn sm" id="cmp-detail-up">${icon('play', 12)} 部署/更新</button><button class="btn sm ghost" id="cmp-detail-restart">${icon('refresh', 12)} 重启</button>${!cs.length ? `<button class="btn sm ghost" id="cmp-detail-remove" style="color:#ffb0b0">${icon('trash', 12)} 删除编排</button>` : ''}` : '<span class="dim small">当前账号只读，编辑与生命周期操作已禁用。</span>'}</div>`;
+        dr.body.querySelector('#cmp-detail-logs')?.addEventListener('click', () => { dr.close(); openComposeLogs(p); });
         dr.body.querySelector('#cmp-detail-edit')?.addEventListener('click', () => { dr.close(); openComposeEdit(p); });
         dr.body.querySelector('#cmp-detail-up')?.addEventListener('click', () => { dr.close(); composeAction(p.id, 'up', p.name); });
         dr.body.querySelector('#cmp-detail-restart')?.addEventListener('click', () => { dr.close(); composeAction(p.id, 'restart', p.name); });
         dr.body.querySelector('#cmp-detail-remove')?.addEventListener('click', () => { dr.close(); removeCompose(p); });
+      }
+
+      function openComposeLogs(p) {
+        const dr = FB.drawer('编排日志 · ' + p.name, `<div class="row wrap mb10" style="gap:8px">
+          <label class="fld" style="margin:0;min-width:180px"><span>服务</span><select id="cmp-log-svc"><option value="">全部服务</option></select></label>
+          <label class="fld" style="margin:0;min-width:120px"><span>行数</span><select id="cmp-log-tail"><option value="100">最近 100 行</option><option value="500" selected>最近 500 行</option><option value="2000">最近 2000 行</option></select></label>
+          <label class="row" style="align-self:end;gap:6px"><input type="checkbox" id="cmp-log-auto" checked /><span>自动刷新</span></label>
+          <label class="row" style="align-self:end;gap:6px"><input type="checkbox" id="cmp-log-ts" /><span>时间戳</span></label>
+          <div class="spacer"></div><button class="btn sm ghost" id="cmp-log-refresh">${icon('refresh', 12)} 刷新</button><button class="btn sm ghost" id="cmp-log-download">${icon('download', 12)} 下载</button>
+        </div><pre class="code log" id="cmp-log" style="min-height:420px;max-height:calc(100dvh - 260px)">读取日志…</pre><div class="hint dim tiny mt8">日志通过 docker compose logs --tail 读取，不写入容器，不改变服务状态。</div>`, { wide: true });
+        const log = dr.body.querySelector('#cmp-log');
+        const svc = dr.body.querySelector('#cmp-log-svc');
+        const tail = dr.body.querySelector('#cmp-log-tail');
+        const auto = dr.body.querySelector('#cmp-log-auto');
+        let servicesLoaded = false;
+        let busy = false;
+        let lastText = '';
+        const load = async () => {
+          if (busy || !document.body.contains(dr.box)) return;
+          busy = true;
+          try {
+            const q = new URLSearchParams({ tail: tail.value, service: svc.value || '' });
+            if (dr.body.querySelector('#cmp-log-ts').checked) q.set('timestamps', '1');
+            const r = await ctx.api('/api/orch/stacks/' + encodeURIComponent(p.id) + '/logs?' + q.toString());
+            const data = r.data || {};
+            if (!servicesLoaded) {
+              const services = data.services || [];
+              svc.innerHTML = '<option value="">全部服务</option>' + services.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+              servicesLoaded = true;
+            }
+            lastText = data.logs || '';
+            const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 12;
+            log.textContent = lastText || '暂无日志输出';
+            if (atBottom) log.scrollTop = log.scrollHeight;
+          } catch (e) {
+            log.textContent = '读取失败：' + e.message;
+          } finally { busy = false; }
+        };
+        const tick = async () => {
+          if (!document.body.contains(dr.box)) { clearInterval(timer); return; }
+          if (auto.checked) await load();
+        };
+        let timer = setInterval(tick, 2000);
+        dr.body.querySelector('#cmp-log-refresh').addEventListener('click', load);
+        svc.addEventListener('change', load);
+        tail.addEventListener('change', load);
+        dr.body.querySelector('#cmp-log-ts').addEventListener('change', load);
+        auto.addEventListener('change', () => { if (auto.checked) load(); });
+        dr.body.querySelector('#cmp-log-download').addEventListener('click', () => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([lastText || ''], { type: 'text/plain' }));
+          a.download = (p.name || p.id || 'compose') + '-compose.log';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        });
+        load();
       }
 
       async function openComposeEdit(p) {
@@ -930,7 +1019,7 @@
       timer = setInterval(async () => {
         if (!document.body.contains(host)) { clearInterval(timer); return; }
         if (document.hidden || !last?.available) return;
-        try { const d = await ctx.api('/api/docker'); last = d; renderStats(d); }
+        try { const d = await ctx.api('/api/docker'); last = d; renderStats(d); if (tab === 'overview') loadEvents().catch(() => {}); }
         catch {}
       }, 8000);
       return () => { off(); clearInterval(timer); };

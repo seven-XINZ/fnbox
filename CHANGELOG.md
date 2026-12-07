@@ -1,5 +1,22 @@
 # FnBox CHANGELOG
 
+## 1.13.0（2026-12-07）
+
+### 编排项目日志
+- Docker「编排」卡片与详情新增「日志」入口：按服务过滤、100/500/2000 行、可选时间戳、2 秒轮询跟随、下载。
+- 新增 `GET /api/orch/stacks/:id/logs`；只读 FnBox 自建栈，外部 Compose 不进入；未知服务 404，`tail` 上限 2000，输出截断 120KB。
+- 只为查看，不启动、不停止、不修改 Compose 文件。
+
+### Docker 最近事件
+- Docker 概览新增「最近事件」卡，默认最近 5 分钟，每 8 秒刷新；支持容器 / 镜像 / 网络 / 数据卷类型过滤。
+- 新增 `GET /api/docker/events`，使用 `docker events --since/--until` 的有限时间窗，不常驻进程、不建立长连接。
+- 事件只读，不改变容器状态；Docker 不可用时返回 `available=false` 和原因。
+- 过滤 `exec_create/exec_start/exec_die` 事件，避免健康检查等高频 exec 命令刷屏或把命令内容带到页面。
+
+### 测试
+- `npm run check` 147/0，`npm test` 161/0。
+- `accept:docker` 扩到 71 条，新增编排日志读取/服务过滤/未知服务拒绝、Docker 事件读取/类型过滤/时间窗封顶。
+
 ## 1.12.1（2026-12-07）
 
 ### 修复

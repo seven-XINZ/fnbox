@@ -1,6 +1,6 @@
 # Docker 管理功能规划
 
-基线：FnBox `1.11.1`（P0 与 FnBox 自有 Compose 读写已落地；1.9.2 起补 Docker 配置读写）。范围只覆盖本机 Docker，不接管 1Panel，不连接远程 Docker TCP。
+基线：FnBox `1.13.0`（P0、Compose 读写、容器创建、编排日志与 Docker 事件已落地）。范围只覆盖本机 Docker，不接管 1Panel，不连接远程 Docker TCP。
 
 ## 一、现状盘点
 
@@ -113,11 +113,11 @@ DELETE /api/docker/images/:id       ?force=false
   - FnBox 编排可读、可编辑、可部署、可停止、可重启、可删除；外部项目不进入本页；
   - 编辑做 `docker compose config` 校验、diff、备份、原子替换；
   - up / restart / stop；down 默认保留卷，需确认词 `COMPOSE_DOWN`；删除需 `REMOVE_STACK`，有容器 409，无容器移入 `.trash`。
-  - **未做**：项目日志 `docker compose logs --tail`、按服务过滤。
+  - **已完成（1.13.0）**：项目日志 `docker compose logs --tail`、按服务过滤、时间戳、轮询与下载。
 - 容器创建向导（1.12.0 已完成）：镜像、名称、端口、环境变量（敏感值遮罩）、挂载、网络、重启策略、资源限制；提交前展示等价 `docker run` 命令预览；镜像/网络/名称预检，拒绝 Docker socket 与宿主根目录挂载。
 - 容器「重建」：只允许修改需要重建的字段；先导出配置 JSON，重建失败保留旧容器。
 - 镜像仓库：登录/登出、私有仓库拉取、镜像更新检查（本地 digest 与远端 digest 对比）。
-- Docker events SSE：container start/die/health_status、image pull、network connect；接入通知中心，默认只记录不打扰。
+- Docker events（1.13.0）：概览最近事件卡，5 分钟有限窗口、类型过滤、8 秒刷新；不常驻进程、不建立长连接，默认只读。
 
 ## 五、P2：2.0.0「高级运维」
 
@@ -159,4 +159,4 @@ DELETE /api/docker/images/:id       ?force=false
 | 镜像拉取与标签 | 按引用拉取（Job）、打标签、删除 |
 | 资源监控 | 统计卡 8 秒刷新；单容器 stats 仍为按需读取 |
 
-仍未实现的能力：Compose 项目日志、私有仓库、镜像更新检查、Docker events、交互式终端；容器创建向导已在 1.12.0 落地，FnBox 自有 Compose 编排已在 1.11.1 落地。
+仍未实现的能力：私有仓库登录、镜像更新检查、交互式终端；Compose 项目日志与 Docker 最近事件已在 1.13.0 落地，容器创建向导已在 1.12.0 落地，FnBox 自有 Compose 编排已在 1.11.1 落地。

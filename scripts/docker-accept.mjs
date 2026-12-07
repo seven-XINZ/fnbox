@@ -100,8 +100,20 @@ if (args[0] === 'compose') {
   }
   if (args.includes('restart')) { for (const c of s.containers) if ((c.labelsObj || {})['com.docker.compose.project'] === project) { c.state = 'running'; c.status = 'Up 1 second'; } save(); out('compose restart ok'); }
   if (args.includes('ps')) out(s.containers.filter((c) => (c.labelsObj || {})['com.docker.compose.project'] === project).map((c) => JSON.stringify({ Name: c.name, State: c.state, Service: c.labelsObj?.['com.docker.compose.service'] })).join('\\n') + '\\n');
+  if (args.includes('logs')) {
+    const svc = args[args.length - 1] && !args[args.length - 1].startsWith('-') && !args[args.length - 1].includes('.yml') ? args[args.length - 1] : '';
+    out((svc || 'app') + '  | 2026-01-01T00:00:00Z fake compose log\\n');
+  }
 }
 if (args[0] === 'info') out(JSON.stringify({ Images: s.images.length, ServerVersion: 'fake-1.0', Driver: 'overlay2', MemTotal: 1024 }));
+if (args[0] === 'events') {
+  const rows = [
+    { Type: 'container', Action: 'start', Actor: { ID: 'c1', Attributes: { name: 'web', image: 'nginx:1.27' } }, scope: 'local', time: 1700000000, timeNano: 1700000000000000000 },
+    { Type: 'image', Action: 'pull', Actor: { ID: 'imgnginx', Attributes: { name: 'nginx:1.27' } }, scope: 'local', time: 1700000001, timeNano: 1700000001000000000 },
+    { Type: 'network', Action: 'connect', Actor: { ID: 'napp', Attributes: { name: 'app-net' } }, scope: 'local', time: 1700000002, timeNano: 1700000002000000000 },
+  ];
+  out(rows.map((x) => JSON.stringify(x)).join('\\n') + '\\n');
+}
 if (args[0] === 'ps') {
   const ancestor = args.find((x) => x.startsWith('ancestor='));
   const volume = args.find((x) => x.startsWith('volume='));
@@ -263,6 +275,13 @@ try {
   nd = await call('GET', '/api/docker/networks/test-net/detail'); (nd.status === 404 ? ok : bad)('网络删除后读回 404', 'status=' + nd.status);
   const nbad = await call('POST', '/api/docker/networks', { name: 'bridge' }); (nbad.status === 400 ? ok : bad)('内置网络禁止创建', 'status=' + nbad.status);
 
+  const ev = await call('GET', '/api/docker/events?minutes=5&limit=50');
+  (ev.status === 200 && ev.data.available === true && ev.data.events?.length === 3 ? ok : bad)('Docker 最近事件读取', 'count=' + (ev.data.events?.length || 0));
+  const evt = await call('GET', '/api/docker/events?minutes=5&limit=50&type=container');
+  (evt.status === 200 && evt.data.events?.some((x) => x.type === 'container' && x.action === 'start') ? ok : bad)('Docker 事件类型过滤', evt.data.type || '');
+  const evbad = await call('GET', '/api/docker/events?minutes=999');
+  (evbad.status === 200 && evbad.data.minutes === 60 ? ok : bad)('Docker 事件时间窗封顶', String(evbad.data.minutes));
+
   let vl = await call('GET', '/api/docker/volumes'); (vl.body.list?.length === 2 ? ok : bad)('数据卷列表读取', 'count=' + (vl.body.list || []).length);
   let vd = await call('GET', '/api/docker/volumes/app-data/detail'); (vd.data.containers?.length === 1 ? ok : bad)('数据卷详情与引用容器', vd.data.containers?.[0]?.name || '');
   const vrm = await call('DELETE', '/api/docker/volumes/app-data'); (vrm.status === 409 ? ok : bad)('使用中的数据卷删除拒绝', 'status=' + vrm.status);
@@ -285,6 +304,12 @@ try {
   for (let i = 0; i < 30; i++) { const jr = await call('GET', '/api/jobs/' + encodeURIComponent(sup.data.job.id)); sj = jr.data.job; if (['succeeded', 'failed', 'canceled'].includes(sj?.state || sj?.status)) break; await new Promise((r) => setTimeout(r, 100)); }
   (sj?.state === 'succeeded' || sj?.status === 'succeeded' ? ok : bad)('编排部署任务完成', sj?.state || sj?.status || '');
   let afterUp = await call('GET', '/api/docker'); (afterUp.body.list?.some((x) => x.name === 'accept-app' && x.project === 'accept-stack') ? ok : bad)('编排部署后容器读回', afterUp.body.list?.map((x) => x.name).join(',') || '');
+  const clog = await call('GET', '/api/orch/stacks/accept-stack/logs?tail=100');
+  (clog.status === 200 && clog.data.services?.includes('app') && /fake compose log/.test(clog.data.logs || '') ? ok : bad)('编排项目日志读取', 'services=' + (clog.data.services || []).join(','));
+  const clogSvc = await call('GET', '/api/orch/stacks/accept-stack/logs?tail=50&service=app');
+  (clogSvc.status === 200 && clogSvc.data.service === 'app' ? ok : bad)('编排日志服务过滤', clogSvc.data.service || '');
+  const clogBad = await call('GET', '/api/orch/stacks/accept-stack/logs?service=nope');
+  (clogBad.status === 404 ? ok : bad)('编排日志未知服务拒绝', 'status=' + clogBad.status);
   let delRun = await call('DELETE', '/api/orch/stacks/accept-stack', { confirm: 'REMOVE_STACK' }); (delRun.status === 409 && delRun.data.code === 'EBUSY' ? ok : bad)('运行编排删除拒绝', delRun.status + ' ' + (delRun.data.code || ''));
   const root = await call('GET', '/api/docker/root'); (root.data.composeProjects?.some((x) => x.project === 'accept-stack' && x.containers === 1) ? ok : bad)('Docker 发现编排项目', root.data.composeProjects?.map((x) => x.project).join(',') || '');
   const downNo = await call('POST', '/api/orch/stacks/accept-stack/action', { action: 'down' }); (downNo.status === 400 ? ok : bad)('停止编排需确认词', 'status=' + downNo.status);

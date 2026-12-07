@@ -98,6 +98,22 @@ export default function routes(ctx) {
     },
     {
       method: 'GET',
+      path: '/api/docker/events',
+      handler: async (req, res, _p, { qs }) => {
+        try {
+          const r = await dockercli.events({
+            minutes: qs.get('minutes'),
+            limit: qs.get('limit'),
+            type: qs.get('type'),
+          });
+          ctx.json(res, { ok: true, data: r, ...r });
+        } catch (e) {
+          ctx.json(res, { ok: true, available: false, reason: e.message, events: [], count: 0 });
+        }
+      },
+    },
+    {
+      method: 'GET',
       path: '/api/docker/config',
       handler: async (req, res) => ctx.json(res, await dockercli.daemonConfig()),
     },

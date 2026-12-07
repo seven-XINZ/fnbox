@@ -2,11 +2,18 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.9.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.9.0)
+[![Version](https://img.shields.io/badge/version-1.13.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.13.0)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
+
+## 1.13.0 更新重点
+
+- **编排项目日志**：Docker「编排」卡片与详情新增日志入口，支持按服务过滤、100/500/2000 行、时间戳、2 秒轮询与下载；只读 FnBox 自建栈，不触碰外部 Compose。
+- **Docker 最近事件**：概览新增事件卡，默认最近 5 分钟、每 8 秒刷新，支持容器/镜像/网络/数据卷过滤；使用有限时间窗读取，不常驻进程、不建长连接。
+- `GET /api/orch/stacks/:id/logs`、`GET /api/docker/events`；两者都是只读观测，不改变容器状态。
+- 验收：`npm run check` 147/0，`npm test` 161/0，`accept:docker` 71/0。
 
 ## 1.9.0 更新重点
 
@@ -57,7 +64,7 @@
 | 仪表盘 | CPU / 内存 / 负载 / 存储 / 网络实时卡片，双线趋势，一键体检，告警时间线，快捷入口（全部锚点跳转） |
 | 系统监控 | 2 秒采样曲线、CPU 时间构成、进程排行与结束进程、磁盘 IO |
 | 存储与硬盘 | 卷用量、块设备表、SMART 抽屉、TRIM、fnOS 存储池 |
-| Docker | 容器 / 镜像 / 网络 / 数据卷；启停、重启、删除、日志、stats、端口直达；磁盘占用卡；四类清理预演；daemon.json 只读卡 |
+| Docker | 容器 / 镜像 / 网络 / 数据卷 / 编排；创建、启停、重启、暂停、重命名、资源限制、删除、日志、stats、端口直达；编排项目日志与服务过滤；最近事件；磁盘占用卡；四类清理预演；daemon.json 读写卡 |
 | 应用中心 | fnOS 已装应用、26 个服务模板、官方 / 社区镜像二选一、部署预览、Compose / 1Panel 容器来源识别 |
 | 媒体中心 | 14 类组件、MoviePilot V3 全栈、多目录候选、硬件转码、API 连接、建库扫描、飞牛影视 token |
 | 文件管理 | 三档 scope、面包屑与路径跳转、上传进度、新建、重命名、下载、搜索、文本预览、回收站 |

@@ -189,6 +189,45 @@ export async function images() {
   });
 }
 
+/** 读取最近一段 Docker 事件。用有限时间窗 + until，避免长连接和常驻进程。 */
+export async function events(opts = {}) {
+  const minutes = Math.min(60, Math.max(1, Number(opts.minutes) || 5));
+  const limit = Math.min(500, Math.max(1, Number(opts.limit) || 200));
+  const since = Math.floor(Date.now() / 1000) - minutes * 60;
+  const until = Math.floor(Date.now() / 1000);
+  const args = ['events', '--since', String(since), '--until', String(until), '--format', '{{json .}}'];
+  const type = String(opts.type || '').trim();
+  if (type && /^(container|image|network|volume|daemon|service|node|secret|config)$/.test(type)) args.push('--filter', 'type=' + type);
+  const out = await d(args, { timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
+  const rows = out.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    try { return JSON.parse(l); } catch { return null; }
+  }).filter(Boolean).filter((e) => !/^exec_(create|start|die)/.test(String(e.Action || e.action || '')));
+  const events = rows.slice(-limit).map((e) => {
+    const a = e.Actor || {};
+    const attrs = a.Attributes || {};
+    return {
+      time: Number(e.time || 0),
+      type: String(e.Type || e.type || ''),
+      action: String(e.Action || e.action || '').slice(0, 80),
+      scope: String(e.scope || ''),
+      status: String(e.status || '').slice(0, 80),
+      id: String(a.ID || '').slice(0, 12),
+      name: String(attrs.name || attrs.image || attrs.container || '').slice(0, 120),
+      image: String(attrs.image || '').slice(0, 120),
+    };
+  });
+  return {
+    ok: true,
+    available: true,
+    minutes,
+    since,
+    until,
+    type: type || '',
+    count: events.length,
+    events,
+  };
+}
+
 export async function networks() {
   return cached('networks', 15000, async () => {
     const out = await d(['network', 'ls', '--format', '{{json .}}']);

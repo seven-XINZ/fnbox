@@ -139,6 +139,20 @@ export async function removeStack(ctx, id, confirm) {
   return { ok: true, id, dir, trash, bytes: fs.existsSync(path.join(trash, 'docker-compose.yml')) ? fs.statSync(path.join(trash, 'docker-compose.yml')).size : 0 };
 }
 
+/** 只解析顶层 services 下的服务名，用于日志过滤，不引入 YAML 依赖。 */
+export function composeServices(text) {
+  const out = [];
+  let inServices = false;
+  for (const line of String(text || '').split('\n')) {
+    if (/^services:\s*$/.test(line)) { inServices = true; continue; }
+    if (!inServices) continue;
+    if (/^\S/.test(line)) break;
+    const m = line.match(/^  ([A-Za-z0-9_.-]+):\s*$/);
+    if (m && !out.includes(m[1])) out.push(m[1]);
+  }
+  return out;
+}
+
 function norm(text) {
   return String(text || '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 }

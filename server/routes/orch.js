@@ -1,4 +1,4 @@
-import { stackFile, managedStacks, createStack, writeStackCompose, removeStack, diffCompose, readCompose, compose } from '../lib/orch.js';
+import { stackFile, managedStacks, createStack, writeStackCompose, removeStack, diffCompose, readCompose, compose, composeServices } from '../lib/orch.js';
 import * as dockercli from '../lib/dockercli.js';
 
 const locks = new Set();
@@ -21,6 +21,24 @@ export default function routes(ctx) {
       handler: async (req, res, p) => {
         const { dir, file } = stackFile(ctx, p.id);
         ctx.json(res, { ok: true, data: { id: p.id, dir, file, compose: readCompose(file), sha: (await managedStacks(ctx)).find((x) => x.id === p.id)?.sha || '' } });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/orch/stacks/:id/logs',
+      handler: async (req, res, p, { qs }) => {
+        const { dir, file } = stackFile(ctx, p.id);
+        const services = composeServices(readCompose(file));
+        const service = String(qs.get('service') || '').trim();
+        if (service && !/^[A-Za-z0-9_.-]{1,63}$/.test(service)) throw fail('服务名不合法', 400, 'EINVALID');
+        if (service && !services.includes(service)) throw fail('该编排中没有服务：' + service, 404, 'ENOTFOUND');
+        const tail = Math.min(2000, Math.max(1, Number(qs.get('tail')) || 200));
+        const timestamps = qs.get('timestamps') === '1';
+        const args = ['logs', '--no-color', '--tail', String(tail)];
+        if (timestamps) args.push('--timestamps');
+        if (service) args.push(service);
+        const logs = await compose(ctx, file, args, dir);
+        ctx.json(res, { ok: true, data: { stack: p.id, services, service, tail, timestamps, logs: String(logs || '').slice(-120000), bytes: Buffer.byteLength(String(logs || '')) } });
       },
     },
     {
