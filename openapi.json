@@ -6,7 +6,7 @@
     "x-contract-version": "1.16.0",
     "x-frozen-fields": true,
     "x-generated-from": "routes-manifest.json",
-    "x-manifest-sha256": "19a21b42173593aba4cbb0a08fb891b226f0b5c0f950e7032191633edd4f293b",
+    "x-manifest-sha256": "1e97663a95f053f0aeb41a7ee5f739e4a7baa66e4b231fe48b51e0c46bf0a75c",
     "x-generated-by": "scripts/build-openapi.js",
     "description": "Docker / 文件 / 存储 / Job 四组全量 /api/v1 别名。字段冻结由 scripts/api-check.js 对照 routes-manifest.json 的 responseKeys 校验；错误码枚举由源码扫描收敛。高危写操作先 preview 再确认执行。"
   },
@@ -6843,6 +6843,7 @@
           "ERESTART",
           "ERUNNING",
           "ETIMEDOUT",
+          "ETOKENEXPIRED",
           "ETOOLARGE",
           "EUNAUTH",
           "EVERIFY",

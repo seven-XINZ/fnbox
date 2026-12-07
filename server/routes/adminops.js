@@ -245,13 +245,25 @@ export default function routes(ctx) {
         const body = await ctx.readJson(req);
         const role = String(body.role || 'viewer');
         if (!['admin', 'operator', 'viewer'].includes(role)) throw fail('角色无效', 400);
+        const permsInput = body.permissions !== undefined ? body.permissions : body.perms;
+        let perms = null;
+        if (permsInput !== undefined && permsInput !== null) {
+          if (!Array.isArray(permsInput) || permsInput.some((x) => typeof x !== 'string' || !x)) throw fail('permissions 必须是非空字符串数组', 400, 'EPERM');
+          perms = [...new Set(permsInput)];
+        }
+        let expiresAt = 0;
+        if (body.expiresAt !== undefined && body.expiresAt !== null && body.expiresAt !== '') {
+          const rawExp = typeof body.expiresAt === 'number' ? body.expiresAt : Date.parse(String(body.expiresAt));
+          if (!Number.isFinite(rawExp) || rawExp <= 0) throw fail('expiresAt 必须是毫秒时间戳或可解析日期', 400, 'EPERM');
+          expiresAt = Number(rawExp);
+        }
         const raw = 'fbx_' + crypto.randomBytes(24).toString('hex');
         const a = access(ctx);
-        const rec = { id: crypto.randomBytes(5).toString('hex'), name: String(body.name || 'token'), role, prefix: raw.slice(0, 12), hash: crypto.createHash('sha256').update(raw).digest('hex'), createdAt: Date.now(), lastAt: 0 };
+        const rec = { id: crypto.randomBytes(5).toString('hex'), name: String(body.name || 'token'), role, perms, expiresAt, prefix: raw.slice(0, 12), hash: crypto.createHash('sha256').update(raw).digest('hex'), createdAt: Date.now(), lastAt: 0 };
         a.tokens = [...(a.tokens || []), rec];
         saveAccess(ctx, a);
         ctx.audit('创建 API Token', `${rec.name} · ${role} · ${rec.prefix}`, { root: true });
-        ctx.json(res, { ok: true, data: { id: rec.id, token: raw, role, name: rec.name, note: '仅本次显示，明文不落盘' } });
+        ctx.json(res, { ok: true, data: { id: rec.id, token: raw, role, name: rec.name, permissions: rec.perms, expiresAt: rec.expiresAt || null, note: '仅本次显示，明文不落盘' } });
       },
     },
     {

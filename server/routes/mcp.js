@@ -117,7 +117,12 @@ export default function routes(ctx) {
           const name = String(body.params && body.params.name || '');
           try {
             const result = await callTool(ctx, name, (body.params && body.params.arguments) || {});
-            ctx.audit('MCP 只读调用', name, { who: session?.user || 'mcp', target: name, after: { tool: name } });
+            ctx.audit('MCP 只读调用', name, {
+              who: session?.token ? `token:${session.tokenName || session.user}` : (session?.user || 'mcp'),
+              actor: session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'mcp'),
+              target: name,
+              after: { tool: name, tokenId: session?.tokenId || '' },
+            });
             res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
             res.end(JSON.stringify(rpcResult(id, { content: [{ type: 'text', text: JSON.stringify(result) }], isError: false })));
           } catch (e) {

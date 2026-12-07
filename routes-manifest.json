@@ -1587,6 +1587,7 @@
     "ERESTART",
     "ERUNNING",
     "ETIMEDOUT",
+    "ETOKENEXPIRED",
     "ETOOLARGE",
     "EUNAUTH",
     "EVERIFY",

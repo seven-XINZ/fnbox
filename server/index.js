@@ -324,7 +324,24 @@ async function handle(req, res) {
         const settings = store.get('settings') || {};
         const hash = crypto.createHash('sha256').update(bearer).digest('hex');
         const hit = (settings.access?.tokens || []).find((t) => t.hash === hash);
-        if (hit) { hit.lastAt = Date.now(); store.set('settings', settings); session = { sid: 'token:' + hit.id, user: hit.name, role: hit.role, csrf: '', token: true }; }
+        if (hit) {
+          if (hit.expiresAt && Date.now() >= Number(hit.expiresAt)) {
+            ctx.json(res, { ok: false, error: 'Token 已过期', code: 'ETOKENEXPIRED', message: 'Token 已过期' }, 401);
+            return;
+          }
+          hit.lastAt = Date.now();
+          store.set('settings', settings);
+          session = {
+            sid: 'token:' + hit.id,
+            user: hit.name,
+            role: hit.role,
+            csrf: '',
+            token: true,
+            tokenId: hit.id,
+            tokenName: hit.name,
+            perms: Array.isArray(hit.perms) ? hit.perms : null,
+          };
+        }
       } catch {}
     }
     if (needAuth && !session) {
@@ -345,8 +362,13 @@ async function handle(req, res) {
           return;
         }
       }
-      if (!can(session.role, route.perm, req.method, urlPath)) {
-        ctx.json(res, { ok: false, error: '当前角色无权执行该操作', code: session.role === 'viewer' ? 'READONLY' : 'EPERM', message: '当前角色无权执行该操作' }, 403);
+      const tokenDenied = !!(session.token && Array.isArray(session.perms) && !session.perms.includes(route.perm));
+      const permOk = can(session.role, route.perm, req.method, urlPath) && !tokenDenied;
+      const previewOk = !!route.previewRead && req.method === 'POST'
+        && !tokenDenied && can(session.role, route.perm, 'GET', urlPath);
+      if (!permOk && !previewOk) {
+        const readonly = session.role === 'viewer' || tokenDenied;
+        ctx.json(res, { ok: false, error: '当前角色无权执行该操作', code: readonly ? 'READONLY' : 'EPERM', message: '当前角色无权执行该操作' }, 403);
         return;
       }
     }
@@ -363,8 +385,8 @@ async function handle(req, res) {
         try {
           const danger = !['POST', 'PUT', 'PATCH'].includes(req.method) || /delete|prune|uninstall|stop|remove|clear/i.test(urlPath);
           audit(store, `${req.method} ${urlPath}`, '', {
-            who: session?.user || 'unknown',
-            actor: session?.user || 'unknown',
+            who: session?.token ? `token:${session.tokenName || session.user}` : (session?.user || 'unknown'),
+            actor: session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'unknown'),
             ip: req.socket?.remoteAddress || '',
             ua: String(req.headers['user-agent'] || '').slice(0, 300),
             target: urlPath,

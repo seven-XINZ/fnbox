@@ -6,12 +6,18 @@
 | --- | --- | --- |
 | T1 磁盘故障验收包 | DONE（E2 PENDING-HW） | `docs/progress/T1-disk-fault.md`、`acceptance/disk-fault-20261207-190020.md` |
 | T2 OpenAPI 全量契约 | DONE | `docs/progress/T2-openapi.md`、`openapi.json`、`routes-manifest.json` |
-| T3 Token 拒绝路径验收 | PENDING | — |
+| T3 Token 拒绝路径验收 | DONE | `docs/progress/T3-token-negative.md`、`scripts/accept-token-negative.js` |
 | T4 Docker rebuild 纳入 Procedure | PENDING | — |
 | T5 告警联动诊断快照 | PENDING | — |
 | T6 归属地溯源 | PENDING | — |
 | T7 MCP 桌面互操作验收 | PENDING | — |
 | T8 2.0 可替代性检查 | PENDING | — |
+
+## T3 摘要
+
+- Token 新增权限子集与过期时间；过期返回 `ETOKENEXPIRED`，子集外写操作 `READONLY`。
+- 只读 Token 可 dryRun rebuild，执行被拒；MCP 审计 `actor=token:<id>`。
+- `accept:token` 12/12 通过，已接入 CI。
 
 ## T2 摘要
 

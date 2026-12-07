@@ -36,6 +36,9 @@ jobs:
         run: npm run nav
       - name: 角色 RBAC
         run: npm run rbac
+
+      - name: Token 拒绝路径
+        run: npm run accept:token
       - name: API v1 契约
         run: npm run api:check
 

@@ -11,7 +11,9 @@
 ### 1.1 认证
 
 - 浏览器：`fnbox_sid` Cookie（HttpOnly、SameSite=Lax；HTTPS 加 Secure）。写请求必须带 `x-csrf-token`。
-- 脚本/Agent：`Authorization: Bearer <token>`。Token 绑定角色，可限定权限子集与过期时间；Token 请求不需要 CSRF。
+- 脚本/Agent：`Authorization: Bearer <token>`。Token 绑定角色，可用 `permissions` 限定权限子集、`expiresAt` 设置过期；Token 请求不需要 CSRF。
+- Token 过期：`401 {ok:false,code:"ETOKENEXPIRED"}`，与未登录 `UNAUTHORIZED` 区分。
+- Token 权限子集外：`403 {ok:false,code:"READONLY"}`；`docker rebuild` 的 `dryRun:true` 对只读 Token 放行，执行仍需写权限。
 - 未登录：`401 {ok:false,code:"UNAUTHORIZED"}`。
 - 无权限：`403 {ok:false,code:"READONLY"}`。
 - CSRF 失败：`403 {ok:false,code:"CSRF"}`。

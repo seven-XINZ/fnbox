@@ -1,5 +1,6 @@
 import os from 'node:os';
 import * as dockercli from '../lib/dockercli.js';
+import { can } from '../core/perms.js';
 
 
 function portLinks(ports, host) {
@@ -257,8 +258,15 @@ export default function routes(ctx) {
     {
       method: 'POST',
       path: '/api/docker/:id/rebuild',
-      handler: async (req, res, p) => {
+      perm: 'docker.read',
+      previewRead: true,
+      handler: async (req, res, p, { session }) => {
         const body = await ctx.readJson(req);
+        if (body.dryRun !== true) {
+          const roleWrite = !!session && can(session.role, 'docker.container.destructive', 'POST', '/api/docker/:id/rebuild');
+          const tokenWrite = !(session?.token && Array.isArray(session.perms)) || session.perms.includes('docker.container.destructive');
+          if (!roleWrite || !tokenWrite) throw Object.assign(new Error('只读角色不能执行重建，仅可 dryRun 预检'), { status: 403, code: 'READONLY' });
+        }
         const r = await dockercli.rebuildContainer(p.id, body);
         if (r.preview) return ctx.json(res, { ok: true, data: r });
         ctx.audit('重建容器', `${r.name} · ${r.oldId} → ${r.id} · 镜像 ${r.image}`, { root: true, before: { id: r.oldId, image: r.changes.image.from }, after: { id: r.id, image: r.image }, oldContainer: r.oldName || '', changes: r.changes });
