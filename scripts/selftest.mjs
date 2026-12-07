@@ -503,8 +503,8 @@ async function main() {
   const lock1 = await call('POST', '/api/media/library-settings', { kind: 'movies', adult: false, metaLang: 'zh-CN' }, authHeaders);
   const lock2 = await call('POST', '/api/media/library-settings', { kind: 'tvshows', adult: false, metaLang: 'zh-CN' }, authHeaders);
   (lk.status === 200 && lock1.status === 200 && lock2.status === 409 && lock2.data.code === 'ELOCKED' ? ok : bad)('媒体库类型锁不可改', 'status=' + lock2.status);
-  const link = await call('POST', '/api/media/link', { enabled: true, primary: 'emby' }, authHeaders);
-  (link.status === 400 && link.data.code === 'ENOCOMPONENT' ? ok : bad)('联动依赖探针：无组件拒绝', link.data.code);
+  const link = await call('POST', '/api/media/link', { enabled: true, primary: 'not-a-media-server' }, authHeaders);
+  (link.status === 400 && link.data.code === 'ENOCOMPONENT' ? ok : bad)('联动主组件非法拒绝', link.data.code);
   const probes = await call('GET', '/api/media/probes', null, authHeaders);
   (probes.status === 200 && Array.isArray(probes.data.data.probes) && probes.data.data.probes.length === 6 ? ok : bad)('六组件探针', 'n=' + probes.data.data.probes?.length);
   const badSrc = await call('POST', '/api/media/sources', { sources: [{ kind: 'nope', path: '/x' }] }, authHeaders);
