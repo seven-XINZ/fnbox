@@ -9,9 +9,15 @@
 | T3 Token 拒绝路径验收 | DONE | `docs/progress/T3-token-negative.md`、`scripts/accept-token-negative.js` |
 | T4 Docker rebuild 纳入 Procedure | DONE | `docs/progress/T4-procedure.md` |
 | T5 告警联动诊断快照 | DONE | `docs/progress/T5-alert-diagnostics.md` |
-| T6 归属地溯源 | PENDING | — |
+| T6 归属地溯源 | DONE | `docs/geoip-provenance.md`、`docs/geoip-sample-report.json` |
 | T7 MCP 桌面互操作验收 | PENDING | — |
 | T8 2.0 可替代性检查 | PENDING | — |
+
+## T6 摘要
+
+- 口径文档覆盖来源/许可/版本（SHA-256 固定）/更新频率/掩码/不更新器边界。
+- `scripts/geoip-sample.js` 确定性抽检 200/200，准确率 100%，报告提交。
+- 低准确率报告会让地图诊断与告警快照 `geo.confidence=low`；`procedure-accept` 25/25。
 
 ## T5 摘要
 

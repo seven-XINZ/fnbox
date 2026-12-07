@@ -1,5 +1,20 @@
 /** 地图诊断钻取：把访问窗口、站点、容器与审计串成只读快照。 */
+import fs from 'node:fs';
+import path from 'node:path';
 import * as dockercli from '../dockercli.js';
+
+/** 读取抽检报告；缺省 unknown，低于阈值才标 low。 */
+export function geoConfidence(ctx) {
+  try {
+    const f = path.join(ctx.dataDir, 'map', 'geo-confidence.json');
+    const r = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const sampled = Number(r.sampled || 0);
+    const threshold = Number(r.threshold ?? 0.995);
+    const accuracy = Number(r.accuracy);
+    if (sampled >= 200 && Number.isFinite(accuracy)) return accuracy < threshold ? 'low' : 'high';
+  } catch {}
+  return 'unknown';
+}
 
 export async function buildDiagnosis(ctx, svc, code = '', limit = 100) {
   const hits = svc.agg.recentHits(code, 'access', limit).map((h) => ({
@@ -37,7 +52,7 @@ export async function buildDiagnosis(ctx, svc, code = '', limit = 100) {
     code, range: '12m', hits: hits.length, blocked: hits.filter((h) => h.blocked).length,
     hosts, sites, containers: matchedContainers, topUris, statuses,
     timeline: [...timeline.entries()].sort().map(([at, count]) => ({ at, count })),
-    audits, links: { site: '/#/ops', container: '/#/docker', audit: '/#/audit', map: '/#/map' },
+    audits, geoConfidence: geoConfidence(ctx), links: { site: '/#/ops', container: '/#/docker', audit: '/#/audit', map: '/#/map' },
     privacy: 'IP 已掩码 /24；诊断只读，不改变站点、容器或日志',
   };
 }

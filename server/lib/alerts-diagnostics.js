@@ -18,7 +18,15 @@ async function fill(ctx, alertId, code) {
   });
   // 至少包含本次快照生成事件本身，保证 auditRefs 始终可解析。
   const auditRefs = [...data.audits.map(auditRef), auditRef(snapAudit)];
-  const diagnostics = { status: 'ready', at: Date.now(), sites: data.sites, topUris: data.topUris, auditRefs };
+  const geoConf = data.geoConfidence || 'unknown';
+  const countries = [...new Set(data.sites.map((s) => s.country).filter(Boolean))];
+  const provinces = [...new Set(data.sites.map((s) => s.province).filter(Boolean))];
+  const sites = geoConf === 'low' ? data.sites.map((s) => ({ ...s, confidence: 'low' })) : data.sites;
+  const diagnostics = {
+    status: 'ready', at: Date.now(), sites,
+    topUris: data.topUris, auditRefs,
+    geo: { countries, provinces, confidence: geoConf },
+  };
   const alerts = ctx.store.get('alerts');
   const ev = (alerts.events || []).find((x) => x.id === alertId);
   if (ev) {

@@ -152,6 +152,20 @@ async function main() {
   const refFound = (refLookup.data?.data?.list || []).some((x) => x.id === refId);
   (refFound ? ok : bad)('审计引用可解析', refId || 'no-id');
 
+  /* T6 低置信度：抽检报告 < 阈值时告警快照地域字段标 low */
+  fs.mkdirSync(path.join(dataDir, 'map'), { recursive: true });
+  fs.writeFileSync(path.join(dataDir, 'map', 'geo-confidence.json'), JSON.stringify({ sampled: 200, accuracy: 0.5, threshold: 0.995 }));
+  const lowAlert = await call('POST', '/api/alerts/test', { code: 'low-geo' }, H);
+  let lowSnap = null;
+  for (let i = 0; i < 30 && !lowSnap; i++) {
+    await new Promise((r) => setTimeout(r, 150));
+    const al = await call('GET', '/api/alerts', null, H);
+    const ev = (al.data?.events || []).find((x) => x.id === lowAlert.data?.event?.id);
+    if (ev?.diagnostics && ev.diagnostics !== 'pending') lowSnap = ev.diagnostics;
+  }
+  (lowSnap?.geo?.confidence === 'low' ? ok : bad)('低准确率时地域字段 confidence=low', JSON.stringify(lowSnap?.geo || {}));
+  fs.rmSync(path.join(dataDir, 'map', 'geo-confidence.json'), { force: true });
+
   console.log(`\n结果：${pass} 通过，${fail} 失败`);
   child.kill('SIGTERM');
   process.exit(fail ? 1 : 0);

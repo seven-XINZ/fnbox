@@ -4260,7 +4260,7 @@
           "data"
         ]
       ],
-      "responseDynamic": true
+      "responseDynamic": false
     },
     {
       "module": "map",
@@ -4621,14 +4621,16 @@
       "write": true,
       "params": [],
       "responseKeys": [
+        "event",
         "ok"
       ],
       "responseVariants": [
         [
-          "ok"
+          "ok",
+          "event"
         ]
       ],
-      "responseDynamic": false
+      "responseDynamic": true
     },
     {
       "module": "backups",

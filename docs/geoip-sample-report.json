@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-12-07T11:22:43.601Z",
+  "source": {
+    "repo": "lionsoul2014/ip2region",
+    "license": "Apache-2.0",
+    "file": "fnbox-regions.csv",
+    "sha256": "fbece087d5f49255c6ea919889bf073fe9e4f02e873eecd99a215d9910c9065c",
+    "rows": 123697,
+    "version": "not-embedded; pinned by sha256"
+  },
+  "method": "deterministic LCG sample of source rows; query result must equal source row",
+  "sampled": 200,
+  "matched": 200,
+  "accuracy": 1,
+  "threshold": 0.995,
+  "confidence": "high",
+  "failures": []
+}
