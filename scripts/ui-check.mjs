@@ -23,7 +23,7 @@ const VIEWPORTS = [
   { w: 1280, h: 800, mobile: false },
   { w: 1920, h: 1080, mobile: false },
 ];
-const PAGES = ['dashboard', 'guide', 'monitor', 'storage', 'docker', 'apps', 'media', 'medialib', 'ops', 'files', 'users', 'network', 'logs', 'tasks', 'backups', 'guard', 'alerts', 'audit', 'settings'];
+const PAGES = ['dashboard', 'guide', 'monitor', 'storage', 'docker', 'apps', 'media', 'medialib', 'ops', 'files', 'users', 'network', 'map', 'logs', 'tasks', 'backups', 'guard', 'alerts', 'audit', 'settings'];
 
 const require = createRequire(import.meta.url);
 let chromium;

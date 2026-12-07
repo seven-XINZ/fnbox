@@ -112,7 +112,7 @@ async function main() {
     '/api/processes', '/api/monitor/io', '/api/storage',
     '/api/network', '/api/users', '/api/apps', '/api/apps/catalog', '/api/docker',
     '/api/logs/sources', '/api/checkup', '/api/alerts', '/api/tasks', '/api/backups',
-    '/api/settings', '/api/fnos/status',
+    '/api/settings', '/api/fnos/status', '/api/compat',
   ];
   const storage = await call('GET', '/api/storage');
   const dev = ((storage.data.devices || []).find((x) => x.type === 'disk' && x.name) || {}).name;
@@ -128,6 +128,12 @@ async function main() {
     if (r.status === 200 && (r.data === null || r.data.ok !== false)) ok(`GET ${p}`);
     else bad(`GET ${p}`, `status=${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
   }
+
+  const compat = await call('GET', '/api/compat');
+  const compatChecks = Array.isArray(compat.data?.checks) ? compat.data.checks : [];
+  if (compat.status === 200 && compat.data?.ok === true && typeof compat.data?.healthy === 'boolean' && compatChecks.some((c) => c.id === 'fnos') && compatChecks.some((c) => c.id === 'ws')) {
+    ok('GET /api/compat 能力降级结构', `checks=${compatChecks.length}`);
+  } else bad('兼容性探测结构异常', JSON.stringify(compat.data).slice(0, 160));
 
   /* 媒体中心 */
   console.log('\n[媒体中心]');

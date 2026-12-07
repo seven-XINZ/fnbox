@@ -4,6 +4,7 @@ import * as proc from '../lib/proc.js';
 import * as dockercli from '../lib/dockercli.js';
 import * as capsLib from '../lib/caps.js';
 import { buildDashboard } from '../core/dashboard.js';
+import { probe as probeCompat } from '../lib/compat.js';
 
 export default function routes(ctx) {
   return [
@@ -41,6 +42,14 @@ export default function routes(ctx) {
           fnos: caps.fnos ? true : false,
           i18n: { locale: 'zh-CN' },
         });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/compat',
+      handler: async (req, res, _p, { qs }) => {
+        const data = await probeCompat(ctx, { force: qs.get('force') === '1' });
+        ctx.json(res, data);
       },
     },
     {

@@ -1,0 +1,50 @@
+# GitHub 标签定义（建议用 `gh label create` 或 Label Sync 导入）
+# 命名约定：类型 / 领域 / 状态 / 优先级
+- name: bug
+  color: d73a4a
+  description: 已确认或待确认的功能异常
+- name: enhancement
+  color: a2eeef
+  description: 功能建议或体验改进
+- name: security
+  color: b60205
+  description: 安全相关；敏感细节走私密 Advisory
+- name: docs
+  color: 0075ca
+  description: 文档、路线图、示例
+- name: good first issue
+  color: 7057ff
+  description: 适合首次贡献
+- name: help wanted
+  color: 008672
+  description: 欢迎社区协助
+- name: needs-triage
+  color: fbca04
+  description: 待维护者分类
+- name: needs-repro
+  color: d4c5f9
+  description: 缺少最小复现
+- name: area:docker
+  color: 1d76db
+  description: Docker 容器、镜像、网络、卷、编排
+- name: area:ops
+  color: 5319e7
+  description: OpenResty、站点、证书、数据库
+- name: area:media
+  color: e99695
+  description: 媒体中心、媒体库、影视生态
+- name: area:ui
+  color: c2e0c6
+  description: 页面、交互、响应式
+- name: area:api
+  color: 0e8a16
+  description: 接口契约、OpenAPI、Procedure
+- name: priority:p0
+  color: b60205
+  description: 阻断发布
+- name: priority:p1
+  color: d93f0b
+  description: 本版本必须完成
+- name: priority:p2
+  color: fef2c0
+  description: 可排期

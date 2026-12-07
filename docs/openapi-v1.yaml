@@ -1,0 +1,387 @@
+openapi: 3.0.3
+info:
+  title: FnBox Core API v1
+  version: 1.0.0-draft
+  description: |
+    FnBox 核心 API v1 草案，覆盖 Docker / 文件 / 存储 / Job 四组。
+    当前实现为 /api/*；/api/v1/* 为稳定别名，1.16.1 冻结。
+    错误码稳定，文案可能调整。高危写操作必须先 preview 再执行。
+servers:
+  - url: /
+tags:
+  - name: Docker
+  - name: Files
+  - name: Storage
+  - name: Jobs
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+paths:
+  /api/v1/docker:
+    get:
+      tags: [Docker]
+      summary: 容器/镜像/网络/卷摘要
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DockerSummaryEnvelope' }
+        '503': { $ref: '#/components/responses/EDocker' }
+  /api/v1/docker/containers:
+    get:
+      tags: [Docker]
+      summary: 容器列表
+      parameters:
+        - { name: all, in: query, schema: { type: string, enum: ['0','1'] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ListEnvelope' }
+  /api/v1/docker/{id}/{action}:
+    post:
+      tags: [Docker]
+      summary: 容器启停/重启/暂停/恢复
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: action
+          in: path
+          required: true
+          schema: { type: string, enum: [start, stop, restart, pause, unpause] }
+        - $ref: '#/components/parameters/Csrf'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/docker/{id}/rebuild:
+    post:
+      tags: [Docker]
+      summary: 重建 FnBox 自建容器；dryRun 只预检
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dryRun: { type: boolean, default: false }
+                image: { type: string }
+                restartPolicy: { type: string, enum: [no, on-failure, always, unless-stopped] }
+                maximumRetryCount: { type: integer, minimum: 0, maximum: 100 }
+                cpus: { type: number, minimum: 0, maximum: 128 }
+                memoryMb: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: 预检或执行结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      preview: { type: boolean }
+                      name: { type: string }
+                      image: { type: string }
+                      commandPreview: { type: array, items: { type: string } }
+                      warnings: { type: array, items: { type: string } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/docker/images/{id}/remove:
+    post:
+      tags: [Docker]
+      summary: 删除镜像，必须确认词
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: { type: string, enum: [REMOVE_IMAGE] }
+                force: { type: boolean, default: false }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/docker/prune/preview:
+    get:
+      tags: [Docker]
+      summary: 清理预演，不写入
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [images, networks, volumes, buildcache] } }
+        - { name: allUnused, in: query, schema: { type: string, enum: ['0','1'] } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/files:
+    get:
+      tags: [Files]
+      summary: 列目录
+      parameters:
+        - { name: scope, in: query, schema: { type: string, enum: [fnos, root, all], default: fnos } }
+        - { name: path, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/files/write:
+    post:
+      tags: [Files]
+      summary: 写入文本文件
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+        - { name: path, in: query, required: true, schema: { type: string } }
+        - { name: scope, in: query, schema: { type: string, enum: [fnos, root, all], default: fnos } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string }
+                override: { type: boolean, default: false }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/files/delete:
+    post:
+      tags: [Files]
+      summary: 删除文件/目录；默认回收站
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scope: { type: string, enum: [fnos, root, all], default: fnos }
+                path: { type: string }
+                paths: { type: array, items: { type: string } }
+                hard: { type: boolean, default: false }
+                confirm: { type: string, description: hard 删除时必须等于文件名 }
+                override: { type: boolean, default: false }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/storage:
+    get:
+      tags: [Storage]
+      summary: 卷、块设备、SMART 可用性
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/storage/smart:
+    get:
+      tags: [Storage]
+      summary: SMART 详情
+      parameters:
+        - { name: device, in: query, required: true, schema: { type: string, example: /dev/sda } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '503': { $ref: '#/components/responses/ESmart' }
+  /api/v1/storage/pools:
+    get:
+      tags: [Storage]
+      summary: fnOS 存储池；未连接返回 available=false
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/storage/trim:
+    post:
+      tags: [Storage]
+      summary: TRIM；仅 admin
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mount]
+              properties:
+                mount: { type: string, example: /vol1 }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ETrim' }
+  /api/v1/jobs:
+    get:
+      tags: [Jobs]
+      summary: 任务列表
+      parameters:
+        - { name: state, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Jobs]
+      summary: 创建任务
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type: { type: string, default: demo }
+                title: { type: string, default: 测试长任务 }
+                resourceKey: { type: string }
+                idemKey: { type: string }
+                timeoutMs: { type: integer, minimum: 100, maximum: 600000 }
+                durationMs: { type: integer, minimum: 100, maximum: 600000 }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/jobs/{id}:
+    get:
+      tags: [Jobs]
+      summary: 任务详情与日志尾
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/jobs/{id}/cancel:
+    post:
+      tags: [Jobs]
+      summary: 取消任务
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Csrf'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/jobs/{id}/retry:
+    post:
+      tags: [Jobs]
+      summary: 重试任务
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Csrf'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: fnbox_sid
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    Csrf:
+      name: x-csrf-token
+      in: header
+      required: false
+      description: Cookie 会话的写请求必填；Bearer Token 不需要
+      schema: { type: string }
+  responses:
+    Ok:
+      description: 成功
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    BadRequest:
+      description: 参数错误
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotFound:
+      description: 不存在
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Conflict:
+      description: 状态冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    EDocker:
+      description: Docker 不可用
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    ESmart:
+      description: smartctl 不可用
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    ETrim:
+      description: fstrim 不可用
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        ok: { type: boolean, enum: [true] }
+        data: {}
+        code: { type: string, nullable: true }
+    ErrorEnvelope:
+      type: object
+      properties:
+        ok: { type: boolean, enum: [false] }
+        data: { nullable: true }
+        code: { type: string }
+        error: { type: string }
+        message: { type: string }
+        fixHint: { type: string }
+    ListEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                list: { type: array, items: { type: object } }
+    DockerSummaryEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                containers: { type: array, items: { type: object } }
+                images: { type: array, items: { type: object } }
+                networks: { type: array, items: { type: object } }
+                volumes: { type: array, items: { type: object } }

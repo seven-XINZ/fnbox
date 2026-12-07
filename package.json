@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node server/index.js",
     "check": "node scripts/check.mjs",
+    "arch": "node scripts/arch-check.mjs",
     "test": "node scripts/selftest.mjs",
     "build:fpk": "node scripts/build-fpk.mjs",
     "release": "node scripts/build-fpk.mjs --platform both",

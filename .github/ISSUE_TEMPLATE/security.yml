@@ -1,0 +1,66 @@
+name: 安全披露
+description: 安全问题请优先使用 GitHub Security Advisory 私密报告
+title: "[Security] "
+labels: ["security"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **请先不要公开敏感细节。**
+        优先通过仓库的 **Security → Advisories → Report a vulnerability** 私密提交。
+        如果只能走公开 issue，请只描述影响类别，不要贴 token、密码、内网地址、完整利用代码或可复现的敏感数据。
+  - type: input
+    id: version
+    attributes:
+      label: 受影响版本
+      placeholder: v1.14.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      options: [x86, ARM, 其他]
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: 影响类别
+      options:
+        - 未授权访问 / 权限绕过
+        - 命令执行 / 路径穿越
+        - 凭据泄露 / 会话劫持
+        - CSRF / SSRF / XSS
+        - 更新链路 / 签名校验
+        - 文件权限 / root 授权
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: 影响摘要
+      description: 只写影响与攻击前提，不写敏感数据
+      placeholder: 例如：viewer 角色可通过某接口执行写操作
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 最小复现（可脱敏）
+      description: 不要贴真实 token / 密码 / 内网 IP；可用占位符
+      render: shell
+  - type: textarea
+    id: fix
+    attributes:
+      label: 建议修复
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已删除日志与截图中的 token、密码、内网地址
+          required: true
+        - label: 我理解公开 issue 可能暴露细节，已优先尝试私密 Advisory
+          required: true

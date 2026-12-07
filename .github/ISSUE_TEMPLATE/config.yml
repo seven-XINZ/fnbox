@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞私密报告
+    url: https://github.com/seven-XINZ/fnbox/security/advisories/new
+    about: 请优先走 GitHub Security Advisory，不要在公开 issue 里贴敏感细节。
+  - name: 使用与部署文档
+    url: https://github.com/seven-XINZ/fnbox/blob/main/docs/deploy.md
+    about: 安装、升级、fnOS 连接和常见故障先看部署文档。
+  - name: 路线图与不做边界
+    url: https://github.com/seven-XINZ/fnbox/blob/main/ROADMAP.md
+    about: 提交功能建议前先确认是否已在路线图或明确不做。

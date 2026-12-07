@@ -165,6 +165,7 @@
               <dt>MoviePilot 栈</dt><dd><a href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/moviepilot-v3-stack</a></dd>
               <dt>数据目录</dt><dd class="mono">${esc(s.dataDir)}</dd>
               <dt>运行方式</dt><dd>Node 单进程 · 零第三方依赖 · root 运行（单点执行器 + 沙箱 + 审计）</dd>
+              <dt>fnOS 兼容性</dt><dd id="st-compat"><span class="dim tiny">检测中…</span></dd>
             </dl>
             <div class="row wrap mt16">
               <button class="btn sm" id="st-export">${icon('download', 12)} 导出配置</button>
@@ -416,6 +417,16 @@
 
       host.querySelector('#st-export').addEventListener('click', () => window.open(FB.url('/api/settings/export'), '_blank'));
       host.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.go(b.dataset.go)));
+
+      const compatEl = host.querySelector('#st-compat');
+      if (compatEl) {
+        ctx.api('/api/compat').then((r) => {
+          const bads = (r.checks || []).filter((c) => c.ok === false);
+          const badgeCls = r.healthy ? 'ok' : 'warn';
+          const text = r.healthy ? '核心探测通过' : `${bads.length} 项降级`;
+          compatEl.innerHTML = `<span class="badge ${badgeCls}">${text}</span> <span class="dim tiny">${esc((bads[0] || {}).message || '')}</span>`;
+        }).catch((e) => { compatEl.innerHTML = `<span class="badge bad">探测失败</span> <span class="dim tiny">${esc(e.message)}</span>`; });
+      }
       if (!isAdmin) {
         host.querySelectorAll('.btn.primary, #pw-save, #fn-test, #fn-connect, #root-add, #st-save, #fn-disconnect').forEach((b) => {
           b.disabled = true;
