@@ -10,6 +10,7 @@
 
   M.docker = {
     async mount(host, ctx) {
+      const canWrite = (((ctx.state && ctx.state.session && ctx.state.session.role) || 'admin') === 'admin');
       let tab = 'overview';
       let timer = null;
       let last = null;
@@ -21,7 +22,7 @@
 
       host.innerHTML = `
         <div id="onepanel-card" class="card mb16 fade-up" data-anchor="app-onepanel"><div class="card-body dim small">正在探测 1Panel 实例…</div></div>
-        <div class="grid g4" id="docker-overview" data-anchor="docker-overview"></div>
+        <div class="grid g4" id="dk-stats" data-anchor="docker-overview"></div>
         <div class="card mt16 fade-up" id="dk-disk-card"><div class="card-head"><div><div class="card-title">磁盘占用</div><div class="card-sub">镜像 / 容器 / 本地卷 / 构建缓存 · 对齐 1Panel</div></div><div class="spacer"></div><button class="btn sm ghost" id="dk-disk-refresh">${icon('refresh', 12)} 刷新</button></div><div class="card-body" id="dk-disk"><div class="dim small">读取 docker system df…</div></div></div>
         <div class="card mt16 fade-up">
           <div class="toolbar">
@@ -33,9 +34,18 @@
               <button class="tab" data-tab="volumes">数据卷</button>
             </div>
             <div class="spacer"></div>
+            <span class="search">${icon('search', 14)}<input id="dk-search" placeholder="搜索当前列表" autocomplete="off" /></span>
             <div class="tabs" id="dk-filter"><button class="tab active" data-f="all">全部</button><button class="tab" data-f="running">运行中</button><button class="tab" data-f="stopped">已停止</button></div>
             <button class="btn sm ghost" id="dk-prune">${icon('trash', 13)} 清理未使用资源</button>
             <button class="btn sm" id="dk-refresh">${icon('refresh', 13)} 刷新</button>
+          </div>
+          <div class="row wrap" id="dk-batch" style="display:none;gap:8px;padding:8px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+            <span class="dim small">已选 <b id="dk-selected">0</b> 项</span><div class="spacer" style="flex:1"></div>
+            <button class="btn sm" data-batch="start">${icon('play', 12)} 批量启动</button>
+            <button class="btn sm" data-batch="stop">${icon('pause', 12)} 批量停止</button>
+            <button class="btn sm" data-batch="restart">${icon('refresh', 12)} 批量重启</button>
+            <button class="btn sm danger" data-batch="remove">${icon('trash', 12)} 批量删除</button>
+            <button class="btn sm ghost" data-batch="clear">取消选择</button>
           </div>
           <div id="dk-panel"></div>
         </div>`;
@@ -60,6 +70,9 @@
         host.querySelectorAll('#dk-filter .tab').forEach((t) => t.classList.toggle('active', t.dataset.f === filterRunning));
       }
       let filterRunning = 'all';
+      let query = '';
+      let selected = new Set();
+      let batchKind = '';
 
       function diskHtml(df) {
         const rows = [
@@ -131,6 +144,10 @@
         last = d;
         renderStats(d);
         renderDisk();
+        const filterBox = host.querySelector('#dk-filter');
+        if (filterBox) filterBox.style.display = tab === 'containers' ? '' : 'none';
+        const searchBox = host.querySelector('#dk-search');
+        if (searchBox) { searchBox.placeholder = tab === 'images' ? '搜索镜像 / 标签' : tab === 'networks' ? '搜索网络' : tab === 'volumes' ? '搜索数据卷' : '搜索容器'; searchBox.style.display = tab === 'overview' ? 'none' : ''; }
         if (!d.available) {
           host.querySelector('#dk-panel').innerHTML = FB.empty('docker', 'Docker 不可用', esc(d.reason || '未检测到可用的 docker 守护进程') + '<br><br>请在 fnOS 应用中心安装并启动 Docker；1Panel 实例仍可在上方独立管理。');
           return;
@@ -141,6 +158,7 @@
         } else if (tab === 'containers') {
           const shown = d.list.filter((c) => filterRunning === 'all' || (filterRunning === 'running' ? c.running : !c.running));
           const rows = shown.map((c) => `<tr data-anchor="container-${esc(c.id)}" id="container-${esc(c.id)}">
+            <td class="cb"><input type="checkbox" class="js-sel" data-kind="ct" data-id="${esc(c.id)}" data-name="${esc(c.name)}" aria-label="选择 ${esc(c.name)}" /></td>
             <td><div class="row"><span class="led ${c.running ? 'ok' : 'mute'}"></span><b>${esc(c.name)}</b></div>${c.project ? `<div class="dim tiny mono">${esc(c.project)}</div>` : ''}</td>
             <td class="mono">${esc(c.image)}</td>
             <td>${badge(c.state, c.running ? 'ok' : 'mute')}</td>
@@ -152,76 +170,363 @@
                 : `<button class="btn sm ghost js-act" data-id="${esc(c.id)}" data-act="start" title="启动">${icon('play', 12)}</button>`}
               <button class="btn sm ghost js-detail" data-id="${esc(c.id)}" data-name="${esc(c.name)}" title="详情">${icon('info', 12)}</button>
               <button class="btn sm ghost js-logs" data-id="${esc(c.id)}" data-name="${esc(c.name)}" title="日志">${icon('terminal', 12)}</button>
-              <button class="btn sm ghost js-act" data-id="${esc(c.id)}" data-act="remove" title="删除" style="color:#ffb0b0">${icon('trash', 12)}</button>
+              <button class="btn sm ghost js-rm" data-id="${esc(c.id)}" data-name="${esc(c.name)}" title="删除" style="color:#ffb0b0">${icon('trash', 12)}</button>
             </td></tr>`).join('');
           host.querySelector('#dk-panel').innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr>
-            <th>名称</th><th>镜像</th><th>状态</th><th>端口 / 打开</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="5">${FB.empty('docker', filterRunning === 'running' ? '当前没有运行中的容器' : filterRunning === 'stopped' ? '当前没有已停止的容器' : '暂无容器', '在应用中心手动安装，或使用 docker run')}</td></tr>`}</tbody></table></div>`;
+            <th class="cb"><input type="checkbox" class="js-all" data-kind="ct" aria-label="全选容器" /></th><th>名称</th><th>镜像</th><th>状态</th><th>端口 / 打开</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="6">${FB.empty('docker', filterRunning === 'running' ? '当前没有运行中的容器' : filterRunning === 'stopped' ? '当前没有已停止的容器' : '暂无容器', '在应用中心手动安装，或使用 docker run')}</td></tr>`}</tbody></table></div>`;
           bindContainer();
+          bindBatch();
+          applySearch();
           const wrap = host.querySelector('#dk-panel .table-wrap');
           if (wrap) wrap.scrollTop = scrollTop;
         } else if (tab === 'images') {
           try {
             const im = await ctx.api('/api/docker/images');
-            host.querySelector('#dk-panel').innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>仓库</th><th>标签</th><th class="right">大小</th><th>创建</th><th></th></tr></thead><tbody>
-              ${im.list.map((i) => { const key = `${i.repo}:${i.tag}`; return `<tr data-anchor="image-${esc(key)}" id="image-${esc(key)}"><td class="mono">${esc(i.repo)}</td><td>${badge(i.tag, 'info')}</td><td class="num">${esc(i.size)}</td><td class="dim">${esc(i.created)}</td><td class="right"><button class="btn sm ghost js-anchor" data-anchor="${esc(key)}">${icon('info', 11)} 查看</button></td></tr>`; }).join('')}
+            host.querySelector('#dk-panel').innerHTML = `<div class="toolbar"><span class="dim small">共 ${im.list.length} 个镜像</span><div class="spacer"></div><button class="btn sm primary" id="dk-img-pull" ${canWrite ? '' : 'disabled'}>${icon('download', 12)} 拉取镜像</button></div>
+              <div class="table-wrap"><table class="tbl"><thead><tr><th class="cb"><input type="checkbox" class="js-all" data-kind="img" aria-label="全选镜像" /></th><th>仓库</th><th>标签</th><th class="right">大小</th><th>创建</th><th></th></tr></thead><tbody>
+              ${im.list.map((i) => { const ref = i.repo && i.repo !== '<none>' && i.tag && i.tag !== '<none>' ? `${i.repo}:${i.tag}` : i.id; const key = `${i.repo}:${i.tag}`; return `<tr data-anchor="image-${esc(key)}" id="image-${esc(key)}"><td class="cb"><input type="checkbox" class="js-sel" data-kind="img" data-ref="${esc(ref)}" aria-label="选择 ${esc(ref)}" /></td><td class="mono">${esc(i.repo)}</td><td>${badge(i.tag, 'info')}</td><td class="num">${esc(i.size)}</td><td class="dim">${esc(i.created)}</td><td class="right nowrap"><button class="btn sm ghost js-img-detail" data-ref="${esc(ref)}">${icon('info', 11)} 详情</button>${canWrite ? `<button class="btn sm ghost js-img-tag" data-ref="${esc(ref)}" title="打标签">${icon('plus', 11)}</button><button class="btn sm ghost js-img-rm" data-ref="${esc(ref)}" title="删除" style="color:#ffb0b0">${icon('trash', 11)}</button>` : ''}</td></tr>`; }).join('')}
             </tbody></table></div>`;
-            host.querySelectorAll('.js-anchor').forEach((b) => b.addEventListener('click', () => FB.goto('/docker', '#image-' + b.dataset.anchor)));
+            host.querySelector('#dk-img-pull')?.addEventListener('click', openImagePull);
+            host.querySelectorAll('.js-img-detail').forEach((b) => b.addEventListener('click', () => openImageDetail(b.dataset.ref)));
+            host.querySelectorAll('.js-img-tag').forEach((b) => b.addEventListener('click', () => openImageTag(b.dataset.ref)));
+            host.querySelectorAll('.js-img-rm').forEach((b) => b.addEventListener('click', () => openImageRemove(b.dataset.ref)));
+            bindBatch();
+            applySearch();
           } catch (e) { host.querySelector('#dk-panel').innerHTML = FB.empty('warning', '读取镜像失败', esc(e.message)); }
         } else if (tab === 'networks') {
           try {
             const nw = await ctx.api('/api/docker/networks');
-            host.querySelector('#dk-panel').innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>名称</th><th>驱动</th><th>范围</th><th>ID</th><th></th></tr></thead><tbody>
-              ${nw.list.map((n) => `<tr data-anchor="network-${esc(n.name)}" id="network-${esc(n.name)}"><td>${esc(n.name)}</td><td>${badge(n.driver, 'mute')}</td><td>${esc(n.scope)}</td><td class="mono dim">${esc(String(n.id).slice(0, 12))}</td><td class="right"><button class="btn sm ghost js-anchor" data-anchor="${esc(n.name)}" data-kind="network">${icon('info', 11)} 查看</button></td></tr>`).join('')}
+            host.querySelector('#dk-panel').innerHTML = `<div class="toolbar"><span class="dim small">共 ${nw.list.length} 个网络</span><div class="spacer"></div><button class="btn sm primary" id="dk-net-new" ${canWrite ? '' : 'disabled'}>${icon('plus', 12)} 新建网络</button></div>
+              <div class="table-wrap"><table class="tbl"><thead><tr><th>名称</th><th>驱动</th><th>范围</th><th>ID</th><th></th></tr></thead><tbody>
+              ${nw.list.map((n) => `<tr data-anchor="network-${esc(n.name)}" id="network-${esc(n.name)}"><td>${esc(n.name)}</td><td>${badge(n.driver, 'mute')}</td><td>${esc(n.scope)}</td><td class="mono dim">${esc(String(n.id).slice(0, 12))}</td><td class="right nowrap"><button class="btn sm ghost js-net-detail" data-name="${esc(n.name)}">${icon('info', 11)} 详情</button>${canWrite && !['bridge','host','none'].includes(n.name) ? `<button class="btn sm ghost js-net-rm" data-name="${esc(n.name)}" title="删除" style="color:#ffb0b0">${icon('trash', 11)}</button>` : ''}</td></tr>`).join('')}
             </tbody></table></div>`;
-            host.querySelectorAll('.js-anchor').forEach((b) => b.addEventListener('click', () => FB.goto('/docker', '#network-' + b.dataset.anchor)));
+            host.querySelector('#dk-net-new')?.addEventListener('click', openNetworkCreate);
+            host.querySelectorAll('.js-net-detail').forEach((b) => b.addEventListener('click', () => showNetworkDetail(b.dataset.name)));
+            host.querySelectorAll('.js-net-rm').forEach((b) => b.addEventListener('click', () => removeNetworkConfirm(b.dataset.name)));
           } catch (e) { host.querySelector('#dk-panel').innerHTML = FB.empty('warning', '读取网络失败', esc(e.message)); }
         } else {
           try {
             const vl = await ctx.api('/api/docker/volumes');
-            host.querySelector('#dk-panel').innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>名称</th><th>驱动</th><th>挂载点</th><th></th></tr></thead><tbody>
-              ${vl.list.map((v) => `<tr data-anchor="volume-${esc(v.name)}" id="volume-${esc(v.name)}"><td>${esc(v.name)}</td><td>${badge(v.driver, 'mute')}</td><td class="mono dim">${esc(v.mountpoint || '—')}</td><td class="right"><button class="btn sm ghost js-anchor" data-anchor="${esc(v.name)}">${icon('info', 11)} 查看</button></td></tr>`).join('')}
+            host.querySelector('#dk-panel').innerHTML = `<div class="toolbar"><span class="dim small">共 ${vl.list.length} 个数据卷</span><div class="spacer"></div><button class="btn sm primary" id="dk-vol-new" ${canWrite ? '' : 'disabled'}>${icon('plus', 12)} 新建数据卷</button></div>
+              <div class="table-wrap"><table class="tbl"><thead><tr><th>名称</th><th>驱动</th><th>挂载点</th><th></th></tr></thead><tbody>
+              ${vl.list.map((v) => `<tr data-anchor="volume-${esc(v.name)}" id="volume-${esc(v.name)}"><td>${esc(v.name)}</td><td>${badge(v.driver, 'mute')}</td><td class="mono dim">${esc(v.mountpoint || '—')}</td><td class="right nowrap"><button class="btn sm ghost js-vol-detail" data-name="${esc(v.name)}">${icon('info', 11)} 详情</button>${canWrite ? `<button class="btn sm ghost js-vol-rm" data-name="${esc(v.name)}" title="删除" style="color:#ffb0b0">${icon('trash', 11)}</button>` : ''}</td></tr>`).join('')}
             </tbody></table></div>`;
-            host.querySelectorAll('.js-anchor').forEach((b) => b.addEventListener('click', () => FB.goto('/docker', '#volume-' + b.dataset.anchor)));
+            host.querySelector('#dk-vol-new')?.addEventListener('click', openVolumeCreate);
+            host.querySelectorAll('.js-vol-detail').forEach((b) => b.addEventListener('click', () => showVolumeDetail(b.dataset.name)));
+            host.querySelectorAll('.js-vol-rm').forEach((b) => b.addEventListener('click', () => removeVolumeConfirm(b.dataset.name)));
           } catch (e) { host.querySelector('#dk-panel').innerHTML = FB.empty('warning', '读取数据卷失败', esc(e.message)); }
         }
+      }
+
+      function applySearch() {
+        const q = query.trim().toLowerCase();
+        host.querySelectorAll('#dk-panel tbody tr').forEach((tr) => {
+          if (!tr.querySelector('.js-sel') && !tr.querySelector('td[colspan]')) return;
+          tr.style.display = q && !String(tr.innerText || '').toLowerCase().includes(q) ? 'none' : '';
+        });
+      }
+
+      function updateBatchBar() {
+        const bar = host.querySelector('#dk-batch');
+        if (!bar) return;
+        const kind = tab === 'containers' ? 'ct' : tab === 'images' ? 'img' : '';
+        if (batchKind !== kind) { batchKind = kind; selected.clear(); }
+        const boxes = host.querySelectorAll('.js-sel');
+        if (!kind || !boxes.length || !selected.size) { bar.style.display = 'none'; return; }
+        bar.style.display = '';
+        host.querySelector('#dk-selected').textContent = selected.size;
+        bar.querySelectorAll('[data-batch]').forEach((b) => {
+          if (b.dataset.batch === 'clear') return;
+          if (kind === 'img' && b.dataset.batch !== 'remove') { b.style.display = 'none'; return; }
+          b.style.display = '';
+          b.disabled = selected.size === 0;
+        });
+        const all = host.querySelector('.js-all');
+        if (all) all.checked = selected.size > 0 && Array.from(boxes).every((b) => selected.has(kind === 'img' ? b.dataset.ref : b.dataset.id));
+        applySearch();
+      }
+
+      function bindBatch() {
+        host.querySelectorAll('.js-sel').forEach((cb) => cb.addEventListener('change', () => {
+          const v = cb.dataset.kind === 'img' ? cb.dataset.ref : cb.dataset.id;
+          if (cb.checked) selected.add(v); else selected.delete(v);
+          updateBatchBar();
+        }));
+        host.querySelector('.js-all')?.addEventListener('change', (e) => {
+          host.querySelectorAll('.js-sel').forEach((cb) => {
+            const v = cb.dataset.kind === 'img' ? cb.dataset.ref : cb.dataset.id;
+            if (e.target.checked) selected.add(v); else selected.delete(v);
+            cb.checked = e.target.checked;
+          });
+          updateBatchBar();
+        });
+        updateBatchBar();
+      }
+
+      async function runBatch(action) {
+        const values = [...selected];
+        if (!values.length) return;
+        if (action === 'clear') { selected.clear(); host.querySelectorAll('.js-sel,.js-all').forEach((x) => { x.checked = false; }); updateBatchBar(); return; }
+        const label = tab === 'images' ? '镜像' : '容器';
+        if (action === 'remove') {
+          const ok = await FB.confirm({ title: `批量删除${label}`, text: `将删除 ${values.length} 个${label}；运行中的容器会在未强制时被跳过，命名数据卷不会删除。`, okText: '继续删除' });
+          if (!ok) return;
+        }
+        let okCount = 0, skip = 0, failCount = 0;
+        for (const v of values) {
+          try {
+            if (tab === 'images') {
+              await ctx.api('/api/docker/images/' + encodeURIComponent(v) + '/remove', { method: 'POST', body: JSON.stringify({ confirm: 'REMOVE_IMAGE' }) });
+            } else if (action === 'remove') {
+              await ctx.api('/api/docker/' + encodeURIComponent(v) + '/remove', { method: 'POST', body: JSON.stringify({ confirm: 'REMOVE_CONTAINER', force: false, volumes: false }) });
+            } else {
+              await ctx.api('/api/docker/' + encodeURIComponent(v) + '/' + action, { method: 'POST' });
+            }
+            okCount++;
+          } catch (e) { if (e.status === 409) skip++; else failCount++; }
+        }
+        FB.toast(`批量${label}${action === 'remove' ? '删除' : action === 'start' ? '启动' : action === 'stop' ? '停止' : '重启'}：成功 ${okCount}${skip ? `，跳过 ${skip}` : ''}${failCount ? `，失败 ${failCount}` : ''}`, failCount || skip ? 'warn' : 'ok', 6000);
+        selected.clear();
+        render();
       }
 
       function bindContainer() {
         host.querySelectorAll('.js-act').forEach((b) => b.addEventListener('click', async () => {
           const act = b.dataset.act;
-          if (act === 'remove') {
-            const ok = await FB.confirm({ title: '删除容器', text: '将强制删除该容器（镜像与数据卷保留）。', okText: '删除' });
-            if (!ok) return;
-          }
-          try { await ctx.api(`/api/docker/${encodeURIComponent(b.dataset.id)}/${act}`, { method: 'POST' }); FB.toast('操作完成'); render(); }
+          try { await ctx.api(`/api/docker/${encodeURIComponent(b.dataset.id)}/${act}`, { method: 'POST' }); FB.toast(act === 'pause' ? '已暂停' : act === 'unpause' ? '已恢复' : '操作完成'); render(); }
           catch (e) { FB.toast(e.message, 'err'); }
         }));
-        host.querySelectorAll('.js-detail').forEach((b) => b.addEventListener('click', async () => {
-          const dr = FB.drawer('容器详情 · ' + b.dataset.name, '<div class="dim small">加载中…</div>', { wide: true });
+        host.querySelectorAll('.js-rm').forEach((b) => b.addEventListener('click', () => openRemoveContainer(b.dataset.id, b.dataset.name)));
+        host.querySelectorAll('.js-detail').forEach((b) => b.addEventListener('click', () => openContainerDetail(b.dataset.id, b.dataset.name)));
+        host.querySelectorAll('.js-logs').forEach((b) => b.addEventListener('click', () => openContainerLogs(b.dataset.id, b.dataset.name)));
+      }
+
+      async function openContainerDetail(id, name) {
+        const dr = FB.drawer('容器管理 · ' + name, '<div class="dim small">加载中…</div>', { wide: true });
+        let d;
+        try { d = (await ctx.api(`/api/docker/${encodeURIComponent(id)}/detail`)).detail || {}; }
+        catch (e) { dr.body.innerHTML = FB.empty('warning', '读取详情失败', esc(e.message)); return; }
+        const mem = d.resources?.memory ? bytes(d.resources.memory) : '未限制';
+        const cpu = d.resources?.nanoCpus ? (d.resources.nanoCpus / 1e9).toFixed(2) + ' 核' : '未限制';
+        const rows = [
+          ['名称', d.name], ['镜像', d.image], ['状态', `${d.state || ''} / ${d.restartPolicy?.name || d.restart || 'no'}`],
+          ['重启次数', d.restartCount ?? 0], ['退出码', d.exitCode ?? '—'], ['健康检查', d.health?.status || '未配置'],
+          ['CPU 限制', cpu], ['内存限制', mem],
+          ['Compose 项目', d.compose?.project || ''], ['Compose 文件', d.compose?.file || ''],
+          ['工作目录', d.compose?.workingDir || ''], ['服务名', d.compose?.service || ''],
+        ].map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono" style="word-break:break-all">${esc(v ?? '—')}</dd>`).join('');
+        const mounts = (d.mounts || []).map((m) => `<div class="mono small">${esc(m.source || '')} → ${esc(m.destination || '')}${m.rw ? '' : ' (ro)'}${m.type === 'volume' && m.name ? ' · 卷 ' + esc(m.name) : ''}</div>`).join('') || '<div class="dim small">无挂载</div>';
+        const ports = (d.ports || []).map((p) => `<span class="badge mute">${esc((p.host ? p.ip + ':' : '') + (p.host || p.container) + ' → ' + p.container + '/' + (p.protocol || 'tcp'))}</span>`).join(' ') || '<span class="dim small">无端口</span>';
+        const networks = (d.networks || []).map((n) => `<span class="badge mute">${esc(n.name)}${n.ip ? ' · ' + esc(n.ip) : ''}</span>`).join(' ') || '<span class="dim small">无网络</span>';
+        const env = (d.env || []).map((e) => `<span class="badge mute">${esc(e)}</span>`).join(' ') || '<span class="dim small">无敏感环境变量</span>';
+        dr.body.innerHTML = `<dl class="kv">${rows}</dl>
+          <div class="b mt16 mb6">端口</div><div class="row wrap" style="gap:6px">${ports}</div>
+          <div class="b mt16 mb6">网络</div><div class="row wrap" style="gap:6px">${networks}</div>
+          <div class="b mt16 mb6">挂载</div>${mounts}
+          <div class="b mt16 mb6">环境（仅安全字段）</div><div class="row wrap" style="gap:6px">${env}</div>
+          ${canWrite ? `<div class="row wrap mt16" style="gap:8px">
+            ${d.running ? `<button class="btn sm" id="ct-pause">${icon('pause', 12)} ${d.state === 'paused' ? '恢复运行' : '暂停'}</button>` : `<button class="btn sm" id="ct-start">${icon('play', 12)} 启动</button>`}
+            <button class="btn sm" id="ct-rename">${icon('settings', 12)} 重命名</button>
+            <button class="btn sm" id="ct-update">${icon('monitor', 12)} 资源与重启策略</button>
+            <button class="btn sm danger" id="ct-rm">${icon('trash', 12)} 删除</button>
+          </div>` : ''}
+          <div class="hint dim tiny mt16">详情与资源限制读写；Compose 项目容器建议从应用中心整体操作。</div>`;
+        dr.body.querySelector('#ct-pause')?.addEventListener('click', async () => {
+          const action = d.state === 'paused' ? 'unpause' : 'pause';
+          try { await ctx.api(`/api/docker/${encodeURIComponent(id)}/${action}`, { method: 'POST' }); FB.toast(action === 'pause' ? '已暂停' : '已恢复'); dr.close(); render(); }
+          catch (e) { FB.toast(e.message, 'err'); }
+        });
+        dr.body.querySelector('#ct-start')?.addEventListener('click', async () => {
+          try { await ctx.api(`/api/docker/${encodeURIComponent(id)}/start`, { method: 'POST' }); FB.toast('已启动'); dr.close(); render(); }
+          catch (e) { FB.toast(e.message, 'err'); }
+        });
+        dr.body.querySelector('#ct-rename')?.addEventListener('click', () => openContainerRename(id, d.name));
+        dr.body.querySelector('#ct-update')?.addEventListener('click', () => openContainerUpdate(id, d));
+        dr.body.querySelector('#ct-rm')?.addEventListener('click', () => openRemoveContainer(id, d.name));
+      }
+
+      function openContainerRename(id, current) {
+        const dr = FB.drawer('重命名容器', `<label class="fld"><span>新名称</span><input id="rn-name" value="${esc(current)}" autocomplete="off" /></label><div class="hint dim tiny">只改容器名，不改 Compose 服务名；名称需唯一。</div><div class="row mt16"><button class="btn primary" id="rn-go">保存</button></div>`, {});
+        dr.body.querySelector('#rn-go').addEventListener('click', async () => {
+          try { await ctx.api(`/api/docker/${encodeURIComponent(id)}/rename`, { method: 'POST', body: JSON.stringify({ name: dr.body.querySelector('#rn-name').value.trim() }) }); FB.toast('已重命名'); dr.close(); render(); }
+          catch (e) { FB.toast(e.message, 'err'); }
+        });
+      }
+
+      function openContainerUpdate(id, d) {
+        const policy = d.restartPolicy?.name || 'no';
+        const memMb = d.resources?.memory ? Math.round(d.resources.memory / 1024 / 1024) : '';
+        const cpus = d.resources?.nanoCpus ? (d.resources.nanoCpus / 1e9).toFixed(2) : '';
+        const dr = FB.drawer('资源与重启策略', `<label class="fld"><span>重启策略</span><select id="up-policy">${['no','on-failure','always','unless-stopped'].map((x) => `<option value="${x}" ${policy === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+          <label class="fld"><span>on-failure 最大重试次数</span><input id="up-retries" type="number" min="0" max="100" value="${d.restartPolicy?.maximumRetryCount || 0}" /></label>
+          <div class="grid g2"><label class="fld"><span>CPU 核数（留空不修改）</span><input id="up-cpus" type="number" step="0.01" min="0.01" max="128" value="${esc(cpus)}" placeholder="如 1.5" /></label><label class="fld"><span>内存 MB（留空不修改）</span><input id="up-mem" type="number" min="0" step="1" value="${esc(memMb)}" placeholder="如 512" /></label></div>
+          <div class="row mt16"><button class="btn primary" id="up-go">保存</button></div><div class="hint dim tiny mt10">docker update 不会重建容器；CPU/内存限制对运行中容器即时生效。</div>`, {});
+        dr.body.querySelector('#up-go').addEventListener('click', async () => {
+          const body = { restartPolicy: dr.body.querySelector('#up-policy').value, maximumRetryCount: Number(dr.body.querySelector('#up-retries').value || 0) };
+          const cpusEl = dr.body.querySelector('#up-cpus').value.trim();
+          const memEl = dr.body.querySelector('#up-mem').value.trim();
+          if (cpusEl) body.cpus = cpusEl;
+          if (memEl) body.memory = memEl + 'm';
+          try { await ctx.api(`/api/docker/${encodeURIComponent(id)}/update`, { method: 'POST', body: JSON.stringify(body) }); FB.toast('容器限制已更新'); dr.close(); render(); }
+          catch (e) { FB.toast(e.message, 'err'); }
+        });
+      }
+
+      async function openRemoveContainer(id, name) {
+        let info;
+        try { info = (await ctx.api(`/api/docker/${encodeURIComponent(id)}/remove-preview`)).data; }
+        catch (e) { FB.toast(e.message, 'err'); return; }
+        const dr = FB.drawer('删除容器 · ' + name, `<div class="card" style="box-shadow:none;border:1px solid var(--line)"><div class="card-body small">
+          <div class="row wrap" style="gap:8px">${badge(info.running ? '运行中' : '已停止', info.running ? 'warn' : 'mute')}${info.project ? `<span class="badge mute">Compose · ${esc(info.project)}</span>` : ''}</div>
+          ${(info.warnings || []).map((w) => `<div class="hint mt8">${esc(w)}</div>`).join('')}
+          <div class="mt12"><b>挂载</b></div>${(info.mounts || []).map((m) => `<div class="mono tiny dim">${esc(m.source || '')} → ${esc(m.destination || '')}${m.type === 'volume' ? ' · ' + esc(m.type) : ''}</div>`).join('') || '<div class="dim tiny">无挂载</div>'}
+          <label class="row mt12"><input type="checkbox" id="rm-volumes" /><span>同时删除匿名卷（命名卷不会删除）</span></label>
+          <div id="rm-err" class="hint" style="color:#f87171"></div>
+        </div></div><div class="row wrap mt16" style="gap:8px">${info.running ? `<button class="btn sm" id="rm-stop">${icon('stop', 12)} 停止并删除</button><button class="btn sm danger" id="rm-force">${icon('trash', 12)} 强制删除</button>` : `<button class="btn sm danger" id="rm-run">${icon('trash', 12)} 删除容器</button>`}</div>`, {});
+        const err = (m) => { dr.body.querySelector('#rm-err').textContent = m; };
+        const remove = async (force) => {
+          const volumes = dr.body.querySelector('#rm-volumes').checked;
+          if (force) {
+            const ok = await FB.confirm({ title: '强制删除运行中的容器', text: '会立即终止容器并删除容器元数据；命名数据卷默认保留。', okText: '强制删除' });
+            if (!ok) return;
+          }
           try {
-            const r = await ctx.api(`/api/docker/${encodeURIComponent(b.dataset.id)}/detail`);
-            const d = r.detail || {};
-            const rows = [
-              ['名称', d.name], ['镜像', d.image], ['状态', `${d.state || ''} / ${d.restart || ''}`],
-              ['网络', d.networkMode || ''], ['Compose 项目', d.compose?.project || ''],
-              ['Compose 文件', d.compose?.file || ''], ['工作目录', d.compose?.workingDir || ''],
-              ['服务名', d.compose?.service || ''],
-            ].map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono" style="word-break:break-all">${esc(v || '—')}</dd>`).join('');
-            const mounts = (d.mounts || []).map((m) => `<div class="mono small">${esc(m.source || '')} → ${esc(m.destination || '')}${m.rw ? '' : ' (ro)'}</div>`).join('') || '<div class="dim small">无挂载</div>';
-            const ports = (d.ports || []).map((p) => `<span class="badge mute">${esc((p.host ? p.ip + ':' : '') + (p.host || p.container) + ' → ' + p.container + '/' + (p.protocol || 'tcp'))}</span>`).join(' ') || '<span class="dim small">无端口</span>';
-            const env = (d.env || []).map((e) => `<span class="badge mute">${esc(e)}</span>`).join(' ') || '<span class="dim small">无敏感环境变量</span>';
-            dr.body.innerHTML = `<dl class="kv">${rows}</dl>
-              <div class="b mt16 mb6">端口</div><div class="row wrap" style="gap:6px">${ports}</div>
-              <div class="b mt16 mb6">挂载</div>${mounts}
-              <div class="b mt16 mb6">环境（仅安全字段）</div><div class="row wrap" style="gap:6px">${env}</div>
-              <div class="hint dim tiny mt16">只读详情，不会修改容器；启停/删除仍在列表按钮中显式操作。</div>`;
-          } catch (e) { dr.body.innerHTML = FB.empty('warning', '读取详情失败', esc(e.message)); }
-        }));
-        host.querySelectorAll('.js-logs').forEach((b) => b.addEventListener('click', async () => {
-          const dr = FB.drawer('日志 · ' + b.dataset.name, '<div class="dim small">加载中…</div>', { wide: true });
-          try { const r = await ctx.api(`/api/docker/${encodeURIComponent(b.dataset.id)}/logs?tail=400`); dr.body.innerHTML = `<pre class="code log">${esc(r.logs || '(空)')}</pre>`; }
-          catch (e) { dr.body.innerHTML = FB.empty('warning', '读取日志失败', esc(e.message)); }
-        }));
+            await ctx.api(`/api/docker/${encodeURIComponent(id)}/remove`, { method: 'POST', body: JSON.stringify({ confirm: 'REMOVE_CONTAINER', force, volumes }) });
+            FB.toast('容器已删除'); dr.close(); render();
+          } catch (e) { err(e.message); }
+        };
+        dr.body.querySelector('#rm-stop')?.addEventListener('click', async () => { try { await ctx.api(`/api/docker/${encodeURIComponent(id)}/stop`, { method: 'POST' }); await remove(false); } catch (e) { err(e.message); } });
+        dr.body.querySelector('#rm-force')?.addEventListener('click', () => remove(true));
+        dr.body.querySelector('#rm-run')?.addEventListener('click', () => remove(false));
+      }
+
+      function openContainerLogs(id, name) {
+        const dr = FB.drawer('日志 · ' + name, `<div class="row mb10"><label class="row"><input type="checkbox" id="lg-follow" checked /><span>自动刷新 1.5s</span></label><div class="spacer" style="flex:1"></div><button class="btn sm ghost" id="lg-download">${icon('download', 12)} 下载</button></div><pre class="code log" id="lg-text">加载中…</pre>` , { wide: true });
+        let live = true;
+        let text = '';
+        const load = async () => {
+          if (!live || !document.body.contains(dr.box)) return;
+          try {
+            const r = await ctx.api(`/api/docker/${encodeURIComponent(id)}/logs?tail=400&timestamps=1`);
+            text = r.logs || '(空)';
+            dr.body.querySelector('#lg-text').textContent = text;
+            dr.body.querySelector('#lg-text').scrollTop = dr.body.querySelector('#lg-text').scrollHeight;
+          } catch (e) { dr.body.querySelector('#lg-text').textContent = '读取失败：' + e.message; }
+          if (live && dr.body.querySelector('#lg-follow').checked) setTimeout(load, 1500);
+        };
+        dr.body.querySelector('#lg-follow').addEventListener('change', () => { if (dr.body.querySelector('#lg-follow').checked) load(); });
+        dr.body.querySelector('#lg-download').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name + '-docker.log'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+        load();
+      }
+
+      async function openImageDetail(ref) {
+        const dr = FB.drawer('镜像详情 · ' + ref, '<div class="dim small">加载中…</div>', { wide: true });
+        try {
+          const d = (await ctx.api('/api/docker/images/' + encodeURIComponent(ref) + '/detail')).data;
+          const tags = (d.tags || []).map((x) => `<span class="badge mute mono">${esc(x)}</span>`).join(' ') || '<span class="dim">无标签</span>';
+          const used = (d.usedBy || []).map((x) => `<span class="badge ${x.state === 'running' ? 'ok' : 'mute'}">${esc(x.name)} · ${esc(x.state)}</span>`).join(' ') || '<span class="dim">未被容器使用</span>';
+          dr.body.innerHTML = `<dl class="kv">
+            <dt>ID</dt><dd class="mono">${esc(String(d.id).slice(0, 24))}</dd><dt>引用</dt><dd class="mono">${esc(d.ref)}</dd>
+            <dt>大小</dt><dd>${bytes(d.size)}</dd><dt>架构</dt><dd>${esc(d.architecture || '—')} / ${esc(d.os || '—')}</dd>
+            <dt>创建</dt><dd>${esc(d.created || '—')}</dd><dt>入口</dt><dd class="mono">${esc((d.entrypoint || []).join(' ') || '—')}</dd>
+            <dt>命令</dt><dd class="mono">${esc((d.cmd || []).join(' ') || '—')}</dd>
+          </dl><div class="b mt16 mb6">标签</div><div class="row wrap" style="gap:6px">${tags}</div>
+          <div class="b mt16 mb6">Repo Digests</div><div class="mono tiny dim" style="word-break:break-all">${esc((d.digests || []).join('\n') || '—')}</div>
+          <div class="b mt16 mb6">使用容器</div><div class="row wrap" style="gap:6px">${used}</div>
+          ${canWrite ? `<div class="row wrap mt16" style="gap:8px"><button class="btn sm" id="im-tag">${icon('plus', 12)} 打标签</button><button class="btn sm danger" id="im-rm">${icon('trash', 12)} 删除镜像</button></div>` : ''}`;
+          dr.body.querySelector('#im-tag')?.addEventListener('click', () => openImageTag(ref));
+          dr.body.querySelector('#im-rm')?.addEventListener('click', () => openImageRemove(ref, d.usedBy || []));
+        } catch (e) { dr.body.innerHTML = FB.empty('warning', '读取镜像详情失败', esc(e.message)); }
+      }
+
+      function openImageTag(ref) {
+        const dr = FB.drawer('镜像打标签', `<label class="fld"><span>目标引用</span><input id="tag-target" placeholder="例如 myrepo/nginx:1.27" autocomplete="off" /></label><div class="hint dim tiny">必须是 repo:tag；只在本机增加标签，不推送镜像。</div><div class="row mt16"><button class="btn primary" id="tag-go">保存标签</button></div>`, {});
+        dr.body.querySelector('#tag-go').addEventListener('click', async () => {
+          try { await ctx.api('/api/docker/images/' + encodeURIComponent(ref) + '/tag', { method: 'POST', body: JSON.stringify({ target: dr.body.querySelector('#tag-target').value.trim() }) }); FB.toast('标签已创建'); dr.close(); render(); }
+          catch (e) { FB.toast(e.message, 'err'); }
+        });
+      }
+
+      async function openImageRemove(ref, knownUsed) {
+        let used = knownUsed;
+        if (!used) { try { used = (await ctx.api('/api/docker/images/' + encodeURIComponent(ref) + '/detail')).data.usedBy || []; } catch { used = []; } }
+        const dr = FB.drawer('删除镜像 · ' + ref, `<div class="small">${used.length ? `<div class="hint" style="color:#fbbf24">该镜像被 ${used.length} 个容器使用：${esc(used.map((x) => x.name).join(', '))}。普通删除会被 Docker 拒绝。</div>` : '<div class="dim">未被容器使用。</div>'}<label class="row mt12"><input type="checkbox" id="im-force" /><span>强制删除（可能影响使用该镜像的容器，需再次确认）</span></label><div id="im-msg" class="hint" style="color:#f87171"></div></div><div class="row mt16"><button class="btn danger" id="im-do">删除镜像</button></div>`, {});
+        dr.body.querySelector('#im-do').addEventListener('click', async () => {
+          const force = dr.body.querySelector('#im-force').checked;
+          if (force) { const ok = await FB.confirm({ title: '强制删除镜像', text: '被引用的镜像强制删除后，相关容器可能无法重建。', okText: '强制删除' }); if (!ok) return; }
+          try { await ctx.api('/api/docker/images/' + encodeURIComponent(ref) + '/remove', { method: 'POST', body: JSON.stringify({ confirm: 'REMOVE_IMAGE', force }) }); FB.toast('镜像已删除'); dr.close(); render(); }
+          catch (e) { dr.body.querySelector('#im-msg').textContent = e.message; }
+        });
+      }
+
+      function openImagePull() {
+        const dr = FB.drawer('拉取镜像', `<label class="fld"><span>镜像引用</span><input id="pull-ref" placeholder="例如 nginx:1.27 或 ghcr.io/owner/app:tag" autocomplete="off" /></label><div class="hint dim tiny">后台任务执行，可关闭抽屉；可在任务中心查看进度。</div><div class="row mt16"><button class="btn primary" id="pull-go">开始拉取</button></div><pre class="code log mt12" id="pull-log" style="display:none;max-height:260px"></pre>`, { wide: true });
+        dr.body.querySelector('#pull-go').addEventListener('click', async () => {
+          const ref = dr.body.querySelector('#pull-ref').value.trim();
+          if (!ref) { FB.toast('请填写镜像引用', 'err'); return; }
+          const go = dr.body.querySelector('#pull-go'); const log = dr.body.querySelector('#pull-log'); go.disabled = true; log.style.display = '';
+          try {
+            const r = await ctx.api('/api/docker/images/pull', { method: 'POST', body: JSON.stringify({ ref }) });
+            const jobId = r.data?.job?.id;
+            if (!jobId) throw new Error('任务未创建');
+            log.textContent = '任务已创建：' + jobId + '\n';
+            let terminal = false;
+            const tick = async () => {
+              if (!document.body.contains(dr.box)) return;
+              try {
+                const jr = await ctx.api('/api/jobs/' + encodeURIComponent(jobId));
+                const j = jr.data?.job || {};
+                log.textContent = (jr.data?.logTail || j.logTail || []).join('\n') + '\n[' + (j.state || j.status || '') + ']';
+                log.scrollTop = log.scrollHeight;
+                if (['succeeded','failed','canceled'].includes(j.state || j.status)) { terminal = true; if (j.state === 'succeeded' || j.status === 'succeeded') { FB.toast('镜像拉取完成'); setTimeout(render, 400); } else FB.toast(j.error || '拉取失败', 'err'); return; }
+              } catch (e) { log.textContent += '\n轮询失败：' + e.message; }
+              if (!terminal) setTimeout(tick, 800);
+            };
+            tick();
+          } catch (e) { FB.toast(e.message, 'err'); go.disabled = false; }
+        });
+      }
+
+      function openNetworkCreate() {
+        const dr = FB.drawer('新建 Docker 网络', `<label class="fld"><span>名称</span><input id="nw-name" placeholder="例如 app-net" autocomplete="off" /></label><label class="fld"><span>子网（可选）</span><input id="nw-subnet" placeholder="例如 172.20.0.0/16" autocomplete="off" /></label><label class="fld"><span>网关（可选，填写时必须填子网）</span><input id="nw-gw" placeholder="例如 172.20.0.1" autocomplete="off" /></label><label class="row"><input type="checkbox" id="nw-internal" /><span>内部网络（禁止外部访问）</span></label><div class="row mt16"><button class="btn primary" id="nw-go">创建</button></div>`, {});
+        dr.body.querySelector('#nw-go').addEventListener('click', async () => {
+          try { await ctx.api('/api/docker/networks', { method: 'POST', body: JSON.stringify({ name: dr.body.querySelector('#nw-name').value.trim(), subnet: dr.body.querySelector('#nw-subnet').value.trim(), gateway: dr.body.querySelector('#nw-gw').value.trim(), internal: dr.body.querySelector('#nw-internal').checked }) }); FB.toast('网络已创建'); dr.close(); render(); }
+          catch (e) { FB.toast(e.message, 'err'); }
+        });
+      }
+
+      async function showNetworkDetail(name) {
+        const dr = FB.drawer('网络详情 · ' + name, '<div class="dim small">加载中…</div>', { wide: true });
+        try { const d = (await ctx.api('/api/docker/networks/' + encodeURIComponent(name) + '/detail')).data; dr.body.innerHTML = `<dl class="kv"><dt>名称</dt><dd>${esc(d.name)}</dd><dt>驱动</dt><dd>${esc(d.driver)}</dd><dt>范围</dt><dd>${esc(d.scope)}</dd><dt>子网</dt><dd class="mono">${esc(d.subnet || '—')}</dd><dt>网关</dt><dd class="mono">${esc(d.gateway || '—')}</dd><dt>内部网络</dt><dd>${d.internal ? '是' : '否'}</dd><dt>创建</dt><dd>${esc(d.created || '—')}</dd></dl><div class="b mt16 mb6">连接容器</div><div class="row wrap" style="gap:6px">${(d.containers || []).map((c) => `<span class="badge mute">${esc(c.name)}${c.ipv4 ? ' · ' + esc(c.ipv4) : ''}</span>`).join(' ') || '<span class="dim">无</span>'}</div>`; }
+        catch (e) { dr.body.innerHTML = FB.empty('warning', '读取网络详情失败', esc(e.message)); }
+      }
+
+      async function removeNetworkConfirm(name) {
+        let d = null; try { d = (await ctx.api('/api/docker/networks/' + encodeURIComponent(name) + '/detail')).data; } catch {}
+        const ok = await FB.confirm({ title: '删除网络 · ' + name, text: (d?.containers || []).length ? `仍有 ${d.containers.length} 个容器连接，Docker 会拒绝删除。` : '删除后不可恢复；不会影响容器本身。', okText: '删除' });
+        if (!ok) return;
+        try { await ctx.api('/api/docker/networks/' + encodeURIComponent(name), { method: 'DELETE' }); FB.toast('网络已删除'); render(); } catch (e) { FB.toast(e.message, 'err'); }
+      }
+
+      function openVolumeCreate() {
+        const dr = FB.drawer('新建数据卷', `<label class="fld"><span>名称</span><input id="vol-name" placeholder="例如 app-data" autocomplete="off" /></label><div class="hint dim tiny">创建 named volume；不会挂载到容器，需在容器或 Compose 中引用。</div><div class="row mt16"><button class="btn primary" id="vol-go">创建</button></div>`, {});
+        dr.body.querySelector('#vol-go').addEventListener('click', async () => {
+          try { await ctx.api('/api/docker/volumes', { method: 'POST', body: JSON.stringify({ name: dr.body.querySelector('#vol-name').value.trim() }) }); FB.toast('数据卷已创建'); dr.close(); render(); }
+          catch (e) { FB.toast(e.message, 'err'); }
+        });
+      }
+
+      async function showVolumeDetail(name) {
+        const dr = FB.drawer('数据卷详情 · ' + name, '<div class="dim small">加载中…</div>', { wide: true });
+        try { const d = (await ctx.api('/api/docker/volumes/' + encodeURIComponent(name) + '/detail')).data; dr.body.innerHTML = `<dl class="kv"><dt>名称</dt><dd>${esc(d.name)}</dd><dt>驱动</dt><dd>${esc(d.driver)}</dd><dt>挂载点</dt><dd class="mono" style="word-break:break-all">${esc(d.mountpoint || '—')}</dd><dt>创建</dt><dd>${esc(d.created || '—')}</dd><dt>占用</dt><dd>${d.sizeBytes == null ? '未读取' : bytes(d.sizeBytes)}</dd></dl><div class="b mt16 mb6">引用容器</div><div class="row wrap" style="gap:6px">${(d.containers || []).map((c) => `<span class="badge mute">${esc(c.name)} · ${esc(c.state)}</span>`).join(' ') || '<span class="dim">无</span>'}</div>`; }
+        catch (e) { dr.body.innerHTML = FB.empty('warning', '读取数据卷详情失败', esc(e.message)); }
+      }
+
+      async function removeVolumeConfirm(name) {
+        let d = null; try { d = (await ctx.api('/api/docker/volumes/' + encodeURIComponent(name) + '/detail')).data; } catch {}
+        const ok = await FB.confirm({ title: '删除数据卷 · ' + name, text: (d?.containers || []).length ? `仍有 ${d.containers.length} 个容器引用，Docker 会拒绝删除。` : '数据卷内容会被永久删除，不可恢复。', okText: '删除' });
+        if (!ok) return;
+        try { await ctx.api('/api/docker/volumes/' + encodeURIComponent(name), { method: 'DELETE' }); FB.toast('数据卷已删除'); render(); } catch (e) { FB.toast(e.message, 'err'); }
       }
 
       async function openPrune(kind = 'images') {
@@ -345,12 +650,17 @@
         host.querySelectorAll('#dk-tabs .tab').forEach((x) => x.classList.remove('active'));
         t.classList.add('active');
         tab = t.dataset.tab;
+        query = '';
+        const q = host.querySelector('#dk-search');
+        if (q) q.value = '';
         render();
       }));
       host.querySelectorAll('#dk-filter .tab').forEach((t) => t.addEventListener('click', () => {
         host.querySelectorAll('#dk-filter .tab').forEach((x) => x.classList.remove('active'));
         t.classList.add('active'); filterRunning = t.dataset.f; render();
       }));
+      host.querySelector('#dk-search').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); applySearch(); });
+      host.querySelectorAll('#dk-batch [data-batch]').forEach((b) => b.addEventListener('click', () => runBatch(b.dataset.batch)));
       host.querySelector('#dk-refresh').addEventListener('click', render);
       host.querySelector('#dk-prune').addEventListener('click', () => openPrune('images'));
       host.querySelector('#dk-disk-refresh')?.addEventListener('click', renderDisk);
@@ -400,7 +710,13 @@
       await loadOnePanel();
       this.refresh = render;
       const off = FB.onStream('change', () => { if (!document.hidden && tab === 'containers') render().catch(() => {}); });
-      return () => off();
+      timer = setInterval(async () => {
+        if (!document.body.contains(host)) { clearInterval(timer); return; }
+        if (document.hidden || !last?.available) return;
+        try { const d = await ctx.api('/api/docker'); last = d; renderStats(d); }
+        catch {}
+      }, 8000);
+      return () => { off(); clearInterval(timer); };
     },
   };
 })();

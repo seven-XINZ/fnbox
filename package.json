@@ -1,6 +1,6 @@
 {
   "name": "fnbox",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "private": true,
   "description": "飞牛全范围管理助手 —— 原生 .fpk，零第三方依赖",
   "type": "module",
@@ -13,7 +13,8 @@
     "test": "node scripts/selftest.mjs",
     "build:fpk": "node scripts/build-fpk.mjs",
     "release": "node scripts/build-fpk.mjs --platform both",
-    "accept:manage": "node scripts/management-accept.mjs"
+    "accept:manage": "node scripts/management-accept.mjs",
+    "accept:docker": "node scripts/docker-accept.mjs"
   },
   "dependencies": {},
   "devDependencies": {},

@@ -1,6 +1,6 @@
 # Docker 管理功能规划
 
-基线：FnBox `1.9.2`。范围只覆盖本机 Docker，不接管 1Panel，不连接远程 Docker TCP。
+基线：FnBox `1.10.0`（P0 已落地；1.9.2 起补 Docker 配置读写）。范围只覆盖本机 Docker，不接管 1Panel，不连接远程 Docker TCP。
 
 ## 一、现状盘点
 
@@ -19,12 +19,14 @@
 
 1. **危险动作先预检**：删除容器、网络、卷、镜像前展示影响面；默认不强制、不删卷。
 2. **写后必读回**：每个写操作返回后重新读取列表或详情，不能只提示「操作完成」。
-3. **长任务走 Job/SSE**：镜像拉取、Compose up、批量删除不阻塞 HTTP；支持进度、取消、终态。
+3. **长任务走 Job**：镜像拉取、Compose up 不阻塞 HTTP；Job 支持进度、取消、终态。短周期状态用轮询，不强行造长连接。
 4. **复用现有编排**：Compose 的部署/停止继续走应用中心 `runDeploy`，Docker 页只做统一视图和操作入口，不造第二套 compose 执行器。
 5. **不做任意 shell**：P0/P1 不开放容器内交互式终端；如后续要做，仅管理员、一次性命令、白名单与完整审计。
 6. **基础设施容器要标记**：OpenResty、1Panel、fnOS 关键容器加「受管基础设施」标签，删除/停止需额外确认。
 
-## 三、P0：1.10.0「Docker 读写完整」
+## 三、P0：1.10.0「Docker 读写完整」（已落地）
+
+> 2026-12-07 状态：以下 P0 条目已实现，33 条 fake-docker 验收通过，见 `docs/验收-1.10.0.md`。真实 NAS 写操作仍需上线复验。
 
 目标：容器、镜像、网络、卷四个资源域都能从页面完成常用 CRUD，且删除安全。
 
@@ -37,7 +39,7 @@
   - 展示健康检查、退出码、重启次数、Compose 归属；
   - 删除分「停止并删除」「强制删除」；可选删除匿名卷，默认不删。
 - 删除前预检：运行状态、挂载卷、网络、Compose 项目、依赖容器。
-- 日志抽屉改为 SSE 跟随：`tail`、时间戳、暂停/继续、下载；默认最多 2000 行，切换页面自动断开。
+- 日志抽屉改为 1.5 秒轮询跟随：`tail`、时间戳、自动刷新开关、下载；关闭抽屉后停止轮询。
 - stats 只在容器页可见时每 2 秒刷新，不可见立即停；禁止 `setInterval` 泄漏。
 - 增加搜索、状态筛选、批量启停；批量删除必须逐项确认影响。
 
@@ -46,7 +48,7 @@
 ```text
 POST /api/docker/:id/:action        start|stop|restart|pause|unpause|rename
 GET  /api/docker/:id/detail         增加健康、重启策略、资源限制、依赖
-GET  /api/docker/:id/logs/stream    SSE：follow、tail、timestamps
+GET  /api/docker/:id/logs           tail、timestamps（前端轮询 follow）
 POST /api/docker/:id/update         restartPolicy / cpus / memory
 POST /api/docker/:id/remove         { force, volumes }，运行中且 force=false 返回 409
 GET  /api/docker/:id/stats          单次；批量由前端聚合
@@ -99,7 +101,7 @@ DELETE /api/docker/images/:id       ?force=false
 - 每个写按钮：确认 → API → 读回 → 审计；viewer 403、operator 按现有策略拒绝。
 - `rm -f` 不再作为默认；运行中容器普通删除返回 409。
 - 镜像/网络/卷删除被引用时必须拒绝，并给出引用对象。
-- 日志 SSE 断开后无残留连接；页面切换后 stats 停止刷新。
+- 日志抽屉关闭后停止轮询；页面切换后 stats 停止刷新。
 - 新增至少 20 条 `docker-accept.mjs` 断言；本机无 Docker 时必须明确「不可用」，不能伪造成功。
 
 ## 四、P1：1.11.0「Compose 与镜像供应链」
@@ -142,3 +144,16 @@ DELETE /api/docker/images/:id       ?force=false
 7. 每阶段跑 `management-accept`、`npm run check`、`npm test`、`docker-accept`。
 
 完成 P0 后，Docker 管理才从「能看能点几个按钮」变成「每个管理域都有读取、写入、影响预检、读回和失败恢复」。
+
+## 六、1Panel 对齐说明（1.10.0 已落地）
+
+| 1Panel 做法 | FnBox 对应 |
+| --- | --- |
+| 容器 / 镜像 / 网络 / 存储卷分域 | Docker 页五个 tab：概览、容器、镜像、网络、数据卷 |
+| 列表搜索、状态筛选、批量操作 | 当前列表搜索、容器状态筛选、容器/镜像多选与批量启停/删除 |
+| 详情抽屉与资源限制 | 容器详情可改重启策略/CPU/内存；镜像/网络/卷均有真实详情 |
+| 删除影响预检 | 容器删除预检、运行中 409、强制二次确认、命名卷保留 |
+| 镜像拉取与标签 | 按引用拉取（Job）、打标签、删除 |
+| 资源监控 | 统计卡 8 秒刷新；单容器 stats 仍为按需读取 |
+
+仍未对齐 1Panel 的能力：Compose 项目视图、容器创建向导、私有仓库、镜像更新检查、Docker events、交互式终端；按 P1/P2 处理，不在 1.10.0 混入。

@@ -173,7 +173,7 @@ export default function routes(ctx) {
       handler: async (req, res, p, { qs }) => {
         const tail = Number(qs.get('tail') || 200);
         try {
-          const text = await dockercli.logs(p.id, tail);
+          const text = await dockercli.logs(p.id, tail, { timestamps: qs.get('timestamps') === '1' });
           ctx.json(res, { ok: true, logs: text.slice(-120000) });
         } catch (e) {
           throw Object.assign(new Error(e.message), { status: 500 });
@@ -189,6 +189,138 @@ export default function routes(ctx) {
         } catch (e) {
           throw Object.assign(new Error(e.message), { status: 500 });
         }
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/docker/:id/remove-preview',
+      handler: async (req, res, p) => ctx.json(res, { ok: true, data: await dockercli.removePreview(p.id) }),
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/:id/remove',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        if (body.confirm !== 'REMOVE_CONTAINER') throw Object.assign(new Error('删除容器需要确认词 REMOVE_CONTAINER'), { status: 400, code: 'EPERM' });
+        const r = await dockercli.removeContainer(p.id, { force: body.force === true, volumes: body.volumes === true });
+        ctx.audit('删除容器', `${r.name} · force=${r.force} volumes=${r.volumes}`, { root: true, target: r.id, danger: true });
+        ctx.json(res, { ok: true, ...r });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/:id/rename',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        const r = await dockercli.renameContainer(p.id, body.name);
+        ctx.audit('重命名容器', `${p.id} → ${r.name}`, { root: true });
+        ctx.json(res, { ok: true, ...r });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/:id/update',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        const r = await dockercli.updateContainer(p.id, body);
+        ctx.audit('更新容器限制', `${p.id} · ${JSON.stringify(body)}`, { root: true, before: null, after: body });
+        ctx.json(res, { ok: true, ...r });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/docker/images/:id/detail',
+      handler: async (req, res, p) => ctx.json(res, { ok: true, data: await dockercli.imageDetail(decodeURIComponent(p.id)) }),
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/images/pull',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const ref = String(body.ref || '').trim();
+        if (!ref) throw Object.assign(new Error('镜像引用不能为空'), { status: 400, code: 'EINVALID' });
+        const job = ctx.jobs.run({
+          type: 'docker-pull', title: `拉取镜像 ${ref}`, resourceKey: 'docker:pull', idemKey: `docker-pull:${ref}`,
+          timeoutMs: 60 * 60 * 1000,
+          runner: async ({ signal, progress, log }) => {
+            let lines = 0;
+            const r = await dockercli.pullImage(ref, { signal, onLine: (line) => { lines++; log(line); progress(lines, 0, '行'); } });
+            dockercli.invalidate();
+            return r;
+          },
+        });
+        ctx.audit('拉取镜像', ref, { target: ref, jobId: job.id });
+        const { runner, ...safe } = job;
+        ctx.json(res, { ok: true, data: { job: safe } });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/images/:id/tag',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        const r = await dockercli.tagImage(decodeURIComponent(p.id), body.target);
+        ctx.audit('镜像打标签', `${p.id} → ${r.target}`, { root: true });
+        ctx.json(res, { ok: true, ...r });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/images/:id/remove',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        if (body.confirm !== 'REMOVE_IMAGE') throw Object.assign(new Error('删除镜像需要确认词 REMOVE_IMAGE'), { status: 400, code: 'EPERM' });
+        const r = await dockercli.removeImage(decodeURIComponent(p.id), body.force === true);
+        ctx.audit('删除镜像', `${r.ref} · force=${body.force === true}`, { root: true, target: r.ref, danger: true });
+        ctx.json(res, { ok: true, ...r });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/docker/networks/:name/detail',
+      handler: async (req, res, p) => ctx.json(res, { ok: true, data: await dockercli.networkDetail(decodeURIComponent(p.name)) }),
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/networks',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const r = await dockercli.createNetwork(body);
+        ctx.audit('创建 Docker 网络', `${r.name} · ${r.id || ''}`, { root: true });
+        ctx.json(res, { ok: true, ...r });
+      },
+    },
+    {
+      method: 'DELETE',
+      path: '/api/docker/networks/:name',
+      handler: async (req, res, p) => {
+        const r = await dockercli.removeNetwork(decodeURIComponent(p.name));
+        ctx.audit('删除 Docker 网络', r.name, { root: true, danger: true });
+        ctx.json(res, { ok: true, ...r });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/docker/volumes/:name/detail',
+      handler: async (req, res, p) => ctx.json(res, { ok: true, data: await dockercli.volumeDetail(decodeURIComponent(p.name)) }),
+    },
+    {
+      method: 'POST',
+      path: '/api/docker/volumes',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const r = await dockercli.createVolume(body);
+        ctx.audit('创建 Docker 数据卷', r.name, { root: true });
+        ctx.json(res, { ok: true, ...r });
+      },
+    },
+    {
+      method: 'DELETE',
+      path: '/api/docker/volumes/:name',
+      handler: async (req, res, p) => {
+        const r = await dockercli.removeVolume(decodeURIComponent(p.name));
+        ctx.audit('删除 Docker 数据卷', r.name, { root: true, danger: true });
+        ctx.json(res, { ok: true, ...r });
       },
     },
     {

@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+/**
+ * Docker 管理 CRUD 验收：用临时 fake docker CLI 跑真实 HTTP 路由，不接触本机 Docker。
+ * 验证：容器安全删除、暂停/恢复、重命名、资源限制、镜像详情/标签/拉取任务、网络/卷 CRUD。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const tmp = fs.mkdtempSync('/tmp/fnbox-docker-accept-');
+const stateFile = path.join(tmp, 'state.json');
+const fake = path.join(tmp, 'docker');
+const dataDir = path.join(tmp, 'data');
+const etcDir = path.join(tmp, 'etc');
+const filesDir = path.join(tmp, 'files');
+fs.mkdirSync(filesDir, { recursive: true });
+
+const state = {
+  containers: [
+    { id: 'c1', name: 'web', image: 'nginx:1.27', state: 'running', status: 'Up 2 hours', ports: '8080->80/tcp', labels: '' },
+    { id: 'c2', name: 'db', image: 'postgres:16', state: 'exited', status: 'Exited (0) 1 hour ago', ports: '', labels: '' },
+    { id: 'c3', name: 'worker', image: 'alpine:3.20', state: 'paused', status: 'Up 1 hour (Paused)', ports: '', labels: '' },
+  ],
+  images: [
+    { id: 'sha256:imgnginx', repo: 'nginx', tag: '1.27', size: '142MB', created: '2 weeks ago', tags: ['nginx:1.27'] },
+    { id: 'sha256:imgpg', repo: 'postgres', tag: '16', size: '430MB', created: '3 weeks ago', tags: ['postgres:16'] },
+    { id: 'sha256:imgAlpine', repo: 'alpine', tag: '3.20', size: '7MB', created: '1 week ago', tags: ['alpine:3.20'] },
+    { id: 'sha256:imgBusy', repo: 'busybox', tag: '1.36', size: '4MB', created: '2 weeks ago', tags: ['busybox:1.36'] },
+  ],
+  networks: [
+    { id: 'nbridge', name: 'bridge', driver: 'bridge', scope: 'local', created: '2026-01-01T00:00:00Z', subnet: '172.17.0.0/16', gateway: '172.17.0.1', internal: false, containers: [] },
+    { id: 'napp', name: 'app-net', driver: 'bridge', scope: 'local', created: '2026-01-02T00:00:00Z', subnet: '172.20.0.0/16', gateway: '172.20.0.1', internal: false, containers: [{ id: 'c1', name: 'web', ipv4: '172.20.0.2/16' }, { id: 'c2', name: 'db', ipv4: '172.20.0.3/16' }] },
+  ],
+  volumes: [
+    { name: 'app-data', driver: 'local', mountpoint: '/var/lib/docker/volumes/app-data/_data', created: '2026-01-02T00:00:00Z', labels: {}, containers: [{ id: 'c1', name: 'web', state: 'running' }], sizeBytes: 1200 },
+    { name: 'scratch', driver: 'local', mountpoint: '/var/lib/docker/volumes/scratch/_data', created: '2026-01-03T00:00:00Z', labels: {}, containers: [], sizeBytes: 0 },
+  ],
+  hostConfig: { c1: { restart: 'unless-stopped', nanoCpus: 500000000, memory: 536870912 }, c2: { restart: 'no', nanoCpus: 0, memory: 0 }, c3: { restart: 'no', nanoCpus: 0, memory: 0 } },
+};
+fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+
+fs.writeFileSync(fake, `#!/usr/bin/env node
+const fs = require('node:fs');
+const file = process.env.FAKE_DOCKER_STATE;
+const s = JSON.parse(fs.readFileSync(file, 'utf8'));
+const save = () => fs.writeFileSync(file, JSON.stringify(s, null, 2));
+const args = process.argv.slice(2);
+const err = (m) => { console.error(m); process.exit(1); };
+const out = (m) => { process.stdout.write(String(m)); process.exit(0); };
+const flag = (f) => args.includes(f);
+const valAfter = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : ''; };
+const findC = (id) => s.containers.find((c) => c.id === id || c.name === id || id.startsWith(c.id));
+const rawC = (c) => ({
+  Id: c.id, Name: '/' + c.name, Config: { Image: c.image, Labels: {}, Env: ['TZ=Asia/Shanghai'] },
+  State: { Status: c.state, Running: c.state === 'running' || c.state === 'paused', ExitCode: c.state === 'exited' ? 0 : 0, RestartCount: 0 },
+  HostConfig: { RestartPolicy: { Name: s.hostConfig[c.id]?.restart || 'no', MaximumRetryCount: c.id === 'c2' ? 3 : 0 }, NanoCpus: s.hostConfig[c.id]?.nanoCpus || 0, Memory: s.hostConfig[c.id]?.memory || 0, NetworkMode: 'bridge' },
+  NetworkSettings: { Ports: c.ports ? { '80/tcp': [{ HostIp: '0.0.0.0', HostPort: '8080' }] } : {}, Networks: { bridge: { IPAddress: '172.17.0.2', Aliases: [] } } },
+  Mounts: c.id === 'c1' ? [{ Type: 'volume', Source: '/var/lib/docker/volumes/app-data/_data', Destination: '/data', RW: true, Name: 'app-data' }] : [],
+  Created: '2026-01-01T00:00:00Z',
+});
+if (args[0] === 'info') out(JSON.stringify({ Images: s.images.length, ServerVersion: 'fake-1.0', Driver: 'overlay2', MemTotal: 1024 }));
+if (args[0] === 'ps') {
+  const ancestor = args.find((x) => x.startsWith('ancestor='));
+  const volume = args.find((x) => x.startsWith('volume='));
+  let list = s.containers;
+  if (ancestor) { const ref = ancestor.slice(9); list = list.filter((c) => c.image === ref || c.id === ref || ('sha256:img' + c.image.split(':')[0]) === ref); }
+  if (volume) list = list.filter((c) => c.id === 'c1' || c.id === 'c2');
+  out(list.map((c) => JSON.stringify({ ID: c.id, Names: c.name, Image: c.image, State: c.state, Status: c.status, Ports: c.ports, CreatedAt: '2026-01-01', Labels: c.labels })).join('\\n') + '\\n');
+}
+if (args[0] === 'images') out(s.images.map((i) => JSON.stringify({ ID: i.id, Repository: i.repo, Tag: i.tag, Size: i.size, CreatedSince: i.created })).join('\\n') + '\\n');
+if (args[0] === 'network' && args[1] === 'ls') out(s.networks.map((n) => JSON.stringify({ ID: n.id, Name: n.name, Driver: n.driver, Scope: n.scope })).join('\\n') + '\\n');
+if (args[0] === 'volume' && args[1] === 'ls') out(s.volumes.map((v) => JSON.stringify({ Name: v.name, Driver: v.driver, Mountpoint: v.mountpoint })).join('\\n') + '\\n');
+if (args[0] === 'network' && args[1] === 'inspect') { const n = s.networks.find((x) => x.name === args[2] || x.id === args[2]); if (!n) err('network not found'); out(JSON.stringify([{ Id: n.id, Name: n.name, Driver: n.driver, Scope: n.scope, Created: n.created, Internal: n.internal, IPAM: { Config: [{ Subnet: n.subnet, Gateway: n.gateway }] }, Containers: Object.fromEntries((n.containers || []).map((c) => [c.id, { Name: c.name, IPv4Address: c.ipv4 }])) }])); }
+if (args[0] === 'volume' && args[1] === 'inspect') { const v = s.volumes.find((x) => x.name === args[2]); if (!v) err('volume not found'); out(JSON.stringify([{ Name: v.name, Driver: v.driver, Mountpoint: v.mountpoint, CreatedAt: v.created, Labels: v.labels, Scope: 'local', Options: {} }])); }
+if (args[0] === 'image' && args[1] === 'inspect') { const ref = args[2]; const i = s.images.find((x) => x.id === ref || x.tags.includes(ref) || (x.repo + ':' + x.tag) === ref); if (!i) err('image not found'); out(JSON.stringify([{ Id: i.id, RepoTags: i.tags, RepoDigests: [i.repo + '@sha256:abc'], Size: 1000, Created: '2026-01-01T00:00:00Z', Architecture: 'amd64', Os: 'linux', Author: 'fake', Config: { Entrypoint: [], Cmd: ['run'], ExposedPorts: { '80/tcp': {} }, Labels: {} } }])); }
+if (args[0] === 'inspect') { const c = findC(args[1]); if (!c) err('container not found'); out(JSON.stringify([rawC(c)])); }
+if (args[0] === 'logs') out('2026-01-01T00:00:00Z log line 1\\n2026-01-01T00:00:01Z log line 2\\n');
+if (args[0] === 'stats') out(JSON.stringify({ CPUPerc: '1.2%', MemUsage: '10MiB / 512MiB', NetIO: '0B / 0B' }) + '\\n');
+if (args[0] === 'rename') { const c = findC(args[1]); if (!c) err('container not found'); c.name = args[2]; save(); out(''); }
+if (args[0] === 'update') {
+  const id = args[args.length - 1]; const c = findC(id); if (!c) err('container not found');
+  const h = s.hostConfig[c.id] || (s.hostConfig[c.id] = {}); const r = valAfter('--restart'); if (r) h.restart = r.split(':')[0];
+  const cpu = valAfter('--cpus'); if (cpu) h.nanoCpus = Number(cpu) * 1e9;
+  const mem = valAfter('--memory'); if (mem) h.memory = /[mM]/.test(mem) ? parseInt(mem) * 1024 * 1024 : /[gG]/.test(mem) ? parseInt(mem) * 1024 * 1024 * 1024 : parseInt(mem);
+  save(); out('');
+}
+if (args[0] === 'start' || args[0] === 'stop' || args[0] === 'restart' || args[0] === 'pause' || args[0] === 'unpause') {
+  const c = findC(args[1]); if (!c) err('container not found');
+  if (args[0] === 'stop') c.state = 'exited'; else if (args[0] === 'start') c.state = 'running'; else if (args[0] === 'restart') c.state = 'running'; else if (args[0] === 'pause') c.state = 'paused'; else c.state = 'running';
+  c.status = c.state; save(); out('');
+}
+if (args[0] === 'rm') { const id = args[args.length - 1]; const c = findC(id); if (!c) err('container not found'); s.containers = s.containers.filter((x) => x.id !== c.id); save(); out(c.id); }
+if (args[0] === 'rmi') { const ref = args[args.length - 1]; const i = s.images.find((x) => x.id === ref || x.tags.includes(ref) || (x.repo + ':' + x.tag) === ref); if (!i) err('image not found'); if (!flag('-f') && s.containers.some((c) => c.image === i.repo + ':' + i.tag)) err('image is being used by running container'); s.images = s.images.filter((x) => x.id !== i.id); save(); out(''); }
+if (args[0] === 'tag') { const i = s.images.find((x) => x.id === args[1] || x.tags.includes(args[1])); if (!i) err('image not found'); i.tags.push(args[2]); save(); out(''); }
+if (args[0] === 'pull') { const ref = args[1]; const [repo, tag] = ref.split(':'); if (!s.images.some((x) => x.repo === repo && x.tag === tag)) s.images.push({ id: 'sha256:pull' + s.images.length, repo, tag: tag || 'latest', size: '10MB', created: 'now', tags: [ref] }); save(); out('Pulling from ' + ref + '\\nPull complete\\n'); }
+if (args[0] === 'network' && args[1] === 'create') { const name = args[args.length - 1]; if (s.networks.some((n) => n.name === name)) err('network exists'); s.networks.push({ id: 'n' + s.networks.length, name, driver: 'bridge', scope: 'local', created: 'now', subnet: valAfter('--subnet') || '', gateway: valAfter('--gateway') || '', internal: flag('--internal'), containers: [] }); save(); out('n' + s.networks.length + '\\n'); }
+if (args[0] === 'network' && args[1] === 'rm') { const n = s.networks.find((x) => x.name === args[2]); if (!n) err('network not found'); if ((n.containers || []).length && !flag('-f')) err('network has active endpoints'); s.networks = s.networks.filter((x) => x.id !== n.id); save(); out(''); }
+if (args[0] === 'volume' && args[1] === 'create') { const name = args[args.length - 1]; if (s.volumes.some((v) => v.name === name)) err('volume exists'); s.volumes.push({ name, driver: 'local', mountpoint: '/var/lib/docker/volumes/' + name + '/_data', created: 'now', labels: {}, containers: [], sizeBytes: 0 }); save(); out(name + '\\n'); }
+if (args[0] === 'volume' && args[1] === 'rm') { const v = s.volumes.find((x) => x.name === args[2]); if (!v) err('volume not found'); if ((v.containers || []).length) err('volume is in use'); s.volumes = s.volumes.filter((x) => x.name !== v.name); save(); out(''); }
+err('fake docker: unsupported ' + args.join(' '));
+`, { mode: 0o755 });
+
+const port = await new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const child = spawn(process.execPath, [path.join(ROOT, 'server/index.js')], {
+  env: { ...process.env, PATH: tmp + ':' + (process.env.PATH || ''), FAKE_DOCKER_STATE: stateFile, SS_PORT: String(port), SS_HOST: '127.0.0.1', SS_BASE: '/app/fnbox', SS_DATA_DIR: dataDir, SS_ETC_DIR: etcDir, SS_AUTH_FILE: path.join(etcDir, 'auth.env'), SS_PATHS_FILE: path.join(etcDir, 'paths.env'), SS_ROOTS: filesDir, SS_SOCKETS: '', FNBOX_DOCKER_DAEMON_FILE: path.join(tmp, 'docker/daemon.json') },
+  stdio: 'ignore',
+});
+const B = `http://127.0.0.1:${port}/app/fnbox`;
+for (let i = 0; i < 80; i++) { try { if ((await fetch(B + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 150)); }
+let pass = 0, fail = 0;
+const ok = (n, d = '') => { pass++; console.log('✓', n, d); };
+const bad = (n, d = '') => { fail++; console.log('✗', n, d); };
+async function call(method, p, body) {
+  const r = await fetch(B + p, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  let j = {}; try { j = await r.json(); } catch {}
+  return { status: r.status, body: j, data: j.data ?? j };
+}
+try {
+  let c = await call('GET', '/api/docker');
+  (c.body.list?.length === 3 ? ok : bad)('容器列表读取', 'count=' + (c.body.list || []).length);
+  let pv = await call('GET', '/api/docker/c1/remove-preview');
+  (pv.status === 200 && pv.data.running === true && pv.data.warnings.length >= 1 ? ok : bad)('运行容器删除预检', pv.data.warnings?.join(' | ') || '');
+  let rm = await call('POST', '/api/docker/c1/remove', { confirm: 'REMOVE_CONTAINER', force: false });
+  (rm.status === 409 ? ok : bad)('运行容器普通删除拒绝', 'status=' + rm.status);
+  rm = await call('POST', '/api/docker/c1/remove', { confirm: 'REMOVE_CONTAINER', force: true, volumes: true });
+  (rm.status === 200 ? ok : bad)('强制删除容器', 'name=' + rm.body.name);
+  c = await call('GET', '/api/docker'); (c.body.list?.some((x) => x.id === 'c1') === false ? ok : bad)('删除后列表读回', 'count=' + (c.body.list || []).length);
+
+  const pa = await call('POST', '/api/docker/c3/unpause'); (pa.status === 200 ? ok : bad)('暂停容器恢复', 'status=' + pa.status);
+  const rn = await call('POST', '/api/docker/c2/rename', { name: 'db2' }); (rn.status === 200 ? ok : bad)('容器重命名', rn.body.name);
+  let d = await call('GET', '/api/docker/c2/detail'); (d.body.detail?.name === 'db2' ? ok : bad)('重命名读回', d.body.detail?.name);
+  const up = await call('POST', '/api/docker/c2/update', { restartPolicy: 'on-failure', maximumRetryCount: 3, cpus: 1.5, memory: '1g' }); (up.status === 200 ? ok : bad)('容器资源与重启策略更新', 'status=' + up.status);
+  d = await call('GET', '/api/docker/c2/detail'); (d.body.detail?.restartPolicy?.name === 'on-failure' && d.body.detail?.resources?.nanoCpus === 1500000000 ? ok : bad)('资源限制读回', JSON.stringify(d.body.detail?.resources || {}));
+
+  let im = await call('GET', '/api/docker/images'); (im.body.list?.length === 4 ? ok : bad)('镜像列表读取', 'count=' + (im.body.list || []).length);
+  let idet = await call('GET', '/api/docker/images/nginx%3A1.27/detail'); (idet.status === 200 && idet.data.usedBy?.length === 0 ? ok : bad)('镜像详情', idet.data.tags?.join(',') || '');
+  let tag = await call('POST', '/api/docker/images/nginx%3A1.27/tag', { target: 'local/nginx:test' }); (tag.status === 200 ? ok : bad)('镜像打标签', tag.body.target);
+  let rmi = await call('POST', '/api/docker/images/busybox%3A1.36/remove', { confirm: 'REMOVE_IMAGE' }); (rmi.status === 200 ? ok : bad)('删除未使用镜像', 'status=' + rmi.status);
+  im = await call('GET', '/api/docker/images'); (im.body.list?.some((x) => x.repo === 'busybox') === false ? ok : bad)('镜像删除读回', 'count=' + (im.body.list || []).length);
+  let pull = await call('POST', '/api/docker/images/pull', { ref: 'redis:7' }); (pull.status === 200 && pull.data.job?.id ? ok : bad)('镜像拉取任务创建', pull.data.job?.id || '');
+  let job = null;
+  for (let i = 0; i < 20; i++) { const jr = await call('GET', '/api/jobs/' + encodeURIComponent(pull.data.job.id)); job = jr.data.job; if (['succeeded', 'failed', 'canceled'].includes(job?.state || job?.status)) break; await new Promise((r) => setTimeout(r, 150)); }
+  (job?.state === 'succeeded' || job?.status === 'succeeded' ? ok : bad)('镜像拉取任务完成', job?.state || job?.status || '');
+  im = await call('GET', '/api/docker/images'); (im.body.list?.some((x) => x.repo === 'redis') ? ok : bad)('拉取后镜像读回', 'redis=' + !!im.body.list?.find((x) => x.repo === 'redis'));
+
+  let nw = await call('GET', '/api/docker/networks'); (nw.body.list?.length === 2 ? ok : bad)('网络列表读取', 'count=' + (nw.body.list || []).length);
+  let nd = await call('GET', '/api/docker/networks/app-net/detail'); (nd.data.containers?.length === 2 ? ok : bad)('网络详情与连接容器', nd.data.containers?.map((x) => x.name).join(',') || '');
+  let nrm = await call('DELETE', '/api/docker/networks/app-net'); (nrm.status === 409 ? ok : bad)('使用中的网络删除拒绝', 'status=' + nrm.status);
+  let nc = await call('POST', '/api/docker/networks', { name: 'test-net', subnet: '172.21.0.0/16', gateway: '172.21.0.1' }); (nc.status === 200 ? ok : bad)('创建网络', nc.body.name);
+  nd = await call('GET', '/api/docker/networks/test-net/detail'); (nd.data.subnet === '172.21.0.0/16' ? ok : bad)('网络详情读回', nd.data.subnet);
+  nrm = await call('DELETE', '/api/docker/networks/test-net'); (nrm.status === 200 ? ok : bad)('删除网络', 'status=' + nrm.status);
+  nd = await call('GET', '/api/docker/networks/test-net/detail'); (nd.status === 404 ? ok : bad)('网络删除后读回 404', 'status=' + nd.status);
+  const nbad = await call('POST', '/api/docker/networks', { name: 'bridge' }); (nbad.status === 400 ? ok : bad)('内置网络禁止创建', 'status=' + nbad.status);
+
+  let vl = await call('GET', '/api/docker/volumes'); (vl.body.list?.length === 2 ? ok : bad)('数据卷列表读取', 'count=' + (vl.body.list || []).length);
+  let vd = await call('GET', '/api/docker/volumes/app-data/detail'); (vd.data.containers?.length === 1 ? ok : bad)('数据卷详情与引用容器', vd.data.containers?.[0]?.name || '');
+  const vrm = await call('DELETE', '/api/docker/volumes/app-data'); (vrm.status === 409 ? ok : bad)('使用中的数据卷删除拒绝', 'status=' + vrm.status);
+  const vc = await call('POST', '/api/docker/volumes', { name: 'test-vol' }); (vc.status === 200 ? ok : bad)('创建数据卷', vc.body.name);
+  vd = await call('GET', '/api/docker/volumes/test-vol/detail'); (vd.status === 200 ? ok : bad)('数据卷详情读回', vd.data.name);
+  const vr = await call('DELETE', '/api/docker/volumes/test-vol'); (vr.status === 200 ? ok : bad)('删除数据卷', 'status=' + vr.status);
+  vd = await call('GET', '/api/docker/volumes/test-vol/detail'); (vd.status === 404 ? ok : bad)('数据卷删除后读回 404', 'status=' + vd.status);
+  console.log(`\nDocker 管理验收：${pass} 通过，${fail} 失败`);
+} catch (e) { console.error(e); fail++; }
+child.kill('SIGTERM');
+setTimeout(() => { fs.rmSync(tmp, { recursive: true, force: true }); process.exit(fail ? 1 : 0); }, 400);

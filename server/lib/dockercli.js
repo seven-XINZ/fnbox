@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { sh, which } from './util.js';
+import { run as runProc } from './exec.js';
 
 let binCache = null;
 let checkedAt = 0;
@@ -71,7 +72,7 @@ export async function ps(all = true) {
         status: r.Status,
         ports: r.Ports,
         created: r.CreatedAt,
-        running: /^(up|running)/i.test(String(r.State || '').trim()) || /^up/i.test(String(r.Status || '').trim()),
+        running: /^(up|running|paused)/i.test(String(r.State || '').trim()) || /^up/i.test(String(r.Status || '').trim()),
         project: labels['com.docker.compose.project'] || '',
         composeFile: labels['com.docker.compose.project.config_files'] || '',
         workingDir: labels['com.docker.compose.project.working_dir'] || '',
@@ -117,6 +118,20 @@ function containerInfo(raw) {
       version: labels['com.docker.compose.version'] || '',
     },
     env: safeEnv(raw?.Config?.Env),
+    networks: Object.entries(raw?.NetworkSettings?.Networks || {}).map(([name, n]) => ({ name, ip: n?.IPAddress || '', ipv6: n?.GlobalIPv6Address || '', aliases: n?.Aliases || [] })),
+    restartPolicy: {
+      name: raw?.HostConfig?.RestartPolicy?.Name || 'no',
+      maximumRetryCount: Number(raw?.HostConfig?.RestartPolicy?.MaximumRetryCount || 0),
+    },
+    resources: {
+      nanoCpus: Number(raw?.HostConfig?.NanoCpus || 0),
+      memory: Number(raw?.HostConfig?.Memory || 0),
+      memorySwap: Number(raw?.HostConfig?.MemorySwap || 0),
+      pidsLimit: Number(raw?.HostConfig?.PidsLimit || 0),
+    },
+    health: raw?.State?.Health ? { status: raw.State.Health.Status || '', failingStreak: raw.State.Health.FailingStreak || 0 } : null,
+    exitCode: raw?.State?.ExitCode ?? null,
+    restartCount: Number(raw?.RestartCount || 0),
     created: raw?.Created || '',
   };
 }
@@ -211,16 +226,19 @@ export async function volumes() {
 }
 
 export async function action(id, act) {
-  const allowed = new Set(['start', 'stop', 'restart', 'pause', 'unpause', 'remove']);
-  if (!allowed.has(act)) throw Object.assign(new Error('不支持的操作'), { status: 400 });
-  const args = act === 'remove' ? ['rm', '-f', id] : [act, id];
+  const allowed = new Set(['start', 'stop', 'restart', 'pause', 'unpause']);
+  if (!allowed.has(act)) throw Object.assign(new Error('不支持的操作；删除容器请使用 /remove 接口'), { status: 400, code: 'EINVALID' });
+  const args = [act, id];
   const out = await d(args, { timeout: 60000 });
   cache.clear();
   return { ok: true, output: out.trim().slice(0, 400) };
 }
 
-export async function logs(id, tail = 200) {
-  const out = await d(['logs', '--tail', String(Math.min(2000, Math.max(10, tail))), id], { timeout: 20000 });
+export async function logs(id, tail = 200, opts = {}) {
+  const args = ['logs', '--tail', String(Math.min(2000, Math.max(10, tail)))];
+  if (opts.timestamps) args.push('--timestamps');
+  args.push(id);
+  const out = await d(args, { timeout: 20000 });
   return out;
 }
 
@@ -725,6 +743,219 @@ export async function daemonConfig() {
     try { raw = fs.readFileSync(file, 'utf8'); } catch (readErr) { console.error('[docker] 读取原始 daemon.json 失败', readErr.message); }
     return { ok: false, exists: true, raw, error: e.message, ...base, data: null, summary: null };
   }
+}
+
+
+function parseJsonRows(out) {
+  try {
+    const rows = JSON.parse(out);
+    return Array.isArray(rows) ? rows : [rows];
+  } catch (e) {
+    throw Object.assign(new Error('Docker inspect 返回格式错误'), { status: 500, code: 'EINVALID' });
+  }
+}
+
+function safeName(v, what = '名称') {
+  const s = String(v || '').trim();
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,61}$/.test(s)) throw Object.assign(new Error(`${what}不合法：只允许字母、数字、下划线、点和短横线，最长 62 位`), { status: 400, code: 'EINVALID' });
+  return s;
+}
+
+function safeImageRef(v) {
+  const s = String(v || '').trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}$/.test(s) || s.includes('..') || s.includes('//')) throw Object.assign(new Error('镜像引用不合法'), { status: 400, code: 'EINVALID' });
+  return s;
+}
+
+function safeImageTarget(v) {
+  const s = String(v || '').trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}$/.test(s) || !s.includes(':') || s.endsWith(':')) throw Object.assign(new Error('目标镜像必须是 repo:tag 形式'), { status: 400, code: 'EINVALID' });
+  return s;
+}
+
+export async function imageDetail(ref) {
+  const safe = safeImageRef(ref);
+  let raw;
+  try { raw = parseJsonRows(await d(['image', 'inspect', safe], { timeout: 12000 }))[0]; }
+  catch (e) { if (/not found|no such|No such/i.test(e.message)) throw Object.assign(new Error('镜像不存在'), { status: 404, code: 'ENOTFOUND' }); throw e; }
+  if (!raw) throw Object.assign(new Error('镜像不存在'), { status: 404, code: 'ENOTFOUND' });
+  const id = raw.Id || '';
+  let usedBy = [];
+  try {
+    const lines = await d(['ps', '-a', '--filter', `ancestor=${id}`, '--format', '{{json .}}'], { timeout: 12000 });
+    usedBy = lines.split('\n').filter(Boolean).map((l) => { try { const j = JSON.parse(l); return { id: j.ID, name: j.Names, state: j.State }; } catch { return null; } }).filter(Boolean);
+  } catch (e) { console.error('[docker] 查询镜像引用容器失败', e.message); }
+  return {
+    ok: true, id, ref: safe,
+    repo: raw.RepoTags?.[0]?.split(':')[0] || '', tags: raw.RepoTags || [],
+    digests: raw.RepoDigests || [], size: Number(raw.Size || 0), created: raw.Created || '',
+    architecture: raw.Architecture || '', os: raw.Os || '', author: raw.Author || '',
+    entrypoint: raw.Config?.Entrypoint || [], cmd: raw.Config?.Cmd || [],
+    exposedPorts: Object.keys(raw.Config?.ExposedPorts || {}),
+    labels: raw.Config?.Labels || {}, usedBy,
+  };
+}
+
+export async function pullImage(ref, opts = {}) {
+  const safe = safeImageRef(ref);
+  const bin = await dockerBin();
+  if (!bin) throw Object.assign(new Error('Docker 不可用：未检测到 docker 守护进程'), { status: 503, code: 'ENOTOOL' });
+  const r = await runProc(bin, ['pull', safe], { timeout: opts.timeout || 60 * 60 * 1000, signal: opts.signal, onLine: opts.onLine });
+  if (r.canceled) throw Object.assign(new Error('镜像拉取已取消'), { code: 'EJOBCANCELED' });
+  if (!r.ok) throw Object.assign(new Error((r.stderr || r.stdout || 'docker pull 失败').slice(0, 800), { status: 500, code: 'EPULL' }));
+  return { ok: true, ref: safe, output: String(r.stdout || '').slice(-4000) };
+}
+
+export async function tagImage(ref, target) {
+  await d(['tag', safeImageRef(ref), safeImageTarget(target)]);
+  cache.clear();
+  return { ok: true, ref, target };
+}
+
+export async function removeImage(ref, force = false) {
+  const safe = safeImageRef(ref);
+  try { await d(['rmi', ...(force ? ['-f'] : []), safe]); }
+  catch (e) { if (/being used|used by|in use|referenced/i.test(e.message)) throw Object.assign(new Error('镜像仍被容器使用：' + e.message), { status: 409, code: 'EINUSE' }); throw e; }
+  cache.clear();
+  return { ok: true, ref };
+}
+
+export async function networkDetail(name) {
+  const safe = safeName(name, '网络名称');
+  let raw;
+  try { raw = parseJsonRows(await d(['network', 'inspect', safe], { timeout: 12000 }))[0]; }
+  catch (e) { if (/not found|no such|No such/i.test(e.message)) throw Object.assign(new Error('网络不存在'), { status: 404, code: 'ENOTFOUND' }); throw e; }
+  if (!raw) throw Object.assign(new Error('网络不存在'), { status: 404, code: 'ENOTFOUND' });
+  const containers = Object.entries(raw.Containers || {}).map(([id, c]) => ({ id, name: c.Name || '', ipv4: c.IPv4Address || '', ipv6: c.IPv6Address || '' }));
+  return {
+    ok: true, id: raw.Id || '', name: raw.Name || safe, driver: raw.Driver || '', scope: raw.Scope || '',
+    created: raw.Created || '', internal: !!raw.Internal, attachable: !!raw.Attachable,
+    subnet: raw.IPAM?.Config?.[0]?.Subnet || '', gateway: raw.IPAM?.Config?.[0]?.Gateway || '',
+    containers,
+  };
+}
+
+export async function createNetwork(body = {}) {
+  const name = safeName(body.name, '网络名称');
+  if (['bridge', 'host', 'none'].includes(name)) throw Object.assign(new Error(`内置网络 ${name} 不能手动创建`), { status: 400, code: 'EINVALID' });
+  const driver = String(body.driver || 'bridge');
+  if (driver !== 'bridge') throw Object.assign(new Error('当前只开放 bridge 网络创建'), { status: 400, code: 'EINVALID' });
+  const subnet = String(body.subnet || '').trim();
+  const gateway = String(body.gateway || '').trim();
+  if (subnet && !/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(subnet)) throw Object.assign(new Error('子网必须是 CIDR，例如 172.20.0.0/16'), { status: 400, code: 'EINVALID' });
+  if (gateway && !/^(\d{1,3}\.){3}\d{1,3}$/.test(gateway)) throw Object.assign(new Error('网关必须是 IPv4 地址'), { status: 400, code: 'EINVALID' });
+  if (gateway && !subnet) throw Object.assign(new Error('填写网关时必须同时填写子网'), { status: 400, code: 'EINVALID' });
+  const args = ['network', 'create', '--driver', 'bridge'];
+  if (body.internal) args.push('--internal');
+  if (subnet) args.push('--subnet', subnet);
+  if (gateway) args.push('--gateway', gateway);
+  args.push(name);
+  const out = await d(args, { timeout: 20000 });
+  cache.clear();
+  return { ok: true, name, id: out.trim() };
+}
+
+export async function removeNetwork(name) {
+  const safe = safeName(name, '网络名称');
+  if (['bridge', 'host', 'none'].includes(safe)) throw Object.assign(new Error(`内置网络 ${safe} 不能删除`), { status: 400, code: 'EPERM' });
+  try { await d(['network', 'rm', safe], { timeout: 20000 }); }
+  catch (e) { if (/active endpoint|in use|has active/i.test(e.message)) throw Object.assign(new Error('网络仍有容器连接：' + e.message), { status: 409, code: 'EINUSE' }); throw e; }
+  cache.clear();
+  return { ok: true, name: safe };
+}
+
+export async function volumeDetail(name) {
+  const safe = safeName(name, '数据卷名称');
+  let raw;
+  try { raw = parseJsonRows(await d(['volume', 'inspect', safe], { timeout: 12000 }))[0]; }
+  catch (e) { if (/not found|no such|No such/i.test(e.message)) throw Object.assign(new Error('数据卷不存在'), { status: 404, code: 'ENOTFOUND' }); throw e; }
+  if (!raw) throw Object.assign(new Error('数据卷不存在'), { status: 404, code: 'ENOTFOUND' });
+  let containers = [];
+  try {
+    const lines = await d(['ps', '-a', '--filter', `volume=${safe}`, '--format', '{{json .}}'], { timeout: 12000 });
+    containers = lines.split('\n').filter(Boolean).map((l) => { try { const j = JSON.parse(l); return { id: j.ID, name: j.Names, state: j.State }; } catch { return null; } }).filter(Boolean);
+  } catch (e) { console.error('[docker] 查询数据卷引用容器失败', e.message); }
+  let sizeBytes = null;
+  try {
+    const df = await systemDfVerbose();
+    sizeBytes = (df.volumes || []).find((v) => v.name === safe)?.sizeBytes ?? null;
+  } catch (e) { console.error('[docker] 查询数据卷占用失败', e.message); }
+  return { ok: true, name: raw.Name || safe, driver: raw.Driver || '', mountpoint: raw.Mountpoint || '', created: raw.CreatedAt || '', labels: raw.Labels || {}, scope: raw.Scope || '', options: raw.Options || {}, containers, sizeBytes };
+}
+
+export async function createVolume(body = {}) {
+  const name = safeName(body.name, '数据卷名称');
+  await d(['volume', 'create', name], { timeout: 20000 });
+  cache.clear();
+  return { ok: true, name };
+}
+
+export async function removeVolume(name) {
+  const safe = safeName(name, '数据卷名称');
+  try { await d(['volume', 'rm', safe], { timeout: 20000 }); }
+  catch (e) { if (/in use|being used|used by/i.test(e.message)) throw Object.assign(new Error('数据卷仍被容器引用：' + e.message), { status: 409, code: 'EINUSE' }); throw e; }
+  cache.clear();
+  return { ok: true, name: safe };
+}
+
+export async function removePreview(id) {
+  const info = await inspect(id);
+  return {
+    ok: true, id: info.id, name: info.name, running: info.running, state: info.state,
+    project: info.compose?.project || '', composeFile: info.compose?.file || '',
+    mounts: info.mounts, networks: info.networks,
+    warnings: [
+      ...(info.running ? ['容器仍在运行，普通删除会被拒绝；需要先停止或选择强制删除'] : []),
+      ...(info.mounts.some((m) => m.type === 'volume' && m.name) ? ['删除容器默认保留命名数据卷；勾选“同时删除匿名卷”也不会删除命名卷'] : []),
+      ...(info.compose?.project ? [`该容器属于 Compose 项目 ${info.compose.project}，建议从应用中心停止整个项目`] : []),
+    ],
+  };
+}
+
+export async function removeContainer(id, opts = {}) {
+  if (!/^[a-zA-Z0-9_.-]+$/.test(String(id || ''))) throw Object.assign(new Error('无效的容器 ID'), { status: 400, code: 'EINVALID' });
+  const info = await inspect(id);
+  if (info.running && !opts.force) throw Object.assign(new Error('容器仍在运行，请先停止，或显式选择强制删除'), { status: 409, code: 'ERUNNING' });
+  const args = ['rm', ...(opts.force ? ['-f'] : []), ...(opts.volumes ? ['-v'] : []), id];
+  await d(args, { timeout: 60000 });
+  cache.clear();
+  return { ok: true, id, name: info.name, force: !!opts.force, volumes: !!opts.volumes };
+}
+
+export async function renameContainer(id, name) {
+  if (!/^[a-zA-Z0-9_.-]+$/.test(String(id || ''))) throw Object.assign(new Error('无效的容器 ID'), { status: 400, code: 'EINVALID' });
+  const next = safeName(name, '容器名称');
+  await d(['rename', id, next], { timeout: 15000 });
+  cache.clear();
+  return { ok: true, id, name: next };
+}
+
+export async function updateContainer(id, body = {}) {
+  if (!/^[a-zA-Z0-9_.-]+$/.test(String(id || ''))) throw Object.assign(new Error('无效的容器 ID'), { status: 400, code: 'EINVALID' });
+  const args = ['update'];
+  if (body.restartPolicy !== undefined) {
+    const policy = String(body.restartPolicy);
+    const allowed = new Set(['no', 'on-failure', 'always', 'unless-stopped']);
+    if (!allowed.has(policy)) throw Object.assign(new Error('重启策略不支持'), { status: 400, code: 'EINVALID' });
+    const retries = Number(body.maximumRetryCount || 0);
+    if (!Number.isInteger(retries) || retries < 0 || retries > 100) throw Object.assign(new Error('最大重试次数需为 0–100 的整数'), { status: 400, code: 'EINVALID' });
+    args.push('--restart', policy === 'on-failure' && retries ? `on-failure:${retries}` : policy);
+  }
+  if (body.cpus !== undefined && body.cpus !== '') {
+    const cpus = Number(body.cpus);
+    if (!Number.isFinite(cpus) || cpus <= 0 || cpus > 128) throw Object.assign(new Error('CPU 限制需为 0–128 之间的数字'), { status: 400, code: 'EINVALID' });
+    args.push('--cpus', String(cpus));
+  }
+  if (body.memory !== undefined && body.memory !== '') {
+    const mem = String(body.memory).trim();
+    if (!/^\d+(?:[kKmMgG])?$/.test(mem)) throw Object.assign(new Error('内存限制需形如 512m、2g 或字节数'), { status: 400, code: 'EINVALID' });
+    args.push('--memory', mem);
+  }
+  if (args.length === 1) throw Object.assign(new Error('没有需要修改的字段'), { status: 400, code: 'EINVALID' });
+  args.push(id);
+  await d(args, { timeout: 20000 });
+  cache.clear();
+  return { ok: true, id };
 }
 
 
