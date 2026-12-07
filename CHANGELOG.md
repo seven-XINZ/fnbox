@@ -1,5 +1,20 @@
 # FnBox CHANGELOG
 
+## 1.14.0（2026-12-07）
+
+### 容器重建
+- 容器详情新增「重建容器」：仅 `fnbox.managed=1` 且非 Compose 的 FnBox 自建容器可重建；暂停容器返回 `409 EPAUSED`，非 FnBox 容器 `409 EFOREIGN`，Compose 容器 `409 ECOMPOSE`。
+- 可修改镜像、重启策略、最大重试次数、CPU、内存；端口、环境变量、挂载、网络、标签、工作目录、用户、入口命令从 `docker inspect` 保留。
+- 新增 `POST /api/docker/:id/rebuild`，支持 `dryRun`；确认词 `REBUILD_CONTAINER`；审计记录旧/新容器 ID、镜像变化与旧容器残留名，不记录环境变量值。
+- 预检返回等价 `docker create` 命令，所有 `--env` 值打码为 `***`；展示变更字段、沿用数量和 warning。
+- 重建流程：停止旧容器 → 改名保留 → `docker create` → `docker start` → 读回 running → 删除旧容器；失败删除新容器、旧容器改回原名并恢复运行。
+- 兼容 Docker 默认值：保留 `MemorySwap`、`LogConfig`、`Healthcheck`，避免把普通容器误判为高级参数。
+- `scripts/docker-accept.mjs` 扩到 79 条，新增重建预检打码、缺确认拒绝、重建读回、资源限制读回、启动失败 `EREBUILD`、失败回滚旧容器。
+
+### 测试
+- `npm run check` 147/0，`npm test` 161/0，`accept:docker` 79/0；6 视口 × 19 页面 UI 检查全部通过。
+
+
 ## 1.13.0（2026-12-07）
 
 ### 编排项目日志

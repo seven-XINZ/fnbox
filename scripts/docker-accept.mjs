@@ -56,15 +56,31 @@ const out = (m) => { process.stdout.write(String(m)); process.exit(0); };
 const flag = (f) => args.includes(f);
 const valAfter = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : ''; };
 const findC = (id) => s.containers.find((c) => c.id === id || c.name === id || id.startsWith(c.id));
-const rawC = (c) => ({
-  Id: c.id, Name: '/' + c.name,
-  State: { Status: c.state, Running: c.state === 'running' || c.state === 'paused', ExitCode: c.state === 'exited' ? 0 : 0, RestartCount: 0 },
-  Config: { Image: c.image, Labels: c.labelsObj || {}, Env: ['TZ=Asia/Shanghai'] },
-  HostConfig: { RestartPolicy: { Name: s.hostConfig[c.id]?.restart || 'no', MaximumRetryCount: c.id === 'c2' ? 3 : 0 }, NanoCpus: s.hostConfig[c.id]?.nanoCpus || 0, Memory: s.hostConfig[c.id]?.memory || 0, NetworkMode: 'bridge' },
-  NetworkSettings: { Ports: c.ports ? { '80/tcp': [{ HostIp: '0.0.0.0', HostPort: '8080' }] } : {}, Networks: { bridge: { IPAddress: '172.17.0.2', Aliases: [] } } },
-  Mounts: c.id === 'c1' ? [{ Type: 'volume', Source: '/var/lib/docker/volumes/app-data/_data', Destination: '/data', RW: true, Name: 'app-data' }] : [],
-  Created: '2026-01-01T00:00:00Z',
-});
+const portBindings = (text) => {
+  const out = {};
+  for (const part of String(text || '').split(',')) {
+    const parts = part.trim().split('/');
+    const core = parts[0];
+    const proto = parts[1] || 'tcp';
+    const m = core.match(/(?:([0-9.]+):)?([0-9]+)->([0-9]+)/);
+    if (m) out[m[3] + '/' + proto] = [{ HostIp: m[1] || '', HostPort: String(m[2]) }];
+  }
+  return out;
+};
+const rawC = (c) => {
+  const pb = portBindings(c.ports);
+  const links = (c.mounts || []).map((v) => { const q = v.split(':'); return { Type: q[0].startsWith('/') ? 'bind' : 'volume', Source: q[0], Destination: q[1], RW: (q[2] || 'rw') !== 'ro', Name: q[0].startsWith('/') ? '' : q[0] }; });
+  const nn = c.network || 'bridge';
+  return {
+    Id: c.id, Name: '/' + c.name,
+    State: { Status: c.state, Running: c.state === 'running' || c.state === 'paused', Paused: c.state === 'paused', ExitCode: 0, RestartCount: 0 },
+    Config: { Image: c.image, Labels: c.labelsObj || {}, Env: c.envs || ['TZ=Asia/Shanghai'], ExposedPorts: { '80/tcp': {} }, Entrypoint: [], Cmd: [], WorkingDir: '', User: '' },
+    HostConfig: { RestartPolicy: { Name: s.hostConfig[c.id]?.restart || 'no', MaximumRetryCount: c.id === 'c2' ? 3 : 0 }, NanoCpus: s.hostConfig[c.id]?.nanoCpus || 0, Memory: s.hostConfig[c.id]?.memory || 0, NetworkMode: nn, PortBindings: pb, Binds: c.mounts || [], LogConfig: { Type: 'json-file', Config: {} }, IpcMode: 'private' },
+    NetworkSettings: { Ports: pb, Networks: { [nn]: { IPAddress: '172.17.0.2', Aliases: [] } } },
+    Mounts: links,
+    Created: '2026-01-01T00:00:00Z',
+  };
+};
 if (args[0] === 'compose') {
   const file = valAfter('-f');
   if (args.includes('version')) out('fake-compose 2.0');
@@ -144,6 +160,39 @@ if (args[0] === 'system' && args[1] === 'df') {
   if (args.includes('-v')) out('');
   else out(['{"Type":"Images","TotalCount":"4","Active":"1","Size":"583MB","Reclaimable":"100MB (10%)"}','{"Type":"Containers","TotalCount":"3","Active":"1","Size":"0B","Reclaimable":"0B"}','{"Type":"Local Volumes","TotalCount":"2","Active":"1","Size":"1.2kB","Reclaimable":"0B"}','{"Type":"Build Cache","TotalCount":"0","Active":"0","Size":"0B","Reclaimable":"0B"}'].join(nl));
 }
+if (args[0] === 'create') {
+  let name = '', image = '', network = '', restart = '', cpus = '', memory = '', workdir = '', user = '';
+  const ports = [], envs = [], vols = [], labels = {};
+  for (let i = 1; i < args.length; i++) {
+    const a = args[i];
+    if (['--name', '--network', '--restart', '--cpus', '--memory', '--label', '--env', '--publish', '--volume', '--workdir', '--user', '--entrypoint', '--expose'].includes(a)) {
+      const v = args[++i] || '';
+      if (a === '--name') name = v;
+      else if (a === '--network') network = v;
+      else if (a === '--restart') restart = v;
+      else if (a === '--cpus') cpus = v;
+      else if (a === '--memory') memory = v;
+      else if (a === '--label') { const j = v.indexOf('='); if (j > 0) labels[v.slice(0, j)] = v.slice(j + 1); }
+      else if (a === '--env') envs.push(v);
+      else if (a === '--publish') ports.push(v);
+      else if (a === '--volume') vols.push(v);
+      else if (a === '--workdir') workdir = v;
+      else if (a === '--user') user = v;
+      continue;
+    }
+    if (!a.startsWith('-')) image = a;
+  }
+  if (!name) err('container name is required');
+  if (s.containers.some((c) => c.name === name)) err('Conflict: container name is already in use');
+  const im = s.images.find((x) => x.id === image || x.tags.includes(image) || (x.repo + ':' + x.tag) === image);
+  if (!im) err('No such image: ' + image);
+  if (network && !s.networks.some((n) => n.name === network)) err('network not found: ' + network);
+  const id = 'cr' + s.containers.length + '_' + Date.now().toString(36);
+  const portText = ports.map((p) => { const x = p.split('/'); const y = x[0].split(':'); return y.slice(-2).join('->') + '/' + (x[1] || 'tcp'); }).join(',');
+  s.containers.push({ id, name, image, state: 'created', status: 'Created', ports: portText, labels: Object.entries(labels).map(([k, v]) => k + '=' + v).join(','), labelsObj: labels, mounts: vols, envs, network });
+  s.hostConfig[id] = { restart: String(restart).split(':')[0] || 'no', nanoCpus: cpus ? Number(cpus) * 1e9 : 0, memory: memory ? parseInt(memory) * 1024 * 1024 : 0 };
+  save(); out(id + '\\n');
+}
 if (args[0] === 'run') {
   let name = '', image = '', network = '', restart = '', cpus = '', memory = '';
   const ports = [], envs = [], vols = [];
@@ -179,13 +228,14 @@ if (args[0] === 'run') {
   }
   const portText = ports.map((p) => { const x = p.split('/'); const y = x[0].split(':'); return y[0] + '->' + y[1] + '/' + (x[1] || 'tcp'); }).join(',');
   const labelsObj = { 'fnbox.managed': '1' };
-  s.containers.push({ id, name, image, state: 'running', status: 'Up 1 second', ports: portText, labels: 'fnbox.managed=1', labelsObj, mounts: vols, envs });
+  s.containers.push({ id, name, image, state: 'running', status: 'Up 1 second', ports: portText, labels: 'fnbox.managed=1', labelsObj, mounts: vols, envs, network });
   s.hostConfig[id] = { restart: restart.split(':')[0] || 'no', nanoCpus: cpus ? Number(cpus) * 1e9 : 0, memory: memory ? parseInt(memory) * 1024 * 1024 : 0 };
   save();
   out(id + '\\n');
 }
 if (args[0] === 'start' || args[0] === 'stop' || args[0] === 'restart' || args[0] === 'pause' || args[0] === 'unpause') {
   const c = findC(args[1]); if (!c) err('container not found');
+  if (args[0] === 'start' && c.name === 'accept-rollback' && c.image === 'alpine:3.20') { c.state = 'exited'; c.status = 'Exited (1)'; save(); err('fake start failure'); }
   if (args[0] === 'stop') c.state = 'exited'; else if (args[0] === 'start') c.state = 'running'; else if (args[0] === 'restart') c.state = 'running'; else if (args[0] === 'pause') c.state = 'paused'; else c.state = 'running';
   c.status = c.state; save(); out('');
 }
@@ -227,8 +277,25 @@ try {
   (cc.status === 200 && cc.data.id && cc.data.name === 'accept-new' && cc.data.container?.state === 'running' ? ok : bad)('容器创建并启动', cc.data.id || '');
   c = await call('GET', '/api/docker');
   (c.body.list?.some((x) => x.name === 'accept-new' && x.running) ? ok : bad)('创建后容器列表读回', 'name=accept-new');
+  const cm = await call('POST', '/api/docker/containers', { name: 'accept-meta', image: 'nginx:1.27', ports: '', env: 'TOKEN=a&b<c', volumes: '/tmp:/data:ro', network: '', restartPolicy: 'no', cpus: 0.5, memoryMb: 64, confirm: 'CREATE_CONTAINER' });
+  (cm.status === 200 && cm.data.id ? ok : bad)('容器创建按字面传递含元字符的环境值', cm.body.error || '');
   const dup = await call('POST', '/api/docker/containers', { ...ctBody, confirm: 'CREATE_CONTAINER' });
   (dup.status === 409 && dup.body.code === 'ENAME' ? ok : bad)('容器重名被拒', dup.body.code || 'status=' + dup.status);
+  const rp = await call('POST', '/api/docker/accept-new/rebuild', { image: 'nginx:1.27', cpus: 0.5, memoryMb: 64, restartPolicy: 'no', dryRun: true });
+  (rp.status === 200 && rp.data.commandPreview?.includes('SECRET=***') && !rp.data.commandPreview?.includes('SECRET=abc') ? ok : bad)('重建预检命令与敏感值打码', rp.data.commandPreview || '');
+  const rbNo = await call('POST', '/api/docker/accept-new/rebuild', { image: 'nginx:1.27', cpus: 0.5, memoryMb: 64 });
+  (rbNo.status === 400 && rbNo.body.code === 'EPERM' ? ok : bad)('重建缺少确认词被拒', rbNo.body.code || 'status=' + rbNo.status);
+  const rb = await call('POST', '/api/docker/accept-new/rebuild', { image: 'nginx:1.27', cpus: 0.5, memoryMb: 64, restartPolicy: 'no', confirm: 'REBUILD_CONTAINER' });
+  (rb.status === 200 && rb.data.id && rb.data.id !== cc.data.id && rb.data.oldName === '' ? ok : bad)('容器重建并删除旧容器', rb.data.id || '');
+  const rbList = await call('GET', '/api/docker');
+  (rbList.body.list?.some((x) => x.name === 'accept-new' && x.id === rb.data.id && x.running) ? ok : bad)('重建后列表读回新 ID', rb.data.id || '');
+  const rbDetail = await call('GET', '/api/docker/accept-new/detail');
+  (rbDetail.body.detail?.resources?.nanoCpus === 500000000 && rbDetail.body.detail?.resources?.memory === 67108864 ? ok : bad)('重建后资源限制读回');
+  const rc = await call('POST', '/api/docker/containers', { name: 'accept-rollback', image: 'nginx:1.27', ports: '', env: '', volumes: '', network: '', restartPolicy: 'no', cpus: 0.5, memoryMb: 64, confirm: 'CREATE_CONTAINER' });
+  const rf = await call('POST', '/api/docker/accept-rollback/rebuild', { image: 'alpine:3.20', restartPolicy: 'no', cpus: 0.5, memoryMb: 64, confirm: 'REBUILD_CONTAINER' });
+  (rf.status === 500 && rf.body.code === 'EREBUILD' ? ok : bad)('重建启动失败返回 EREBUILD', rf.body.code || 'status=' + rf.status);
+  const rfl = await call('GET', '/api/docker');
+  (rfl.body.list?.some((x) => x.name === 'accept-rollback' && x.id === rc.data.id && x.running) ? ok : bad)('重建失败回滚旧容器');
   const mi = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-missing', image: 'nope:1', confirm: 'CREATE_CONTAINER' });
   (mi.status === 404 && mi.body.code === 'EIMAGE' ? ok : bad)('缺失镜像被拒', mi.body.code || 'status=' + mi.status);
   const mp = await call('POST', '/api/docker/containers', { ...ctBody, name: 'accept-port', ports: 'bad', confirm: 'CREATE_CONTAINER' });

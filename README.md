@@ -2,18 +2,18 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.13.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.13.0)
+[![Version](https://img.shields.io/badge/version-1.14.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.14.0)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 
-## 1.13.0 更新重点
+## 1.14.0 更新重点
 
-- **编排项目日志**：Docker「编排」卡片与详情新增日志入口，支持按服务过滤、100/500/2000 行、时间戳、2 秒轮询与下载；只读 FnBox 自建栈，不触碰外部 Compose。
-- **Docker 最近事件**：概览新增事件卡，默认最近 5 分钟、每 8 秒刷新，支持容器/镜像/网络/数据卷过滤；使用有限时间窗读取，不常驻进程、不建长连接。
-- `GET /api/orch/stacks/:id/logs`、`GET /api/docker/events`；两者都是只读观测，不改变容器状态。
-- 验收：`npm run check` 147/0，`npm test` 161/0，`accept:docker` 71/0。
+- **容器重建**：只对 `fnbox.managed=1` 且非 Compose 的 FnBox 自建容器开放；可换镜像、重启策略、最大重试次数、CPU、内存，保留原端口、环境变量、挂载、网络、标签和入口命令。
+- **预检与回滚**：`POST /api/docker/:id/rebuild` 支持 `dryRun` 返回脱敏命令、变更字段和沿用数量；实际重建先停旧容器、改名保留，`docker create/start` 失败会自动删除新容器、把旧容器改回原名并恢复运行。
+- **保留 Docker 默认参数**：重建会沿用 `MemorySwap`、日志驱动/参数和镜像健康检查，不再把这些 daemon/镜像默认值误判为“高级参数”拒绝。
+- 验收：`npm run check` 147/0，`npm test` 161/0，`accept:docker` 79/0；真实 NAS 重建见 `docs/验收-1.14.0.md`。
 
 ## 1.9.0 更新重点
 

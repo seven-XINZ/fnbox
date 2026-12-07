@@ -62,13 +62,13 @@ function resolveBinary(name) {
   throw new Error(`命令不存在：${base}`);
 }
 
-function validateArgs(args) {
+function validateArgs(args, literal = false) {
   if (!Array.isArray(args)) throw new Error('拒绝执行：参数必须是数组');
   for (const a of args) {
     if (typeof a !== 'string' && typeof a !== 'number') throw new Error('拒绝执行：参数必须是字符串');
     const s = String(a);
     if (s.length > MAX_ARG) throw new Error('拒绝执行：参数过长');
-    if (SHELL_META.test(s)) throw new Error(`拒绝执行：参数包含 shell 元字符（${s.slice(0, 40)}）`);
+    if (!literal && SHELL_META.test(s)) throw new Error(`拒绝执行：参数包含 shell 元字符（${s.slice(0, 40)}）`);
   }
 }
 
@@ -118,8 +118,9 @@ export function killTree(child, signal = 'SIGTERM') {
 }
 
 export function start(command, args = [], opts = {}) {
-  validateArgs(args);
   const bin = resolveBinary(command);
+  const literal = opts.literalArgs === true && path.basename(bin) === 'docker' && ['create', 'run'].includes(String(args[0]));
+  validateArgs(args, literal);
   const child = spawn(bin, args.map(String), {
     cwd: opts.cwd,
     env: opts.env || process.env,

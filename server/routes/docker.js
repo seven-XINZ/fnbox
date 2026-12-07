@@ -255,6 +255,17 @@ export default function routes(ctx) {
       },
     },
     {
+      method: 'POST',
+      path: '/api/docker/:id/rebuild',
+      handler: async (req, res, p) => {
+        const body = await ctx.readJson(req);
+        const r = await dockercli.rebuildContainer(p.id, body);
+        if (r.preview) return ctx.json(res, { ok: true, data: r });
+        ctx.audit('重建容器', `${r.name} · ${r.oldId} → ${r.id} · 镜像 ${r.image}`, { root: true, before: { id: r.oldId, image: r.changes.image.from }, after: { id: r.id, image: r.image }, oldContainer: r.oldName || '', changes: r.changes });
+        ctx.json(res, { ok: true, data: r });
+      },
+    },
+    {
       method: 'GET',
       path: '/api/docker/images/:id/detail',
       handler: async (req, res, p) => ctx.json(res, { ok: true, data: await dockercli.imageDetail(decodeURIComponent(p.id)) }),

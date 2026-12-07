@@ -14,6 +14,7 @@ export async function sh(cmd, args = [], opts = {}) {
       maxBuffer: opts.maxBuffer || 16 * 1024 * 1024,
       env: opts.env || process.env,
       cwd: opts.cwd,
+      literalArgs: opts.literalArgs,
     });
   } catch (e) {
     return { ok: false, code: -1, stdout: '', stderr: e.message };

@@ -23,7 +23,7 @@ export async function dockerBin() {
 async function d(args, opts = {}) {
   const bin = await dockerBin();
   if (!bin) throw Object.assign(new Error('Docker 不可用：未检测到 docker 守护进程'), { status: 503 });
-  const r = await sh(bin, args, { timeout: opts.timeout || 20000, cwd: opts.cwd, maxBuffer: opts.maxBuffer });
+  const r = await sh(bin, args, { timeout: opts.timeout || 20000, cwd: opts.cwd, maxBuffer: opts.maxBuffer, literalArgs: opts.literalArgs });
   if (!r.ok) throw Object.assign(new Error(r.stderr.trim() || r.stdout.trim() || 'docker 命令失败'), { status: 500 });
   return r.stdout;
 }
@@ -98,6 +98,8 @@ function containerInfo(raw) {
     for (const b of binds || []) ports.push({ container: Number(port), protocol: proto || 'tcp', host: b.HostPort || '', ip: b.HostIp || '' });
   }
   const labels = raw?.Config?.Labels || {};
+  const managed = labels['fnbox.managed'] === '1';
+  const composeProject = managed ? '' : (labels['com.docker.compose.project'] || '');
   return {
     id: raw?.Id || '',
     name: String(raw?.Name || '').replace(/^\//, ''),
@@ -109,9 +111,12 @@ function containerInfo(raw) {
     networkMode: raw?.HostConfig?.NetworkMode || '',
     ports,
     mounts: (raw?.Mounts || []).map((m) => ({ type: m.Type || '', source: m.Source || '', destination: m.Destination || '', rw: !!m.RW, name: m.Name || '' })),
-    labels: Object.fromEntries(Object.entries(labels).filter(([k]) => k.startsWith('com.docker.compose.'))),
+    managed,
+    rebuildable: managed,
+    rebuildReason: managed ? '' : '仅支持 FnBox 自建容器（带 fnbox.managed=1）',
+    labels: managed ? {} : Object.fromEntries(Object.entries(labels).filter(([k]) => k.startsWith('com.docker.compose.'))),
     compose: {
-      project: labels['com.docker.compose.project'] || '',
+      project: composeProject,
       file: labels['com.docker.compose.project.config_files'] || '',
       workingDir: labels['com.docker.compose.project.working_dir'] || '',
       service: labels['com.docker.compose.service'] || '',
@@ -136,14 +141,18 @@ function containerInfo(raw) {
   };
 }
 
-export async function inspect(id) {
+async function inspectRaw(id) {
   if (!/^[a-zA-Z0-9_.:-]+$/.test(String(id || ''))) throw Object.assign(new Error('无效的容器 ID'), { status: 400 });
   const out = await d(['inspect', String(id)], { timeout: 12000 });
   let rows;
   try { rows = JSON.parse(out); } catch { throw Object.assign(new Error('Docker inspect 返回格式错误'), { status: 500 }); }
   const raw = Array.isArray(rows) ? rows[0] : rows;
   if (!raw) throw Object.assign(new Error('容器不存在'), { status: 404 });
-  return containerInfo(raw);
+  return raw;
+}
+
+export async function inspect(id) {
+  return containerInfo(await inspectRaw(id));
 }
 
 export async function summary() {
@@ -1073,7 +1082,7 @@ export async function createContainer(body = {}) {
   if (body.dryRun === true || body.preview === true) return { ok: true, preview: true, name, image, commandPreview, warnings: [] };
   if (body.confirm !== 'CREATE_CONTAINER') throw Object.assign(new Error('创建容器需要确认词 CREATE_CONTAINER'), { status: 400, code: 'EPERM' });
   let out;
-  try { out = await d(args, { timeout: 30000 }); }
+  try { out = await d(args, { timeout: 30000, literalArgs: true }); }
   catch (e) {
     const msg = String(e.message || '');
     const portConflict = /port is already allocated|address already in use/i.test(msg);
@@ -1095,6 +1104,205 @@ export async function createContainer(body = {}) {
   const after = await ps(true);
   const created = after.find((c) => c.name === name || (id && c.id.startsWith(id.slice(0, 12))));
   return { ok: true, id, name, image, commandPreview, container: created || null, warnings: cpus > 0 || memMb > 0 ? ['资源限制已设置；如节点不支持会由 Docker 拒绝'] : [] };
+}
+
+
+/** 重建 FnBox 自建容器：仅支持 fnbox.managed=1 且非 Compose；失败自动回滚旧容器。 */
+export async function rebuildContainer(id, body = {}) {
+  const raw = await inspectRaw(id);
+  const info = containerInfo(raw);
+  const labels = raw.Config?.Labels || {};
+  if (labels['fnbox.managed'] !== '1') throw Object.assign(new Error('只允许重建 FnBox 自建容器（带 fnbox.managed=1）'), { status: 409, code: 'EFOREIGN' });
+  if (labels['com.docker.compose.project'] && !info.managed) throw Object.assign(new Error('Compose 容器请从编排页整体重建'), { status: 409, code: 'ECOMPOSE' });
+  if (info.state === 'paused') throw Object.assign(new Error('容器处于暂停状态，请先恢复运行后再重建'), { status: 409, code: 'EPAUSED' });
+
+  const image = body.image ? safeImageRef(body.image) : safeImageRef(info.image);
+  try { await d(['image', 'inspect', image], { timeout: 12000 }); }
+  catch (e) {
+    if (/not found|no such|No such/i.test(e.message)) throw Object.assign(new Error('镜像不存在，请先在镜像页拉取：' + image), { status: 404, code: 'EIMAGE' });
+    throw e;
+  }
+
+  const currentPolicy = raw.HostConfig?.RestartPolicy || {};
+  const policy = body.restartPolicy == null || body.restartPolicy === '' ? (currentPolicy.Name || 'no') : String(body.restartPolicy);
+  if (!['no', 'on-failure', 'always', 'unless-stopped'].includes(policy)) throw Object.assign(new Error('重启策略必须是 no / on-failure / always / unless-stopped'), { status: 400, code: 'EINVALID' });
+  const retries = body.maximumRetryCount == null ? Number(currentPolicy.MaximumRetryCount || 0) : Number(body.maximumRetryCount);
+  if (!Number.isInteger(retries) || retries < 0 || retries > 100) throw Object.assign(new Error('on-failure 重试次数需为 0–100'), { status: 400, code: 'EINVALID' });
+
+  const currentCpus = Number(raw.HostConfig?.NanoCpus || 0) / 1e9;
+  const cpus = body.cpus == null || body.cpus === '' ? currentCpus : Number(body.cpus);
+  if (!Number.isFinite(cpus) || cpus < 0 || cpus > 128 || (cpus > 0 && cpus < 0.01)) throw Object.assign(new Error('CPU 核数需为 0 或 0.01–128'), { status: 400, code: 'EINVALID' });
+  const currentMemMb = Number(raw.HostConfig?.Memory || 0) ? Math.round(Number(raw.HostConfig.Memory) / 1024 / 1024) : 0;
+  const memMb = body.memoryMb == null || body.memoryMb === '' ? currentMemMb : Number(body.memoryMb);
+  if (!Number.isInteger(memMb) || memMb < 0 || memMb > 1048576 || (memMb > 0 && memMb < 6)) throw Object.assign(new Error('内存 MB 需为 0 或 6–1048576'), { status: 400, code: 'EINVALID' });
+  const memoryChanged = memMb !== currentMemMb;
+  const imageChanged = info.image !== image;
+  const memorySwap = Number(raw.HostConfig?.MemorySwap || 0);
+
+  const blockers = rebuildBlockers(raw);
+  if (blockers.length) throw Object.assign(new Error('该容器包含重建暂不支持的高级参数：' + blockers.join('、')), { status: 409, code: 'EADVANCED', blockers });
+
+  const env = (Array.isArray(raw.Config?.Env) ? raw.Config.Env : []).map((x) => validateEnv(String(x)));
+  const bindValues = (Array.isArray(raw.HostConfig?.Binds) ? raw.HostConfig.Binds : []).map((x) => validateVolume(String(x)));
+  const binds = bindValues.map((v) => `${v.source}:${v.destination}${v.mode ? ':' + v.mode : ''}`);
+  const ports = rebuildPorts(raw);
+  const exposes = imageChanged ? [] : Object.keys(raw.Config?.ExposedPorts || {}).filter((k) => !Object.keys(raw.HostConfig?.PortBindings || {}).includes(k));
+  const network = raw.HostConfig?.NetworkMode && raw.HostConfig.NetworkMode !== 'default' ? String(raw.HostConfig.NetworkMode) : 'bridge';
+  const entrypoint = Array.isArray(raw.Config?.Entrypoint) ? raw.Config.Entrypoint : raw.Config?.Entrypoint ? [String(raw.Config.Entrypoint)] : [];
+  const cmd = Array.isArray(raw.Config?.Cmd) ? raw.Config.Cmd.map(String) : raw.Config?.Cmd ? [String(raw.Config.Cmd)] : [];
+  const labelMap = Object.fromEntries(Object.entries(raw.Config?.Labels || {}).filter(([k, v]) => k && String(v) !== ''));
+  const workdir = String(raw.Config?.WorkingDir || '');
+  const user = String(raw.Config?.User || '');
+
+  const args = ['create', '--name', info.name];
+  for (const [k, v] of Object.entries(labelMap)) args.push('--label', `${k}=${v}`);
+  for (const e of env) args.push('--env', `${e.key}=${e.value}`);
+  for (const b of binds) args.push('--volume', b);
+  for (const p of ports) args.push('--publish', p);
+  for (const p of exposes) args.push('--expose', p);
+  if (network) args.push('--network', network);
+  if (policy !== 'no') args.push('--restart', policy === 'on-failure' && retries ? `on-failure:${retries}` : policy);
+  if (cpus > 0) args.push('--cpus', String(cpus));
+  if (memMb > 0) args.push('--memory', `${memMb}m`);
+  if (memorySwap && !memoryChanged) args.push('--memory-swap', String(memorySwap));
+  const logConfig = raw.HostConfig?.LogConfig || {};
+  if (logConfig.Type) args.push('--log-driver', String(logConfig.Type));
+  for (const [k, v] of Object.entries(logConfig.Config || {})) args.push('--log-opt', `${k}=${v}`);
+  const health = raw.Config?.Healthcheck || {};
+  if (!imageChanged && Array.isArray(health.Test) && health.Test.length && health.Test[0] !== 'NONE') {
+    const hcmd = health.Test.slice(1).join(' ');
+    if (hcmd) args.push('--health-cmd', hcmd);
+    if (health.Interval) args.push('--health-interval', `${Math.max(1, Math.round(Number(health.Interval) / 1e9))}s`);
+    if (health.Timeout) args.push('--health-timeout', `${Math.max(1, Math.round(Number(health.Timeout) / 1e9))}s`);
+    if (health.StartPeriod) args.push('--health-start-period', `${Math.max(1, Math.round(Number(health.StartPeriod) / 1e9))}s`);
+    if (health.Retries != null) args.push('--health-retries', String(Number(health.Retries)));
+  }
+  if (!imageChanged && workdir) args.push('--workdir', workdir);
+  if (!imageChanged && user) args.push('--user', user);
+  if (!imageChanged && entrypoint.length) args.push('--entrypoint', String(entrypoint[0]));
+  args.push(image, ...(imageChanged ? [] : entrypoint.slice(1)), ...(imageChanged ? [] : cmd));
+
+  const previewArgs = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--env') { previewArgs.push('--env', String(args[i + 1] || '').split('=')[0] + '=***'); i++; }
+    else previewArgs.push(args[i]);
+  }
+  const commandPreview = ['docker', ...previewArgs].map(quoteArg).join(' ');
+  const changes = {
+    image: { from: info.image, to: image, changed: imageChanged },
+    restartPolicy: { from: currentPolicy.Name || 'no', to: policy, changed: (currentPolicy.Name || 'no') !== policy },
+    maximumRetryCount: { from: Number(currentPolicy.MaximumRetryCount || 0), to: retries, changed: Number(currentPolicy.MaximumRetryCount || 0) !== retries },
+    cpus: { from: currentCpus, to: cpus, changed: currentCpus !== cpus },
+    memoryMb: { from: currentMemMb, to: memMb, changed: currentMemMb !== memMb },
+  };
+  const preserved = { env: env.length, mounts: binds.length, ports: ports.length, exposed: exposes.length, network, labels: Object.keys(labelMap).length, command: cmd.length };
+  const warnings = [
+    '重建会停止旧容器、创建新容器；容器 ID 会变化，旧容器在新容器启动成功后删除。',
+    ...(info.running && !raw.HostConfig?.RestartPolicy?.Name ? ['旧容器当前运行，重建期间会短暂不可用。'] : []),
+    ...(ports.length ? ['端口映射会沿用，重建期间端口会短暂释放。'] : []),
+    ...(imageChanged ? ['镜像已更换：入口命令、健康检查、工作目录按新镜像默认，原自定义命令不会沿用。'] : []),
+  ];
+  if (body.dryRun === true || body.preview === true) {
+    return { ok: true, preview: true, id: info.id, name: info.name, image, commandPreview, changes, preserved, warnings, blockers };
+  }
+  if (body.confirm !== 'REBUILD_CONTAINER') throw Object.assign(new Error('重建容器需要确认词 REBUILD_CONTAINER'), { status: 400, code: 'EPERM' });
+
+  const wasRunning = info.running;
+  const current = await ps(true);
+  let oldName = `${info.name.slice(0, 40)}-fnbox-old-${Date.now().toString(36)}`;
+  for (let i = 0; current.some((c) => c.name === oldName); i++) oldName = `${info.name.slice(0, 40)}-fnbox-old-${Date.now().toString(36)}${i}`;
+  let renamed = false;
+  let createdId = '';
+  try {
+    if (wasRunning) await d(['stop', info.name], { timeout: 60000 });
+    await d(['rename', info.name, oldName], { timeout: 15000 });
+    renamed = true;
+    const out = await d(args, { timeout: 30000, literalArgs: true });
+    createdId = String(out || '').trim().split('\n').pop();
+    if (!createdId) throw new Error('Docker create 未返回容器 ID');
+    await d(['start', createdId], { timeout: 60000 });
+    cache.clear();
+    const after = await ps(true);
+    const created = after.find((c) => c.id.startsWith(createdId.slice(0, 12)) || c.name === info.name);
+    if (!created || !created.running) throw new Error('新容器未能进入 running 状态');
+    let removedOld = false;
+    try { await d(['rm', oldName], { timeout: 30000 }); removedOld = true; } catch (e) { warnings.push('旧容器删除失败，已保留为 ' + oldName + '：' + e.message); }
+    cache.clear();
+    return { ok: true, id: createdId, name: info.name, image, oldId: info.id, oldName: removedOld ? '' : oldName, commandPreview, changes, preserved, warnings, container: created };
+  } catch (e) {
+    if (createdId) { try { await d(['rm', '-f', createdId], { timeout: 30000 }); } catch {} }
+    let rolledBack = false;
+    if (renamed) {
+      try { await d(['rename', oldName, info.name], { timeout: 15000 }); rolledBack = true; } catch {}
+    }
+    if (rolledBack && wasRunning) { try { await d(['start', info.name], { timeout: 60000 }); } catch {} }
+    cache.clear();
+    throw Object.assign(new Error('重建失败' + (rolledBack ? '，已回滚旧容器' : '，旧容器保留为 ' + oldName) + '：' + e.message), { status: e.status || 500, code: 'EREBUILD', rollback: { rolledBack, oldName } });
+  }
+}
+
+function rebuildBlockers(raw) {
+  const h = raw.HostConfig || {};
+  const c = raw.Config || {};
+  const out = [];
+  const add = (name, value) => { if (value) out.push(name); };
+  add('Privileged', h.Privileged);
+  add('CapAdd', h.CapAdd?.length);
+  add('CapDrop', h.CapDrop?.length);
+  add('Devices', h.Devices?.length);
+  add('DeviceCgroupRules', h.DeviceCgroupRules?.length);
+  add('Sysctls', h.Sysctls && Object.keys(h.Sysctls).length);
+  add('Ulimits', h.Ulimits?.length);
+  add('SecurityOpt', h.SecurityOpt?.length);
+  add('Tmpfs', h.Tmpfs && Object.keys(h.Tmpfs).length);
+  add('Dns', h.Dns?.length);
+  add('DnsOptions', h.DnsOptions?.length);
+  add('DnsSearch', h.DnsSearch?.length);
+  add('ExtraHosts', h.ExtraHosts?.length);
+  add('PidMode', h.PidMode);
+  add('IpcMode', h.IpcMode && !['private', 'shareable'].includes(h.IpcMode));
+  add('ReadonlyRootfs', h.ReadonlyRootfs);
+  add('AutoRemove', h.AutoRemove);
+  add('VolumesFrom', h.VolumesFrom?.length);
+  add('CgroupParent', h.CgroupParent);
+  add('UsernsMode', h.UsernsMode);
+  add('UTSMode', h.UTSMode);
+  add('Tty', c.Tty);
+  add('OpenStdin', c.OpenStdin);
+  add('CpuShares', h.CpuShares);
+  add('CpuQuota', h.CpuQuota);
+  add('CpuPeriod', h.CpuPeriod);
+  add('CpuSet', h.CpuSet);
+  add('PidsLimit', h.PidsLimit);
+  add('多网络', Object.keys(raw.NetworkSettings?.Networks || {}).length > 1);
+  add('静态 IP', Object.values(raw.NetworkSettings?.Networks || {}).some((n) => n?.IPAMConfig?.IPv4Address || n?.IPAMConfig?.IPv6Address));
+  add('container 网络模式', String(h.NetworkMode || '').startsWith('container:'));
+  const bindDests = new Set((h.Binds || []).map((b) => String(b).split(':')[1]).filter(Boolean));
+  for (const m of raw.Mounts || []) {
+    if (!['bind', 'volume'].includes(String(m.Type || ''))) out.push('挂载类型 ' + (m.Type || '未知'));
+    else if (m.Destination && !bindDests.has(m.Destination)) out.push('挂载 ' + m.Destination);
+  }
+  const ep = Array.isArray(c.Entrypoint) ? c.Entrypoint : c.Entrypoint ? [c.Entrypoint] : [];
+
+  return [...new Set(out)];
+}
+
+function rebuildPorts(raw) {
+  const bindings = raw.HostConfig?.PortBindings || {};
+  const out = [];
+  for (const [key, list] of Object.entries(bindings)) {
+    const [container, proto = 'tcp'] = key.split('/');
+    for (const b of list || []) {
+      const hostPort = b.HostPort ? String(b.HostPort) : '';
+      if (hostPort) {
+        const hostIp = b.HostIp && b.HostIp !== '0.0.0.0' ? b.HostIp + ':' : '';
+        out.push(`${hostIp}${hostPort}:${container}/${proto}`);
+      } else {
+        out.push(`${container}/${proto}`);
+      }
+    }
+  }
+  return out;
 }
 
 export async function renameContainer(id, name) {

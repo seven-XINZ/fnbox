@@ -676,9 +676,10 @@
             ${d.running ? `<button class="btn sm" id="ct-pause">${icon('pause', 12)} ${d.state === 'paused' ? '恢复运行' : '暂停'}</button>` : `<button class="btn sm" id="ct-start">${icon('play', 12)} 启动</button>`}
             <button class="btn sm" id="ct-rename">${icon('settings', 12)} 重命名</button>
             <button class="btn sm" id="ct-update">${icon('monitor', 12)} 资源与重启策略</button>
+            ${d.rebuildable ? `<button class="btn sm" id="ct-rebuild">${icon('refresh', 12)} 重建容器</button>` : ''}
             <button class="btn sm danger" id="ct-rm">${icon('trash', 12)} 删除</button>
           </div>` : ''}
-          <div class="hint dim tiny mt16">详情与资源限制读写；Compose 项目容器建议从应用中心整体操作。</div>`;
+          <div class="hint dim tiny mt16">${d.rebuildable ? '仅重建 FnBox 自建容器：沿用原端口、挂载、环境变量和网络，失败自动回滚。' : esc(d.rebuildReason || 'Compose 容器请从编排页整体操作。')}</div>`;
         dr.body.querySelector('#ct-pause')?.addEventListener('click', async () => {
           const action = d.state === 'paused' ? 'unpause' : 'pause';
           try { await ctx.api(`/api/docker/${encodeURIComponent(id)}/${action}`, { method: 'POST' }); FB.toast(action === 'pause' ? '已暂停' : '已恢复'); dr.close(); render(); }
@@ -690,6 +691,7 @@
         });
         dr.body.querySelector('#ct-rename')?.addEventListener('click', () => openContainerRename(id, d.name));
         dr.body.querySelector('#ct-update')?.addEventListener('click', () => openContainerUpdate(id, d));
+        dr.body.querySelector('#ct-rebuild')?.addEventListener('click', () => openContainerRebuild(id, d));
         dr.body.querySelector('#ct-rm')?.addEventListener('click', () => openRemoveContainer(id, d.name));
       }
 
@@ -717,6 +719,67 @@
           if (memEl) body.memory = memEl + 'm';
           try { await ctx.api(`/api/docker/${encodeURIComponent(id)}/update`, { method: 'POST', body: JSON.stringify(body) }); FB.toast('容器限制已更新'); dr.close(); render(); }
           catch (e) { FB.toast(e.message, 'err'); }
+        });
+      }
+
+
+      function openContainerRebuild(id, d) {
+        const policy = d.restartPolicy?.name || 'no';
+        const memMb = d.resources?.memory ? Math.round(d.resources.memory / 1024 / 1024) : '';
+        const cpus = d.resources?.nanoCpus ? (d.resources.nanoCpus / 1e9).toFixed(2) : '';
+        const dr = FB.drawer('重建容器 · ' + d.name, `<div class="hint dim tiny">将停止旧容器，按原端口、挂载、环境变量、网络和标签创建新容器；新容器启动成功后删除旧容器，失败自动回滚。容器 ID 会变化。</div>
+          <label class="fld mt10"><span>镜像（必须是本机已有镜像）</span><input id="rb-image" value="${esc(d.image || '')}" autocomplete="off" /></label>
+          <label class="fld"><span>重启策略</span><select id="rb-policy">${['no','on-failure','always','unless-stopped'].map((x) => `<option value="${x}" ${policy === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+          <label class="fld"><span>on-failure 最大重试次数</span><input id="rb-retries" type="number" min="0" max="100" value="${d.restartPolicy?.maximumRetryCount || 0}" /></label>
+          <div class="grid g2"><label class="fld"><span>CPU 核数（留空沿用）</span><input id="rb-cpus" type="number" step="0.01" min="0.01" max="128" value="${esc(cpus)}" placeholder="如 1.5" /></label><label class="fld"><span>内存 MB（留空沿用）</span><input id="rb-mem" type="number" min="0" step="1" value="${esc(memMb)}" placeholder="如 512" /></label></div>
+          <div class="row wrap mt12" style="gap:8px"><button class="btn sm" id="rb-preview">${icon('search', 12)} 预检影响</button><button class="btn sm primary" id="rb-go" disabled>${icon('refresh', 12)} 确认重建</button></div>
+          <div id="rb-out" class="mt12"></div>`, { wide: true });
+        const out = dr.body.querySelector('#rb-out');
+        const go = dr.body.querySelector('#rb-go');
+        let previewed = false;
+        const inputs = ['#rb-image', '#rb-policy', '#rb-retries', '#rb-cpus', '#rb-mem'].map((x) => dr.body.querySelector(x));
+        const reset = () => { previewed = false; go.disabled = true; out.innerHTML = ''; };
+        inputs.forEach((el) => el.addEventListener('input', reset));
+        inputs.forEach((el) => el.addEventListener('change', reset));
+        const payload = (dryRun) => {
+          const b = {
+            image: dr.body.querySelector('#rb-image').value.trim(),
+            restartPolicy: dr.body.querySelector('#rb-policy').value,
+            maximumRetryCount: Number(dr.body.querySelector('#rb-retries').value || 0),
+            dryRun,
+          };
+          const cpusEl = dr.body.querySelector('#rb-cpus').value.trim();
+          const memEl = dr.body.querySelector('#rb-mem').value.trim();
+          if (cpusEl !== '') b.cpus = cpusEl;
+          if (memEl !== '') b.memoryMb = Number(memEl);
+          return b;
+        };
+        dr.body.querySelector('#rb-preview').addEventListener('click', async () => {
+          out.innerHTML = '<div class="dim small">预检中…</div>';
+          try {
+            const r = await ctx.api(`/api/docker/${encodeURIComponent(id)}/rebuild`, { method: 'POST', body: JSON.stringify(payload(true)) });
+            const x = r.data || {};
+            const changed = Object.entries(x.changes || {}).filter(([, v]) => v.changed).map(([k, v]) => `<li>${esc(k)}：${esc(String(v.from))} → ${esc(String(v.to))}</li>`).join('') || '<li>配置未变化，仍会重建容器</li>';
+            out.innerHTML = `<div class="card" style="box-shadow:none;border:1px solid var(--line)"><div class="card-body small">
+              <div><b>变更</b></div><ul>${changed}</ul>
+              <div><b>沿用</b></div><div class="dim tiny">环境变量 ${x.preserved?.env || 0} 条 · 挂载 ${x.preserved?.mounts || 0} 条 · 端口 ${x.preserved?.ports || 0} 条 · 网络 ${esc(x.preserved?.network || '')}</div>
+              <div class="mt10"><b>等价命令</b></div><pre class="code log" style="max-height:180px">${esc(x.commandPreview || '')}</pre>
+              ${(x.warnings || []).map((w) => `<div class="hint dim tiny">${esc(w)}</div>`).join('')}
+            </div></div>`;
+            previewed = true; go.disabled = false;
+          } catch (e) { out.innerHTML = `<div class="hint" style="color:#f87171">${esc(e.message)}</div>`; }
+        });
+        go.addEventListener('click', async () => {
+          if (!previewed) return;
+          const ok = await FB.confirm({ title: '确认重建容器', text: '旧容器会先停止并临时改名；新容器启动成功后删除旧容器。失败会自动回滚。重建期间服务短暂不可用。', okText: '重建' });
+          if (!ok) return;
+          go.disabled = true;
+          try {
+            const r = await ctx.api(`/api/docker/${encodeURIComponent(id)}/rebuild`, { method: 'POST', body: JSON.stringify({ ...payload(false), confirm: 'REBUILD_CONTAINER' }) });
+            const x = r.data || {};
+            FB.toast('容器已重建：' + (x.id || '').slice(0, 12), 'ok');
+            dr.close(); tab = 'containers'; render();
+          } catch (e) { FB.toast(e.message, 'err', 7000); go.disabled = false; }
         });
       }
 
