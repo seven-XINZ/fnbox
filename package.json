@@ -23,13 +23,14 @@
     "api:build": "node scripts/build-openapi.js",
     "api:tamper": "node scripts/api-check.js --tamper-check",
     "accept:token": "node scripts/accept-token-negative.js",
+    "e2e:contract": "node scripts/e2e-contract.js",
     "accept:procedure": "node scripts/procedure-accept.mjs",
     "accept:openresty": "node scripts/procedure-accept.mjs",
     "accept:jobs": "node scripts/jobs-accept.mjs",
     "accept:sse": "node scripts/sse-accept.mjs",
     "sbom": "node scripts/sbom.mjs",
     "mcp": "node scripts/mcp-accept.mjs",
-    "accept:all": "npm run nav && npm run rbac && npm run accept:token && npm run api:check && npm run accept:procedure && npm run accept:jobs && npm run accept:sse && npm run mcp && npm run accept:manage && npm run accept:docker"
+    "accept:all": "npm run nav && npm run rbac && npm run accept:token && npm run api:check && npm run accept:procedure && npm run accept:jobs && npm run accept:sse && npm run mcp && npm run e2e:contract && npm run accept:manage && npm run accept:docker"
   },
   "dependencies": {},
   "devDependencies": {},

@@ -11,7 +11,13 @@
 | T5 告警联动诊断快照 | DONE | `docs/progress/T5-alert-diagnostics.md` |
 | T6 归属地溯源 | DONE | `docs/geoip-provenance.md`、`docs/geoip-sample-report.json` |
 | T7 MCP 桌面互操作验收 | PENDING-CLIENT | `docs/mcp-interop-checklist.md`；HTTP 18/18 PASS |
-| T8 2.0 可替代性检查 | PENDING | — |
+| T8 2.0 可替代性检查 | DONE | `docs/2.0-readiness.md`、`scripts/e2e-contract.js` |
+
+## T8 摘要
+
+- 纯 HTTP E2E：登录/Token → 查询 → preview → 确认 → 执行 → 读回 → 审计，11/11。
+- 核心四组“仍依赖前端”为 0；契约缺口与 2.0 收口计划写入 `docs/2.0-readiness.md`。
+- `e2e:contract` 已接入 `accept:all` 与 CI。
 
 ## T7 摘要
 

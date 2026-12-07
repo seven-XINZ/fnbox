@@ -53,6 +53,9 @@ jobs:
       - name: MCP 只读工具层
         run: npm run mcp
 
+      - name: 2.0 纯 HTTP 端到端契约
+        run: npm run e2e:contract
+
   package:
     name: Build & verify fpk
     runs-on: ubuntu-latest

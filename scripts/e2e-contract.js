@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+/**
+ * T8 2.0 可替代性 E2E：只依赖 HTTP，不点前端。
+ * 流程：登录建 Token → 查询 → preview → 错误确认 → 正确确认执行 → 读回 → 审计核对。
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const BASE = '/app/fnbox';
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fnbox-e2e-'));
+const dataDir = path.join(tmp, 'var');
+const etcDir = path.join(tmp, 'etc');
+const filesDir = path.join(tmp, 'files');
+const fakeBin = path.join(tmp, 'bin');
+fs.mkdirSync(filesDir, { recursive: true });
+fs.mkdirSync(fakeBin, { recursive: true });
+fs.writeFileSync(path.join(fakeBin, 'docker'), `#!/bin/sh
+if [ "$1" = "ps" ]; then
+  echo '{"ID":"e2e-web","Names":"e2e-web","Image":"nginx:1.27","State":"running","Status":"Up 1 minute","Ports":"","Labels":"fnbox.managed=1"}'
+  exit 0
+fi
+if [ "$1" = "info" ]; then echo '{"ServerVersion":"fake-1.0","Driver":"overlay2"}'; exit 0; fi
+exit 0
+`, { mode: 0o755 });
+let pass = 0, fail = 0;
+const ok = (m, x = '') => { pass++; console.log(`  ✓ ${m}${x ? '  ' + x : ''}`); };
+const bad = (m, x = '') => { fail++; console.log(`  ✗ ${m}${x ? '  ' + x : ''}`); };
+function freePort() { return new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); }); }
+async function wait(url, tries = 60) { for (let i = 0; i < tries; i++) { try { if ((await fetch(url)).ok) return true; } catch {} await new Promise((r) => setTimeout(r, 150)); } return false; }
+let port, child;
+async function call(method, p, body, headers = {}) {
+  const res = await fetch(`http://127.0.0.1:${port}${BASE}${p}`, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
+  let data = null; const text = await res.text(); try { data = JSON.parse(text); } catch { data = text.slice(0, 200); }
+  return { status: res.status, data, headers: res.headers };
+}
+async function main() {
+  port = await freePort();
+  child = spawn(process.execPath, [path.join(ROOT, 'server/index.js')], {
+    env: { ...process.env, PATH: fakeBin + ':' + process.env.PATH, SS_PORT: String(port), SS_HOST: '127.0.0.1', SS_BASE: BASE, SS_DATA_DIR: dataDir, SS_ETC_DIR: etcDir, SS_AUTH_FILE: path.join(etcDir, 'auth.env'), SS_PATHS_FILE: path.join(etcDir, 'paths.env'), SS_ROOTS: filesDir, SS_SOCKETS: '' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  if (!await wait(`http://127.0.0.1:${port}${BASE}/api/health`)) throw new Error('服务未启动');
+  console.log(`[e2e-contract] 端口 ${port}`);
+  const created = await call('POST', '/api/auth/accounts', { username: 'e2e-a', password: 'pass1234', role: 'admin' });
+  (created.status === 200 ? ok : bad)('创建 admin', 'status=' + created.status);
+  const login = await call('POST', '/api/login', { kind: 'account', username: 'e2e-a', password: 'pass1234' });
+  const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+  const csrf = login.data?.csrf;
+  (login.status === 200 && csrf ? ok : bad)('登录拿 CSRF', 'status=' + login.status);
+  const tokenRes = await call('POST', '/api/access/tokens', { name: 'e2e-token', role: 'admin' }, { Cookie: cookie, 'X-CSRF-Token': csrf });
+  const token = tokenRes.data?.data?.token;
+  (tokenRes.status === 200 && token ? ok : bad)('签发 API Token', token ? token.slice(0, 12) + '…' : 'no-token');
+  const AH = { Authorization: 'Bearer ' + token };
+
+  const dockers = await call('GET', '/api/docker?all=1', null, AH);
+  (dockers.status === 200 && JSON.stringify(dockers.data || {}).includes('e2e-web') ? ok : bad)('Token 查询 Docker 容器', 'status=' + dockers.status);
+
+  const src = path.join(filesDir, 'e2e-src');
+  const dst = path.join(filesDir, 'e2e-dst');
+  fs.mkdirSync(path.join(src, 'movies'), { recursive: true });
+  fs.writeFileSync(path.join(src, 'movies', 'a.txt'), 'e2e');
+  const setRoot = await call('POST', '/api/media/roots', { roots: [src] }, AH);
+  (setRoot.status === 200 ? ok : bad)('Token 设置媒体根', 'status=' + setRoot.status);
+
+  const pre = await call('POST', '/api/media/roots/migrate/preview', { from: src, to: dst }, AH);
+  const plan = pre.data;
+  (pre.status === 200 && plan?.planId && plan?.confirm ? ok : bad)('preview 返回计划与确认词', plan?.confirm || '');
+  const wrong = await call('POST', '/api/media/roots/migrate/apply', { planId: plan?.planId, from: src, to: dst, confirm: 'WRONG' }, AH);
+  (wrong.status === 400 && !fs.existsSync(dst) ? ok : bad)('错误确认词拒绝且未执行', 'status=' + wrong.status);
+  const apply = await call('POST', '/api/media/roots/migrate/apply', { planId: plan?.planId, from: src, to: dst, confirm: plan?.confirm }, AH);
+  (apply.status === 200 && apply.data?.applied && fs.existsSync(path.join(dst, 'movies', 'a.txt')) ? ok : bad)('正确确认执行并落盘', 'status=' + apply.status);
+  const readback = await call('GET', '/api/media/roots', null, AH);
+  (readback.status === 200 && (readback.data?.data?.roots || []).includes(dst) ? ok : bad)('执行后读回媒体根', JSON.stringify(readback.data?.data?.roots || []));
+
+  const audits = await call('GET', '/api/audit?limit=200', null, AH);
+  const list = audits.data?.data?.list || [];
+  const biz = list.find((a) => a.action === '迁移媒体库目录' && String(a.detail || '').includes(dst));
+  const generic = list.find((a) => a.action === 'POST /api/media/roots/migrate/apply' && a.after?.status === 200);
+  (biz ? ok : bad)('审计可核对业务明细（动作 + 目标路径）', biz ? biz.id : 'no-record');
+  (generic && String(generic.actor || '').startsWith('token:') ? ok : bad)('审计记录 Token 身份', generic?.actor || 'no-actor');
+
+  console.log(`\n结果：${pass} 通过，${fail} 失败`);
+  child.kill('SIGTERM');
+  process.exit(fail ? 1 : 0);
+}
+main().catch((e) => { console.error(e); try { child?.kill('SIGTERM'); } catch {} process.exit(1); });

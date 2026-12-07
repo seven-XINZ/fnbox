@@ -17,7 +17,8 @@
 | Procedure | `npm run accept:procedure` | OpenResty 预览/应用/回滚、媒体迁移、生态预检、地图诊断 | 18 / 0 |
 | Job | `npm run accept:jobs` | 完成、idemKey、取消、resourceKey 排队 | 6 / 0 |
 | SSE | `npm run accept:sse` | hello/dashboard/change、Last-Event-ID 补发、旧入口兼容 | 6 / 0 |
-| MCP | `npm run mcp` | 默认关闭、8 只读工具、写工具拒绝、审计 | 11 / 0 |
+| MCP | `npm run mcp` | 默认关闭、8 只读工具全调、写工具拒绝、8 条审计 | 18 / 0 |
+| 2.0 E2E | `npm run e2e:contract` | 登录/Token、preview、确认、执行、读回、审计 | 11 / 0 |
 | Docker 验收 | `npm run accept:docker` | fake CLI：创建、重建、回滚、端口冲突、网络、卷、编排 | 79 / 0 |
 | UI | `node scripts/ui-check.mjs` | 六视口 × 20 页面；无脚本异常、无横向溢出 | 120 / 120 |
 | 真机 | 目标机手工矩阵 | 三角色导航、OpenResty 应用/回滚、媒体同盘 + loop ext4 跨设备、MCP HTTP JSON-RPC、审计、六视口 × 20 页面 | 通过（2026-12-07，详见 `docs/真机验收-1.15.1.md`） |
