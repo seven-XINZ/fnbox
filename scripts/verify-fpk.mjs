@@ -30,7 +30,7 @@ for (const need of ['manifest', 'app.tgz', 'ICON_256.PNG', 'cmd/main', 'config/p
   entries.includes(need) ? ok(`包含 ${need}`) : bad(`缺少 ${need}`);
 }
 
-const manifest = spawnSync('tar', ['xzf', file, '-O'], { encoding: 'utf8' });
+const manifest = spawnSync('tar', ['xzf', file, '-O', 'manifest'], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
 const text = manifest.stdout || '';
 const fields = {
   appname: /appname\s*=\s*fnbox/,
