@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const MAX_PROVIDERS = 8;
+const MAX_IMPROVE_RUNS = 2;
 const REQ_WINDOW = 60_000;
 const REQ_LIMIT = 12;
 const reqLog = new Map();
@@ -138,7 +139,16 @@ function loadImprove(ctx) {
   ensureDir(ctx);
   try {
     const d = JSON.parse(fs.readFileSync(improveFile(ctx), 'utf8'));
-    return { version: 1, items: Array.isArray(d.items) ? d.items : [], lastAt: Number(d.lastAt || 0) };
+    const all = Array.isArray(d.items) ? d.items : [];
+    const out = { version: 1, items: all.slice(0, MAX_IMPROVE_RUNS), lastAt: Number(d.lastAt || 0) };
+    // 历史数据超过保留上限时顺手落盘裁剪，避免“界面只显示两组、磁盘仍无限增长”。
+    if (all.length > MAX_IMPROVE_RUNS) {
+      try {
+        fs.writeFileSync(improveFile(ctx), JSON.stringify(out, null, 2), { mode: 0o600 });
+        fs.chmodSync(improveFile(ctx), 0o600);
+      } catch {}
+    }
+    return out;
   } catch { return { version: 1, items: [], lastAt: 0 }; }
 }
 function saveImprove(ctx, d) {
@@ -239,8 +249,24 @@ function parsePlan(text) {
 export function improvements(ctx) {
   const d = loadImprove(ctx);
   const st = load(ctx).settings || {};
-  return { lastAt: d.lastAt, autoImprove: !!st.autoImprove, intervalHours: Number(st.improveHours || 24), items: d.items.slice(0, 20) };
+  return { lastAt: d.lastAt, autoImprove: !!st.autoImprove, intervalHours: Number(st.improveHours || 24), limit: MAX_IMPROVE_RUNS, items: d.items.slice(0, MAX_IMPROVE_RUNS) };
 }
+export function removeImprovement(ctx, id, session = {}) {
+  const d = loadImprove(ctx);
+  const target = String(id || '');
+  const idx = d.items.findIndex((x) => String(x?.id || '') === target);
+  if (idx < 0) throw Object.assign(new Error('改进清单不存在或已被清理'), { status: 404, code: 'ENOIMPROVE' });
+  const [removed] = d.items.splice(idx, 1);
+  saveImprove(ctx, d);
+  ctx.audit?.('清理 AI 改进清单', `${removed.providerName || '模型'} · ${removed.at ? new Date(removed.at).toLocaleString() : '未知时间'} · ${(removed.items || []).length} 项`, {
+    who: session?.user || 'ai-steward',
+    actor: session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'ai-steward'),
+    target: removed.providerId,
+    after: { id: removed.id, batchId: removed.batchId, remaining: d.items.length },
+  });
+  return { ok: true, removedId: removed.id, items: d.items, lastAt: d.lastAt };
+}
+
 async function improveOne(ctx, p, key, trigger, context, batchId) {
   const sys = [
     '你是 FnBox（飞牛 fnOS 管理助手）的架构评审 Agent。目标：全范围只读分析现状，提出可落地的改进项，不自动改代码。',
@@ -292,7 +318,7 @@ export async function runImprove(ctx, session = {}, trigger = 'manual') {
   const failures = results.map((x, i) => x.status === 'rejected' ? { providerId: ids[i], error: String(x.reason?.message || x.reason).slice(0, 300), code: x.reason?.code || 'EAICALL' } : null).filter(Boolean);
   if (runs.length) {
     const store = loadImprove(ctx);
-    store.items = runs.concat(store.items).slice(0, 20);
+    store.items = runs.concat(store.items).slice(0, MAX_IMPROVE_RUNS);
     store.lastAt = Math.max(...runs.map((r) => r.at));
     saveImprove(ctx, store);
     for (const rec of runs) {

@@ -117,6 +117,25 @@
         copyText(improveRunText(run, index, recs.length), '本组优化清单已复制');
       }
 
+      async function removeImproveRun(index, id) {
+        const recs = records();
+        const run = recs[index];
+        if (!run) { toast('找不到该组清单', 'warn'); return; }
+        if (!id) { toast('该组是旧版记录，暂无清理标识；请重新体检后再清理', 'warn'); return; }
+        const ok = await FB.confirm({
+          title: '清理这一组改进清单？',
+          text: `将删除 <b>${esc(run.providerName || '模型')}</b>${run.at ? ' · ' + new Date(run.at).toLocaleString() : ''} 的清单，不影响模型配置与审计记录。`,
+          okText: '清理',
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          await ctx.api(`/api/ai/improvements/${encodeURIComponent(id)}`, { method: 'DELETE', body: '{}' });
+          await load(); render();
+          toast('已清理该组改进清单', 'ok');
+        } catch (e) { toast(e.message, 'err', 5000); }
+      }
+
       function selectedFor(purpose) {
         return Array.from(host.querySelectorAll(`[data-model-purpose="${purpose}"]:checked`)).map((x) => x.value);
       }
@@ -249,9 +268,9 @@
           </div>
 
           <div class="card mt10 fade-up ai-improve-card">
-            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">全范围只读体检 · ${s.coverage?.get || 0}/${s.coverage?.total || 0} 个 GET API 可被模型请求 · 写操作仍需你确认</div></div><div class="spacer"></div><div class="ai-improve-actions">${recs.length ? `<button class="btn sm ghost" id="ai-copy-all" type="button">${icon('copy', 12)} 复制全部</button><span class="badge ok">${improveTotal} 项</span>` : '<span class="badge warn">待体检</span>'}</div></div>
+            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">全范围只读体检 · 仅保留最近 2 组 · 可清理任意一组 · ${s.coverage?.get || 0}/${s.coverage?.total || 0} 个 GET API 可被模型请求</div></div><div class="spacer"></div><div class="ai-improve-actions">${recs.length ? `<button class="btn sm ghost" id="ai-copy-all" type="button">${icon('copy', 12)} 复制全部</button><span class="badge ok">${improveTotal} 项</span>` : '<span class="badge warn">待体检</span>'}</div></div>
             <div class="card-body">
-              ${recs.length ? recs.map((r, ri) => `<div class="ai-improve-run" data-run-index="${ri}"><div class="ai-improve-run-head"><b>${esc(r.providerName || '模型')}</b><span class="dim tiny">${esc(r.model || '')}${r.at ? ' · ' + new Date(r.at).toLocaleString() : ''}</span><span class="spacer" style="flex:1"></span><button type="button" class="btn sm ghost ai-copy-run" data-run-index="${ri}">${icon('copy', 11)} 复制本组</button></div>${r.summary ? `<div class="ai-improve-summary">${esc(r.summary)}</div>` : ''}<div class="ai-improve-list">${(r.items || []).map((it) => `<div class="ai-improve-item"><span class="ai-prio ${esc((it.priority || 'P1').toLowerCase())}">${esc(it.priority || 'P1')}</span><div><b>${esc(it.title)}</b><div class="dim tiny mt4">${esc(it.problem || '')}</div><div class="small mt6"><span class="dim">改法：</span>${esc(it.change || '')}</div><div class="dim tiny mt4">验收：${esc(it.accept || '—')} · 风险：${esc(it.risk || '—')}</div></div></div>`).join('')}</div></div>`).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 FnBox」勾选 1 个或多个模型，再点“立即体检”。每个模型会独立生成清单。</div></div>`}
+              ${recs.length ? recs.map((r, ri) => `<div class="ai-improve-run" data-run-index="${ri}"><div class="ai-improve-run-head"><b>${esc(r.providerName || '模型')}</b><span class="dim tiny">${esc(r.model || '')}${r.at ? ' · ' + new Date(r.at).toLocaleString() : ''}</span><span class="spacer" style="flex:1"></span><button type="button" class="btn sm ghost ai-copy-run" data-run-index="${ri}">${icon('copy', 11)} 复制本组</button><button type="button" class="btn sm ghost danger-text ai-del-run" data-run-index="${ri}" data-run-id="${esc(r.id || '')}">${icon('trash', 11)} 清理本组</button></div>${r.summary ? `<div class="ai-improve-summary">${esc(r.summary)}</div>` : ''}<div class="ai-improve-list">${(r.items || []).map((it) => `<div class="ai-improve-item"><span class="ai-prio ${esc((it.priority || 'P1').toLowerCase())}">${esc(it.priority || 'P1')}</span><div><b>${esc(it.title)}</b><div class="dim tiny mt4">${esc(it.problem || '')}</div><div class="small mt6"><span class="dim">改法：</span>${esc(it.change || '')}</div><div class="dim tiny mt4">验收：${esc(it.accept || '—')} · 风险：${esc(it.risk || '—')}</div></div></div>`).join('')}</div></div>`).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 FnBox」勾选 1 个或多个模型，再点“立即体检”。每个模型会独立生成清单。</div></div>`}
             </div>
           </div>
 
@@ -403,6 +422,7 @@
         host.querySelector('#ai-improve-now')?.addEventListener('click', runImproveNow);
         host.querySelector('#ai-copy-all')?.addEventListener('click', copyImproveAll);
         host.querySelectorAll('.ai-copy-run').forEach((b) => b.addEventListener('click', () => copyImproveRun(Number(b.dataset.runIndex))));
+        host.querySelectorAll('.ai-del-run').forEach((b) => b.addEventListener('click', () => removeImproveRun(Number(b.dataset.runIndex), b.dataset.runId)));
         host.querySelector('#ai-chat-send')?.addEventListener('click', sendAiChat);
         host.querySelector('#ai-chat-input')?.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendAiChat(); }

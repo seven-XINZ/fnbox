@@ -79,6 +79,14 @@ export default function routes(ctx) {
       handler: async (req, res) => { ctx.json(res, { ok: true, data: ai.improvements(ctx) }); },
     },
     {
+      method: 'DELETE',
+      path: '/api/ai/improvements/:id',
+      perm: 'ai.write',
+      handler: async (req, res, p, { session }) => {
+        ctx.json(res, { ok: true, data: ai.removeImprovement(ctx, p.id, session) });
+      },
+    },
+    {
       method: 'POST',
       path: '/api/ai/improve',
       perm: 'ai.write',
