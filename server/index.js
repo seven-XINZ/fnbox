@@ -111,6 +111,31 @@ const ctx = {
   hostname: os.hostname,
 };
 
+const aiReadSession = createSession({ role: 'admin', user: 'ai-steward', source: 'ai-internal', ai: true });
+ctx.aiRead = async (input) => {
+  let u;
+  try { u = new URL(String(input || ''), 'http://127.0.0.1'); } catch { throw new Error('只读 API 路径无效'); }
+  if (u.hostname !== '127.0.0.1' || !u.pathname.startsWith('/api/')) throw new Error('只读 API 仅允许本站 /api/ 路径');
+  if (/(stream|download|export|raw|archive|events)/i.test(u.pathname)) throw new Error('该路径不是可读取的 JSON API');
+  const perm = permFor('GET', u.pathname);
+  if (!(perm === 'public' || String(perm || '').endsWith('.read'))) throw new Error('该 API 不允许 AI 只读访问');
+  const res = await fetch(`http://127.0.0.1:${PORT}${BASE}${u.pathname}${u.search}`, {
+    headers: { cookie: `fnbox_sid=${aiReadSession.sid}`, accept: 'application/json' },
+    signal: AbortSignal.timeout(15000),
+  });
+  const ct = String(res.headers.get('content-type') || '');
+  if (!ct.includes('application/json')) throw new Error('该 API 不返回 JSON');
+  const len = Number(res.headers.get('content-length') || 0);
+  if (len > 1_000_000) throw new Error('该 API 响应超过 1MB，已拒绝');
+  const text = await res.text();
+  if (text.length > 1_000_000) throw new Error('该 API 响应超过 1MB，已拒绝');
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error('该 API 响应不是合法 JSON'); }
+  const summary = JSON.stringify(data).slice(0, 600);
+  ctx.audit('AI 只读 API', `${u.pathname}${u.search}`, { who: 'ai-steward', actor: 'ai-steward', after: { path: u.pathname, bytes: text.length, summary } });
+  return data;
+};
+
 events.configure({ dataDir: DATA_DIR });
 configureAudit({ dataDir: DATA_DIR });
 jobs.configure({

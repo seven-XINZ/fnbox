@@ -66,6 +66,25 @@ function load(ctx) {
   }
 }
 
+function uniqueIds(list = [], providers = []) {
+  const valid = new Set(providers.map((p) => p.id));
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const id = String(raw || '');
+    if (id && valid.has(id) && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+/** 旧配置只有 defaultProviderId；升级后按用途返回，显式空数组表示“不启用”。 */
+function selectedModels(d, key) {
+  const s = d.settings || {};
+  const providers = d.providers || [];
+  if (Array.isArray(s[key])) return uniqueIds(s[key], providers);
+  const legacy = String(s.defaultProviderId || '');
+  return legacy ? uniqueIds([legacy], providers) : [];
+}
+
 function save(ctx, d) {
   ensureDir(ctx);
   const tmp = fileOf(ctx) + '.tmp';
@@ -132,31 +151,72 @@ function saveImprove(ctx, d) {
 function readHead(ctx, rel, n = 1200) {
   try { return fs.readFileSync(path.join(ctx.root || process.cwd(), rel), 'utf8').slice(0, n); } catch { return ''; }
 }
+function routeCatalog(ctx) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(ctx.root || process.cwd(), 'routes-manifest.json'), 'utf8'));
+    const list = Array.isArray(raw) ? raw : (raw.routes || []);
+    const gets = list.filter((r) => String(r.method || '').toUpperCase() === 'GET');
+    return gets.map((r) => `GET ${r.path} [${r.perm || (r.public ? 'public' : '?')}]`).join('\n');
+  } catch { return ''; }
+}
+
+/** 全范围只读快照：仪表盘/存储/网络/Docker/应用/告警/任务/作业/审计/账户/能力 + 全部 GET 路由目录。 */
 async function improveContext(ctx) {
   const parts = ['FnBox 版本：' + ctx.version];
   try {
-    const routes = JSON.parse(fs.readFileSync(path.join(ctx.root || process.cwd(), 'routes-manifest.json'), 'utf8'));
-    const list = Array.isArray(routes) ? routes : (routes.routes || []);
-    parts.push('路由数量：' + list.length + '；核心契约版本：' + (routes.contractVersion || ''));
+    const d = await ctx.dashboard(null);
+    const slim = { metrics: d.metrics, volumes: d.volumes, docker: d.docker, alerts: d.alerts, tasks: d.tasks, fnos: d.fnos, system: d.system, caps: d.capsSummary };
+    parts.push('仪表盘快照（截断）：\n' + JSON.stringify(slim).slice(0, 4200));
+  } catch (e) { parts.push('仪表盘快照不可用：' + e.message); }
+  try {
+    const jobs = ctx.jobs?.list ? ctx.jobs.list({ limit: 12 }) : [];
+    parts.push('最近作业：' + JSON.stringify(jobs).slice(0, 1200));
   } catch {}
   try {
-    const d = await ctx.dashboard(null);
-    parts.push('主机：' + d.system.hostname + '；CPU ' + d.metrics.cpu.pct + '%；内存 ' + d.metrics.mem.pct + '%；Docker ' + (d.docker?.running || 0) + ' running / ' + (d.docker?.stopped || 0) + ' stopped；告警 ' + (d.alerts?.unread || 0));
+    const al = await ctx.auditList(20).catch(() => []);
+    parts.push('最近审计：' + JSON.stringify(al).slice(0, 1600));
   } catch {}
-  const progress = readHead(ctx, 'docs/progress/INDEX.md', 1000);
+  try { parts.push('本地账户：' + JSON.stringify(ctx.localAccounts?.() || []).slice(0, 600)); } catch {}
+  const progress = readHead(ctx, 'docs/progress/INDEX.md', 1200);
   if (progress) parts.push('进度表：\n' + progress);
-  const readiness = readHead(ctx, 'docs/2.0-readiness.md', 900);
+  const readiness = readHead(ctx, 'docs/2.0-readiness.md', 1000);
   if (readiness) parts.push('2.0 缺口：\n' + readiness);
-  return parts.join('\n').slice(0, 6000);
+  const cat = routeCatalog(ctx);
+  if (cat) parts.push('全部只读 API 目录（可按需请求；只允许 GET）：\n' + cat);
+  return parts.join('\n\n').slice(0, 16000);
 }
+
+function catalogStats(ctx) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(ctx.root || process.cwd(), 'routes-manifest.json'), 'utf8'));
+    const list = Array.isArray(raw) ? raw : (raw.routes || []);
+    const gets = list.filter((r) => String(r.method || '').toUpperCase() === 'GET');
+    return { total: list.length, get: gets.length, readOnlyBridge: true };
+  } catch { return { total: 0, get: 0, readOnlyBridge: true }; }
+}
+
+function parseReads(text) {
+  const raw = String(text || '').trim();
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) return [];
+  try {
+    const o = JSON.parse(m[0]);
+    if (!o || !Array.isArray(o.reads)) return [];
+    return o.reads.map((x) => String(x || '')).filter((x) => x.startsWith('/api/') && !x.startsWith('/api/v1/')).slice(0, 8);
+  } catch { return []; }
+}
+
 function parsePlan(text) {
   const raw = String(text || '').trim();
   const m = raw.match(/\{[\s\S]*\}/);
   if (m) {
-    try {
-      const o = JSON.parse(m[0]);
-      if (o && Array.isArray(o.items)) return { summary: String(o.summary || '').slice(0, 600), items: o.items.slice(0, 8).map((x) => ({ title: String(x.title || '').slice(0, 100), priority: String(x.priority || 'P1').slice(0, 8), problem: String(x.problem || '').slice(0, 600), change: String(x.change || '').slice(0, 800), risk: String(x.risk || '').slice(0, 400), accept: String(x.accept || '').slice(0, 400) })) };
-    } catch {}
+    const candidates = [m[0], m[0].replace(/,\s*([}\]])/g, '$1')];
+    for (const json of candidates) {
+      try {
+        const o = JSON.parse(json);
+        if (o && Array.isArray(o.items)) return { summary: String(o.summary || '').slice(0, 600), items: o.items.slice(0, 8).map((x) => ({ title: String(x.title || '').slice(0, 100), priority: String(x.priority || 'P1').slice(0, 8), problem: String(x.problem || '').slice(0, 600), change: String(x.change || '').slice(0, 800), risk: String(x.risk || '').slice(0, 400), accept: String(x.accept || '').slice(0, 400) })) };
+      } catch {}
+    }
   }
   return { summary: raw.slice(0, 600), items: [] };
 }
@@ -165,31 +225,71 @@ export function improvements(ctx) {
   const st = load(ctx).settings || {};
   return { lastAt: d.lastAt, autoImprove: !!st.autoImprove, intervalHours: Number(st.improveHours || 24), items: d.items.slice(0, 20) };
 }
-export async function runImprove(ctx, session = {}, trigger = 'manual') {
-  const d = load(ctx);
-  const st = d.settings || {};
-  const id = String(st.defaultProviderId || d.providers.find((p) => p.enabled)?.id || '');
-  if (!id) throw Object.assign(new Error('尚未配置可用的 AI 模型'), { status: 400, code: 'ENOPROVIDER' });
-  const { p, key } = providerById(ctx, id);
-  if (!p.enabled) throw Object.assign(new Error('默认模型已停用'), { status: 400, code: 'EAIDISABLED' });
-  if (!key) throw Object.assign(new Error('模型 Key 不可用，请重新填写'), { status: 400, code: 'ENOKEY' });
+async function improveOne(ctx, p, key, trigger, context, batchId) {
   const sys = [
-    '你是 FnBox（飞牛 fnOS 管理助手）的架构评审 Agent。目标：只读分析现状，提出可落地的改进项，不自动改代码。',
+    '你是 FnBox（飞牛 fnOS 管理助手）的架构评审 Agent。目标：全范围只读分析现状，提出可落地的改进项，不自动改代码。',
+    '你可以第一轮只输出 {"reads":["/api/..."]}（最多 8 个，必须来自给出的只读 API 目录），系统会真实读取后再次调用你；拿到结果后再给最终 JSON。',
     '严格输出 JSON：{"summary":"一句话结论","items":[{"title":"","priority":"P0/P1/P2","problem":"","change":"","risk":"","accept":""}]}，3-6 项，按优先级排序。',
     '重点看：安全边界、零依赖单进程可持续性、v1 API 契约、Procedure 复用、测试分层、移动端可用性、文档与发布治理。',
     '不要编造不存在的代码或已完成的指标；不确定时写“需验证”。',
   ].join('\n');
-  const context = await improveContext(ctx);
-  const out = await callProvider(ctx, p, key, [{ role: 'system', content: sys }, { role: 'user', content: '当前工程快照：\n' + context }], 1400);
+  let messages = [{ role: 'system', content: sys }, { role: 'user', content: '当前工程全范围只读快照：\n' + context }];
+  let out = null;
+  for (let round = 0; round < 2; round++) {
+    out = await callProvider(ctx, p, key, messages, 6000);
+    const reads = parseReads(out.content);
+    if (!reads.length || !ctx.aiRead) break;
+    const results = [];
+    for (const path of reads) {
+      try {
+        const data = await ctx.aiRead(path);
+        results.push({ path, data });
+      } catch (e) {
+        results.push({ path, error: String(e.message || e).slice(0, 200) });
+      }
+    }
+    messages = messages.concat([
+      { role: 'assistant', content: out.content.slice(0, 1200) },
+      { role: 'user', content: '只读 API 结果（已截断）：\n' + JSON.stringify(results).slice(0, 8000) + '\n请基于这些真实结果输出最终改进 JSON。' },
+    ]);
+  }
   const plan = parsePlan(out.content);
-  const rec = { id: 'imp_' + Date.now().toString(36), at: Date.now(), trigger, providerId: p.id, providerName: p.name, model: out.model, content: out.content, summary: plan.summary, items: plan.items };
-  const store = loadImprove(ctx);
-  store.items.unshift(rec);
-  store.items = store.items.slice(0, 20);
-  store.lastAt = rec.at;
-  saveImprove(ctx, store);
-  ctx.audit('AI 自动体检', `${p.name} · ${trigger} · ${plan.items.length} 项建议`, { who: session?.user || 'ai-steward', actor: session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'ai-steward'), target: p.id, after: { trigger, model: out.model, items: plan.items.length } });
-  return rec;
+  return { id: 'imp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6), batchId, at: Date.now(), trigger, providerId: p.id, providerName: p.name, model: out.model, content: out.content, summary: plan.summary, items: plan.items };
+}
+
+export async function runImprove(ctx, session = {}, trigger = 'manual') {
+  const d = load(ctx);
+  const ids = selectedModels(d, 'improveModels');
+  if (!ids.length) throw Object.assign(new Error('尚未选择 FnBox 优化模型，请先在 AI 管家勾选'), { status: 400, code: 'ENOPROVIDER' });
+  const actor = session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'ai-steward');
+  rate(ctx, actor, ids.length);
+  const context = await improveContext(ctx);
+  const batchId = 'batch_' + Date.now().toString(36);
+  const tasks = ids.map(async (id) => {
+    const { p, key } = providerById(ctx, id);
+    if (!p.enabled) throw Object.assign(new Error(`模型「${p.name}」已停用`), { status: 400, code: 'EAIDISABLED' });
+    if (!key) throw Object.assign(new Error(`模型「${p.name}」Key 不可用`), { status: 400, code: 'ENOKEY' });
+    return improveOne(ctx, p, key, trigger, context, batchId);
+  });
+  const results = await Promise.allSettled(tasks);
+  const runs = results.filter((x) => x.status === 'fulfilled').map((x) => x.value);
+  const failures = results.map((x, i) => x.status === 'rejected' ? { providerId: ids[i], error: String(x.reason?.message || x.reason).slice(0, 300), code: x.reason?.code || 'EAICALL' } : null).filter(Boolean);
+  if (runs.length) {
+    const store = loadImprove(ctx);
+    store.items = runs.concat(store.items).slice(0, 20);
+    store.lastAt = Math.max(...runs.map((r) => r.at));
+    saveImprove(ctx, store);
+    for (const rec of runs) {
+      ctx.audit('AI 自动体检', `${rec.providerName} · ${trigger} · ${rec.items.length} 项建议`, { who: session?.user || 'ai-steward', actor, target: rec.providerId, after: { batchId, trigger, model: rec.model, items: rec.items.length } });
+    }
+  }
+  for (const f of failures) {
+    ctx.audit('AI 自动体检失败', `${f.providerId} · ${f.error}`, { who: session?.user || 'ai-steward', actor, target: f.providerId, danger: true, after: { batchId, trigger } });
+  }
+  if (!runs.length) throw Object.assign(new Error(failures[0]?.error || '所有优化模型调用失败'), { status: 502, code: 'EAICALL' });
+  const first = runs[0];
+  const at = Math.max(...runs.map((r) => r.at));
+  return { ...first, batchId, at, trigger, runs, failures };
 }
 
 export function status(ctx) {
@@ -204,10 +304,13 @@ export function status(ctx) {
       improveHours: Number(s.improveHours || 24),
       lastImproveAt: loadImprove(ctx).lastAt,
       defaultProviderId: String(s.defaultProviderId || ''),
+      takeoverModels: selectedModels(d, 'takeoverModels'),
+      improveModels: selectedModels(d, 'improveModels'),
       systemPrompt: String(s.systemPrompt || ''),
     },
     limits: { providers: MAX_PROVIDERS, reqPerMinute: REQ_LIMIT },
-    note: '接管=允许 AI 读取 FnBox 只读上下文；写操作仍需在界面 preview + 确认。',
+    coverage: catalogStats(ctx),
+    note: '接管模型可并行对话；优化模型可全范围只读分析并按需请求全部 GET API；写操作仍需在界面 preview + 确认。',
   };
 }
 
@@ -270,18 +373,20 @@ export function settings(ctx, body = {}) {
     if (id && !d.providers.some((p) => p.id === id)) throw Object.assign(new Error('默认模型不存在'), { status: 400, code: 'ENOPROVIDER' });
     s.defaultProviderId = id;
   }
+  if (body.takeoverModels !== undefined) s.takeoverModels = uniqueIds(body.takeoverModels, d.providers);
+  if (body.improveModels !== undefined) s.improveModels = uniqueIds(body.improveModels, d.providers);
   if (body.systemPrompt !== undefined) s.systemPrompt = String(body.systemPrompt || '').slice(0, 1500);
   d.settings = s;
   save(ctx, d);
   return status(ctx);
 }
 
-function rate(ctx, actor) {
+function rate(ctx, actor, count = 1) {
   const now = Date.now();
   const a = reqLog.get(actor) || [];
   const list = a.filter((t) => now - t < REQ_WINDOW);
-  if (list.length >= REQ_LIMIT) throw Object.assign(new Error('AI 请求过于频繁，请稍后再试'), { status: 429, code: 'ERATE' });
-  list.push(now);
+  if (list.length + count > REQ_LIMIT) throw Object.assign(new Error('AI 请求过于频繁，请稍后再试'), { status: 429, code: 'ERATE' });
+  for (let i = 0; i < count; i++) list.push(now);
   reqLog.set(actor, list);
 }
 
@@ -306,9 +411,14 @@ async function callProvider(ctx, p, key, messages, maxTokens = 700) {
     const msg = data?.error?.message || data?.message || text.slice(0, 300) || `HTTP ${r.status}`;
     throw Object.assign(new Error('模型调用失败：' + msg), { status: r.status === 401 ? 401 : 502, code: 'EAICALL' });
   }
-  const content = data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.text ?? '';
-  if (!content) throw Object.assign(new Error('模型返回为空'), { status: 502, code: 'EAICALL' });
-  return { content: String(content), model: data?.model || p.model, usage: data?.usage || null };
+  const choice = data?.choices?.[0] || {};
+  const content = choice?.message?.content ?? choice?.text ?? '';
+  const reasoning = choice?.message?.reasoning_content ?? choice?.message?.reasoning ?? '';
+  if (!content) {
+    const why = reasoning ? '模型只返回推理内容、未给最终答案' : '模型返回为空';
+    throw Object.assign(new Error(why + (choice?.finish_reason ? `（finish=${choice.finish_reason}）` : '')), { status: 502, code: 'EAICALL' });
+  }
+  return { content: String(content), model: data?.model || p.model, usage: data?.usage || null, finishReason: choice?.finish_reason || '', reasoning: String(reasoning || '') };
 }
 
 function trim(s, n) { s = String(s || ''); return s.length > n ? s.slice(-n) : s; }
@@ -331,13 +441,15 @@ export async function contextText(ctx, body = {}) {
 
 export async function chat(ctx, session, body = {}) {
   const actor = session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'ai');
-  rate(ctx, actor);
   const d = load(ctx);
-  const id = String(body.providerId || d.settings?.defaultProviderId || '');
-  if (!id) throw Object.assign(new Error('尚未配置 AI 模型，请先到 AI 管家添加'), { status: 400, code: 'ENOPROVIDER' });
-  const { p, key } = providerById(ctx, id);
-  if (!p.enabled) throw Object.assign(new Error('该模型已停用'), { status: 400, code: 'EAIDISABLED' });
-  if (!key) throw Object.assign(new Error('模型 Key 不可用，请重新填写'), { status: 400, code: 'ENOKEY' });
+  const ids = body.providerId ? [String(body.providerId)] : (Array.isArray(body.providerIds) ? uniqueIds(body.providerIds, d.providers) : selectedModels(d, 'takeoverModels'));
+  if (!ids.length) throw Object.assign(new Error('尚未选择接管模型，请先在 AI 管家勾选'), { status: 400, code: 'ENOPROVIDER' });
+  rate(ctx, actor, ids.length);
+  const picked = ids.map((id) => providerById(ctx, id));
+  for (const { p, key } of picked) {
+    if (!p.enabled) throw Object.assign(new Error(`模型「${p.name}」已停用`), { status: 400, code: 'EAIDISABLED' });
+    if (!key) throw Object.assign(new Error(`模型「${p.name}」Key 不可用`), { status: 400, code: 'ENOKEY' });
+  }
   const raw = Array.isArray(body.messages) ? body.messages : [];
   const messages = raw.slice(-20).map((m) => ({ role: ['user', 'assistant', 'system'].includes(m.role) ? m.role : 'user', content: String(m.content || '').slice(0, 4000) })).filter((m) => m.content);
   if (!messages.length) throw Object.assign(new Error('消息不能为空'), { status: 400, code: 'EINVAL' });
@@ -349,13 +461,23 @@ export async function chat(ctx, session, body = {}) {
     d.settings?.systemPrompt ? '用户自定义规则：' + String(d.settings.systemPrompt).slice(0, 1000) : '',
     ctxText ? '当前只读上下文：\n' + ctxText : '',
   ].filter(Boolean).join('\n\n');
-  const out = await callProvider(ctx, p, key, [{ role: 'system', content: sys }, ...messages], 700);
-  ctx.audit('AI 对话', `${p.name} · ${p.model} · ${messages.length} 条`, {
-    actor: session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'ai'),
-    target: p.id,
-    after: { providerId: p.id, model: out.model, takeover: !!d.settings?.takeover, usage: out.usage || null },
+  const results = await Promise.allSettled(picked.map(async ({ p, key }) => {
+    const out = await callProvider(ctx, p, key, [{ role: 'system', content: sys }, ...messages], 700);
+    return { providerId: p.id, providerName: p.name, providerModel: p.model, model: out.model, content: out.content, usage: out.usage || null };
+  }));
+  const answers = results.map((r, i) => r.status === 'fulfilled' ? { ...r.value, ok: true } : { providerId: picked[i].p.id, providerName: picked[i].p.name, providerModel: picked[i].p.model, ok: false, error: String(r.reason?.message || r.reason).slice(0, 300) });
+  const successes = answers.filter((a) => a.ok);
+  if (!successes.length) throw Object.assign(new Error('所有模型调用失败：' + answers.map((a) => `${a.providerName}=${a.error}`).join('；').slice(0, 500)), { status: 502, code: 'EAICALL' });
+  const multi = successes.length > 1;
+  const content = multi ? successes.map((a) => `### ${a.providerName} · ${a.providerModel}\n${a.content}`).join('\n\n') : successes[0].content;
+  ctx.audit(multi ? 'AI 多模型对话' : 'AI 对话', `${successes.map((a) => a.providerName).join(' + ')} · ${messages.length} 条`, {
+    actor, target: successes.map((a) => a.providerId).join(','),
+    after: { providerIds: answers.map((a) => a.providerId), ok: successes.length, takeover: !!d.settings?.takeover },
   });
-  return { provider: publicProvider(p), content: out.content, model: out.model, usage: out.usage, takeover: !!d.settings?.takeover };
+  return {
+    mode: multi ? 'multi' : 'single', provider: publicProvider(picked[0].p), providers: picked.map(({ p }) => publicProvider(p)),
+    content, answers, model: successes[0].model, usage: successes[0].usage || null, takeover: !!d.settings?.takeover,
+  };
 }
 
 export async function test(ctx, id) {

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "FnBox Core API v1（全量四组）",
-    "version": "1.16.1",
+    "version": "1.17.0",
     "x-contract-version": "1.16.0",
     "x-frozen-fields": true,
     "x-generated-from": "routes-manifest.json",

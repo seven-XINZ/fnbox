@@ -48,9 +48,14 @@ async function main() {
     req.on('data', (c) => { body += c; });
     req.on('end', () => {
       const improve = body.includes('严格输出 JSON');
-      const content = improve
-        ? JSON.stringify({ summary: '验收用改进建议', items: [{ title: '补充一项验收', priority: 'P1', problem: '缺少成功路径', change: '增加 mock 模型成功用例', risk: '低', accept: 'accept:terminal-ai 通过' }] })
-        : '这是验收模型的回复';
+      const wantsRead = improve && body.includes('全范围只读快照') && !body.includes('只读 API 结果');
+      const content = wantsRead
+        ? JSON.stringify({ reads: ['/api/health'] })
+        : improve
+          ? (body.includes('"model":"mock-model-2"')
+            ? '{"summary":"验收用改进建议（带尾逗号）","items":[{"title":"补充一项验收","priority":"P1","problem":"缺少成功路径","change":"增加 mock 模型成功用例","risk":"低","accept":"accept:terminal-ai 通过",}]}'
+            : JSON.stringify({ summary: '验收用改进建议', items: [{ title: '补充一项验收', priority: 'P1', problem: '缺少成功路径', change: '增加 mock 模型成功用例', risk: '低', accept: 'accept:terminal-ai 通过' }] }))
+          : '这是验收模型的回复';
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 12, completion_tokens: 8 } }));
     });
@@ -130,6 +135,7 @@ async function main() {
     const set = await call('POST', '/api/ai/settings', { takeover: true, autoImprove: true, defaultProviderId: provider.id, systemPrompt: '验收规则' }, H);
     const sd = set.data?.data || set.data;
     (sd.settings?.takeover === true && sd.settings?.autoImprove === true ? ok : bad)('接管 + 自动完善开关持久化');
+    (Array.isArray(sd.settings?.takeoverModels) && Array.isArray(sd.settings?.improveModels) ? ok : bad)('按用途返回模型选择数组', JSON.stringify({ t: sd.settings?.takeoverModels, i: sd.settings?.improveModels }));
     const imp = await call('GET', '/api/ai/improvements', null, H);
     (imp.status === 200 && (imp.data?.data?.autoImprove === true) ? ok : bad)('改进清单可读且带开关状态');
     const chat = await call('POST', '/api/ai/chat', { messages: [{ role: 'user', content: 'hi' }] }, H);
@@ -138,15 +144,34 @@ async function main() {
     (improve.status === 502 || improve.status === 400 ? ok : bad)('手动体检失败可观测', 'status=' + improve.status);
     const fix = await call('PUT', `/api/ai/providers/${provider.id}`, { baseUrl: `http://127.0.0.1:${mockPort}/v1` }, H);
     (fix.status === 200 ? ok : bad)('模型可切换到可用端点', 'status=' + fix.status);
-    const chatOk = await call('POST', '/api/ai/chat', { messages: [{ role: 'user', content: 'hi' }] }, H);
-    const chatBody = chatOk.data?.data || chatOk.data;
-    (chatOk.status === 200 && String(chatBody?.content || '').includes('验收模型') ? ok : bad)('AI 对话成功路径', 'status=' + chatOk.status);
-    const improveOk = await call('POST', '/api/ai/improve', {}, H);
-    const impBody = improveOk.data?.data || improveOk.data;
-    (improveOk.status === 200 && Array.isArray(impBody?.items) && impBody.items.length >= 1 && impBody.items[0].priority === 'P1' ? ok : bad)('自动体检成功路径并解析清单', 'status=' + improveOk.status + ' items=' + (impBody?.items?.length || 0));
-    const impList = await call('GET', '/api/ai/improvements', null, H);
-    const listBody = impList.data?.data || impList.data;
-    (impList.status === 200 && listBody?.items?.length >= 1 ? ok : bad)('改进清单已落盘');
+    const add2 = await call('POST', '/api/ai/providers', { name: '验收模型2', baseUrl: `http://127.0.0.1:${mockPort}/v1`, model: 'mock-model-2', apiKey: 'sk-test-secret-2' }, H);
+    const provider2 = add2.data?.data;
+    (add2.status === 200 && provider2?.id ? ok : bad)('第二个模型可添加');
+    if (provider2?.id) {
+      const multiSet = await call('POST', '/api/ai/settings', { takeover: true, autoImprove: true, defaultProviderId: provider.id, takeoverModels: [provider.id, provider2.id], improveModels: [provider.id, provider2.id] }, H);
+      const ms = multiSet.data?.data || multiSet.data;
+      (ms.settings?.takeoverModels?.length === 2 && ms.settings?.improveModels?.length === 2 ? ok : bad)('接管/优化可同时选择多个模型', JSON.stringify(ms.settings?.takeoverModels));
+      const chatOk = await call('POST', '/api/ai/chat', { messages: [{ role: 'user', content: 'hi' }], providerIds: [provider.id, provider2.id] }, H);
+      const chatBody = chatOk.data?.data || chatOk.data;
+      (chatOk.status === 200 && chatBody?.mode === 'multi' && chatBody?.answers?.length === 2 && String(chatBody?.content || '').includes('验收模型') ? ok : bad)('多模型对话并行返回', 'status=' + chatOk.status + ' answers=' + (chatBody?.answers?.length || 0));
+      const onlyOne = await call('POST', '/api/ai/chat', { messages: [{ role: 'user', content: 'hi' }], providerIds: [provider2.id] }, H);
+      (onlyOne.status === 200 && (onlyOne.data?.data || onlyOne.data)?.mode === 'single' ? ok : bad)('只选一个模型也可用');
+      const improveOk = await call('POST', '/api/ai/improve', {}, H);
+      const impBody = improveOk.data?.data || improveOk.data;
+      (improveOk.status === 200 && impBody?.runs?.length === 2 && impBody.runs.every((r) => r.items?.length >= 1) ? ok : bad)('多模型体检各自生成清单', 'status=' + improveOk.status + ' runs=' + (impBody?.runs?.length || 0));
+      const readAudit = await call('GET', '/api/audit?limit=100', null, H);
+      const readList = readAudit.data?.data?.list || readAudit.data?.list || [];
+      (readList.some((x) => x.action === 'AI 只读 API') ? ok : bad)('模型可请求只读 API 并写审计');
+      const impList = await call('GET', '/api/ai/improvements', null, H);
+      const listBody = impList.data?.data || impList.data;
+      (impList.status === 200 && listBody?.items?.length >= 2 ? ok : bad)('多模型改进清单已落盘', 'items=' + (listBody?.items?.length || 0));
+      const emptySel = await call('POST', '/api/ai/settings', { takeoverModels: [], improveModels: [] }, H);
+      (emptySel.status === 200 ? ok : bad)('允许显式清空模型选择');
+      const noModel = await call('POST', '/api/ai/chat', { messages: [{ role: 'user', content: 'hi' }] }, H);
+      (noModel.status === 400 ? ok : bad)('清空后对话明确提示', 'status=' + noModel.status);
+      const del2 = await call('DELETE', `/api/ai/providers/${provider2.id}`, { confirm: 'DELETE_MODEL' }, H);
+      (del2.status === 200 ? ok : bad)('删除第二个模型');
+    }
     const delBad = await call('DELETE', `/api/ai/providers/${provider.id}`, {}, H);
     (delBad.status === 400 ? ok : bad)('删除模型需确认词');
     const del = await call('DELETE', `/api/ai/providers/${provider.id}`, { confirm: 'DELETE_MODEL' }, H);

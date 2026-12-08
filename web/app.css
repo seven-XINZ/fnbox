@@ -990,3 +990,27 @@ table.tbl { max-width: 100%; }
   .ai-hero { padding: 14px; }
   .ai-hero-title { font-size: 20px; }
 }
+
+.ai-model-picker { margin-top: 9px; padding: 9px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.02); }
+.ai-model-picker.empty { padding: 8px 9px; }
+.ai-model-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.ai-model-pick-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.ai-model-pick { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-size: 11px; background: transparent; }
+.ai-model-pick input { width: 12px; height: 12px; margin: 0; accent-color: var(--accent); }
+.ai-model-pick.on { border-color: rgba(76,141,255,.45); background: rgba(76,141,255,.08); }
+.ai-model-pick-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-model-pick-model { color: var(--dim); font-size: 10px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-chat-out { min-height: 92px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 9px; }
+.ai-chat-answer { border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; background: rgba(255,255,255,.02); }
+.ai-chat-answer.err { border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.05); }
+.ai-chat-answer-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; font-size: 11.5px; }
+.ai-chat-answer-body { font-size: 12px; line-height: 1.65; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-chat-input { width: 100%; resize: vertical; min-height: 64px; }
+.ai-improve-run { border-top: 1px dashed var(--line); padding-top: 9px; margin-top: 9px; }
+.ai-improve-run:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.ai-improve-run-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11.5px; margin-bottom: 5px; }
+@media (max-width: 719px) {
+  .ai-model-pick-list { flex-direction: column; align-items: stretch; }
+  .ai-model-pick-name, .ai-model-pick-model { max-width: none; flex: 1; }
+  .ai-chat-answer-body { font-size: 11.5px; }
+}

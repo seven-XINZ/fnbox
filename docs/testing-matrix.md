@@ -17,7 +17,7 @@
 | Procedure | `npm run accept:procedure` | OpenResty 预览/应用/回滚、媒体迁移、生态预检、地图诊断 | 18 / 0 |
 | Job | `npm run accept:jobs` | 完成、idemKey、取消、resourceKey 排队 | 6 / 0 |
 | SSE | `npm run accept:sse` | hello/dashboard/change、Last-Event-ID 补发、旧入口兼容 | 6 / 0 |
-| 终端/AI | `npm run accept:terminal-ai` | PTY/SSE/轮询、审计、Key 加密与掩码/明文查看、admin-only、接管/自动完善开关、失败路径 | 29 / 0 |
+| 终端/AI | `npm run accept:terminal-ai` | PTY/SSE/轮询、审计、Key 加密与掩码/明文查看、admin-only、按用途多模型、多模型对话/体检、只读 API 桥、失败路径 | 37 / 0 |
 | MCP | `npm run mcp` | 默认关闭、8 只读工具全调、写工具拒绝、8 条审计 | 18 / 0 |
 | 2.0 E2E | `npm run e2e:contract` | 登录/Token、preview、确认、执行、读回、审计 | 11 / 0 |
 | Docker 验收 | `npm run accept:docker` | fake CLI：创建、重建、回滚、端口冲突、网络、卷、编排 | 79 / 0 |

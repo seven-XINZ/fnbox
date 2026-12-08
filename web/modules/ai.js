@@ -41,6 +41,81 @@
         </div>`;
       }
 
+      function modelPicker(purpose, selected = [], providers = []) {
+        const enabled = providers.filter((p) => p.enabled);
+        const chosen = new Set(selected || []);
+        if (!enabled.length) return `<div class="ai-model-picker empty dim tiny">暂无启用模型，先在下方添加。</div>`;
+        return `<div class="ai-model-picker" data-purpose="${purpose}">
+          <div class="ai-model-pick-head"><span>选择模型</span><span class="dim tiny" data-count>已选 ${enabled.filter((p) => chosen.has(p.id)).length} 个</span></div>
+          <div class="ai-model-pick-list">${enabled.map((p) => `<label class="ai-model-pick ${chosen.has(p.id) ? 'on' : ''}">
+            <input type="checkbox" data-model-purpose="${purpose}" value="${esc(p.id)}" ${chosen.has(p.id) ? 'checked' : ''} />
+            <span class="ai-model-pick-name">${esc(p.name)}</span><span class="ai-model-pick-model">${esc(p.model)}</span>
+          </label>`).join('')}</div>
+          <div class="row mt6"><button type="button" class="btn sm ghost" data-pick-all="${purpose}">全选</button><button type="button" class="btn sm ghost" data-pick-none="${purpose}">清空</button></div>
+        </div>`;
+      }
+
+      function records() {
+        const raw = (improvement && improvement.items) || [];
+        return raw.map((r) => r && Array.isArray(r.items) ? r : { providerName: r.providerName || '历史记录', model: r.model || '', at: r.at || 0, summary: r.summary || '', items: Array.isArray(r.items) ? r.items : [] });
+      }
+
+      function selectedFor(purpose) {
+        return Array.from(host.querySelectorAll(`[data-model-purpose="${purpose}"]:checked`)).map((x) => x.value);
+      }
+
+      function refreshPicker(purpose) {
+        const box = host.querySelector(`.ai-model-picker[data-purpose="${purpose}"]`);
+        if (!box) return;
+        const n = box.querySelectorAll(`[data-model-purpose="${purpose}"]:checked`).length;
+        const count = box.querySelector('[data-count]');
+        if (count) count.textContent = `已选 ${n} 个`;
+        box.querySelectorAll('.ai-model-pick').forEach((label) => {
+          const input = label.querySelector('input');
+          label.classList.toggle('on', !!(input && input.checked));
+        });
+        if (purpose === 'takeover') {
+          const badge = host.querySelector('#ai-chat-badge');
+          if (badge) { badge.textContent = n ? `${n} 个模型` : '未选模型'; badge.className = 'badge ' + (n ? 'ok' : 'warn'); }
+        }
+      }
+
+      function renderChatAnswers(d) {
+        const out = host.querySelector('#ai-chat-out');
+        if (!out) return;
+        const answers = d.answers && d.answers.length ? d.answers : [{ providerName: d.provider?.name || 'AI', providerModel: d.provider?.model || '', content: d.content, ok: true }];
+        out.innerHTML = answers.map((a) => `<div class="ai-chat-answer ${a.ok === false ? 'err' : ''}">
+          <div class="ai-chat-answer-head"><b>${esc(a.providerName || '模型')}</b><span class="dim tiny mono">${esc(a.providerModel || '')}</span>${a.ok === false ? '<span class="badge warn">失败</span>' : '<span class="badge ok">完成</span>'}</div>
+          <div class="ai-chat-answer-body">${esc(a.ok === false ? (a.error || '调用失败') : (a.content || '')).replace(/\n/g, '<br />')}</div>
+        </div>`).join('');
+      }
+
+      let chatMessages = [];
+      async function sendAiChat() {
+        const input = host.querySelector('#ai-chat-input');
+        const btn = host.querySelector('#ai-chat-send');
+        const text = String(input?.value || '').trim();
+        if (!text) return;
+        const ids = selectedFor('takeover');
+        if (!ids.length) { toast('先在「接管 FnBox」勾选至少 1 个模型', 'warn'); return; }
+        chatMessages.push({ role: 'user', content: text });
+        input.value = '';
+        btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = '思考中…';
+        const out = host.querySelector('#ai-chat-out');
+        if (out) out.innerHTML = `<div class="ai-empty">${icon('cpu', 18)}<div>正在并行请求 ${ids.length} 个模型…</div></div>`;
+        try {
+          const r = await ctx.api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ messages: chatMessages.slice(-12), providerIds: ids }) });
+          const d = unwrap(r);
+          renderChatAnswers(d);
+          if (d.mode === 'multi') chatMessages.push({ role: 'assistant', content: d.content });
+          else chatMessages.push({ role: 'assistant', content: d.content });
+          chatMessages = chatMessages.slice(-16);
+        } catch (e) {
+          if (out) out.innerHTML = `<div class="ai-chat-answer err"><div class="ai-chat-answer-head"><b>调用失败</b></div><div class="ai-chat-answer-body">${esc(e.message)}</div></div>`;
+          toast(e.message, 'err', 5000);
+        } finally { btn.disabled = false; btn.innerHTML = old; }
+      }
+
       function render() {
         const s = status || { providers: [], settings: {}, limits: {} };
         const providers = s.providers || [];
@@ -58,11 +133,13 @@
                 <label class="switch"><input type="checkbox" id="ai-takeover" ${settings.takeover ? 'checked' : ''} /><i></i></label>
               </div>
               <div class="dim tiny mt6">${settings.takeover ? '已开启：AI 可读取仪表盘、告警与终端最近输出等只读上下文；仍不能自动执行写操作。' : '关闭时：AI 只使用你主动粘贴的终端输出，不读取面板状态。'}</div>
+              ${modelPicker('takeover', settings.takeoverModels, providers)}
               <div class="ai-toggle-sub">
                 <div class="row"><b>自动完善优化 FnBox</b><span class="spacer" style="flex:1"></span>
                   <label class="switch"><input type="checkbox" id="ai-autoimprove" ${settings.autoImprove ? 'checked' : ''} /><i></i></label>
                 </div>
                 <div class="dim tiny mt6">${settings.autoImprove ? '已开启：每 ' + (settings.improveHours || 24) + ' 小时只读体检一次，生成改进清单；不会自动改代码或执行命令。' : '开启后生成“可落地的改进清单”，不改代码、不执行命令。'}</div>
+                ${modelPicker('improve', settings.improveModels, providers)}
                 <div class="row mt8"><button class="btn sm ghost" id="ai-improve-now">${icon('play', 12)} 立即体检</button><span class="dim tiny" id="ai-improve-at">${improvement && improvement.lastAt ? '上次 ' + new Date(improvement.lastAt).toLocaleString() : '尚未体检'}</span></div>
               </div>
             </div>
@@ -70,7 +147,7 @@
 
           <div class="ai-grid">
             <div class="card fade-up">
-              <div class="card-head"><div><div class="card-title">模型列表</div><div class="card-sub">${providers.length}/${s.limits?.providers || 8} · 默认模型用于终端 AI 与管家对话</div></div><div class="spacer"></div>${enabled.length ? '<span class="badge ok">' + enabled.length + ' 个启用</span>' : '<span class="badge warn">未启用</span>'}</div>
+              <div class="card-head"><div><div class="card-title">模型列表</div><div class="card-sub">${providers.length}/${s.limits?.providers || 8} · 默认模型用于终端 AI；接管/优化按勾选多选</div></div><div class="spacer"></div>${enabled.length ? '<span class="badge ok">' + enabled.length + ' 个启用</span>' : '<span class="badge warn">未启用</span>'}</div>
               <div class="card-body">
                 <div class="ai-provider-list">${providers.map(providerCard).join('') || `<div class="ai-empty">${icon('info', 18)}<div>还没有模型。添加一个 OpenAI 兼容端点即可开始。</div></div>`}</div>
                 <details class="ai-add" ${providers.length ? '' : 'open'}>
@@ -94,7 +171,7 @@
                 <label class="fld"><span>默认模型</span><select id="ai-default">${providers.map((p) => `<option value="${esc(p.id)}" ${p.id === settings.defaultProviderId ? 'selected' : ''}>${esc(p.name)} · ${esc(p.model)}</option>`).join('') || '<option value="">无</option>'}</select></label>
                 <label class="fld"><span>系统提示（可选）</span><textarea id="ai-prompt" rows="5" placeholder="例如：优先用中文；涉及删除必须先说明风险。">${esc(settings.systemPrompt || '')}</textarea><div class="hint">最多 1500 字，追加在只读安全规则之后。</div></label>
                 <div class="ai-safety">
-                  <div class="ai-safety-row">${icon('check', 13)} 只读上下文：仪表盘、告警、容器状态、终端最近输出</div>
+                  <div class="ai-safety-row">${icon('check', 13)} 只读上下文：仪表盘、告警、容器状态、终端最近输出；优化模型可请求全部 GET API</div>
                   <div class="ai-safety-row">${icon('check', 13)} 写操作仍需界面 preview + 你本人确认</div>
                   <div class="ai-safety-row">${icon('lock', 13)} 模型 Key 加密存储，默认只显示掩码；查看明文需管理员二次确认并写审计</div>
                 </div>
@@ -103,10 +180,19 @@
             </div>
           </div>
 
-          <div class="card mt10 fade-up ai-improve-card">
-            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">只读体检 · AI 生成 · 需你确认后由开发者/Agent 落地</div></div><div class="spacer"></div>${improvement && improvement.items.length ? '<span class="badge ok">' + improvement.items.length + ' 项</span>' : '<span class="badge warn">待体检</span>'}</div>
+          <div class="card mt10 fade-up ai-chat-card">
+            <div class="card-head"><div><div class="card-title">管家对话 · 接管 FnBox</div><div class="card-sub">同时问已勾选的接管模型；每个模型独立回答，失败不影响其它模型</div></div><div class="spacer"></div><span class="badge ${(settings.takeoverModels || []).length ? 'ok' : 'warn'}" id="ai-chat-badge">${(settings.takeoverModels || []).length ? (settings.takeoverModels || []).length + ' 个模型' : '未选模型'}</span></div>
             <div class="card-body">
-              ${improvement && improvement.items.length ? `<div class="ai-improve-summary">${esc(improvement.items[0].summary || '')}</div><div class="ai-improve-list">${improvement.items.map((it) => `<div class="ai-improve-item"><span class="ai-prio ${esc((it.priority || 'P1').toLowerCase())}">${esc(it.priority || 'P1')}</span><div><b>${esc(it.title)}</b><div class="dim tiny mt4">${esc(it.problem || '')}</div><div class="small mt6"><span class="dim">改法：</span>${esc(it.change || '')}</div><div class="dim tiny mt4">验收：${esc(it.accept || '—')} · 风险：${esc(it.risk || '—')}</div></div></div>`).join('')}</div>` : `<div class="ai-empty">${icon('info', 18)}<div>开启“自动完善优化 FnBox”后，这里会出现按优先级排序的改进项；也可先点“立即体检”。</div></div>`}
+              <div class="ai-chat-out" id="ai-chat-out"><div class="ai-empty">${icon('info', 18)}<div>先在「接管 FnBox」里勾选 1 个或多个模型，再在这里提问。多选时会并行调用，分别展示回答。</div></div></div>
+              <textarea class="ai-chat-input" id="ai-chat-input" rows="3" placeholder="例如：现在 Docker 和存储有什么风险？给我一个只读排查顺序。"></textarea>
+              <div class="row mt8"><span class="dim tiny">只读上下文 · 不执行写操作 · 多模型回答会标注来源</span><span class="spacer" style="flex:1"></span><button class="btn primary sm" id="ai-chat-send">${icon('play', 12)} 发送</button></div>
+            </div>
+          </div>
+
+          <div class="card mt10 fade-up ai-improve-card">
+            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">全范围只读体检 · ${s.coverage?.get || 0}/${s.coverage?.total || 0} 个 GET API 可被模型请求 · 写操作仍需你确认</div></div><div class="spacer"></div>${records().length ? '<span class="badge ok">' + records().reduce((n, r) => n + (r.items || []).length, 0) + ' 项</span>' : '<span class="badge warn">待体检</span>'}</div>
+            <div class="card-body">
+              ${records().length ? records().map((r) => `<div class="ai-improve-run"><div class="ai-improve-run-head"><b>${esc(r.providerName || '模型')}</b><span class="dim tiny">${esc(r.model || '')}${r.at ? ' · ' + new Date(r.at).toLocaleString() : ''}</span></div>${r.summary ? `<div class="ai-improve-summary">${esc(r.summary)}</div>` : ''}<div class="ai-improve-list">${(r.items || []).map((it) => `<div class="ai-improve-item"><span class="ai-prio ${esc((it.priority || 'P1').toLowerCase())}">${esc(it.priority || 'P1')}</span><div><b>${esc(it.title)}</b><div class="dim tiny mt4">${esc(it.problem || '')}</div><div class="small mt6"><span class="dim">改法：</span>${esc(it.change || '')}</div><div class="dim tiny mt4">验收：${esc(it.accept || '—')} · 风险：${esc(it.risk || '—')}</div></div></div>`).join('')}</div></div>`).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 FnBox」勾选 1 个或多个模型，再点“立即体检”。每个模型会独立生成清单。</div></div>`}
             </div>
           </div>
 
@@ -185,7 +271,11 @@
       async function saveSettings() {
         const takeover = host.querySelector('#ai-takeover').checked;
         const autoImprove = host.querySelector('#ai-autoimprove').checked;
-        const body = { takeover, autoImprove, defaultProviderId: host.querySelector('#ai-default').value, systemPrompt: host.querySelector('#ai-prompt').value };
+        const takeoverModels = selectedFor('takeover');
+        const improveModels = selectedFor('improve');
+        if (takeover && !takeoverModels.length) { toast('接管已开启，但还没有勾选模型', 'warn'); return; }
+        if (autoImprove && !improveModels.length) { toast('自动完善已开启，但还没有勾选模型', 'warn'); return; }
+        const body = { takeover, autoImprove, defaultProviderId: host.querySelector('#ai-default').value, takeoverModels, improveModels, systemPrompt: host.querySelector('#ai-prompt').value };
         try {
           const r = await ctx.api('/api/ai/settings', { method: 'POST', body: JSON.stringify(body) });
           status = unwrap(r);
@@ -200,9 +290,11 @@
         btn.disabled = true; btn.innerHTML = '体检中…';
         try {
           const r = await ctx.api('/api/ai/improve', { method: 'POST', body: '{}' });
-          improvement = { lastAt: (unwrap(r).at || Date.now()), items: [unwrap(r)] , autoImprove: true };
-          toast('体检完成，已生成改进清单', 'ok');
+          const d = unwrap(r);
+          const runs = d.runs || (d.items ? [d] : []);
+          toast(runs.length > 1 ? `${runs.length} 个模型完成体检` : '体检完成，已生成改进清单', 'ok');
           await load(); render();
+          if (d.failures && d.failures.length) toast(`有 ${d.failures.length} 个模型失败：${d.failures.map((f) => f.error).join('；').slice(0, 160)}`, 'warn', 6000);
         } catch (e) { toast(e.message, 'err', 5000); }
         finally { btn.disabled = false; btn.innerHTML = old; }
       }
@@ -259,6 +351,21 @@
         host.querySelector('#ai-add-btn')?.addEventListener('click', addProvider);
         host.querySelector('#ai-save')?.addEventListener('click', saveSettings);
         host.querySelector('#ai-improve-now')?.addEventListener('click', runImproveNow);
+        host.querySelector('#ai-chat-send')?.addEventListener('click', sendAiChat);
+        host.querySelector('#ai-chat-input')?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendAiChat(); }
+        });
+        ['takeover', 'improve'].forEach((purpose) => {
+          host.querySelectorAll(`[data-model-purpose="${purpose}"]`).forEach((input) => input.addEventListener('change', () => refreshPicker(purpose)));
+          host.querySelector(`[data-pick-all="${purpose}"]`)?.addEventListener('click', () => {
+            host.querySelectorAll(`[data-model-purpose="${purpose}"]`).forEach((x) => { x.checked = true; });
+            refreshPicker(purpose);
+          });
+          host.querySelector(`[data-pick-none="${purpose}"]`)?.addEventListener('click', () => {
+            host.querySelectorAll(`[data-model-purpose="${purpose}"]`).forEach((x) => { x.checked = false; });
+            refreshPicker(purpose);
+          });
+        });
         host.querySelectorAll('.ai-test').forEach((b) => b.addEventListener('click', () => testProvider(b.dataset.id, b)));
         host.querySelectorAll('.ai-reveal').forEach((b) => b.addEventListener('click', () => revealKey(b.dataset.id, b)));
         host.querySelectorAll('.ai-copy-key').forEach((b) => b.addEventListener('click', () => copyKey(b)));

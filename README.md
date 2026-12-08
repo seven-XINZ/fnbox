@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.16.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.16.1)
+[![Version](https://img.shields.io/badge/version-1.17.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.17.0)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
@@ -10,11 +10,18 @@
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
 
+## 1.17.0 更新重点
+
+- **AI 管家多模型按用途选择**：接管 FnBox 与 FnBox 优化各自可勾选 1–8 个模型，可同时开启，也可只开一个；旧单默认模型配置自动迁移。
+- **接管多模型对话**：新增「管家对话」卡片，多选模型并行回答、按模型分卡展示；单个模型失败不影响其它模型，限流按实际模型调用数计。
+- **FnBox 优化全范围读取**：规划上下文覆盖仪表盘、存储、Docker、告警、任务、作业、审计、账户、能力摘要与全部 270 条路由目录。
+- **全部 GET API 可只读调用**：模型可先请求最多 8 个只读 API，服务端用进程内 admin 会话真实读取后回灌；仅允许 `public`/`*.read` JSON、禁止下载/流式/导出，全部写审计。
+- **多模型体检**：每个优化模型独立生成改进清单并分组展示，失败隔离并落审计；验收 `npm run accept:terminal-ai` 37/0。
+
 ## 1.16.1 更新重点
 
 - **管理员可查看明文 Key**：AI 管家模型卡新增「查看 Key」，点击后二次确认，服务端 `POST /api/ai/providers/:id/reveal` 返回单次明文；列表/状态仍只给掩码。
 - **查看即审计**：每次查看写 `查看 AI 模型 Key`，标记 `danger`；响应 `Cache-Control: no-store`，界面 30 秒后自动隐藏，并可手动隐藏/复制。
-- 验收：`npm run accept:terminal-ai` 29/0。
 
 ## 1.16.0 更新重点
 
