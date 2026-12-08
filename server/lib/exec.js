@@ -107,6 +107,17 @@ function normalizeResult(child, opts, done) {
   });
 }
 
+/** 暴露执行面白名单与边界，供设置页/发布门禁只读核对；不返回任何凭据。 */
+export function execPosture() {
+  return {
+    shell: false,
+    whitelist: [...WHITELIST],
+    allowedDirs: [...ALLOWED_DIRS],
+    maxArgBytes: MAX_ARG,
+    rejectsShellMeta: true,
+  };
+}
+
 /** 启动长任务；返回 child，调用方自行监听 close。 */
 export function killTree(child, signal = 'SIGTERM') {
   if (!child || child.killed) return;

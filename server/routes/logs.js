@@ -90,6 +90,7 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
         if (body.source !== 'app') throw Object.assign(new Error('仅支持清空本应用日志'), { status: 400 });
+        if (String(body.confirm || '') !== 'CLEAR_LOGS') throw Object.assign(new Error('清空日志需要确认词 CLEAR_LOGS'), { status: 400, code: 'EPERM' });
         fs.writeFileSync(path.join(ctx.dataDir, 'app.log'), '');
         ctx.audit('清空应用日志', '');
         ctx.json(res, { ok: true });

@@ -112,6 +112,9 @@ export default function routes(ctx) {
       method: 'POST',
       path: '/api/alerts/clear',
       handler: async (req, res) => {
+        let body = {};
+        try { body = await ctx.readJson(req); } catch {}
+        if (String(body.confirm || '') !== 'CLEAR_ALERTS') throw Object.assign(new Error('清空告警需要确认词 CLEAR_ALERTS'), { status: 400, code: 'EPERM' });
         const alerts = ctx.store.get('alerts');
         alerts.events = [];
         ctx.store.set('alerts', alerts);

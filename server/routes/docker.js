@@ -412,6 +412,7 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const started = Date.now();
         const body = await ctx.readJson(req);
+        if (String(body.confirm || '') !== 'PRUNE') throw Object.assign(new Error('清理需要确认词 PRUNE'), { status: 400, code: 'EPERM' });
         const kind = String(body.kind || '');
         const r = await dockercli.pruneExecute(kind, body.ids);
         const detail = `kind=${kind} 请求 ${r.requested} 成功 ${r.succeeded} 失败 ${r.failed} ` +

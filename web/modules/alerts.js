@@ -116,7 +116,7 @@
           host.querySelector('#al-clear').addEventListener('click', async () => {
             const ok = await FB.confirm({ title: '清空告警', text: '所有告警记录将被删除。', okText: '清空' });
             if (!ok) return;
-            try { await ctx.api('/api/alerts/clear', { method: 'POST' }); load(); } catch (e) { FB.toast(e.message, 'err'); }
+            try { await ctx.api('/api/alerts/clear', { method: 'POST', body: JSON.stringify({ confirm: 'CLEAR_ALERTS' }) }); load(); } catch (e) { FB.toast(e.message, 'err'); }
           });
           host.querySelector('#al-hook-save').onclick = async () => {
             const el = host.querySelector('#alert-notify');

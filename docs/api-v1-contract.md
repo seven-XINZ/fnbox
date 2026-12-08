@@ -1,10 +1,10 @@
 # 核心 API v1 契约
 
-状态：`1.16.0` 起由 `routes-manifest.json` 生成四组全量契约；字段名与错误码冻结，minor 只做兼容性增补。`/api/v1/*` 四组别名已接入，内部复用现有 `/api/*` 路由并在响应层统一包 `data`；`/api/*` 保留到至少 `2.0`，避免现有前端和脚本立即断掉。
+状态：`1.16.0` 起由 `routes-manifest.json` 生成四组全量契约；字段名与错误码冻结，minor 只做兼容性增补。`1.20.0` 明确 `/api/v1/*` 是全部 `/api/*` 的稳定别名：服务端剥离前缀后复用现有路由，响应层统一包 `data`；四组（Docker/文件/存储/Job）有冻结契约与快照测试，其余路径按同一 envelope 渐进纳入。`/api/*` 保留到至少 `2.0`。
 
-> 实现说明：`1.15.x` 的别名覆盖 Docker / 文件 / 存储 / Job 四组的现有路径，返回统一 envelope；`/api/v1/files/download` 与 `/api/v1/jobs/{id}/log?download=1` 是二进制/流式响应，不包 envelope。`npm run api:check` 依次生成 `routes-manifest.json`、`openapi.json` 并做 schema 驱动断言：四组 61 条操作 100% 覆盖、25 条冻结响应契约、85 个源码错误码收敛。`npm run api:tamper` 删除一个响应字段后必须失败，作为 CI 反断言。运行时契约覆盖见 `npm test` 的 v1 envelope 断言。
+> 实现说明：`1.20.0` 的别名覆盖全部 `/api/*` 现有路径，返回统一 envelope；有冻结契约与快照测试的是 Docker / 文件 / 存储 / Job 四组；`/api/v1/files/download` 与 `/api/v1/jobs/{id}/log?download=1` 是二进制/流式响应，不包 envelope。`npm run api:check` 依次生成 `routes-manifest.json`、`openapi.json` 并做 schema 驱动断言：四组 63 条操作 100% 覆盖、25 条冻结响应契约、124 个源码错误码收敛。`npm run api:tamper` 删除一个响应字段后必须失败，作为 CI 反断言。运行时契约覆盖见 `npm test` 的 v1 envelope 断言。
 
-范围只包括四组：**Docker / 文件 / 存储 / Job**。其余页面接口先不进 v1，避免把不稳定能力提前承诺出去。
+冻结契约只包括四组：**Docker / 文件 / 存储 / Job**。其余页面接口可通过 `/api/v1/*` 调用并返回同一 envelope，但不承诺字段冻结；稳定后再逐组纳入快照测试。
 
 ## 一、通用规则
 

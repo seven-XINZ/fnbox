@@ -1,5 +1,8 @@
 {
-  "at": "2026-12-08T06:50:10.825Z",
+  "schema": "fnbox.release-gate.v2",
+  "at": "2026-12-08T11:31:51.762Z",
+  "version": "1.20.0",
+  "commit": "e853b30a5551311ce355a4104681649c89343b3f",
   "mode": "block",
   "pending": [
     {
@@ -24,5 +27,35 @@
   "missingFields": 0,
   "forced": false,
   "forceReason": "",
-  "pass": true
+  "pass": true,
+  "tests": {
+    "unit": {
+      "command": "npm run test:unit",
+      "status": "pass",
+      "passed": 199,
+      "failed": 0
+    },
+    "integration": {
+      "command": "npm test",
+      "status": "pass",
+      "passed": 210,
+      "failed": 0
+    },
+    "e2e": {
+      "command": "npm run test:e2e",
+      "status": "pass",
+      "passed": 29,
+      "failed": 0
+    }
+  },
+  "compat": {
+    "endpoint": "/api/compat",
+    "status": "runtime-handshake",
+    "verified": null
+  },
+  "procedureCount": 19,
+  "routeCount": 288,
+  "v1RouteCount": 63,
+  "breakingChanges": [],
+  "summary": "1.20.0 · e853b30 · pending=2 · procedures=19"
 }

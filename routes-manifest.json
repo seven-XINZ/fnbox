@@ -1,7 +1,7 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 286,
+  "routeCount": 288,
   "v1RouteCount": 63,
   "groups": {
     "Docker": [
@@ -2287,6 +2287,7 @@
       "responseKeys": [
         "blocking",
         "checks",
+        "jobs",
         "lastCheckedAt",
         "ok",
         "ready",
@@ -2308,6 +2309,7 @@
           "unverified",
           "warnings",
           "streams",
+          "jobs",
           "lastCheckedAt",
           "retryAfterSec"
         ]
@@ -2361,6 +2363,50 @@
       "responseKeys": [],
       "responseVariants": [],
       "responseDynamic": true
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "GET",
+      "path": "/api/dashboard/mobile",
+      "v1Path": "/api/v1/dashboard/mobile",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "GET",
+      "path": "/api/release",
+      "v1Path": "/api/v1/release",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ],
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
     },
     {
       "module": "system",
@@ -5204,7 +5250,7 @@
           "security"
         ]
       ],
-      "responseDynamic": false
+      "responseDynamic": true
     },
     {
       "module": "settings",
@@ -8445,15 +8491,21 @@
       "write": false,
       "params": [],
       "responseKeys": [
+        "confirmKinds",
         "count",
         "ok",
-        "procedures"
+        "planKinds",
+        "procedures",
+        "routes"
       ],
       "responseVariants": [
         [
           "ok",
           "count",
-          "procedures"
+          "planKinds",
+          "confirmKinds",
+          "procedures",
+          "routes"
         ]
       ],
       "responseDynamic": false
@@ -8469,6 +8521,7 @@
       "write": false,
       "params": [],
       "responseKeys": [
+        "mobile",
         "nav",
         "ok",
         "pages",
@@ -8479,7 +8532,8 @@
           "ok",
           "role",
           "pages",
-          "nav"
+          "nav",
+          "mobile"
         ]
       ],
       "responseDynamic": false

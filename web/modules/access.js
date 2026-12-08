@@ -103,7 +103,7 @@
             body: `<div class="col" style="gap:10px">
               <label class="fld"><span>名称</span><input id="nt-name" placeholder="例如：家庭自动化" maxlength="60" /></label>
               <label class="fld"><span>角色作用域</span><select id="nt-role"><option value="viewer">只读（viewer）</option><option value="operator">运维（operator）</option><option value="admin">管理员（admin）</option></select></label>
-              <div class="hint dim tiny">Token 不需要密码；权限仍受角色与权限矩阵约束，可随时吊销。</div>
+              <div class="hint dim tiny">Token 默认 90 天有效，创建时固化角色权限快照；权限仍受角色矩阵约束，可随时吊销或轮换。</div>
             </div>`,
             onOk: async (box) => {
               const name = box.querySelector('#nt-name').value.trim();

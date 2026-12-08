@@ -46,3 +46,32 @@ export async function buildDashboard(ctx, session = null) {
     },
   };
 }
+
+/** 移动端轻量仪表盘：不返回网卡明细与卷设备树，只保留首屏指标。 */
+export async function buildMobileDashboard(ctx, session = null) {
+  const full = await buildDashboard(ctx, session);
+  const m = full.metrics || {};
+  const mem = m.mem || {};
+  const docker = full.docker || { available: false };
+  return {
+    ok: true,
+    at: Date.now(),
+    version: ctx.version || '',
+    metrics: {
+      cpuPct: Number(m.cpu?.pct || 0),
+      iowaitPct: Number(m.cpu?.iowaitPct || 0),
+      memPct: Number(mem.pct || 0),
+      memUsed: Number(mem.used || 0),
+      memTotal: Number(mem.total || 0),
+      swapPct: Number(mem.swapPct || 0),
+      load1: Number(m.load?.one || 0),
+      uptime: Number(full.system?.uptime || 0),
+    },
+    volumes: (full.volumes || []).map((v) => ({ mount: v.mount, total: v.total, used: v.used, pct: v.pct })).slice(0, 6),
+    docker: { available: !!docker.available, containers: docker.containers || 0, running: docker.running || 0, stopped: docker.stopped || 0 },
+    alerts: { open: full.alerts?.open || 0, unread: full.alerts?.unread || 0, last: full.alerts?.last ? { level: full.alerts.last.level, title: full.alerts.last.title, at: full.alerts.last.at } : null },
+    tasks: { count: full.tasks?.count || 0, enabled: full.tasks?.enabled || 0, failed: full.tasks?.failed || 0 },
+    fnos: { authAvailable: !!full.fnos?.authAvailable, version: full.fnos?.version || '', currentUser: full.fnos?.currentUser || '' },
+    caps: full.capsSummary || {},
+  };
+}

@@ -554,11 +554,23 @@ async function main() {
   const role = await call('POST', '/api/access/roles', { user: 'seven', role: 'operator' }, authHeaders);
   const apiTok = await call('POST', '/api/access/tokens', { name: 'ci', role: 'viewer' }, authHeaders);
   const roles = await call('GET', '/api/access/roles', null, authHeaders);
-  (role.status === 200 && apiTok.status === 200 && apiTok.data.data.token.startsWith('fbx_') && !roles.data.data.tokens.some((t) => t.hash) ? ok : bad)('角色与 API Token（明文仅返回一次）', 'role=' + role.data.data.roles.seven);
+  (role.status === 200 && apiTok.status === 200 && apiTok.data.data.token.startsWith('fbx_') && !roles.data.data.tokens.some((t) => t.hash) ? ok : bad)('角色与 API Token（明文仅返回一次）', 'role=' + role.data.data.assignments.seven);
   const nav119 = await call('GET', '/api/nav', null, authHeaders);
   (nav119.status === 200 && nav119.data.pages.length === 23 && nav119.data.nav.some((p) => p.id === 'access') ? ok : bad)('1.19 导航 23 页与接入页', 'pages=' + (nav119.data.pages || []).length);
   const acc119 = await call('GET', '/api/access/roles', null, authHeaders);
   (acc119.status === 200 && Array.isArray(acc119.data.data.tokens) ? ok : bad)('接入与令牌聚合数据');
+  const catalog = acc119.data.data.roles || {};
+  (catalog.viewer && Array.isArray(catalog.viewer.perms) && catalog.viewer.perms.length > 0
+    && catalog.operator && Array.isArray(catalog.operator.perms)
+    && catalog.admin && catalog.admin.perms.includes('*') ? ok : bad)('1.20 角色目录显式 perms', `viewer=${(catalog.viewer?.perms || []).length}`);
+  (apiTok.data.data.expiresAt > Date.now() && apiTok.data.data.expiresAt - Date.now() <= 91 * 86400000
+    && Array.isArray(apiTok.data.data.permissions) && apiTok.data.data.permissions.length ? ok : bad)('1.20 Token 默认 90 天且固化 perms');
+  const legacyName = await call('POST', '/api/access/tokens', { name: 'accept-1.20', role: 'admin' }, authHeaders);
+  (legacyName.status === 400 && legacyName.data.code === 'EPERM' ? ok : bad)('1.20 验收/临时 Token 名称被拒', legacyName.data.code);
+  const mobile = await call('GET', '/api/dashboard/mobile', null, authHeaders);
+  (mobile.status === 200 && mobile.data.metrics && !mobile.data.network && Array.isArray(mobile.data.volumes) ? ok : bad)('1.20 移动端轻量仪表盘');
+  const rel = await call('GET', '/api/release', null, authHeaders);
+  (rel.status === 200 && ['pass', 'fail', 'missing', 'invalid'].includes(rel.data.data.status) ? ok : bad)('1.20 发布闸门只读端点', rel.data.data.status);
   const pv = await call('POST', '/api/apps/deploy/preview', { id: 'jellyfin', port: 18096 }, authHeaders);
   (pv.status === 200 && pv.data.planId && /services:/.test(pv.data.compose || '') ? ok : bad)('应用部署预演生成 planId 与 compose', pv.data.planId || '');
   const plans119 = await call('GET', '/api/ai/plans', null, authHeaders);

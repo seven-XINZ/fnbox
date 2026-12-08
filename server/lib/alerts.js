@@ -14,6 +14,7 @@ export const DEFAULT_RULES = Object.freeze({
   temp: 75,
   load: 0,
   swapPct: 80,
+  iowaitPct: 30,
   dropsDelta: 500,
   guardDelta: 50,
   images: 200,
@@ -145,6 +146,10 @@ export async function evaluate(ctx, opts = {}) {
   sig('cpu', metrics.cpu.pct, rules.cpu, '%');
   if (rules.cpu > 0 && metrics.cpu.pct >= rules.cpu) {
     add('cpu', 'warn', `CPU 使用率 ${metrics.cpu.pct}% 超过阈值 ${rules.cpu}%`, { value: metrics.cpu.pct, threshold: rules.cpu, unit: '%' }, 'cpu');
+  }
+  sig('iowait', metrics.cpu?.iowaitPct || 0, rules.iowaitPct, '%');
+  if (rules.iowaitPct > 0 && (metrics.cpu?.iowaitPct || 0) >= rules.iowaitPct) {
+    add('iowait', 'warn', `IO 等待 ${metrics.cpu.iowaitPct}% 超过阈值 ${rules.iowaitPct}%`, { value: metrics.cpu.iowaitPct, threshold: rules.iowaitPct, unit: '%' }, 'iowait');
   }
   sig('mem', metrics.mem.pct, rules.mem, '%');
   if (rules.mem > 0 && metrics.mem.pct >= rules.mem) {

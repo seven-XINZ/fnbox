@@ -723,6 +723,8 @@ export default function routes(ctx) {
       method: 'POST',
       path: '/api/media/deploy/:id/:action',
       handler: async (req, res, p) => {
+        const body = p.action === 'remove' ? await ctx.readJson(req) : {};
+        if (p.action === 'remove' && String(body.confirm || '') !== 'REMOVE_MEDIA') throw fail('移除部署需要确认词 REMOVE_MEDIA', 400, 'EPERM');
         const list = ctx.store.get('deploy') || [];
         const entry = list.find((d) => d.id === p.id && deployKind(d));
         if (!entry) throw fail('部署记录不存在', 404);

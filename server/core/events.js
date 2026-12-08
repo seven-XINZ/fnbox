@@ -12,7 +12,7 @@ import path from 'node:path';
 const RING = 500;
 const RETENTION_DAYS = 7;
 const MAX_PER_SEC = 20;
-const MAX_CLIENTS = 64;
+const MAX_CLIENTS = Math.max(8, Number(process.env.SS_STREAM_MAX_CLIENTS) || 64);
 
 let seq = 0;
 let dataDir = '';

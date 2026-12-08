@@ -1,9 +1,10 @@
 import os from 'node:os';
 import fs from 'node:fs';
+import path from 'node:path';
 import * as proc from '../lib/proc.js';
 import * as dockercli from '../lib/dockercli.js';
 import * as capsLib from '../lib/caps.js';
-import { buildDashboard } from '../core/dashboard.js';
+import { buildDashboard, buildMobileDashboard } from '../core/dashboard.js';
 import { probe as probeCompat } from '../lib/compat.js';
 
 export default function routes(ctx) {
@@ -84,6 +85,7 @@ export default function routes(ctx) {
           ok, status, ready: ok, ts: Date.now(),
           checks: publicChecks, blocking: blocking.map(([k, v]) => ({ name: k, code: v.code })),
           unverified, warnings, streams: { ok: !streamStats.pressure, clients: streamStats.clients, max: streamStats.maxClients },
+          jobs: { running: ctx.jobs?.activeCount?.() || 0, queued: ctx.jobs?.queuedCount?.() || 0, limits: ctx.jobs?.limits?.() || null },
           lastCheckedAt: data.lastCheckedAt || data.at || data.ts || null,
           retryAfterSec: ok ? 0 : 10,
         }, ok ? 200 : 503);
@@ -114,6 +116,31 @@ export default function routes(ctx) {
       path: '/api/dashboard',
       handler: async (req, res, _p, { session }) => {
         ctx.json(res, await buildDashboard(ctx, session));
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/dashboard/mobile',
+      handler: async (req, res, _p, { session }) => {
+        ctx.json(res, await buildMobileDashboard(ctx, session));
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/release',
+      handler: async (req, res) => {
+        const candidates = ['release/release-gate-latest.json', 'docs/release-gate-latest.json'];
+        for (const rel of candidates) {
+          try {
+            const p = path.join(ctx.root, rel);
+            if (!fs.existsSync(p)) continue;
+            const gate = JSON.parse(fs.readFileSync(p, 'utf8'));
+            return ctx.json(res, { ok: true, data: { status: gate.pass ? 'pass' : 'fail', file: rel, gate } });
+          } catch (e) {
+            return ctx.json(res, { ok: true, data: { status: 'invalid', file: rel, error: e.message, fixHint: '重新运行 npm run release:gate' } });
+          }
+        }
+        ctx.json(res, { ok: true, data: { status: 'missing', files: candidates, fixHint: '运行 npm run release:gate 生成发布闸门产物' } });
       },
     },
     {

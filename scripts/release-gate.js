@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const block = process.argv.includes('--block');
@@ -42,16 +43,49 @@ for (const token of tokens) {
   }
   if (it.evidence && !fs.existsSync(path.join(ROOT, it.evidence))) { fail(`${token} evidence 不存在：${it.evidence}`); bad++; }
 }
+let commit = '';
+try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch {}
+let pkg = {};
+try { pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')); } catch {}
+let manifest = {};
+try { manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'routes-manifest.json'), 'utf8')); } catch {}
+let procedureCount = 0;
+try {
+  const registryMod = await import('../server/lib/procedure/registry.js');
+  procedureCount = registryMod.listProcedures().length;
+} catch {}
+const tested = {
+  unit: { command: 'npm run check', status: 'pending' },
+  integration: { command: 'npm test', status: 'pending' },
+  e2e: { command: 'npm run e2e:contract', status: 'pending' },
+};
+const envTests = process.env.FNBOX_TEST_SUMMARY;
+if (envTests) {
+  try { Object.assign(tested, JSON.parse(envTests)); } catch {}
+}
 const result = {
+  schema: 'fnbox.release-gate.v2',
   at: new Date().toISOString(),
+  version: pkg.version || '',
+  commit,
   mode: block ? 'block' : 'warn',
   pending: [...tokens].map((id) => ({ id, ...(items.get(id) || {}) })),
   missingFields: bad,
   forced: !!forceWithReason,
   forceReason: forceWithReason || '',
   pass: bad === 0 || !!forceWithReason,
+  tests: tested,
+  compat: { endpoint: '/api/compat', status: 'runtime-handshake', verified: null },
+  procedureCount,
+  routeCount: Number(manifest.routeCount || (Array.isArray(manifest) ? manifest.length : 0)) || 0,
+  v1RouteCount: Number(manifest.v1RouteCount || 0) || 0,
+  breakingChanges: [],
+  summary: `${pkg.version || '?'} · ${commit.slice(0, 7) || 'no-git'} · pending=${tokens.size} · procedures=${procedureCount}`,
 };
 fs.writeFileSync(outPath, JSON.stringify(result, null, 2) + '\n');
+const releaseDir = path.join(ROOT, 'release');
+fs.mkdirSync(releaseDir, { recursive: true });
+fs.writeFileSync(path.join(releaseDir, 'release-gate-latest.json'), JSON.stringify(result, null, 2) + '\n');
 const rows = result.pending.map((p) => `| ${p.id || ''} | ${p.owner || ''} | ${p.targetVersion || ''} | ${p.impact || ''} | ${p.degrade || ''} | ${p.evidence || ''} |`).join('\n');
 const md = [`# 发布挂起项（自动生成）`, '', `生成时间：${result.at}`, `模式：${result.mode}${result.forced ? ` · 豁免：${result.forceReason}` : ''}`, '', `| ID | Owner | 目标版本 | 影响面 | 降级说明 | 证据 |`, `|---|---|---|---|---|---|`, rows || '| — | — | — | 无 | 无 | — |', ''].join('\n');
 fs.writeFileSync(pendingDocPath, md);

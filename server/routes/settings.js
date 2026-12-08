@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { execPosture } from '../lib/exec.js';
 import { setRootEnabled } from '../lib/privilege.js';
 import * as terminal from '../lib/terminal.js';
 
@@ -24,7 +25,7 @@ export default function routes(ctx) {
       path: '/api/settings/security',
       perm: 'settings.read',
       handler: async (req, res) => {
-        ctx.json(res, { ok: true, security: ctx.rootState() });
+        ctx.json(res, { ok: true, security: { ...ctx.rootState(), exec: execPosture(), localBreakGlass: { enabled: false, mode: 'fnOS SSO + local account', note: '本地 break-glass 默认关闭；紧急恢复见 docs/1.20.0-security-mobile.md' } } });
       },
     },
     {

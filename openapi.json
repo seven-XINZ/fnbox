@@ -2,11 +2,11 @@
   "openapi": "3.0.3",
   "info": {
     "title": "fnbox Core API v1（全量四组）",
-    "version": "1.19.8",
+    "version": "1.20.0",
     "x-contract-version": "1.16.0",
     "x-frozen-fields": true,
     "x-generated-from": "routes-manifest.json",
-    "x-manifest-sha256": "505b8ed0aec72a11ae037d491e01439e22ec3141176f48ea0569e860b3a0f07f",
+    "x-manifest-sha256": "f51fb309a7d053ba468803613130f89fbea2c2c935321f975947c1a32f5e5f06",
     "x-generated-by": "scripts/build-openapi.js",
     "description": "Docker / 文件 / 存储 / Job 四组全量 /api/v1 别名。字段冻结由 scripts/api-check.js 对照 routes-manifest.json 的 responseKeys 校验；错误码枚举由源码扫描收敛。高危写操作先 preview 再确认执行。"
   },

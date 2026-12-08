@@ -233,7 +233,7 @@ import mcpRoutes from './routes/mcp.js';
 import terminalRoutes from './routes/terminal.js';
 import aiRoutes from './routes/ai.js';
 import weatherRoutes from './routes/weather.js';
-import { permFor, can } from './core/perms.js';
+import { permFor, can, tokenPermits } from './core/perms.js';
 
 const table = [];
 const modules = [
@@ -402,6 +402,7 @@ async function handle(req, res) {
         session = {
           sid: 'internal', user: 'ai-steward', role: 'admin', csrf: '', token: true,
           source: 'ai-internal', internal: true, tokenId: internalTokenId(token),
+          perms: ['*'],
         };
       } else if (!PUBLIC.has(urlPath)) {
         ctx.audit('AI 内部令牌拒绝', `${req.method} ${urlPath}`, {
@@ -424,8 +425,16 @@ async function handle(req, res) {
         const hash = crypto.createHash('sha256').update(bearer).digest('hex');
         const hit = (settings.access?.tokens || []).find((t) => t.hash === hash);
         if (hit) {
-          if (hit.expiresAt && Date.now() >= Number(hit.expiresAt)) {
+          if (!Number(hit.expiresAt)) {
+            ctx.json(res, { ok: false, error: 'Token 缺少有效期，已拒绝', code: 'ETOKENEXPIRED', message: 'Token 缺少有效期，已拒绝' }, 401);
+            return;
+          }
+          if (Date.now() >= Number(hit.expiresAt)) {
             ctx.json(res, { ok: false, error: 'Token 已过期', code: 'ETOKENEXPIRED', message: 'Token 已过期' }, 401);
+            return;
+          }
+          if (!Array.isArray(hit.perms) || !hit.perms.length) {
+            ctx.json(res, { ok: false, error: 'Token 缺少权限快照，请重新创建', code: 'EPERM', message: 'Token 缺少权限快照，请重新创建' }, 403);
             return;
           }
           hit.lastAt = Date.now();
@@ -438,7 +447,7 @@ async function handle(req, res) {
             token: true,
             tokenId: hit.id,
             tokenName: hit.name,
-            perms: Array.isArray(hit.perms) ? hit.perms : null,
+            perms: hit.perms,
           };
         }
       } catch {}
@@ -461,7 +470,7 @@ async function handle(req, res) {
           return;
         }
       }
-      const tokenDenied = !!(session.token && Array.isArray(session.perms) && !session.perms.includes(route.perm));
+      const tokenDenied = !!(session.token && !tokenPermits(session, route.perm));
       const permOk = can(session.role, route.perm, req.method, urlPath) && !tokenDenied;
       const previewOk = !!route.previewRead && req.method === 'POST'
         && !tokenDenied && can(session.role, route.perm, 'GET', urlPath);
@@ -558,6 +567,26 @@ try {
   ensureSchema(ctx);
 } catch (e) {
   console.error('[fnbox] config schema migrate failed', e.message);
+}
+
+/* 1.20：一次性清理永久/验收 Token，并给旧 Token 固化角色权限快照。 */
+try {
+  const { migrateAccess } = await import('./lib/access-policy.js');
+  const settings = store.get('settings') || {};
+  const migrated = migrateAccess(settings.access || { roles: {}, tokens: [] });
+  if (migrated.changed) {
+    settings.access = migrated.access;
+    store.set('settings', settings);
+    if (migrated.revoked.length) {
+      audit(store, 'token.migrate 清理旧 Token', `${migrated.revoked.length} 个`, {
+        who: 'system', actor: 'system', result: 'ok', root: true,
+        after: { revoked: migrated.revoked },
+      });
+      console.warn(`[fnbox] token migration revoked ${migrated.revoked.length} legacy token(s)`);
+    }
+  }
+} catch (e) {
+  console.error('[fnbox] token migration failed', e.message);
 }
 
 server.listen(PORT, BIND, () => {

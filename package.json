@@ -1,6 +1,6 @@
 {
   "name": "fnbox",
-  "version": "1.19.9",
+  "version": "1.20.0",
   "private": true,
   "description": "飞牛全范围管理助手 —— 原生 .fpk，零第三方依赖",
   "type": "module",
@@ -38,7 +38,10 @@
     "accept:jobs:incremental": "node scripts/accept-jobs-incremental.js",
     "nav:caps": "node scripts/nav-caps-check.mjs",
     "procedure:registry": "node scripts/procedure-registry-check.mjs",
-    "verify:store": "node scripts/verify-store-package.mjs"
+    "verify:store": "node scripts/verify-store-package.mjs",
+    "test:unit": "node scripts/check.mjs && node --test test/unit/*.test.mjs",
+    "test:integration": "node scripts/selftest.mjs",
+    "test:e2e": "node scripts/e2e-contract.js"
   },
   "dependencies": {},
   "devDependencies": {},

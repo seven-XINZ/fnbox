@@ -187,6 +187,7 @@ export function list(opts = {}) {
 
 export function activeCount() { return running.size; }
 export function queuedCount() { return queue.length; }
+export function limits() { return { maxConcurrent: MAX_CONCURRENT, maxLogLines: MAX_LOG, idempotencyMs: IDEM_MS }; }
 
 function drain() {
   while (running.size < MAX_CONCURRENT && queue.length) {

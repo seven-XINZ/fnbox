@@ -1,6 +1,6 @@
 import { navFor, navMeta } from '../core/perms.js';
 import { summary } from '../lib/caps.js';
-import { listProcedures } from '../lib/procedure/registry.js';
+import { listProcedures, destructiveRoutes } from '../lib/procedure/registry.js';
 
 export default function routes(ctx) {
   return [
@@ -20,7 +20,7 @@ export default function routes(ctx) {
       perm: 'dashboard.read',
       handler: async (req, res) => {
         const procedures = listProcedures();
-        ctx.json(res, { ok: true, count: procedures.length, procedures });
+        ctx.json(res, { ok: true, count: procedures.length, planKinds: procedures.filter((p) => p.mode !== 'confirm').length, confirmKinds: procedures.filter((p) => p.mode === 'confirm').length, procedures, routes: destructiveRoutes() });
       },
     },
     {
@@ -29,7 +29,7 @@ export default function routes(ctx) {
       perm: 'dashboard.read',
       handler: async (req, res, _p, { session }) => {
         const role = session ? session.role : 'admin';
-        ctx.json(res, { ok: true, role, pages: navMeta(), nav: navFor(role) });
+        ctx.json(res, { ok: true, role, pages: navMeta(), nav: navFor(role), mobile: { breakpoint: 640, minTouchTarget: 44, tableMode: 'cards', viewport: '390x844' } });
       },
     },
   ];

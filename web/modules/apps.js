@@ -164,7 +164,7 @@
               const ok = await FB.confirm({ title: '移除部署', text: '将执行 compose down 并删除部署记录（数据目录保留）。', okText: '移除' });
               if (!ok) return;
             }
-            try { await ctx.api(`/api/apps/deploy/${b.dataset.id}/${b.dataset.act}`, { method: 'POST' }); FB.toast('已提交'); setTimeout(load, 1200); }
+            try { await ctx.api(`/api/apps/deploy/${b.dataset.id}/${b.dataset.act}`, { method: 'POST', body: b.dataset.act === 'remove' ? JSON.stringify({ confirm: 'REMOVE_APP' }) : undefined }); FB.toast('已提交'); setTimeout(load, 1200); }
             catch (e) { FB.toast(e.message, 'err'); }
           }));
           host.querySelectorAll('.js-compose').forEach((b) => b.addEventListener('click', async () => {

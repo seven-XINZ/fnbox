@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
@@ -8,16 +7,37 @@ import {
 } from '../lib/adminops.js';
 import { listSessions, dropSession } from '../lib/security.js';
 import { nextRun, parseCron, runTask } from '../lib/scheduler.js';
+import { roleCatalog, allPermissions } from '../core/perms.js';
+import { issueTokenRecord, rotateTokenRecord, migrateAccess, TOKEN_DEFAULT_TTL_MS } from '../lib/access-policy.js';
 
 function fail(message, status = 400, code = '') { return Object.assign(new Error(message), { status, code: code || undefined }); }
 function access(ctx) {
   const settings = ctx.store.get('settings') || {};
-  return settings.access && typeof settings.access === 'object' ? settings.access : { roles: {}, tokens: [] };
+  const migrated = migrateAccess(settings.access && typeof settings.access === 'object' ? settings.access : { roles: {}, tokens: [] });
+  if (migrated.changed) {
+    settings.access = migrated.access;
+    ctx.store.set('settings', settings);
+  }
+  return migrated.access;
 }
 function saveAccess(ctx, next) {
   const settings = ctx.store.get('settings') || {};
   settings.access = next;
   ctx.store.set('settings', settings);
+}
+function tokenView(t) {
+  return {
+    id: t.id,
+    name: t.name,
+    role: t.role,
+    perms: Array.isArray(t.perms) ? t.perms : [],
+    expiresAt: t.expiresAt || null,
+    expiresInDays: t.expiresAt ? Math.max(0, Math.ceil((Number(t.expiresAt) - Date.now()) / 86400000)) : null,
+    createdAt: t.createdAt,
+    rotatedAt: t.rotatedAt || null,
+    lastAt: t.lastAt,
+    prefix: t.prefix,
+  };
 }
 const runningTasks = new Set();
 
@@ -207,7 +227,16 @@ export default function routes(ctx) {
       path: '/api/access/roles',
       handler: async (req, res) => {
         const a = access(ctx);
-        ctx.json(res, { ok: true, data: { roles: a.roles || {}, tokens: (a.tokens || []).map((t) => ({ id: t.id, name: t.name, role: t.role, perms: t.perms || null, expiresAt: t.expiresAt || null, createdAt: t.createdAt, rotatedAt: t.rotatedAt || null, lastAt: t.lastAt, prefix: t.prefix })) } });
+        ctx.json(res, {
+          ok: true,
+          data: {
+            roles: roleCatalog(),
+            assignments: a.roles || {},
+            permissions: allPermissions(),
+            tokenTtlDays: TOKEN_DEFAULT_TTL_MS / 86400000,
+            tokens: (a.tokens || []).map(tokenView),
+          },
+        });
       },
     },
     {
@@ -221,7 +250,7 @@ export default function routes(ctx) {
         a.roles = { ...(a.roles || {}), [String(body.user || '')]: role };
         saveAccess(ctx, a);
         ctx.audit('设置角色', `${body.user} → ${role}`, { root: true });
-        ctx.json(res, { ok: true, data: { roles: a.roles } });
+        ctx.json(res, { ok: true, data: { assignments: a.roles, roles: roleCatalog() } });
       },
     },
     {
@@ -246,24 +275,25 @@ export default function routes(ctx) {
         const role = String(body.role || 'viewer');
         if (!['admin', 'operator', 'viewer'].includes(role)) throw fail('角色无效', 400);
         const permsInput = body.permissions !== undefined ? body.permissions : body.perms;
-        let perms = null;
-        if (permsInput !== undefined && permsInput !== null) {
-          if (!Array.isArray(permsInput) || permsInput.some((x) => typeof x !== 'string' || !x)) throw fail('permissions 必须是非空字符串数组', 400, 'EPERM');
-          perms = [...new Set(permsInput)];
+        if (permsInput !== undefined && permsInput !== null && (!Array.isArray(permsInput) || permsInput.some((x) => typeof x !== 'string' || !x))) {
+          throw fail('permissions 必须是非空字符串数组', 400, 'EPERM');
         }
         let expiresAt = 0;
         if (body.expiresAt !== undefined && body.expiresAt !== null && body.expiresAt !== '') {
-          const rawExp = typeof body.expiresAt === 'number' ? body.expiresAt : Date.parse(String(body.expiresAt));
-          if (!Number.isFinite(rawExp) || rawExp <= 0) throw fail('expiresAt 必须是毫秒时间戳或可解析日期', 400, 'EPERM');
-          expiresAt = Number(rawExp);
+          expiresAt = typeof body.expiresAt === 'number' ? body.expiresAt : Date.parse(String(body.expiresAt));
+          if (!Number.isFinite(expiresAt)) throw fail('expiresAt 必须是毫秒时间戳或可解析日期', 400, 'EPERM');
         }
-        const raw = 'fbx_' + crypto.randomBytes(24).toString('hex');
+        let issued;
+        try {
+          issued = issueTokenRecord({ name: body.name, role, perms: permsInput, expiresAt });
+        } catch (e) {
+          throw fail(e.message, e.status || 400, e.code || 'EPERM');
+        }
         const a = access(ctx);
-        const rec = { id: crypto.randomBytes(5).toString('hex'), name: String(body.name || 'token'), role, perms, expiresAt, prefix: raw.slice(0, 12), hash: crypto.createHash('sha256').update(raw).digest('hex'), createdAt: Date.now(), lastAt: 0 };
-        a.tokens = [...(a.tokens || []), rec];
+        a.tokens = [...(a.tokens || []), issued.record];
         saveAccess(ctx, a);
-        ctx.audit('创建 API Token', `${rec.name} · ${role} · ${rec.prefix}`, { root: true });
-        ctx.json(res, { ok: true, data: { id: rec.id, token: raw, role, name: rec.name, permissions: rec.perms, expiresAt: rec.expiresAt || null, note: '仅本次显示，明文不落盘' } });
+        ctx.audit('token.create 创建 API Token', `${issued.record.name} · ${role} · ${issued.record.prefix}`, { root: true, after: { tokenId: issued.record.id, expiresAt: issued.record.expiresAt, perms: issued.record.perms } });
+        ctx.json(res, { ok: true, data: { id: issued.record.id, token: issued.token, role, name: issued.record.name, permissions: issued.record.perms, expiresAt: issued.record.expiresAt, note: '仅本次显示，明文不落盘' } });
       },
     },
     {
@@ -273,15 +303,10 @@ export default function routes(ctx) {
         const a = access(ctx);
         const rec = (a.tokens || []).find((t) => t.id === p.id);
         if (!rec) throw fail('Token 不存在', 404);
-        const raw = 'fbx_' + crypto.randomBytes(24).toString('hex');
-        rec.prefix = raw.slice(0, 12);
-        rec.hash = crypto.createHash('sha256').update(raw).digest('hex');
-        rec.createdAt = Date.now();
-        rec.rotatedAt = Date.now();
-        rec.lastAt = 0;
+        const raw = rotateTokenRecord(rec);
         saveAccess(ctx, a);
-        ctx.audit('轮换 API Token', `${rec.name} · ${rec.prefix}`, { root: true });
-        ctx.json(res, { ok: true, data: { id: rec.id, token: raw, name: rec.name, role: rec.role, permissions: rec.perms, expiresAt: rec.expiresAt || null, rotatedAt: rec.rotatedAt, note: '旧 Token 已立即失效，明文仅本次显示' } });
+        ctx.audit('token.rotate 轮换 API Token', `${rec.name} · ${rec.prefix}`, { root: true, after: { tokenId: rec.id, expiresAt: rec.expiresAt } });
+        ctx.json(res, { ok: true, data: { id: rec.id, token: raw, name: rec.name, role: rec.role, permissions: rec.perms, expiresAt: rec.expiresAt, rotatedAt: rec.rotatedAt, note: '旧 Token 已立即失效，明文仅本次显示' } });
       },
     },
     {
@@ -289,9 +314,10 @@ export default function routes(ctx) {
       path: '/api/access/tokens/:id',
       handler: async (req, res, p) => {
         const a = access(ctx);
+        const rec = (a.tokens || []).find((t) => t.id === p.id);
         a.tokens = (a.tokens || []).filter((t) => t.id !== p.id);
         saveAccess(ctx, a);
-        ctx.audit('吊销 API Token', p.id, { root: true });
+        ctx.audit('token.revoke 吊销 API Token', rec ? `${rec.name} · ${rec.prefix}` : p.id, { root: true, after: { tokenId: p.id } });
         ctx.json(res, { ok: true, data: { revoked: true } });
       },
     },

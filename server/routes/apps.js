@@ -494,6 +494,8 @@ export default function routes(ctx) {
       method: 'POST',
       path: '/api/apps/deploy/:id/:action',
       handler: async (req, res, p) => {
+        const body = p.action === 'remove' ? await ctx.readJson(req) : {};
+        if (p.action === 'remove' && String(body.confirm || '') !== 'REMOVE_APP') throw Object.assign(new Error('移除部署需要确认词 REMOVE_APP'), { status: 400, code: 'EPERM' });
         const list = ctx.store.get('deploy') || [];
         const entry = list.find((d) => d.id === p.id);
         if (!entry) throw Object.assign(new Error('部署记录不存在'), { status: 404 });

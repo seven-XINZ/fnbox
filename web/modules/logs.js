@@ -76,7 +76,7 @@
         if (source !== 'app') { FB.toast('仅支持清空本应用日志', 'err'); return; }
         const ok = await FB.confirm({ title: '清空应用日志', text: '将清空 app.log，不可恢复。', okText: '清空' });
         if (!ok) return;
-        try { await ctx.api('/api/logs/clear', { method: 'POST', body: JSON.stringify({ source: 'app' }) }); FB.toast('已清空'); load(); }
+        try { await ctx.api('/api/logs/clear', { method: 'POST', body: JSON.stringify({ source: 'app', confirm: 'CLEAR_LOGS' }) }); FB.toast('已清空'); load(); }
         catch (e) { FB.toast(e.message, 'err'); }
       });
       host.querySelector('#lg-dl').addEventListener('click', () => {

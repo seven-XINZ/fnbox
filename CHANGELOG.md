@@ -1,5 +1,24 @@
 # FnBox CHANGELOG
 
+## 1.20.0（2026-12-08）
+
+### 安全
+- API Token 默认 90 天有效期，创建时固化角色 perms 快照；`perms=null` 一律 403。
+- `/api/access/roles` 返回 viewer/operator/admin 角色目录、明确 perms、授权分配与 Token TTL。
+- 启动一次性迁移：撤销 accept-*/验收/临时名称及无 `expiresAt` 的旧 Token；旧 Token 回填 perms；写 `token.migrate` 审计。
+- 创建/轮换/吊销审计改为 `token.create/rotate/revoke`，带 tokenId、expiresAt、perms。
+
+### Procedure 与发布
+- Procedure 注册表 5 → 19 类，覆盖 17 条破坏性路由；plan 类保留 preview/apply，confirm 类明确确认词。
+- `npm run procedure:registry` 增加“未注册破坏性路由 = 失败”门禁。
+- `release-gate-latest.json` 升级为 v2 schema（version/commit/tests/compat/procedureCount/v1RouteCount），同步写入 `release/`。
+- 新增 `GET /api/release`，缺失/损坏返回 `missing/invalid` 与 fixHint。
+
+### 移动端与测试
+- 新增 `GET /api/dashboard/mobile`：CPU/内存/swap/load、卷、Docker、告警、任务，排除网卡明细。
+- `/api/nav` 增加 `mobile` 断点/触控目标/表格降级契约。
+- 新增 `test/unit`、`test/integration`、`test/e2e` 分层与 `test:unit` 等 npm 入口。
+
 ## 1.19.0（2026-12-08）
 
 ### 导航重构
