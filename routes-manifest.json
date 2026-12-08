@@ -1706,6 +1706,7 @@
     "ETOKENEXPIRED",
     "ETOOLARGE",
     "EUNAUTH",
+    "EUPSTREAM",
     "EVERIFY",
     "EWRITE",
     "FNOS_UNAVAILABLE",
@@ -8908,9 +8909,13 @@
         "at",
         "data",
         "discarded",
+        "kind",
+        "label",
         "ok",
+        "planId",
         "plans",
         "registry",
+        "result",
         "session"
       ],
       "responseVariants": [
@@ -8924,6 +8929,13 @@
           "plans",
           "registry",
           "at"
+        ],
+        [
+          "ok",
+          "planId",
+          "kind",
+          "label",
+          "result"
         ],
         [
           "ok",
