@@ -920,6 +920,8 @@ export default function routes(ctx) {
           hash: hashInput({ config, stream, code: site.code }),
           preview: { code: site.code, configPath: paths.configPath, streamPath: paths.streamPath, runtime: runtime.available, warnings },
           confirm: `APPLY ${slug(site.code || site.name, 40) || 'site'}`,
+          label: `应用站点：${site.name}`,
+          apply: { path: `/api/ops/sites/${encodeURIComponent(site.id)}/apply`, body: {} },
         });
         ctx.json(res, { ok: true, planId: plan.id, confirm: plan.confirm, runtime: runtime.available, warnings, site: site.name, code: site.code, config, streamConfig: stream, configPath: paths.configPath, streamPath: paths.streamPath, expiresAt: plan.expiresAt });
       },

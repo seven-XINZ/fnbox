@@ -345,6 +345,8 @@ export default function routes(ctx) {
           kind: 'files.trash', target: abs, hash,
           preview: { path: abs, name: path.basename(abs), dir: st.isDirectory(), size: st.size, sizeText: st.isDirectory() ? '-' : bytes(st.size), scope },
           confirm: 'TRASH',
+          label: `移入回收站：${abs}`,
+          apply: { path: '/api/files/delete/apply', body: { path: abs, scope } },
         });
         ctx.json(res, { ok: true, planId: plan.id, confirm: plan.confirm, expiresAt: plan.expiresAt, preview: plan.preview });
       },

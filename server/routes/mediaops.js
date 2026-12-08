@@ -317,6 +317,8 @@ export default function routes(ctx) {
           hash: hashInput({ from, to, sameDevice, roots, downloadRoot }),
           preview: { from, to, sameDevice, fileCount: scan.count, bytes: scan.bytes, manifestHash: scan.manifestHash, affected, dlAffected, warnings },
           confirm,
+          label: `迁移媒体根：${from} → ${to}`,
+          apply: { path: '/api/media/roots/migrate/apply', body: { from, to } },
         });
         ctx.json(res, { ok: true, planId: plan.id, confirm, from, to, sameDevice, fileCount: scan.count, bytes: scan.bytes, manifestHash: scan.manifestHash, affected, dlAffected, warnings, expiresAt: plan.expiresAt });
       },

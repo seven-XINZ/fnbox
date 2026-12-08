@@ -346,18 +346,46 @@
         try {
           const r = await ctx.api('/api/ai/plans');
           const plans = r.plans || [];
-          if (count) { count.className = 'badge ' + (plans.length ? 'warn' : 'mute'); count.textContent = plans.length ? plans.length + ' 个待确认' : '队列为空'; }
-          const pageOf = { 'docker.rebuild': 'docker', 'files.trash': 'files', 'ops.site.apply': 'ops', 'media.root.migrate': 'media', 'apps.deploy': 'apps' };
+          if (count) { count.className = 'badge ' + (plans.length ? 'warn' : 'mute'); count.textContent = plans.length ? plans.length + ' 个待审批' : '暂无审批'; }
+          function what(p) {
+            const v = p.preview || {};
+            if (p.kind === 'files.trash') return `${v.path || p.target}（${v.sizeText || '目录'}）`;
+            if (p.kind === 'media.root.migrate') return `${v.from || p.target} → ${v.to || '?'}，${v.fileCount || 0} 个文件`;
+            if (p.kind === 'apps.deploy') return `部署 ${v.name || p.target}，端口 ${v.port || '?'}，镜像 ${v.image || '?'}`;
+            if (p.kind === 'ops.site.apply') return `应用站点 ${v.code || p.target}`;
+            if (p.kind === 'docker.rebuild' || p.kind === 'docker.container.rebuild') return `重建容器 ${v.name || p.target}`;
+            return p.label || `${p.kind} · ${p.target || '—'}`;
+          }
           body.innerHTML = plans.length ? `<div class="stack gap8">${plans.map((p) => `<div class="row" style="align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:9px">
-            <div style="min-width:0;flex:1"><div class="row" style="gap:7px"><b class="small">${esc(p.kind)}</b>${badge(p.target || '—', 'mute')}</div>
+            <div style="min-width:0;flex:1"><div class="row" style="gap:7px"><b class="small">${esc(p.label || p.kind)}</b>${badge(p.target || '—', 'mute')}</div>
+              <div class="small mt4">需要审批：<b>${esc(what(p))}</b></div>
               <div class="dim tiny mt4">确认词 <span class="mono">${esc(p.confirm || '—')}</span> · ${new Date(p.expiresAt).toLocaleTimeString('zh-CN', { hour12: false })} 过期</div>
-              ${p.preview ? `<details class="mt6"><summary class="dim tiny">查看证据</summary><pre class="code tiny" style="max-height:140px;overflow:auto">${esc(JSON.stringify(p.preview, null, 2))}</pre></details>` : ''}</div>
-            <div class="row nowrap" style="gap:6px"><button class="btn sm ghost" data-plan-go="${esc(pageOf[p.kind] || 'dashboard')}">去执行</button><button class="btn sm ghost" data-plan-reject="${esc(p.id)}">拒绝</button></div>
-          </div>`).join('')}</div>` : FB.empty('shield', '队列为空', '在 Docker 重建、文件移入回收站、站点应用等操作中先生成预演，待确认计划会出现在这里');
-          body.querySelectorAll('[data-plan-go]').forEach((b) => b.addEventListener('click', () => FB.goto('/' + b.dataset.planGo)));
+              ${p.preview ? `<details class="mt6"><summary class="dim tiny">查看预演证据</summary><pre class="code tiny" style="max-height:140px;overflow:auto">${esc(JSON.stringify(p.preview, null, 2))}</pre></details>` : ''}</div>
+            <div class="row nowrap" style="gap:6px"><button class="btn sm primary" data-plan-approve="${esc(p.id)}">同意</button><button class="btn sm ghost" data-plan-reject="${esc(p.id)}">拒绝</button></div>
+          </div>`).join('')}</div>` : FB.empty('shield', '暂无待审批计划', '先在 Docker 重建、文件移入回收站、站点应用等页面生成预演；预演计划会出现在这里。');
+          body.querySelectorAll('[data-plan-approve]').forEach((b) => b.addEventListener('click', async () => {
+            const p = plans.find((x) => x.id === b.dataset.planApprove);
+            if (!p) return;
+            const ok = await FB.confirm({
+              title: '同意执行审批',
+              text: `将执行：<b>${esc(what(p))}</b><br><br>确认词：<code>${esc(p.confirm || '—')}</code><br>执行后不可撤销；请先查看预演证据。`,
+              okText: '同意并执行',
+              danger: true,
+            });
+            if (!ok) return;
+            b.disabled = true;
+            try {
+              await ctx.api('/api/ai/plans/' + encodeURIComponent(p.id) + '/approve', { method: 'POST', body: '{}' });
+              toast('已同意并执行：' + (p.label || p.kind), 'ok', 6000);
+              await loadPlans();
+            } catch (e) {
+              toast(e.message, 'err', 9000);
+              b.disabled = false;
+            }
+          }));
           body.querySelectorAll('[data-plan-reject]').forEach((b) => b.addEventListener('click', async () => {
             if (!(await FB.confirm({ title: '拒绝计划', text: '该预演计划会立即失效；需要时重新预演即可。', okText: '拒绝', danger: false }))) return;
-            try { await ctx.api('/api/ai/plans/' + b.dataset.planReject, { method: 'DELETE' }); toast('计划已拒绝', 'ok'); loadPlans(); } catch (e) { toast(e.message, 'err'); }
+            try { await ctx.api('/api/ai/plans/' + encodeURIComponent(b.dataset.planReject), { method: 'DELETE' }); toast('计划已拒绝', 'ok'); loadPlans(); } catch (e) { toast(e.message, 'err'); }
           }));
         } catch (e) {
           if (count) { count.className = 'badge bad'; count.textContent = '读取失败'; }
@@ -434,7 +462,7 @@
           </div>
 
           <div class="card mt10 fade-up" id="ai-plans">
-            <div class="card-head"><div><div class="card-title">审批队列</div><div class="card-sub">待确认的 Procedure 计划 · 不新增自动执行通道，批准仍需到原页面二次确认</div></div><div class="spacer"></div><span class="badge warn" id="ai-plan-count">读取中</span></div>
+            <div class="card-head"><div><div class="card-title">审批队列</div><div class="card-sub">待确认的 Procedure 计划 · 同意后二次确认并直接执行；拒绝只让计划失效</div></div><div class="spacer"></div><span class="badge warn" id="ai-plan-count">读取中</span></div>
             <div class="card-body" id="ai-plan-body"><div class="dim small">读取中…</div></div>
           </div>
 

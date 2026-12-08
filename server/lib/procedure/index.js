@@ -11,10 +11,10 @@ export function hashInput(value) {
   return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
 
-export function createPlan({ kind, target, hash, preview, confirm, ttl = TTL }) {
+export function createPlan({ kind, target, hash, preview, confirm, ttl = TTL, apply = null, label = '' }) {
   const id = crypto.randomBytes(8).toString('hex');
   const now = Date.now();
-  plans.set(id, { id, kind, target: String(target || ''), hash, preview, confirm, at: now, expiresAt: now + ttl, used: false });
+  plans.set(id, { id, kind, target: String(target || ''), hash, preview, confirm, apply, label, at: now, expiresAt: now + ttl, used: false });
   cleanup();
   return plans.get(id);
 }
@@ -54,5 +54,5 @@ export function cleanup() {
 
 export function listPlans() {
   cleanup();
-  return [...plans.values()].map((p) => ({ id: p.id, kind: p.kind, target: p.target, at: p.at, expiresAt: p.expiresAt, used: p.used, confirm: p.confirm || '', preview: p.preview || null }));
+  return [...plans.values()].map((p) => ({ id: p.id, kind: p.kind, target: p.target, label: p.label || '', at: p.at, expiresAt: p.expiresAt, used: p.used, confirm: p.confirm || '', preview: p.preview || null }));
 }

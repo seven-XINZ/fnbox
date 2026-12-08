@@ -33,6 +33,8 @@ export async function preview(id, body = {}) {
     hash: hashInput({ id, args, snapshot: result.id }),
     preview: { ...result, args },
     confirm: CONFIRM,
+    label: `重建容器 ${result.name || result.containerName || id}`,
+    apply: { path: `/api/docker/${encodeURIComponent(id)}/rebuild`, body: {} },
   });
   return { result, planId: plan.id, confirm: plan.confirm, expiresAt: plan.expiresAt };
 }

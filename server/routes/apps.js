@@ -326,7 +326,11 @@ export default function routes(ctx) {
         try { compose = composeFor(app, cfg, path.join(ctx.dataDir, 'stacks', app.id)); } catch {}
         const hash = hashInput({ id: app.id, port, dataDir: dataRaw, image });
         const preview = { id: app.id, name: app.name, port, dataDir: dataRaw, image, checks: checks.map((c) => ({ id: c.id, label: c.label, ok: c.ok, detail: c.detail })) };
-        const plan = createPlan({ kind: 'apps.deploy', target: app.id, hash, preview, confirm: 'DEPLOY' });
+        const plan = createPlan({
+          kind: 'apps.deploy', target: app.id, hash, preview, confirm: 'DEPLOY',
+          label: `部署应用：${app.name} · 端口 ${port}`,
+          apply: { path: '/api/apps/deploy', body: { id: app.id, ...cfg, dataDir: cfg.dataDir, riskAck: body.riskAck === true, imageSource: body.imageSource || 'official' } },
+        });
         ctx.json(res, { ok: true, id: app.id, name: app.name, checks, canInstall: checks.every((c) => c.ok), planId: plan.id, hash, confirm: plan.confirm, expiresAt: plan.expiresAt, compose, recommended: { port, dataDir: dataRaw, image, defaultImage, communityImages: app.communityImages || [] } });
       },
     },
