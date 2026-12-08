@@ -1,4 +1,4 @@
-name: Release
+name: Release Verify
 
 on:
   push:
@@ -35,9 +35,12 @@ jobs:
           cd dist
           sha256sum *.fpk *.zip SBOM.json openapi.json routes-manifest.json RELEASE.md > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - uses: softprops/action-gh-release@v2
+      # 签名包由本地 fnpack 使用开发者证书生成，CI 只构建并验证未签名产物。
+      # 不在此处发布 Release，避免未签名 FPK 覆盖同名签名资产。
+      - uses: actions/upload-artifact@v4
         with:
-          files: |
+          name: fnbox-release-candidate
+          path: |
             dist/*.fpk
             dist/*.zip
             dist/SBOM.json
@@ -45,5 +48,3 @@ jobs:
             dist/routes-manifest.json
             dist/RELEASE.md
             dist/SHA256SUMS.txt
-          generate_release_notes: true
-          body_path: dist/RELEASE.md
