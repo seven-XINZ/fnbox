@@ -40,6 +40,13 @@ export function consumePlan(id, { kind, target, hash, confirm }) {
   return p;
 }
 
+export function discardPlan(id) {
+  const p = plans.get(String(id || ''));
+  if (!p) return false;
+  plans.delete(p.id);
+  return true;
+}
+
 export function cleanup() {
   const now = Date.now();
   for (const [id, p] of plans) if (now > p.expiresAt + 60_000) plans.delete(id);
@@ -47,5 +54,5 @@ export function cleanup() {
 
 export function listPlans() {
   cleanup();
-  return [...plans.values()].map((p) => ({ id: p.id, kind: p.kind, target: p.target, at: p.at, expiresAt: p.expiresAt, used: p.used }));
+  return [...plans.values()].map((p) => ({ id: p.id, kind: p.kind, target: p.target, at: p.at, expiresAt: p.expiresAt, used: p.used, confirm: p.confirm || '', preview: p.preview || null }));
 }

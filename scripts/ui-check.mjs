@@ -24,7 +24,7 @@ const ALL_VIEWPORTS = [
   { w: 1920, h: 1080, mobile: false },
 ];
 const VIEWPORTS = process.env.UI_VP ? ALL_VIEWPORTS.filter((v) => process.env.UI_VP.split(',').map(Number).includes(v.w)) : ALL_VIEWPORTS;
-const PAGES = ['dashboard', 'guide', 'monitor', 'storage', 'docker', 'apps', 'media', 'medialib', 'ops', 'files', 'users', 'network', 'map', 'logs', 'tasks', 'backups', 'guard', 'alerts', 'audit', 'terminal', 'ai', 'settings'];
+const PAGES = ['dashboard', 'guide', 'monitor', 'storage', 'docker', 'apps', 'media', 'medialib', 'ops', 'files', 'users', 'network', 'map', 'logs', 'tasks', 'backups', 'guard', 'alerts', 'audit', 'access', 'terminal', 'ai', 'settings'];
 
 const require = createRequire(import.meta.url);
 let chromium;

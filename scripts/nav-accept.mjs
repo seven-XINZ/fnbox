@@ -45,6 +45,10 @@ const cases = [
   ['operator', 'DELETE', '/api/docker/x', 'docker.container.write', false],
   ['operator', 'POST', '/api/settings', 'settings.write', false],
   ['operator', 'POST', '/api/ops/sites', 'ops.site.write', true],
+  ['viewer', 'GET', '/api/access/roles', 'access.read', false],
+  ['operator', 'GET', '/api/access/roles', 'access.read', false],
+  ['admin', 'GET', '/api/access/roles', 'access.read', true],
+  ['viewer', 'GET', '/api/weather', 'dashboard.read', true],
   ['admin', 'POST', '/api/docker/x/rebuild', 'docker.container.destructive', true],
   ['admin', 'POST', '/api/storage/trim', 'storage.trim', true],
 ];
@@ -56,7 +60,7 @@ for (const [role, method, p, perm, expect] of cases) {
 }
 
 const navCounts = normalizeRole('viewer') && ['viewer', 'operator', 'admin'].map((r) => `${r}=${navFor(r).length}`).join(' ');
-if (navFor('viewer').every((p) => p.roles.includes('viewer')) && navFor('admin').length === 22) ok('导航角色可见性', navCounts);
+if (navFor('viewer').length === 16 && navFor('operator').length === 18 && navFor('admin').length === 23 && navFor('admin').some((p) => p.id === 'access')) ok('导航角色可见性', navCounts);
 else bad('导航角色可见性', navCounts);
 
 console.log(`\n结果：${pass} 通过，${fail} 失败`);

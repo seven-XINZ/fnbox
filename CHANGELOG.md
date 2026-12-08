@@ -1,5 +1,31 @@
 # FnBox CHANGELOG
 
+## 1.19.0（2026-12-08）
+
+### 导航重构
+- 侧栏调整为 6 个可折叠一级分组（总览 / 运行 / 媒体与文件 / 基础设施 / 安全 / 智能）+ 底部设置，共 23 页；管理员 23、运维 18、只读 16。
+- 分组状态保存到 `localStorage: fnbox.nav.collapsed`，当前页使用 `aria-current="page"` 并自动滚入可视区；侧栏宽度 248 / 236 / 224px，移动端抽屉 288px。
+- 新增 `access`「接入与令牌」页，权限 `access.read`，仅 admin；设置从导航组移到侧栏底部。
+
+### 接入与令牌
+- Token 列表展示作用域、创建时间、最近使用、过期状态；支持创建、轮换与吊销，明文仅返回一次。
+- MCP 只读工具层状态与开关、告警 Webhook 状态与测试、最近 24 小时审计活动聚合。
+- 新增 `GET /api/access/roles` 字段 `perms/expiresAt/rotatedAt` 与 `POST /api/access/webhook/test`。
+
+### 仪表盘
+- 新增 140px hero：问候卡 2fr（日期、按时段问候、身份、状态行最多三条、一键体检/查看告警）与天气卡 1fr。
+- 天气通过服务端代理 Open-Meteo：`GET /api/weather`、`GET /api/weather/geocode`、`POST /api/weather/refresh`、`PUT /api/settings/weather`；默认关闭，不读取浏览器定位或 IP。
+- 成功缓存 10 分钟，失败保留上次成功数据 30 分钟，上游超时 8 秒；缓存写入 `data/cache/weather.json`，修改配置写审计。
+- 健康总览汇总磁盘、容器、站点证书、备份与告警，附证据和跳转。
+
+### 告警、应用与 AI
+- 告警中心新增通知路由：Webhook、通知开关、静默时段、级别与来源过滤及测试；设置页移除重复入口。
+- 应用中心新增「部署预演」tab，复用 `/api/apps/deploy/preview`，返回 compose、检查项、planId、hash 与过期时间。
+- AI 管家新增审批队列，读取 `GET /api/ai/plans`，可查看证据、跳转执行或拒绝（`DELETE /api/ai/plans/:id`）。
+
+### 验收
+- `check` 192/0；`test` 181/0；`nav-accept` 17/0；`rbac` 18/0；`api:check` 116 错误码通过；六视口 × 23 页 UI 138/138。
+
 ## 1.18.6（2026-12-08）
 
 ### AI 管家

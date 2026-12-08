@@ -224,6 +224,7 @@ import metaRoutes from './routes/meta.js';
 import mcpRoutes from './routes/mcp.js';
 import terminalRoutes from './routes/terminal.js';
 import aiRoutes from './routes/ai.js';
+import weatherRoutes from './routes/weather.js';
 import { permFor, can } from './core/perms.js';
 
 const table = [];
@@ -243,6 +244,7 @@ const modules = [
   alertsRoutes,
   backupsRoutes,
   settingsRoutes,
+  weatherRoutes,
   fnosRoutes,
   checkupRoutes,
   mediaRoutes,

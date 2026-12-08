@@ -1,5 +1,7 @@
 /** AI 管家：多模型配置、加密 Key、接管开关与只读对话。 */
 import * as ai from '../lib/ai.js';
+import { listPlans, discardPlan } from '../lib/procedure.js';
+import { listProcedures } from '../lib/procedure/registry.js';
 
 export default function routes(ctx) {
   return [
@@ -120,6 +122,22 @@ export default function routes(ctx) {
       handler: async (req, res, _p, { session }) => {
         const body = await ctx.readJson(req);
         ctx.json(res, { ok: true, data: await ai.chat(ctx, session, body) });
+      },
+    },
+    {
+      method: 'GET', path: '/api/ai/plans',
+      handler: async (req, res) => {
+        const plans = listPlans().filter((p) => !p.used);
+        ctx.json(res, { ok: true, plans, registry: listProcedures(), at: Date.now() });
+      },
+    },
+    {
+      method: 'DELETE', path: '/api/ai/plans/:id', perm: 'ai.write',
+      handler: async (req, res, p, { session }) => {
+        const ok = discardPlan(p.id);
+        if (!ok) throw Object.assign(new Error('计划不存在或已过期'), { status: 404, code: 'EPLAN' });
+        ctx.audit('拒绝 Procedure 计划', p.id, { who: session?.user, danger: false });
+        ctx.json(res, { ok: true, discarded: true });
       },
     },
   ];

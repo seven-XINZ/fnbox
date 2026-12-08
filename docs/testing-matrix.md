@@ -65,3 +65,18 @@
 | E2E | `npm run e2e:contract` | 公开会话、内部令牌、Token 轮换、二进制下载、媒体/文件 Procedure | 29/0 |
 | 告警 | `npm run accept:alerts` | 状态/阈值/峰值、滞回恢复、审计与 Job | 16/0 |
 | SSE | `npm run accept:sse` | hello/dashboard、Last-Event-ID、旧入口 | 6/0 |
+
+
+## 1.19.0 增量验收
+
+| 类型 | 命令 | 覆盖 | 结果 |
+|---|---|---|---|
+| 静态 | `npm run check` | 语法、零依赖、FPK 结构、图标 | 192 / 0 |
+| 架构 | `npm run arch` | core/lib/routes/web 依赖方向、23 页模块 | 4 / 0 |
+| 实跑 | `npm test` | 1.19 接口、通知级别/来源、天气缓存回退、Token、Procedure | 181 / 0 |
+| 导航 | `npm run nav` | 23 页、285+ 路由权限、三角色可见性 | 17 / 0；23/18/16 |
+| RBAC | `npm run rbac` | 三角色登录、读写拒绝、admin 导航 23 | 18 / 0 |
+| API 契约 | `npm run api:check` | 63 条 v1 操作、25 冻结字段、116 错误码 | 通过 |
+| 全量验收 | `npm run accept:all` | nav/rbac/token/api/procedure/sse/mcp/e2e/manage/terminal-ai/docker/guard/jobs/alerts | 全绿 |
+| UI | `node scripts/ui-check.mjs` | 六视口 × 23 页，无脚本异常、无横向溢出 | 138 / 138 |
+| 浏览器实测 | Playwright | 深链、搜索、Tab 顺序、P0 五页、天气四状态、问候六边界 | 通过 |

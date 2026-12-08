@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.18.6-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
+[![Version](https://img.shields.io/badge/version-1.19.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
@@ -10,11 +10,14 @@
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
 
-## 1.18.6 体检异步化
+## 1.19.0 导航重构与仪表盘天气
 
-- 「立即体检」改为后台任务，启动请求立即返回，避免体检时间较长时被网关 504。
-- 新增体检进度与状态查询；失败时显示具体错误码与原因，不再只有笼统的 504。
-- 体检完成后清单自动刷新，并提供「刷新」按钮手动刷新。
+- 侧栏改为 6 个可折叠分组 + 底部设置：总览、运行、媒体与文件、基础设施、安全、智能；顶部页面搜索、移动端抽屉关闭按钮；导航项改为可聚焦按钮，管理员 23 页、运维 18 页、只读 16 页，深链 `?page=` 与权限矩阵保持兼容。
+- 新增「接入与令牌」页：Token 列表、作用域、创建/轮换/吊销，MCP 只读开关与状态，告警 Webhook 状态/测试，以及最近接入活动。
+- 仪表盘新增 140px hero：左问候卡随时间与登录身份更新，右天气卡使用 Open-Meteo 服务端代理并展示今天/明天/后天高低温；城市与单位由管理员在设置中选择，默认关闭，成功缓存 10 分钟、失败保留上次数据 30 分钟。
+- 仪表盘健康总览汇总磁盘、容器、站点证书、备份和告警，每项带证据与跳转。
+- 告警中心新增通知路由：Webhook、通知开关、静默时段、级别与来源过滤；设置页移除本地账号、操作审计、MCP 等重复入口，迁到用户与权限 / 审计 / 接入与令牌。
+- 应用中心新增「部署预演」：生成 compose、端口/目录/重复部署检查、planId 与漂移 hash；AI 管家新增待确认 Procedure 计划队列。
 
 ## 1.18.5 按体检批次保留
 

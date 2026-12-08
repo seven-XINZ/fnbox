@@ -207,7 +207,7 @@ export default function routes(ctx) {
       path: '/api/access/roles',
       handler: async (req, res) => {
         const a = access(ctx);
-        ctx.json(res, { ok: true, data: { roles: a.roles || {}, tokens: (a.tokens || []).map((t) => ({ id: t.id, name: t.name, role: t.role, createdAt: t.createdAt, lastAt: t.lastAt, prefix: t.prefix })) } });
+        ctx.json(res, { ok: true, data: { roles: a.roles || {}, tokens: (a.tokens || []).map((t) => ({ id: t.id, name: t.name, role: t.role, perms: t.perms || null, expiresAt: t.expiresAt || null, createdAt: t.createdAt, rotatedAt: t.rotatedAt || null, lastAt: t.lastAt, prefix: t.prefix })) } });
       },
     },
     {
@@ -293,6 +293,34 @@ export default function routes(ctx) {
         saveAccess(ctx, a);
         ctx.audit('吊销 API Token', p.id, { root: true });
         ctx.json(res, { ok: true, data: { revoked: true } });
+      },
+    },
+    {
+      method: 'POST', path: '/api/access/webhook/test', perm: 'access.write',
+      handler: async (req, res, _p, { session }) => {
+        let body = {};
+        try { body = await ctx.readJson(req); } catch {}
+        const settings = ctx.store.get('settings') || {};
+        const url = String(body.url || settings.notify?.webhook || '').trim();
+        if (!url) throw fail('尚未配置 Webhook 地址', 400, 'EHOOK');
+        let u;
+        try { u = new URL(url); } catch { throw fail('Webhook 地址无效', 400, 'EHOOK'); }
+        if (!['http:', 'https:'].includes(u.protocol)) throw fail('Webhook 仅支持 http/https', 400, 'EHOOK');
+        const started = Date.now();
+        let status = 0; let error = '';
+        try {
+          const r = await fetch(u, {
+            method: 'POST', redirect: 'manual',
+            headers: { 'Content-Type': 'application/json', 'User-Agent': 'FnBox-Webhook-Test/1.19' },
+            body: JSON.stringify({ source: 'fnbox', type: 'webhook.test', message: 'FnBox Webhook 测试', at: Date.now() }),
+            signal: AbortSignal.timeout(5000),
+          });
+          status = r.status;
+        } catch (e) { error = e.message; }
+        const ms = Date.now() - started;
+        const ok = status >= 200 && status < 300;
+        ctx.audit('测试 Webhook', `${u.host} · ${status || '失败'}`, { who: session?.user, danger: false, after: { host: u.host, status, ok, ms } });
+        ctx.json(res, { ok: true, success: ok, status, ms, error: error || (ok ? '' : `HTTP ${status}`) });
       },
     },
   ];

@@ -21,11 +21,22 @@ export const DEFAULT_RULES = Object.freeze({
 });
 
 export const RULE_KEYS = Object.keys(DEFAULT_RULES);
+export const NOTIFY_LEVELS = Object.freeze(['bad', 'warn']);
+export const NOTIFY_SOURCES = Object.freeze(['cpu', 'mem', 'disk', 'temp', 'load', 'net', 'guard', 'docker', 'task']);
 const WINDOW_SEC = 600;
 function familyOf(key) {
   const k = String(key || '');
   if (k === 'swap') return 'mem';
   return k.split(':')[0];
+}
+
+export function notifyMatch(notify, key, level) {
+  const levels = Array.isArray(notify?.levels) && notify.levels.length ? notify.levels : ['bad', 'warn'];
+  const sources = Array.isArray(notify?.sources) ? notify.sources : [];
+  const family = familyOf(key);
+  const levelHit = levels.includes(level);
+  const sourceHit = !sources.length || sources.includes(family) || sources.some((s) => key.startsWith(s + ':'));
+  return levelHit && sourceHit;
 }
 
 function pushEvent(ctx, key, level, message, extra = {}, { force = false, dryRun = false } = {}) {
@@ -81,8 +92,12 @@ function pushEvent(ctx, key, level, message, extra = {}, { force = false, dryRun
   });
 
   const settings = ctx.store.get('settings');
-  const hook = settings.notify?.webhook;
-  if (hook && /^https?:\/\//.test(hook)) {
+  const notify = settings.notify || {};
+  const hook = notify.webhook;
+  const now = new Date();
+  const cur = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const quiet = notify.quietFrom && notify.quietTo && (notify.quietFrom <= notify.quietTo ? cur >= notify.quietFrom && cur <= notify.quietTo : cur >= notify.quietFrom || cur <= notify.quietTo);
+  if (hook && notify.onAlert !== false && notifyMatch(notify, key, level) && !quiet && /^https?:\/\//.test(hook)) {
     fetch(hook, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

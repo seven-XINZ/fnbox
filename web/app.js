@@ -28,9 +28,10 @@
     guard: ['防护名单', '飞牛原生 IP 允许 / 封禁名单，支持批量新增、删除与预演'],
     alerts: ['告警中心', '阈值规则、事件时间线与通知 Webhook'],
     audit: ['审计', '所有写操作 append-only 记录，按天 JSONL 导出'],
+    access: ['接入与令牌', 'API Token、MCP、Webhook 与调用统计（仅管理员）'],
     terminal: ['终端', '受控 PTY、多皮肤与终端 AI（admin only）'],
     ai: ['AI 管家', '多模型 API、加密 Key、只读接管与终端 AI'],
-    settings: ['设置', '访问密码、fnOS 连接、授权目录与审计'],
+    settings: ['设置', '访问权限、fnOS 连接、授权目录、通知与关于'],
   };
 
   function api(path, opts = {}) {
@@ -91,16 +92,79 @@
   }
 
   /* ---------------- 顶栏与导航 ---------------- */
+  function navPanel(group) { return group ? group.nextElementSibling : null; }
+
+  function setGroupExpanded(group, expanded) {
+    const panel = navPanel(group);
+    if (!panel || !panel.classList.contains('nav-group-items')) return;
+    group.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    panel.hidden = !expanded;
+  }
+
+  function navCollapsed() {
+    try { const v = JSON.parse(localStorage.getItem('fnbox.nav.collapsed') || '[]'); return new Set(Array.isArray(v) ? v : []); } catch { return new Set(); }
+  }
+
+  function saveNavCollapsed(set) {
+    try { localStorage.setItem('fnbox.nav.collapsed', JSON.stringify([...set])); } catch {}
+  }
+
+  let navFilterQuery = '';
+  function applyNavFilter() {
+    const q = navFilterQuery.trim().toLowerCase();
+    document.querySelectorAll('.nav-group').forEach((g) => {
+      const panel = navPanel(g);
+      if (!panel) return;
+      const items = [...panel.querySelectorAll('.nav-item')];
+      let visible = 0;
+      items.forEach((n) => {
+        const allowed = n.dataset.allowed !== '0';
+        const label = String(n.textContent || '').toLowerCase();
+        const page = String(n.dataset.page || '').toLowerCase();
+        const hit = !q || label.includes(q) || page.includes(q);
+        const show = allowed && hit;
+        n.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      g.style.display = visible ? '' : 'none';
+      panel.style.display = visible ? '' : 'none';
+      const count = g.querySelector('.nav-group-n');
+      if (count) count.textContent = String(visible);
+      if (visible) setGroupExpanded(g, q ? true : !navCollapsed().has(g.dataset.group));
+    });
+    const foot = document.querySelector('#nav-settings');
+    if (foot) {
+      const allowed = foot.dataset.allowed !== '0';
+      const hit = !q || String(foot.textContent || '').toLowerCase().includes(q);
+      foot.style.display = allowed && hit ? '' : 'none';
+    }
+    ensureActiveGroup();
+  }
+
+  function ensureActiveGroup() {
+    const active = document.querySelector('.nav-item.active');
+    if (!active || active.style.display === 'none') return;
+    const panel = active.closest('.nav-group-items');
+    if (!panel) return;
+    const group = panel.previousElementSibling;
+    if (!group || !group.classList.contains('nav-group') || group.style.display === 'none') return;
+    if (panel.hidden) setGroupExpanded(group, true);
+  }
+
   function paintNav() {
     document.querySelectorAll('.nav-item').forEach((n) => {
       const page = n.dataset.page;
-      n.classList.toggle('active', page === state.page);
+      const active = page === state.page;
+      n.classList.toggle('active', active);
+      if (active) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current');
       const ico = n.querySelector('.ico');
       if (ico && !ico.dataset.filled) {
         ico.innerHTML = FB.icon(page, 17);
         ico.dataset.filled = '1';
       }
     });
+    ensureActiveGroup();
+    try { document.querySelector('.nav-item.active')?.scrollIntoView({ block: 'nearest' }); } catch {}
   }
 
   function setHeader(page) {
@@ -280,18 +344,40 @@
       }
       const allowed = new Set((s.nav || []).map((x) => x.id));
       document.querySelectorAll('.nav-item').forEach((n) => {
+        n.dataset.allowed = allowed.has(n.dataset.page) ? '1' : '0';
         n.style.display = allowed.has(n.dataset.page) ? '' : 'none';
       });
       document.querySelectorAll('.nav-group').forEach((g) => {
-        let node = g.nextElementSibling;
-        let visible = false;
-        while (node && !node.classList.contains('nav-group')) {
-          if (node.classList.contains('nav-item') && node.style.display !== 'none') visible = true;
-          node = node.nextElementSibling;
-        }
-        g.style.display = visible ? '' : 'none';
+        const panel = navPanel(g);
+        if (!panel) return;
+        const visible = [...panel.querySelectorAll('.nav-item')].filter((n) => n.style.display !== 'none');
+        g.style.display = visible.length ? '' : 'none';
+        panel.style.display = visible.length ? '' : 'none';
+        const count = g.querySelector('.nav-group-n');
+        if (count) count.textContent = String(visible.length);
       });
-      if (!allowed.has(page)) page = 'dashboard';
+      const footerSettings = document.querySelector('#nav-settings');
+      if (footerSettings) {
+        footerSettings.dataset.allowed = allowed.has('settings') ? '1' : '0';
+        footerSettings.style.display = allowed.has('settings') ? '' : 'none';
+      }
+      if (!allowed.has(page)) {
+        page = 'dashboard';
+        if (s.loggedIn) setTimeout(() => FB.toast('当前账号无权访问该页，已回到仪表盘', 'warn', 5000), 100);
+      }
+      const collapsed = navCollapsed();
+      document.querySelectorAll('.nav-group').forEach((g) => {
+        if (g.style.display === 'none') return;
+        setGroupExpanded(g, !collapsed.has(g.dataset.group));
+        g.addEventListener('click', () => {
+          const wasOpen = g.getAttribute('aria-expanded') === 'true';
+          setGroupExpanded(g, !wasOpen);
+          const set = navCollapsed();
+          if (wasOpen) set.add(g.dataset.group); else set.delete(g.dataset.group);
+          saveNavCollapsed(set);
+        });
+      });
+      applyNavFilter();
       document.title = '飞牛管家';
       const ui = s.ui || {};
       applyUi(ui);
@@ -308,6 +394,9 @@
       });
     });
     $('#menu-btn').innerHTML = FB.icon('menu', 18);
+    const searchIco = $('#nav-search-ico'); if (searchIco) searchIco.innerHTML = FB.icon('search', 14);
+    const clearIco = $('#nav-filter-clear .ico'); if (clearIco) clearIco.innerHTML = FB.icon('close', 12);
+    const closeIco = $('#nav-close .ico'); if (closeIco) closeIco.innerHTML = FB.icon('close', 18);
     $('#btn-refresh').innerHTML = FB.icon('refresh', 17);
     $('#btn-logout').innerHTML = FB.icon('logout', 17);
     $('#btn-refresh').addEventListener('click', async () => {
@@ -325,6 +414,21 @@
       document.body.classList.toggle('sidebar-open', open);
     };
     $('#menu-btn').addEventListener('click', () => setSidebar(!$('#sidebar').classList.contains('open')));
+    $('#nav-close')?.addEventListener('click', () => setSidebar(false));
+    const navFilter = $('#nav-filter');
+    const navSearch = navFilter?.closest('.nav-search');
+    const syncNavFilter = () => {
+      navFilterQuery = navFilter ? navFilter.value : '';
+      navSearch?.classList.toggle('has-q', !!navFilterQuery.trim());
+      applyNavFilter();
+    };
+    navFilter?.addEventListener('input', syncNavFilter);
+    navFilter?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const hit = [...document.querySelectorAll('.nav-item')].find((n) => n.style.display !== 'none');
+      if (hit && hit.dataset.page) { navFilter.value = ''; syncNavFilter(); go(hit.dataset.page, true); }
+    });
+    $('#nav-filter-clear')?.addEventListener('click', () => { if (navFilter) { navFilter.value = ''; syncNavFilter(); navFilter.focus(); } });
     $('#sidebar-mask').addEventListener('click', () => setSidebar(false));
     $('#sidebar').addEventListener('click', (e) => { if (e.target.closest('.nav-item')) setSidebar(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setSidebar(false); });

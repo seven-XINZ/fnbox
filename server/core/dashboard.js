@@ -35,7 +35,7 @@ export async function buildDashboard(ctx, session = null) {
       total: (alerts.events || []).length,
       last: (alerts.events || [])[0] || null,
     },
-    tasks: { count: tasks.length, enabled: tasks.filter((t) => t.enabled).length, next },
+    tasks: { count: tasks.length, enabled: tasks.filter((t) => t.enabled).length, failed: tasks.filter((t) => t.lastStatus === 'failed').length, next },
     fnos: { ...ctx.fnos.status(), currentUser: (session && session.user) || '' },
     capsSummary: capsLib.summary(caps),
     system: {

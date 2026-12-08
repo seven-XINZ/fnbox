@@ -37,11 +37,12 @@
             <div class="card-head"><div><div class="card-title">访问权限</div><div class="card-sub">${nx ? '已由飞牛原生管理员账户接管' : authMode === 'account' ? 'FnBox 本地账号登录（' + accounts + ' 个）' : s.authEnabled ? '本机密码已启用（兜底）' : '未启用，内网可信时可保持'}</div></div>
               <div class="spacer"></div>${badge(nx ? '飞牛原生权限' : authMode === 'account' ? 'FnBox 账号' : s.authEnabled ? '已保护' : '免登录', (nx || authMode === 'account' || s.authEnabled) ? 'ok' : 'warn')}</div>
             <div class="card-body">
-              ${nx ? `<div class="hint" style="color:var(--muted);line-height:1.7">登录、写权限和管理员身份全部沿用 fnOS：管理员可写，普通用户只读。本机访问密码已停用，避免绕过飞牛权限。</div>` : authMode === 'account' ? `<div class="hint" style="color:var(--muted);line-height:1.7">已启用 FnBox 本地账号登录；登录页的“使用其它账号登录”会读取这里创建的账号。${s.authEnabled ? '本机访问密码同时作为兜底。' : '未启用本机访问密码。'}</div>` : `${s.authEnabled ? `<label class="fld"><span>当前密码</span><input type="password" id="pw-cur" autocomplete="current-password" /></label>` : ''}
+              ${nx ? `<div class="hint" style="color:var(--muted);line-height:1.7">登录、写权限和管理员身份全部沿用 fnOS：管理员可写，普通用户只读。本机访问密码已停用，避免绕过飞牛权限。</div>` : authMode === 'account' ? `<div class="hint" style="color:var(--muted);line-height:1.7">已启用 FnBox 本地账号登录；账号在「用户与权限」中创建与管理。${s.authEnabled ? '本机访问密码同时作为兜底。' : '未启用本机访问密码。'}</div>` : `${s.authEnabled ? `<label class="fld"><span>当前密码</span><input type="password" id="pw-cur" autocomplete="current-password" /></label>` : ''}
               <label class="fld"><span>新密码（留空则关闭密码）</span><input type="password" id="pw-new" placeholder="至少 6 位" autocomplete="new-password" /></label>
               <button class="btn primary sm" id="pw-save">${icon('lock', 12)} 保存密码</button>
               <div class="hint dim tiny mt10">scrypt 散列后存于应用私有目录（600 权限），不会上传。</div>
 `}
+              <div class="hint dim tiny mt10">本地账号 → <a href="#/users">用户与权限</a>；操作审计 → <a href="#/audit">审计</a>；MCP 与 Token → <a href="#/access">接入与令牌</a>。</div>
             </div>
           </div>
 
@@ -94,34 +95,32 @@
               <div class="fld" style="margin-top:12px"><span style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px">主题色</span>
                 <div class="row" id="st-accent">${['#4f8cff', '#22d3ee', '#a78bfa', '#34d399', '#fbbf24'].map((c) => `<button class="btn ico" data-c="${c}" style="background:${c};border:0;width:26px;height:26px;border-radius:8px"></button>`).join('')}</div>
               </div>
-              <label class="fld" style="margin-top:16px"><span>告警 Webhook（POST JSON）</span><input type="text" id="st-hook" value="${esc(st.notify?.webhook || '')}" placeholder="接收告警的 Webhook 地址" /></label>
+              <div class="fld" id="st-weather" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">
+                <span style="display:flex;align-items:center;gap:8px">仪表盘天气 <span class="badge mute" id="st-weather-state">读取中</span></span>
+                <label class="switch" style="margin:8px 0"><input type="checkbox" id="st-weather-enabled" ${st.weather?.enabled ? 'checked' : ''}/><i></i> 在仪表盘显示天气</label>
+                <div class="row" style="gap:8px;align-items:flex-end">
+                  <label class="fld" style="flex:1"><span>城市</span><input type="text" id="st-weather-city" value="${esc(st.weather?.city || '')}" placeholder="例如：杭州" /></label>
+                  <button class="btn sm ghost" id="st-weather-search" type="button">${icon('search', 12)} 查坐标</button>
+                </div>
+                <div class="row" style="gap:8px;align-items:flex-end;margin-top:8px">
+                  <label class="fld" style="flex:1"><span>坐标</span><select id="st-weather-place"><option value="">先搜索城市，或使用已保存坐标</option></select></label>
+                  <label class="fld" style="width:92px"><span>单位</span><select id="st-weather-unit"><option value="C" ${(st.weather?.unit || 'C') === 'C' ? 'selected' : ''}>°C</option><option value="F" ${st.weather?.unit === 'F' ? 'selected' : ''}>°F</option></select></label>
+                </div>
+                <div class="hint dim tiny" id="st-weather-hint">${st.weather?.lat !== null && st.weather?.lat !== undefined ? `已保存：${esc(st.weather.city || '')} ${esc(String(st.weather.lat))}, ${esc(String(st.weather.lon))}` : '不读取浏览器定位，也不会按 IP 推测；由管理员手动选择城市。'}</div>
+                <button class="btn sm" id="st-weather-save" type="button" style="margin-top:8px">${icon('check', 12)} 保存天气设置</button>
+              </div>
+              <div class="hint dim tiny" style="margin-top:16px">告警 Webhook 与静默时段已移至 <a href="#/alerts#alert-notify">告警中心 → 通知路由</a>。</div>
               <button class="btn primary sm" id="st-save">${icon('check', 12)} 保存</button>
             </div>
           </div>
         </div>
 
-        <div class="grid g2 mt16">
-          <div class="card fade-up">
-            <div class="card-head"><div><div class="card-title">FnBox 本地账号</div><div class="card-sub">「使用其它账号登录」只认这里创建的账号</div></div><div class="spacer"></div><span class="badge info">独立于 fnOS</span></div>
-            <div class="card-body">
-              <div id="local-users" class="small dim">加载中…</div>
-              <div class="form-row mt12">
-                <label class="fld"><span>账号</span><input type="text" id="lu-name" placeholder="2–32 位字母数字" autocomplete="off" /></label>
-                <label class="fld"><span>角色</span><select id="lu-role"><option value="viewer">只读</option><option value="operator">运维</option><option value="admin">管理员</option></select></label>
-              </div>
-              <label class="fld"><span>密码（至少 6 位）</span><input type="password" id="lu-pwd" placeholder="不会写入 fnOS 用户库" autocomplete="new-password" /></label>
-              <button class="btn sm primary" id="lu-add">${icon('plus', 12)} 创建 FnBox 账号</button>
-              <div class="hint dim tiny mt10">这类账号用于没有飞牛桌面会话时登录 FnBox；它们不会出现在飞牛用户列表，也不能绕过 fnOS 的系统权限。</div>
-            </div>
-          </div>
-
-          <div class="card fade-up">
+        <div class="card mt16 fade-up">
             <div class="card-head"><div><div class="card-title">运行身份</div><div class="card-sub">应用由 fpk 固定以 root 运行</div></div><div class="spacer"></div><span id="root-badge" class="badge info">读取中</span></div>
             <div class="card-body">
               <div id="root-state" class="small dim">读取运行身份…</div>
               <div class="hint dim tiny mt10">1.5.0 起不再写入 /etc/sudoers.d/fnbox，也不再要求或保存 root 密码；所有系统级动作统一经过 server/lib/exec.js 白名单执行器，并写入 uid=0 审计。</div>
             </div>
-          </div>
         </div>
 
         <div class="card mt16 fade-up" id="docker-config" data-anchor="docker-config">
@@ -149,13 +148,6 @@
         </div>
 
         <div class="card mt16 fade-up">
-          <div class="card-head"><div class="card-title">操作审计</div><div class="spacer"></div><span class="dim tiny">最近 30 条</span></div>
-          <div class="table-wrap" style="max-height:300px;overflow:auto"><table class="tbl"><thead><tr><th>时间</th><th>操作</th><th>详情</th><th>身份</th></tr></thead><tbody>
-            ${(s.audit || []).map((a) => `<tr><td class="dim nowrap">${FB.dateTime(a.at)}</td><td>${esc(a.action)}</td><td class="dim small">${esc(a.detail)}</td><td class="dim tiny">${a.root ? 'root/0' : (a.uid ?? '-')}</td></tr>`).join('') || `<tr><td colspan="4">${FB.empty('shield', '暂无操作记录', '')}</td></tr>`}
-          </tbody></table></div>
-        </div>
-
-        <div class="card mt16 fade-up">
           <div class="card-head"><div class="card-title">关于与导出</div></div>
           <div class="card-body">
             <dl class="kv">
@@ -166,7 +158,6 @@
               <dt>数据目录</dt><dd class="mono">${esc(s.dataDir)}</dd>
               <dt>运行方式</dt><dd>Node 单进程 · 零第三方依赖 · root 运行（单点执行器 + 沙箱 + 审计）</dd>
               <dt>fnOS 兼容性</dt><dd id="st-compat"><span class="dim tiny">检测中…</span></dd>
-              <dt>MCP 只读工具层</dt><dd id="st-mcp"><span class="dim tiny">读取中…</span></dd>
             </dl>
             <div class="row wrap mt16">
               <button class="btn sm" id="st-export">${icon('download', 12)} 导出配置</button>
@@ -175,34 +166,6 @@
           </div>
         </div>`;
 
-      /* ---------- FnBox 本地账号 ---------- */
-      async function loadLocalUsers() {
-        const box = host.querySelector('#local-users');
-        if (!box) return;
-        try {
-          const r = await ctx.api('/api/auth/accounts');
-          const list = r.accounts || [];
-          box.innerHTML = list.length ? list.map((u) => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);gap:8px">
-            <span class="small" style="min-width:100px">${esc(u.username)}</span>${FB.badge(u.role === 'admin' ? '管理员' : u.role === 'operator' ? '运维' : '只读', u.role === 'admin' ? 'ok' : u.role === 'operator' ? 'warn' : 'info')}
-            <span class="dim tiny">${u.enabled ? '启用' : '停用'}</span><span class="spacer" style="flex:1"></span>
-            <button class="btn sm ghost" data-lu-del="${u.id}" title="删除">${icon('trash', 12)}</button></div>`).join('') : '<span class="dim">尚未创建。创建后登录页「使用其它账号登录」会显示该账号。</span>';
-          box.querySelectorAll('[data-lu-del]').forEach((b) => b.addEventListener('click', async () => {
-            const ok = await FB.confirm({ title: '删除 FnBox 账号', text: '只删除 FnBox 本地账号，不影响 fnOS 用户。', okText: '删除' });
-            if (!ok) return;
-            try { await ctx.api('/api/auth/accounts/' + encodeURIComponent(b.dataset.luDel), { method: 'DELETE' }); FB.toast('已删除'); loadLocalUsers(); }
-            catch (e) { FB.toast(e.message, 'err'); }
-          }));
-        } catch (e) { box.innerHTML = `<span class="badge bad">读取失败</span> ${esc(e.message)}`; }
-      }
-      host.querySelector('#lu-add')?.addEventListener('click', async () => {
-        const body = { username: host.querySelector('#lu-name').value.trim(), password: host.querySelector('#lu-pwd').value, role: host.querySelector('#lu-role').value };
-        try {
-          await ctx.api('/api/auth/accounts', { method: 'POST', body: JSON.stringify(body) });
-          host.querySelector('#lu-name').value = ''; host.querySelector('#lu-pwd').value = '';
-          FB.toast('FnBox 账号已创建'); loadLocalUsers();
-        } catch (e) { FB.toast(e.message, 'err'); }
-      });
-      loadLocalUsers();
 
       /* ---------- 运行身份（只读） ---------- */
       async function loadRoot() {
@@ -410,10 +373,53 @@
           theme: themeEl?.value || 'dark',
           background,
           backgroundOpacity: bgOpacity,
-          notify: { webhook: host.querySelector('#st-hook').value.trim(), onAlert: !!host.querySelector('#st-hook').value.trim() },
         };
         try { await ctx.api('/api/settings', { method: 'POST', body: JSON.stringify(body) }); FB.toast('设置已保存'); }
         catch (e) { FB.toast(e.message, 'err'); }
+      });
+
+      const wState = host.querySelector('#st-weather-state');
+      const wEnabled = host.querySelector('#st-weather-enabled');
+      const wCity = host.querySelector('#st-weather-city');
+      const wPlace = host.querySelector('#st-weather-place');
+      const wUnit = host.querySelector('#st-weather-unit');
+      const wHint = host.querySelector('#st-weather-hint');
+      let wPick = Number.isFinite(Number(st.weather?.lat)) && st.weather?.lat !== null ? { city: st.weather?.city || '', lat: Number(st.weather.lat), lon: Number(st.weather.lon) } : null;
+      const paintWeather = () => {
+        if (!wState) return;
+        wState.className = 'badge ' + (st.weather?.enabled ? 'ok' : 'mute');
+        wState.textContent = st.weather?.enabled ? '已开启' : '未开启';
+      };
+      paintWeather();
+      host.querySelector('#st-weather-search')?.addEventListener('click', async () => {
+        const q = wCity.value.trim();
+        if (!q) { FB.toast('请输入城市名称', 'warn'); return; }
+        try {
+          const r = await ctx.api('/api/weather/geocode?q=' + encodeURIComponent(q));
+          const list = r.list || [];
+          wPlace.innerHTML = list.length
+            ? list.map((x, i) => `<option value="${i}">${esc(x.name)}${x.admin ? ' · ' + esc(x.admin) : ''}${x.country ? ' · ' + esc(x.country) : ''}</option>`).join('')
+            : '<option value="">未找到，请换一个名称</option>';
+          if (list.length) {
+            const x = list[0];
+            wPick = { city: x.name, lat: x.latitude, lon: x.longitude };
+            wHint.textContent = `已选择：${x.name} ${x.latitude}, ${x.longitude}`;
+            wPlace.onchange = () => {
+              const y = list[Number(wPlace.value) || 0];
+              if (y) { wPick = { city: y.name, lat: y.latitude, lon: y.longitude }; wHint.textContent = `已选择：${y.name} ${y.latitude}, ${y.longitude}`; }
+            };
+          }
+        } catch (e) { FB.toast(e.message, 'err'); }
+      });
+      host.querySelector('#st-weather-save')?.addEventListener('click', async () => {
+        if (!wPick) { FB.toast('请先搜索并选择城市坐标', 'warn'); return; }
+        try {
+          const r = await ctx.api('/api/settings/weather', { method: 'PUT', body: JSON.stringify({ enabled: !!wEnabled.checked, city: wPick.city, lat: wPick.lat, lon: wPick.lon, unit: wUnit.value }) });
+          st.weather = r.weather;
+          paintWeather();
+          wHint.textContent = `已保存：${r.weather.city} ${r.weather.lat}, ${r.weather.lon}`;
+          FB.toast(r.unavailable ? '天气设置已保存；上游暂不可用' : '天气设置已保存', r.unavailable ? 'warn' : 'ok');
+        } catch (e) { FB.toast(e.message, 'err'); }
       });
 
       host.querySelector('#st-export').addEventListener('click', () => window.open(FB.url('/api/settings/export'), '_blank'));
@@ -432,20 +438,6 @@
           const ver = r.fnosVersion ? ` · fnOS ${esc(r.fnosVersion)}` : '';
           compatEl.innerHTML = `<span class="badge ${badgeCls}">${text}</span> <span class="dim tiny">${esc((bads[0] || {}).message || '')}${startup}${live}${uv}${ver}</span>`;
         }).catch((e) => { compatEl.innerHTML = `<span class="badge bad">探测失败</span> <span class="dim tiny">${esc(e.message)}</span>`; });
-      }
-      const mcpEl = host.querySelector('#st-mcp');
-      if (mcpEl) {
-        const renderMcp = (enabled, count) => {
-          mcpEl.innerHTML = `<span class="badge ${enabled ? 'ok' : 'mute'}">${enabled ? '已开启 · 只读' : '默认关闭'}</span> <span class="dim tiny">${count} 个只读工具</span>${isAdmin ? ` <button class="btn sm ghost" id="st-mcp-toggle" style="margin-left:6px">${enabled ? '关闭' : '开启'}</button>` : ''}`;
-          mcpEl.querySelector('#st-mcp-toggle')?.addEventListener('click', async () => {
-            try {
-              const r = await ctx.api('/api/mcp/config', { method: 'POST', body: JSON.stringify({ enabled: !enabled }) });
-              FB.toast(r.enabled ? 'MCP 已开启（只读）' : 'MCP 已关闭', 'ok');
-              renderMcp(!!r.enabled, count);
-            } catch (e) { FB.toast(e.message, 'err'); }
-          });
-        };
-        ctx.api('/api/mcp/status').then((r) => renderMcp(!!r.enabled, r.count || 0)).catch(() => { mcpEl.innerHTML = '<span class="badge warn">不可用</span>'; });
       }
       if (!isAdmin) {
         host.querySelectorAll('.btn.primary, #pw-save, #fn-test, #fn-connect, #root-add, #st-save, #fn-disconnect').forEach((b) => {

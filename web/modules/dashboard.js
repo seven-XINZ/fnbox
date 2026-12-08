@@ -33,6 +33,33 @@
     </svg>`;
   }
 
+  function greetHour(h) {
+    if (h >= 5 && h <= 8) return '早上好';
+    if (h >= 9 && h <= 11) return '上午好';
+    if (h >= 12 && h <= 13) return '中午好';
+    if (h >= 14 && h <= 17) return '下午好';
+    if (h >= 18 && h <= 22) return '晚上好';
+    return '夜深了';
+  }
+
+  function weatherIcon(kind, size = 42) {
+    const p = {
+      sunny: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/>',
+      cloud: '<path d="M6.2 17.5h11.2a3.6 3.6 0 00.4-7.2 5.2 5.2 0 00-10-1.2 3.7 3.7 0 00-1.6 7.2z"/>',
+      rain: '<path d="M6.2 14.5h11.2a3.6 3.6 0 00.4-7.2 5.2 5.2 0 00-10-1.2 3.7 3.7 0 00-1.6 7.2z"/><path d="M8 18v2M12 18v2M16 18v2"/>',
+      snow: '<path d="M6.2 14.5h11.2a3.6 3.6 0 00.4-7.2 5.2 5.2 0 00-10-1.2 3.7 3.7 0 00-1.6 7.2z"/><path d="M8 18.2v1.6M7.3 19l1.4-.8M8.7 19l-1.4-.8M12 18.2v1.6M11.3 19l1.4-.8M12.7 19l-1.4-.8M16 18.2v1.6M15.3 19l1.4-.8M16.7 19l-1.4-.8"/>',
+      thunder: '<path d="M6.2 14.5h11.2a3.6 3.6 0 00.4-7.2 5.2 5.2 0 00-10-1.2 3.7 3.7 0 00-1.6 7.2z"/><path d="M12.4 14.8l-2.1 4h2.2l-1.2 3.2 3.8-4.6h-2.2l1.2-2.6z"/>',
+      fog: '<path d="M5 10h8.5a3 3 0 00.3-6 4.5 4.5 0 00-8.2-.9A3 3 0 005 10zM4 14h16M6 18h12"/>',
+    };
+    return `<svg class="w-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p[kind] || p.cloud}</svg>`;
+  }
+
+  function weatherStamp(t) {
+    if (!t) return '';
+    const d = new Date(t);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
   M.dashboard = {
     onDash(d) {
       if (!this.root) return;
@@ -70,11 +97,33 @@
       const d = ctx.dash || (await ctx.api('/api/dashboard'));
       let hist = (await ctx.api('/api/history')).points;
       host.innerHTML = `
+        <div class="dash-hero" id="dash-hero">
+          <section class="card hero-greet" id="hero-greet" aria-label="欢迎">
+            <div class="greet-main">
+              <div class="greet-date" id="hero-date"></div>
+              <div class="greet-title" id="hero-hello"></div>
+              <div class="greet-status" id="hero-status"></div>
+            </div>
+            <div class="greet-actions">
+              <button class="btn sm" id="hero-check">${icon('shield', 13)} 一键体检</button>
+              <button class="btn sm ghost" id="hero-alerts">${icon('bell', 13)} 查看告警</button>
+            </div>
+          </section>
+          <section class="card hero-weather" id="hero-weather" aria-label="天气">
+            <div class="w-loading"><span></span><span></span><span></span></div>
+          </section>
+        </div>
+
         <div class="grid g4">
           ${statCard('s-cpu', { icon: 'monitor', label: 'CPU 使用率' })}
           ${statCard('s-mem', { icon: 'cpu', label: '内存' })}
           ${statCard('s-disk', { icon: 'storage', label: '存储占用' })}
           ${statCard('s-docker', { icon: 'docker', label: '容器运行' })}
+        </div>
+
+        <div class="card fade-up mt16" id="dash-health">
+          <div class="card-head"><div><div class="card-title">健康总览</div><div class="card-sub">磁盘、容器、证书、备份与告警</div></div><div class="spacer"></div><a class="dim tiny" href="#/monitor">查看监控 →</a></div>
+          <div class="card-body"><div class="health-grid" id="health-grid"><div class="dim small">汇总中…</div></div></div>
         </div>
 
         <div class="grid g-2-1 mt16">
@@ -215,6 +264,151 @@
 
       this.onDash(d);
 
+      const userName = (ctx.state && ctx.state.session && ctx.state.session.user) || '';
+      let greetTimer = null;
+      let weatherTimer = null;
+      let weatherBusy = false;
+      let lastWeather = null;
+
+      const renderGreeting = () => {
+        const now = new Date();
+        const week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
+        const dateEl = host.querySelector('#hero-date');
+        const helloEl = host.querySelector('#hero-hello');
+        if (dateEl) dateEl.textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 · ${week}`;
+        if (helloEl) helloEl.textContent = userName ? `${greetHour(now.getHours())}，${userName}` : '你好';
+        const st = host.querySelector('#hero-status');
+        if (st) {
+          const open = Number(d.alerts && d.alerts.open || 0);
+          const failed = Number(d.tasks && d.tasks.failed || 0);
+          const dk = d.docker || {};
+          const nextTask = d.tasks && d.tasks.next;
+          const bits = [];
+          if (open) bits.push(`<button class="greet-chip warn" data-go="alerts"><i></i>${open} 条告警</button>`);
+          if (failed) bits.push(`<button class="greet-chip bad" data-go="tasks"><i></i>${failed} 个任务失败</button>`);
+          if (!open && !failed) bits.push(`<span class="greet-chip ok"><i></i>系统平稳</span>`);
+          if (dk.available) bits.push(`<button class="greet-chip" data-go="docker"><i></i>${dk.running}/${dk.containers} 个容器运行</button>`);
+          if (nextTask) bits.push(`<button class="greet-chip" data-go="tasks"><i></i>下一任务 ${nextTask.name || '已排定'}</button>`);
+          st.innerHTML = bits.slice(0, 3).join('');
+          st.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.goto('/' + b.dataset.go)));
+        }
+      };
+      renderGreeting();
+      greetTimer = setInterval(renderGreeting, 60 * 1000);
+      host.querySelector('#hero-check').addEventListener('click', () => {
+        renderCheckup();
+        host.querySelector('#checkup-holder')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      host.querySelector('#hero-alerts').addEventListener('click', () => FB.goto('/alerts'));
+
+      const renderWeather = (w) => {
+        const el = host.querySelector('#hero-weather');
+        const hero = host.querySelector('#dash-hero');
+        if (!el) return;
+        if (!w || w.enabled === false) {
+          el.style.display = 'none';
+          if (hero) hero.classList.add('solo');
+          return;
+        }
+        el.style.display = '';
+        if (hero) hero.classList.remove('solo');
+        if (!w.configured) {
+          el.innerHTML = `<div class="w-state"><span class="w-pin">${icon('pin', 18)}</span><div><div class="w-state-title">天气未配置</div><div class="w-state-sub">在设置中选择城市</div></div><button class="btn sm ghost" id="w-config">设置城市</button></div>`;
+          el.querySelector('#w-config')?.addEventListener('click', () => FB.goto('/settings', '#st-weather'));
+          return;
+        }
+        if (w.unavailable) {
+          el.innerHTML = `<div class="w-state"><div><div class="w-state-title">天气暂不可用</div><div class="w-state-sub">${esc(w.error || '上游未响应')}</div></div><button class="btn sm ghost" id="w-retry">重试</button></div>`;
+          el.querySelector('#w-retry')?.addEventListener('click', () => loadWeather(true));
+          return;
+        }
+        if (w.temp === undefined || w.temp === null) {
+          el.innerHTML = `<div class="w-state"><div><div class="w-state-title">天气暂不可用</div><div class="w-state-sub">暂无有效数据</div></div><button class="btn sm ghost" id="w-retry">重试</button></div>`;
+          el.querySelector('#w-retry')?.addEventListener('click', () => loadWeather(true));
+          return;
+        }
+        const days = (w.daily || []).slice(0, 3);
+        const day0 = days[0] || {};
+        const unit = w.unit === 'F' ? '°F' : '°C';
+        const hi = day0.max === null || day0.max === undefined ? '—' : Math.round(day0.max) + '°';
+        const lo = day0.min === null || day0.min === undefined ? '—' : Math.round(day0.min) + '°';
+        el.innerHTML = `<div class="w-head"><span class="w-city">${icon('pin', 12)} ${esc(w.city || '')}</span>${w.stale ? '<span class="badge warn w-stale">上次更新</span>' : ''}<span class="spacer"></span><button class="icon-btn w-refresh" id="w-refresh" title="刷新天气" aria-label="刷新天气">${icon('refresh', 14)}</button></div>
+          <div class="w-main">${weatherIcon(w.icon, 46)}<div class="w-now"><div class="w-temp">${Math.round(w.temp)}<small>${unit}</small></div><div class="w-label">${esc(w.label || '')} · 体感 ${w.feels === null ? '—' : Math.round(w.feels) + '°'}</div></div>
+            <div class="w-days">${['今天', '明天', '后天'].map((label, i) => { const x = days[i]; return x ? `<div><span>${label}</span><b>${x.max === null || x.max === undefined ? '—' : Math.round(x.max) + '°'}/${x.min === null || x.min === undefined ? '—' : Math.round(x.min) + '°'}</b></div>` : ''; }).join('')}</div>
+          </div>
+          <div class="w-foot"><span>最高 ${hi} · 最低 ${lo}</span><span>湿度 ${w.humidity === null ? '—' : Math.round(w.humidity) + '%'}</span><span>风 ${w.wind === null ? '—' : Math.round(w.wind) + ' km/h'}</span><span class="w-time">${weatherStamp(w.at)} 更新</span></div>`;
+        el.querySelector('#w-refresh')?.addEventListener('click', () => loadWeather(true));
+      };
+
+      const loadWeather = async (force = false) => {
+        if (weatherBusy) return;
+        weatherBusy = true;
+        const el = host.querySelector('#hero-weather');
+        if (force && el) el.classList.add('loading');
+        try {
+          const w = await ctx.api(force ? '/api/weather/refresh' : '/api/weather', force ? { method: 'POST' } : undefined);
+          lastWeather = w;
+          renderWeather(w);
+        } catch (e) {
+          if (e.status === 429) {
+            FB.toast('天气刷新过于频繁，请 1 分钟后再试', 'warn');
+            if (lastWeather) renderWeather(lastWeather);
+            return;
+          }
+          if (lastWeather) renderWeather(lastWeather);
+          else renderWeather({ enabled: true, configured: true, unavailable: true, error: e.message });
+        } finally {
+          weatherBusy = false;
+          el?.classList.remove('loading');
+        }
+      };
+      loadWeather();
+      weatherTimer = setInterval(() => loadWeather(false), 10 * 60 * 1000);
+
+      const levelRank = { bad: 3, warn: 2, info: 1, ok: 0 };
+      const cell = (name, level, detail, go, anchor) => ({ name, level, detail, go, anchor });
+      const renderHealth = async () => {
+        const grid = host.querySelector('#health-grid');
+        if (!grid) return;
+        try {
+          const [c, report, backups] = await Promise.all([
+            ctx.api('/api/checkup'),
+            ctx.api('/api/ops/report').catch(() => null),
+            ctx.api('/api/backups').catch(() => null),
+          ]);
+          const checks = c.checks || [];
+          const pick = (prefix) => checks.filter((x) => String(x.name).startsWith(prefix)).sort((a, b) => (levelRank[b.level] || 0) - (levelRank[a.level] || 0))[0];
+          const disks = pick('存储');
+          const docker = pick('Docker');
+          const certs = report && report.report ? report.report : null;
+          const certExp = certs ? Number(certs.certExpiring || 0) : 0;
+          const certCount = certs ? Number(certs.counts && certs.counts.certs || 0) : 0;
+          const jobs = (backups && backups.jobs) || [];
+          const failed = jobs.filter((j) => j.status === 'failed').length;
+          const running = jobs.filter((j) => j.status === 'running').length;
+          const backupLevel = failed ? 'bad' : running ? 'warn' : jobs.length ? 'ok' : 'info';
+          const backupDetail = failed ? `${failed} 个任务失败` : running ? `${running} 个任务运行中` : jobs.length ? `${jobs.length} 个任务正常` : '暂无备份任务';
+          const alertOpen = Number(d.alerts && d.alerts.open || 0);
+          const cells = [
+            cell('磁盘', disks?.level || 'info', disks?.detail || '暂无磁盘数据', 'storage'),
+            cell('容器', docker?.level || 'info', docker?.detail || 'Docker 状态未知', 'docker'),
+            cell('站点证书', certExp ? 'warn' : certCount ? 'ok' : 'info', certCount ? `${certCount} 张证书${certExp ? ` · ${certExp} 张 30 天内到期` : ' · 均未临期'}` : '暂无证书', 'ops'),
+            cell('备份', backupLevel, backupDetail, 'backups'),
+            cell('告警', alertOpen ? 'warn' : 'ok', alertOpen ? `${alertOpen} 条待处理` : '无待处理告警', 'alerts'),
+          ];
+          const map = { ok: 'ok', warn: 'warn', bad: 'bad', info: 'mute' };
+          grid.innerHTML = cells.map((x) => `<button class="health-cell" data-go="${x.go}">
+            <span class="health-top"><i class="led ${FB.levelClass(x.level)}"></i><b>${esc(x.name)}</b></span>
+            <span class="health-detail">${esc(x.detail)}</span>
+            <span class="badge ${map[x.level] || 'mute'}">${x.level === 'bad' ? '异常' : x.level === 'warn' ? '留意' : x.level === 'ok' ? '正常' : '待配置'}</span>
+          </button>`).join('');
+          grid.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FB.goto('/' + b.dataset.go)));
+        } catch (e) {
+          grid.innerHTML = `<div class="dim small">${esc(e.message)}</div>`;
+        }
+      };
+      renderHealth();
+
       const off = FB.onStream('dashboard', async (nd) => {
         if (document.hidden || !this.root) return;
         this.onDash(nd);
@@ -224,7 +418,7 @@
           if (ch) ch.innerHTML = dualChart(hist, 600, 190);
         } catch (e) {}
       });
-      return () => off();
+      return () => { off(); if (greetTimer) clearInterval(greetTimer); if (weatherTimer) clearInterval(weatherTimer); };
     },
   };
 

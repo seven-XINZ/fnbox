@@ -5,6 +5,7 @@ import { sh } from '../lib/util.js';
 import * as dockercli from '../lib/dockercli.js';
 import { validateImageRef } from '../lib/media.js';
 import { runComposeJob } from '../lib/compose-job.js';
+import { createPlan, consumePlan, hashInput } from '../lib/procedure.js';
 
 const CATALOG_CACHE = { at: 0, data: [] };
 
@@ -284,6 +285,53 @@ export default function routes(ctx) {
     },
     {
       method: 'POST',
+      path: '/api/apps/deploy/preview',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const app = catalog(ctx).find((a) => a.id === body.id);
+        if (!app) throw Object.assign(new Error('未知的应用'), { status: 404 });
+        const checks = [];
+        let bin = null;
+        try { bin = await dockercli.dockerBin(); } catch {}
+        checks.push({ id: 'docker', label: 'Docker 守护进程', ok: !!bin, detail: bin ? '可用' : '未检测到 docker，请先在「应用中心」安装 Docker' });
+        const existing = (ctx.store.get('deploy') || []).filter((d) => d.appId === app.id && d.status !== 'failed');
+        checks.push({ id: 'duplicate', label: '重复部署', ok: existing.length === 0, detail: existing.length ? '已有 ' + existing.length + ' 条部署记录，需先停止或移除' : '无重复部署' });
+        const port = Number(body.port || app.port);
+        let busy = false;
+        if (Number.isInteger(port) && port > 0) {
+          busy = await new Promise((resolve) => {
+            import('node:net').then((net) => {
+              const srv = net.createServer();
+              srv.once('error', () => resolve(true));
+              srv.once('listening', () => srv.close(() => resolve(false)));
+              srv.listen(port, '127.0.0.1');
+            });
+          });
+        }
+        checks.push({ id: 'port', label: '宿主端口 ' + (port || '—'), ok: !busy, detail: busy ? '端口已被占用，请换一个端口' : '端口空闲' });
+        const defaultImage = app.defaultImage || app.image || '';
+        const image = safeText(body.image, 300) || defaultImage;
+        const dataRaw = safeText(body.dataDir, 500);
+        let dirOk = true, dirDetail = '留空使用 FnBox 私有目录';
+        if (dataRaw) {
+          const abs = dataRaw.startsWith('/') ? dataRaw : '/' + dataRaw;
+          const roots = ctx.roots();
+          dirOk = roots.some((r) => abs === r || abs.startsWith(r + '/'));
+          dirDetail = dirOk ? '位于已授权目录' : '不在已授权飞牛目录内，请先在设置中授权';
+        }
+        checks.push({ id: 'dir', label: '数据目录', ok: dirOk, detail: dirDetail });
+        checks.push({ id: 'image', label: '镜像', ok: !!image, detail: image || '缺少镜像地址' });
+        const cfg = { port, dataDir: dataRaw, timezone: 'Asia/Shanghai', puid: '1000', pgid: '1000', image, containerName: `fnbox-${app.id}`, networkMode: 'bridge', envText: '' };
+        let compose = '';
+        try { compose = composeFor(app, cfg, path.join(ctx.dataDir, 'stacks', app.id)); } catch {}
+        const hash = hashInput({ id: app.id, port, dataDir: dataRaw, image });
+        const preview = { id: app.id, name: app.name, port, dataDir: dataRaw, image, checks: checks.map((c) => ({ id: c.id, label: c.label, ok: c.ok, detail: c.detail })) };
+        const plan = createPlan({ kind: 'apps.deploy', target: app.id, hash, preview, confirm: 'DEPLOY' });
+        ctx.json(res, { ok: true, id: app.id, name: app.name, checks, canInstall: checks.every((c) => c.ok), planId: plan.id, hash, confirm: plan.confirm, expiresAt: plan.expiresAt, compose, recommended: { port, dataDir: dataRaw, image, defaultImage, communityImages: app.communityImages || [] } });
+      },
+    },
+    {
+      method: 'POST',
       path: '/api/apps/preflight',
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
@@ -403,6 +451,9 @@ export default function routes(ctx) {
         if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:/@-]{0,299}$/.test(cfg.image)) throw Object.assign(new Error('镜像名称无效'), { status: 400 });
         if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(cfg.puid) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(cfg.pgid)) {
           if (!/^\d+$/.test(cfg.puid) || !/^\d+$/.test(cfg.pgid)) throw Object.assign(new Error('PUID/PGID 必须是数字'), { status: 400 });
+        }
+        if (body.planId) {
+          consumePlan(body.planId, { kind: 'apps.deploy', target: app.id, hash: hashInput({ id: app.id, port, dataDir: dataDirRaw, image: picked.image }) });
         }
         fs.mkdirSync(path.join(stackDir, 'data'), { recursive: true });
         const compose = composeFor(app, cfg, stackDir);

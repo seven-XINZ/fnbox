@@ -7,7 +7,7 @@
 <title>飞牛管家</title>
 <link rel="stylesheet" href="tokens.css" />
 <link rel="stylesheet" href="app.css" />
-  <link rel="stylesheet" href="map.css?v=1.18.6" />
+  <link rel="stylesheet" href="map.css?v=1.19.0" />
 <link rel="icon" href="assets/icon-128.png" />
 </head>
 <body>
@@ -19,47 +19,66 @@
         <div class="brand-title">飞牛管家</div>
         <div class="brand-sub">FnBox · 全范围管理</div>
       </div>
+      <button class="nav-close" id="nav-close" type="button" aria-label="关闭导航"><span class="ico"></span></button>
     </div>
 
-    <nav class="nav" id="nav">
-      <div class="nav-group">概览</div>
-      <div class="nav-item" data-page="dashboard"><span class="ico"></span>仪表盘</div>
-      <div class="nav-item" data-page="guide"><span class="ico"></span>联动引导</div>
-      <div class="nav-item" data-page="alerts"><span class="ico"></span>告警中心<span class="dot" id="nav-alert-dot">0</span></div>
+    <div class="nav-search">
+      <span class="nav-search-ico" id="nav-search-ico"></span>
+      <input id="nav-filter" type="search" placeholder="搜索页面" aria-label="搜索页面" autocomplete="off" />
+      <button class="nav-search-clear" id="nav-filter-clear" type="button" aria-label="清空搜索"><span class="ico"></span></button>
+    </div>
 
-      <div class="nav-group">运维</div>
-      <div class="nav-item" data-page="map"><span class="ico"></span>IP 访问地图</div>
-      <div class="nav-item" data-page="monitor"><span class="ico"></span>系统监控</div>
-      <div class="nav-item" data-page="docker"><span class="ico"></span>Docker</div>
-      <div class="nav-item" data-page="ops"><span class="ico"></span>站点运维</div>
-      <div class="nav-item" data-page="apps"><span class="ico"></span>应用中心</div>
-      <div class="nav-item" data-page="tasks"><span class="ico"></span>计划任务</div>
-      <div class="nav-item" data-page="backups"><span class="ico"></span>备份同步</div>
+    <nav class="nav" id="nav" aria-label="主导航">
+      <button class="nav-group" type="button" data-group="总览" aria-expanded="true"><span>总览</span><span class="nav-group-n" data-count="3">3</span><svg class="nav-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="nav-group-items" data-group="总览">
+        <button type="button" class="nav-item" data-page="dashboard"><span class="ico"></span>仪表盘</button>
+        <button type="button" class="nav-item" data-page="alerts"><span class="ico"></span>告警中心<span class="dot" id="nav-alert-dot">0</span></button>
+        <button type="button" class="nav-item" data-page="guide"><span class="ico"></span>联动引导</button>
+      </div>
 
-      <div class="nav-group">媒体</div>
-      <div class="nav-item" data-page="media"><span class="ico"></span>媒体中心</div>
-      <div class="nav-item" data-page="medialib"><span class="ico"></span>媒体库</div>
-      <div class="nav-item" data-page="files"><span class="ico"></span>文件管理</div>
+      <button class="nav-group" type="button" data-group="运行" aria-expanded="true"><span>运行</span><span class="nav-group-n" data-count="5">5</span><svg class="nav-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="nav-group-items" data-group="运行">
+        <button type="button" class="nav-item" data-page="docker"><span class="ico"></span>Docker</button>
+        <button type="button" class="nav-item" data-page="ops"><span class="ico"></span>站点运维</button>
+        <button type="button" class="nav-item" data-page="apps"><span class="ico"></span>应用中心</button>
+        <button type="button" class="nav-item" data-page="tasks"><span class="ico"></span>计划任务</button>
+        <button type="button" class="nav-item" data-page="backups"><span class="ico"></span>备份同步</button>
+      </div>
 
-      <div class="nav-group">资源</div>
-      <div class="nav-item" data-page="storage"><span class="ico"></span>存储与硬盘</div>
-      <div class="nav-item" data-page="network"><span class="ico"></span>网络</div>
-      <div class="nav-item" data-page="logs"><span class="ico"></span>日志</div>
+      <button class="nav-group" type="button" data-group="媒体与文件" aria-expanded="true"><span>媒体与文件</span><span class="nav-group-n" data-count="3">3</span><svg class="nav-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="nav-group-items" data-group="媒体与文件">
+        <button type="button" class="nav-item" data-page="media"><span class="ico"></span>媒体中心</button>
+        <button type="button" class="nav-item" data-page="medialib"><span class="ico"></span>媒体库</button>
+        <button type="button" class="nav-item" data-page="files"><span class="ico"></span>文件管理</button>
+      </div>
 
-      <div class="nav-group">智能</div>
-      <div class="nav-item" data-page="terminal"><span class="ico"></span>终端</div>
-      <div class="nav-item" data-page="ai"><span class="ico"></span>AI 管家</div>
+      <button class="nav-group" type="button" data-group="基础设施" aria-expanded="true"><span>基础设施</span><span class="nav-group-n" data-count="5">5</span><svg class="nav-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="nav-group-items" data-group="基础设施">
+        <button type="button" class="nav-item" data-page="storage"><span class="ico"></span>存储与硬盘</button>
+        <button type="button" class="nav-item" data-page="network"><span class="ico"></span>网络</button>
+        <button type="button" class="nav-item" data-page="monitor"><span class="ico"></span>系统监控</button>
+        <button type="button" class="nav-item" data-page="map"><span class="ico"></span>IP 访问地图</button>
+        <button type="button" class="nav-item" data-page="logs"><span class="ico"></span>日志</button>
+      </div>
 
-      <div class="nav-group">系统</div>
-      <div class="nav-item" data-page="users"><span class="ico"></span>用户与权限</div>
-      <div class="nav-item" data-page="guard"><span class="ico"></span>防护名单</div>
-      <div class="nav-item" data-page="audit"><span class="ico"></span>审计</div>
-      <div class="nav-item" data-page="settings"><span class="ico"></span>设置</div>
+      <button class="nav-group" type="button" data-group="安全" aria-expanded="true"><span>安全</span><span class="nav-group-n" data-count="4">4</span><svg class="nav-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="nav-group-items" data-group="安全">
+        <button type="button" class="nav-item" data-page="users"><span class="ico"></span>用户与权限</button>
+        <button type="button" class="nav-item" data-page="guard"><span class="ico"></span>防护名单</button>
+        <button type="button" class="nav-item" data-page="audit"><span class="ico"></span>审计</button>
+        <button type="button" class="nav-item" data-page="access"><span class="ico"></span>接入与令牌</button>
+      </div>
+
+      <button class="nav-group" type="button" data-group="智能" aria-expanded="true"><span>智能</span><span class="nav-group-n" data-count="2">2</span><svg class="nav-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="nav-group-items" data-group="智能">
+        <button type="button" class="nav-item" data-page="terminal"><span class="ico"></span>终端</button>
+        <button type="button" class="nav-item" data-page="ai"><span class="ico"></span>AI 管家</button>
+      </div>
     </nav>
 
-    <div class="sidebar-foot">
-      <span id="foot-ver">v1.0.0</span> · <b id="foot-host">-</b><br />
-      <span id="foot-mode">本地运行 · 数据不出本机</span>
+    <div class="sidebar-foot" id="sidebar-foot">
+      <button type="button" class="nav-item nav-settings" data-page="settings" id="nav-settings"><span class="ico"></span>设置</button>
+      <div class="sidebar-status"><span id="foot-ver">v1.0.0</span> · <b id="foot-host">-</b><br /><span id="foot-mode">本地运行 · 数据不出本机</span></div>
     </div>
   </aside>
 
@@ -98,30 +117,31 @@
 <div id="overlay-host"></div>
 <div class="toasts" id="toasts"></div>
 
-<script src="ui.js?v=1.18.6"></script>
-<script src="app.js?v=1.18.6"></script>
-<script src="modules/dashboard.js?v=1.18.6"></script>
-<script src="modules/guide.js?v=1.18.6"></script>
+<script src="ui.js?v=1.19.0"></script>
+<script src="app.js?v=1.19.0"></script>
+<script src="modules/dashboard.js?v=1.19.0"></script>
+<script src="modules/guide.js?v=1.19.0"></script>
 <script src="modules/monitor.js"></script>
-<script src="modules/storage.js?v=1.18.6"></script>
-<script src="modules/docker.js?v=1.18.6"></script>
-<script src="modules/apps.js?v=1.18.6"></script>
-<script src="modules/media.js?v=1.18.6"></script>
-<script src="modules/ops.js?v=1.18.6"></script>
-<script src="modules/files.js?v=1.18.6"></script>
-<script src="modules/users.js?v=1.18.6"></script>
-<script src="modules/network.js?v=1.18.6"></script>
-<script src="modules/logs.js?v=1.18.6"></script>
-<script src="modules/tasks.js?v=1.18.6"></script>
-<script src="modules/backups.js?v=1.18.6"></script>
-<script src="modules/guard.js?v=1.18.6"></script>
-<script src="modules/alerts.js?v=1.18.6"></script>
-<script src="modules/mediaops.js?v=1.18.6"></script>
-<script src="modules/audit.js?v=1.18.6"></script>
-<script src="modules/map/meteor.js?v=1.18.6"></script>
-<script src="modules/map.js?v=1.18.6"></script>
-<script src="modules/terminal.js?v=1.18.6"></script>
-<script src="modules/ai.js?v=1.18.6"></script>
-<script src="modules/settings.js?v=1.18.6"></script>
+<script src="modules/storage.js?v=1.19.0"></script>
+<script src="modules/docker.js?v=1.19.0"></script>
+<script src="modules/apps.js?v=1.19.0"></script>
+<script src="modules/media.js?v=1.19.0"></script>
+<script src="modules/ops.js?v=1.19.0"></script>
+<script src="modules/files.js?v=1.19.0"></script>
+<script src="modules/users.js?v=1.19.0"></script>
+<script src="modules/network.js?v=1.19.0"></script>
+<script src="modules/logs.js?v=1.19.0"></script>
+<script src="modules/tasks.js?v=1.19.0"></script>
+<script src="modules/backups.js?v=1.19.0"></script>
+<script src="modules/guard.js?v=1.19.0"></script>
+<script src="modules/alerts.js?v=1.19.0"></script>
+<script src="modules/mediaops.js?v=1.19.0"></script>
+<script src="modules/audit.js?v=1.19.0"></script>
+<script src="modules/map/meteor.js?v=1.19.0"></script>
+<script src="modules/map.js?v=1.19.0"></script>
+<script src="modules/terminal.js?v=1.19.0"></script>
+<script src="modules/ai.js?v=1.19.0"></script>
+<script src="modules/access.js?v=1.19.0"></script>
+<script src="modules/settings.js?v=1.19.0"></script>
 </body>
 </html>

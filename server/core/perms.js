@@ -39,6 +39,7 @@ const DOMAIN_PERM = {
   guide: 'guide',
   checkup: 'guide',
   alerts: 'alerts',
+  weather: 'weather',
   procedures: 'dashboard',
   map: 'map',
   monitor: 'monitor',
@@ -62,7 +63,7 @@ const DOMAIN_PERM = {
   logs: 'logs',
   users: 'users',
   auth: 'users',
-  access: 'users',
+  access: 'access',
   guard: 'guard',
   audit: 'audit',
   settings: 'settings',
@@ -100,11 +101,22 @@ export function permFor(method, path) {
     if (path.includes('/accounts')) return READ_METHODS.has(m) ? 'users.read' : 'users.account.write';
     return PUBLIC_PERM;
   }
+  if (base === 'access') {
+    if (path.includes('/sessions/')) return 'access.session.kick';
+    if (path.includes('/tokens')) return READ_METHODS.has(m) ? 'access.read' : 'access.write';
+    if (path.endsWith('/webhook/test')) return 'access.write';
+    return READ_METHODS.has(m) ? 'access.read' : 'access.write';
+  }
   if (base === 'users') {
     if (path.includes('/sessions/') || path.endsWith('/sessions')) return 'users.session.kick';
     if (path.includes('/tokens')) return 'users.token.write';
     if (path.includes('/roles')) return 'users.role.write';
     return READ_METHODS.has(m) ? 'users.read' : 'users.account.write';
+  }
+  if (base === 'weather') {
+    if (path === '/api/weather/geocode') return 'settings.write';
+    if (path === '/api/weather/refresh') return 'dashboard.read';
+    return READ_METHODS.has(m) ? 'dashboard.read' : 'settings.write';
   }
   if (base === 'settings') {
     if (path.includes('/update/apply')) return 'settings.update.apply';
@@ -200,7 +212,7 @@ export function permFor(method, path) {
   return READ_METHODS.has(m) ? `${base}.read` : `${base}.write`;
 }
 
-const OPERATOR_READ_DENY = new Set(['users.read', 'settings.read', 'settings.update', 'mcp.read', 'ai.read', 'terminal.read']);
+const OPERATOR_READ_DENY = new Set(['users.read', 'settings.read', 'settings.update', 'mcp.read', 'ai.read', 'terminal.read', 'access.read']);
 const OPERATOR_WRITE_ALLOW = new Set([
   'jobs.write', 'jobs.run',
   'tasks.write', 'tasks.run', 'tasks.destructive',
@@ -213,7 +225,7 @@ const OPERATOR_WRITE_ALLOW = new Set([
   'alerts.event.ack',
   'map.source.write',
 ]);
-const VIEWER_READ_DENY = new Set(['users.read', 'guard.read', 'audit.read', 'settings.read', 'settings.update', 'mcp.read', 'ai.read', 'terminal.read']);
+const VIEWER_READ_DENY = new Set(['users.read', 'guard.read', 'audit.read', 'settings.read', 'settings.update', 'mcp.read', 'ai.read', 'terminal.read', 'access.read']);
 
 export function can(role, perm, method, path) {
   const r = normalizeRole(role);
@@ -232,28 +244,29 @@ export function can(role, perm, method, path) {
 }
 
 export const NAV_PAGES = [
-  { id: 'dashboard', label: '仪表盘', group: '概览', perm: 'dashboard.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
-  { id: 'guide', label: '联动引导', group: '概览', perm: 'guide.read', roles: ['viewer', 'operator', 'admin'], cap: 'fnos' },
-  { id: 'alerts', label: '告警中心', group: '概览', perm: 'alerts.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
-  { id: 'map', label: 'IP 访问地图', group: '运维', perm: 'map.read', roles: ['viewer', 'operator', 'admin'], cap: 'mapGeo' },
-  { id: 'monitor', label: '系统监控', group: '运维', perm: 'monitor.read', roles: ['viewer', 'operator', 'admin'], cap: 'procfs' },
-  { id: 'docker', label: 'Docker', group: '运维', perm: 'docker.read', roles: ['viewer', 'operator', 'admin'], cap: 'docker' },
-  { id: 'ops', label: '站点运维', group: '运维', perm: 'ops.read', roles: ['viewer', 'operator', 'admin'], cap: 'openresty' },
-  { id: 'apps', label: '应用中心', group: '运维', perm: 'apps.read', roles: ['viewer', 'operator', 'admin'], cap: 'docker' },
-  { id: 'tasks', label: '计划任务', group: '运维', perm: 'tasks.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
-  { id: 'backups', label: '备份同步', group: '运维', perm: 'backups.read', roles: ['viewer', 'operator', 'admin'], cap: 'rsync' },
-  { id: 'media', label: '媒体中心', group: '媒体', perm: 'media.read', roles: ['viewer', 'operator', 'admin'], cap: 'docker' },
-  { id: 'medialib', label: '媒体库', group: '媒体', perm: 'medialib.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
-  { id: 'files', label: '文件管理', group: '媒体', perm: 'files.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
-  { id: 'storage', label: '存储与硬盘', group: '资源', perm: 'storage.read', roles: ['viewer', 'operator', 'admin'], cap: 'smartctl' },
-  { id: 'network', label: '网络', group: '资源', perm: 'network.read', roles: ['viewer', 'operator', 'admin'], cap: 'ip' },
-  { id: 'logs', label: '日志', group: '资源', perm: 'logs.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
+  { id: 'dashboard', label: '仪表盘', group: '总览', perm: 'dashboard.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
+  { id: 'alerts', label: '告警中心', group: '总览', perm: 'alerts.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
+  { id: 'guide', label: '联动引导', group: '总览', perm: 'guide.read', roles: ['viewer', 'operator', 'admin'], cap: 'fnos' },
+  { id: 'docker', label: 'Docker', group: '运行', perm: 'docker.read', roles: ['viewer', 'operator', 'admin'], cap: 'docker' },
+  { id: 'ops', label: '站点运维', group: '运行', perm: 'ops.read', roles: ['viewer', 'operator', 'admin'], cap: 'openresty' },
+  { id: 'apps', label: '应用中心', group: '运行', perm: 'apps.read', roles: ['viewer', 'operator', 'admin'], cap: 'docker' },
+  { id: 'tasks', label: '计划任务', group: '运行', perm: 'tasks.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
+  { id: 'backups', label: '备份同步', group: '运行', perm: 'backups.read', roles: ['viewer', 'operator', 'admin'], cap: 'rsync' },
+  { id: 'media', label: '媒体中心', group: '媒体与文件', perm: 'media.read', roles: ['viewer', 'operator', 'admin'], cap: 'docker' },
+  { id: 'medialib', label: '媒体库', group: '媒体与文件', perm: 'medialib.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
+  { id: 'files', label: '文件管理', group: '媒体与文件', perm: 'files.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
+  { id: 'storage', label: '存储与硬盘', group: '基础设施', perm: 'storage.read', roles: ['viewer', 'operator', 'admin'], cap: 'smartctl' },
+  { id: 'network', label: '网络', group: '基础设施', perm: 'network.read', roles: ['viewer', 'operator', 'admin'], cap: 'ip' },
+  { id: 'monitor', label: '系统监控', group: '基础设施', perm: 'monitor.read', roles: ['viewer', 'operator', 'admin'], cap: 'procfs' },
+  { id: 'map', label: 'IP 访问地图', group: '基础设施', perm: 'map.read', roles: ['viewer', 'operator', 'admin'], cap: 'mapGeo' },
+  { id: 'logs', label: '日志', group: '基础设施', perm: 'logs.read', roles: ['viewer', 'operator', 'admin'], cap: '' },
+  { id: 'users', label: '用户与权限', group: '安全', perm: 'users.read', roles: ['admin'], cap: '' },
+  { id: 'guard', label: '防护名单', group: '安全', perm: 'guard.read', roles: ['operator', 'admin'], cap: '' },
+  { id: 'audit', label: '审计', group: '安全', perm: 'audit.read', roles: ['operator', 'admin'], cap: '' },
+  { id: 'access', label: '接入与令牌', group: '安全', perm: 'access.read', roles: ['admin'], cap: '' },
   { id: 'terminal', label: '终端', group: '智能', perm: 'terminal.read', roles: ['admin'], cap: 'bash' },
   { id: 'ai', label: 'AI 管家', group: '智能', perm: 'ai.read', roles: ['admin'], cap: '' },
-  { id: 'users', label: '用户与权限', group: '系统', perm: 'users.read', roles: ['admin'], cap: '' },
-  { id: 'guard', label: '防护名单', group: '系统', perm: 'guard.read', roles: ['operator', 'admin'], cap: '' },
-  { id: 'audit', label: '审计', group: '系统', perm: 'audit.read', roles: ['operator', 'admin'], cap: '' },
-  { id: 'settings', label: '设置', group: '系统', perm: 'settings.read', roles: ['admin'], cap: '' },
+  { id: 'settings', label: '设置', group: '', perm: 'settings.read', roles: ['admin'], cap: '' },
 ];
 
 export function navFor(role) {

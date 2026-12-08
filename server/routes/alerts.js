@@ -1,5 +1,5 @@
 import { scheduleDiagnostics } from '../lib/alerts-diagnostics.js';
-import { DEFAULT_RULES, RULE_KEYS, evaluate, configuredOf, rulesOf } from '../lib/alerts.js';
+import { DEFAULT_RULES, RULE_KEYS, NOTIFY_LEVELS, NOTIFY_SOURCES, evaluate, configuredOf, rulesOf } from '../lib/alerts.js';
 
 export default function routes(ctx) {
   const acknowledge = async (ctx, req, res) => {
@@ -145,6 +145,42 @@ export default function routes(ctx) {
         ctx.store.set('alerts', alerts);
         scheduleDiagnostics(ctx, ev.id, ev.diagCode);
         ctx.json(res, { ok: true, event: { ...ev } });
+      },
+    },
+    {
+      method: 'GET', path: '/api/alerts/notify',
+      handler: async (req, res) => {
+        const n = (ctx.store.get('settings') || {}).notify || {};
+        ctx.json(res, { ok: true, notify: { webhook: n.webhook || '', onAlert: n.onAlert !== false, quietFrom: n.quietFrom || '', quietTo: n.quietTo || '', levels: Array.isArray(n.levels) && n.levels.length ? n.levels : [...NOTIFY_LEVELS], sources: Array.isArray(n.sources) ? n.sources : [] }, levels: [...NOTIFY_LEVELS], sources: [...NOTIFY_SOURCES] });
+      },
+    },
+    {
+      method: 'POST', path: '/api/alerts/notify', perm: 'alerts.rule.write',
+      handler: async (req, res, _p, { session }) => {
+        const body = await ctx.readJson(req);
+        const webhook = String(body.webhook || '').trim();
+        if (webhook && !/^https?:\/\/[^\s]+$/i.test(webhook)) throw Object.assign(new Error('Webhook 必须是 http/https 地址'), { status: 400, code: 'EHOOK' });
+        const hhmm = (v) => {
+          const x = String(v || '').trim();
+          if (!x) return '';
+          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(x)) throw Object.assign(new Error('静默时段必须是 HH:MM'), { status: 400, code: 'EQUIET' });
+          return x;
+        };
+        const quietFrom = hhmm(body.quietFrom);
+        const quietTo = hhmm(body.quietTo);
+        if (!!quietFrom !== !!quietTo) throw Object.assign(new Error('静默开始与结束需同时填写'), { status: 400, code: 'EQUIET' });
+        const levels = (Array.isArray(body.levels) ? body.levels : []).map(String).filter((x) => NOTIFY_LEVELS.includes(x));
+        if (!levels.length) throw Object.assign(new Error('至少选择一个通知级别'), { status: 400, code: 'ELEVEL' });
+        const sources = (Array.isArray(body.sources) ? body.sources : []).map(String).filter(Boolean);
+        if (!sources.length) throw Object.assign(new Error('至少选择一个通知来源'), { status: 400, code: 'ESOURCE' });
+        const badSource = sources.find((x) => !NOTIFY_SOURCES.includes(x));
+        if (badSource) throw Object.assign(new Error(`未知通知来源：${badSource}`), { status: 400, code: 'ESOURCE' });
+        const settings = ctx.store.get('settings') || {};
+        const before = { ...(settings.notify || {}) };
+        settings.notify = { ...(settings.notify || {}), webhook, onAlert: body.onAlert !== false, quietFrom, quietTo, levels, sources };
+        ctx.store.set('settings', settings);
+        ctx.audit('更新通知路由', `${webhook ? new URL(webhook).host : '未配置'} · ${settings.notify.onAlert ? '开启' : '关闭'} · 级别 ${levels.join('/')} · 来源 ${sources.join('/')}${quietFrom ? ` · 静默 ${quietFrom}-${quietTo}` : ''}`, { who: session?.user, before, after: settings.notify });
+        ctx.json(res, { ok: true, notify: settings.notify });
       },
     },
   ];

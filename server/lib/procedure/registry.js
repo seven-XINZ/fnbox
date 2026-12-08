@@ -4,6 +4,12 @@
  */
 export const PROCEDURES = Object.freeze([
   {
+    kind: 'apps.deploy', destructive: true, confirm: 'DEPLOY',
+    preview: 'POST /api/apps/deploy/preview', apply: 'POST /api/apps/deploy',
+    target: 'catalog app id', requires: ['docker'], audit: '部署应用',
+    notes: '预演生成 compose、端口/目录/重复部署检查与 planId；正式部署校验目标 hash，漂移返回 EPLANSTALE。',
+  },
+  {
     kind: 'docker.rebuild', destructive: true, confirm: 'REBUILD_CONTAINER',
     preview: 'POST /api/docker/:id/rebuild/preview', apply: 'POST /api/docker/:id/rebuild',
     target: 'container id', requires: ['docker'], audit: '重建容器',

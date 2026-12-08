@@ -1,7 +1,7 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 283,
+  "routeCount": 284,
   "v1RouteCount": 63,
   "groups": {
     "Docker": [
@@ -1654,6 +1654,7 @@
     "EEXIST",
     "EFOREIGN",
     "EGUARDED",
+    "EHOOK",
     "EIDS_REQUIRED",
     "EIMAGE",
     "EIMAGEINVALID",
@@ -1664,6 +1665,7 @@
     "EINVALID",
     "EJOBCANCELED",
     "EJSON",
+    "ELEVEL",
     "ELOCKED",
     "EMAFTERWHITELIST",
     "EMIGRATE",
@@ -1682,14 +1684,17 @@
     "EPATH",
     "EPAUSED",
     "EPERM",
+    "EPLAN",
     "EPLANSTALE",
     "EPORT",
     "EPROBE_FAIL",
     "EPULL",
+    "EQUIET",
     "ERATE",
     "EREBUILD",
     "ERESTART",
     "ERUNNING",
+    "ESOURCE",
     "ESTREAMCAP",
     "ETERM",
     "ETERMDEAD",
@@ -3497,6 +3502,46 @@
       "module": "apps",
       "group": "apps",
       "method": "POST",
+      "path": "/api/apps/deploy/preview",
+      "v1Path": "/api/v1/apps/deploy/preview",
+      "perm": "apps.deploy",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "canInstall",
+        "checks",
+        "compose",
+        "confirm",
+        "expiresAt",
+        "hash",
+        "id",
+        "name",
+        "ok",
+        "planId",
+        "recommended"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "id",
+          "name",
+          "checks",
+          "canInstall",
+          "planId",
+          "hash",
+          "confirm",
+          "expiresAt",
+          "compose",
+          "recommended"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "apps",
+      "group": "apps",
+      "method": "POST",
       "path": "/api/apps/preflight",
       "v1Path": "/api/v1/apps/preflight",
       "perm": "apps.deploy",
@@ -4944,12 +4989,25 @@
       "params": [],
       "responseKeys": [
         "event",
-        "ok"
+        "levels",
+        "notify",
+        "ok",
+        "sources"
       ],
       "responseVariants": [
         [
           "ok",
           "event"
+        ],
+        [
+          "ok",
+          "notify",
+          "levels",
+          "sources"
+        ],
+        [
+          "ok",
+          "notify"
         ]
       ],
       "responseDynamic": true
@@ -7889,7 +7947,7 @@
       "method": "GET",
       "path": "/api/access/roles",
       "v1Path": "/api/v1/access/roles",
-      "perm": "users.role.write",
+      "perm": "access.read",
       "public": false,
       "write": false,
       "params": [],
@@ -7911,7 +7969,7 @@
       "method": "POST",
       "path": "/api/access/roles",
       "v1Path": "/api/v1/access/roles",
-      "perm": "users.role.write",
+      "perm": "access.write",
       "public": false,
       "write": true,
       "params": [],
@@ -7933,7 +7991,7 @@
       "method": "GET",
       "path": "/api/access/sessions",
       "v1Path": "/api/v1/access/sessions",
-      "perm": "users.session.kick",
+      "perm": "access.read",
       "public": false,
       "write": false,
       "params": [],
@@ -7955,7 +8013,7 @@
       "method": "POST",
       "path": "/api/access/sessions/:sid/kick",
       "v1Path": "/api/v1/access/sessions/{sid}/kick",
-      "perm": "users.session.kick",
+      "perm": "access.session.kick",
       "public": false,
       "write": true,
       "params": [
@@ -7979,7 +8037,7 @@
       "method": "POST",
       "path": "/api/access/tokens",
       "v1Path": "/api/v1/access/tokens",
-      "perm": "users.token.write",
+      "perm": "access.write",
       "public": false,
       "write": true,
       "params": [],
@@ -8001,7 +8059,7 @@
       "method": "POST",
       "path": "/api/access/tokens/:id/rotate",
       "v1Path": "/api/v1/access/tokens/{id}/rotate",
-      "perm": "users.token.write",
+      "perm": "access.write",
       "public": false,
       "write": true,
       "params": [
@@ -8025,7 +8083,7 @@
       "method": "DELETE",
       "path": "/api/access/tokens/:id",
       "v1Path": "/api/v1/access/tokens/{id}",
-      "perm": "users.token.write",
+      "perm": "access.write",
       "public": false,
       "write": true,
       "params": [
@@ -8033,12 +8091,23 @@
       ],
       "responseKeys": [
         "data",
-        "ok"
+        "error",
+        "ms",
+        "ok",
+        "status",
+        "success"
       ],
       "responseVariants": [
         [
           "ok",
           "data"
+        ],
+        [
+          "ok",
+          "success",
+          "status",
+          "ms",
+          "error"
         ]
       ],
       "responseDynamic": false
@@ -8773,8 +8842,12 @@
       "write": true,
       "params": [],
       "responseKeys": [
+        "at",
         "data",
+        "discarded",
         "ok",
+        "plans",
+        "registry",
         "session"
       ],
       "responseVariants": [
@@ -8782,6 +8855,16 @@
           "ok",
           "data",
           "session"
+        ],
+        [
+          "ok",
+          "plans",
+          "registry",
+          "at"
+        ],
+        [
+          "ok",
+          "discarded"
         ]
       ],
       "responseDynamic": false

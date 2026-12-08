@@ -94,7 +94,7 @@ async function main() {
   const aNav = await call('GET', '/api/nav', null, H(admin));
   (vNav.data?.nav?.length === 16 ? ok : bad)('viewer 导航 16 项', 'n=' + (vNav.data?.nav || []).length);
   (oNav.data?.nav?.length === 18 ? ok : bad)('operator 导航 18 项', 'n=' + (oNav.data?.nav || []).length);
-  (aNav.data?.nav?.length === 22 ? ok : bad)('admin 导航 22 项', 'n=' + (aNav.data?.nav || []).length);
+  (aNav.data?.nav?.length === 23 ? ok : bad)('admin 导航 23 项', 'n=' + (aNav.data?.nav || []).length);
 
   console.log(`\n结果：${pass} 通过，${fail} 失败`);
   child.kill('SIGTERM');

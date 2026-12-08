@@ -49,6 +49,7 @@
               <button class="tab" data-tab="discovered">已发现</button>
               <button class="tab" data-tab="fnos">fnOS 应用</button>
               <button class="tab" data-tab="catalog">应用目录</button>
+              <button class="tab" data-tab="preview">部署预演</button>
               <button class="tab" data-tab="deployed">已部署</button>
             </div>
             <div class="spacer"></div>
@@ -96,6 +97,41 @@
               <div class="app-foot">${badge(a.status || '已安装', a.status === 'running' ? 'ok' : 'mute')}
                 ${a.port ? `<span class="dim tiny">${esc(a.protocol || 'http')}://${esc(a.host || 'NAS')}:${esc(String(a.port))}</span>` : ''}</div>
             </div>`).join('') || FB.empty('apps', '无匹配应用', '')}</div></div>`;
+        } else if (tab === 'preview') {
+          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px">
+            <div class="grid g2" style="gap:16px">
+              <div class="col" style="gap:10px">
+                <label class="fld"><span>应用模板</span><select id="pv-app">${(d.catalog || []).map((a) => `<option value="${esc(a.id)}" data-port="${a.port}" data-image="${esc(a.defaultImage || a.image || '')}">${esc(a.name)} · ${esc(a.category || '')}</option>`).join('')}</select></label>
+                <div class="form-row"><label class="fld"><span>宿主端口</span><input type="number" id="pv-port" min="1" max="65535" value="${(d.catalog?.[0]?.port) || 8080}" /></label>
+                  <label class="fld"><span>镜像（留空用默认）</span><input type="text" id="pv-image" placeholder="repository:tag" /></label></div>
+                <label class="fld"><span>数据目录（可选）</span><input type="text" id="pv-dir" placeholder="/vol1/1000/appdata/demo" /></label>
+                <div class="row"><button class="btn primary sm" id="pv-run">${icon('play', 12)} 执行预演</button><div class="spacer"></div><span class="dim tiny">不会写文件、不会拉镜像、不会创建容器</span></div>
+              </div>
+              <div class="col" style="gap:10px" id="pv-result"><div class="empty"><p>选择模板并执行预演后，这里会显示端口、目录、镜像与重复部署检查。</p></div></div>
+            </div>
+          </div>`;
+          const sel = host.querySelector('#pv-app');
+          const sync = () => {
+            const o = sel?.selectedOptions?.[0];
+            if (o) { host.querySelector('#pv-port').value = o.dataset.port || ''; }
+          };
+          sel?.addEventListener('change', sync);
+          host.querySelector('#pv-run')?.addEventListener('click', async () => {
+            const id = sel.value;
+            const image = host.querySelector('#pv-image').value.trim();
+            try {
+              const r = await ctx.api('/api/apps/deploy/preview', { method: 'POST', body: JSON.stringify({ id, port: Number(host.querySelector('#pv-port').value), dataDir: host.querySelector('#pv-dir').value.trim(), image }) });
+              const bad = (r.checks || []).filter((c) => !c.ok).length;
+              host.querySelector('#pv-result').innerHTML = `<div class="card" style="margin:0"><div class="card-head"><div><div class="card-title">${esc(r.name)}</div><div class="card-sub">${r.canInstall ? '预演通过，可进入安装' : bad + ' 项需要处理'}</div></div><div class="spacer"></div>${badge(r.canInstall ? '通过' : '未通过', r.canInstall ? 'ok' : 'warn')}</div>
+                <div class="card-body"><div class="stack gap8">${(r.checks || []).map((c) => `<div class="row" style="align-items:flex-start;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px"><span style="color:${c.ok ? 'var(--ok)' : 'var(--danger)'};font-weight:700">${c.ok ? '✓' : '✕'}</span><div><b class="small">${esc(c.label)}</b><div class="dim tiny">${esc(c.detail || '')}</div></div></div>`).join('')}</div>
+                <div class="kv mt12"><dt>Plan ID</dt><dd class="mono tiny" style="word-break:break-all">${esc(r.planId || '—')}</dd><dt>确认词</dt><dd class="mono tiny">${esc(r.confirm || 'DEPLOY')}</dd><dt>推荐端口</dt><dd>${esc(String(r.recommended?.port || '—'))}</dd><dt>镜像</dt><dd class="mono tiny" style="word-break:break-all">${esc(r.recommended?.image || r.recommended?.defaultImage || '—')}</dd></div>
+                <div class="row mt10"><button class="btn sm ghost" id="pv-compose">${icon('terminal', 12)} 查看生成 compose</button><div class="spacer"></div><span class="dim tiny">计划 ${new Date(r.expiresAt).toLocaleTimeString('zh-CN', { hour12: false })} 过期</span></div>
+                <div class="hint dim tiny mt10">${r.canInstall ? '预演通过。正式安装还会二次校验镜像与端口；未携带 planId 不会自动执行。' : '处理未通过项后重新预演；预演本身不修改系统。'}</div></div></div>`;
+              host.querySelector('#pv-compose')?.addEventListener('click', () => {
+                FB.drawer('docker-compose.yml · 预演', `<pre class="code">${esc(r.compose || '')}</pre>`, { wide: true, sub: r.name });
+              });
+            } catch (e) { FB.toast(e.message, 'err'); }
+          });
         } else if (tab === 'catalog') {
           const list = d.catalog.filter((a) => !filter || a.name.toLowerCase().includes(filter) || (a.category || '').toLowerCase().includes(filter));
           host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px"><div class="app-grid">
