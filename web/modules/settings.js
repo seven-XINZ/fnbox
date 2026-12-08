@@ -154,6 +154,9 @@
               <dt>版本</dt><dd>v${s.version}</dd>
               <dt>开发者 / 发布者</dt><dd>seven/xinz</dd>
               <dt>FnBox 仓库</dt><dd><a href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/fnbox</a></dd>
+              <dt>隐私政策</dt><dd><a href="https://github.com/seven-XINZ/fnbox/blob/main/PRIVACY.md" target="_blank" rel="noopener" style="color:var(--accent)">PRIVACY.md</a></dd>
+              <dt>用户许可</dt><dd><a href="https://github.com/seven-XINZ/fnbox/blob/main/EULA.md" target="_blank" rel="noopener" style="color:var(--accent)">EULA.md</a></dd>
+              <dt>第三方许可</dt><dd><a href="https://github.com/seven-XINZ/fnbox/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener" style="color:var(--accent)">THIRD_PARTY_NOTICES.md</a></dd>
               <dt>MoviePilot 栈</dt><dd><a href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/moviepilot-v3-stack</a></dd>
               <dt>数据目录</dt><dd class="mono">${esc(s.dataDir)}</dd>
               <dt>运行方式</dt><dd>Node 单进程 · 零第三方依赖 · root 运行（单点执行器 + 沙箱 + 审计）</dd>

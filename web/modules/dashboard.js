@@ -336,7 +336,7 @@
           <div class="w-main">${weatherIcon(w.icon, 46)}<div class="w-now"><div class="w-temp">${Math.round(w.temp)}<small>${unit}</small></div><div class="w-label">${esc(w.label || '')} · 体感 ${w.feels === null ? '—' : Math.round(w.feels) + '°'}</div></div>
             <div class="w-days">${['今天', '明天', '后天'].map((label, i) => { const x = days[i]; return x ? `<div><span>${label}</span><b>${x.max === null || x.max === undefined ? '—' : Math.round(x.max) + '°'}/${x.min === null || x.min === undefined ? '—' : Math.round(x.min) + '°'}</b></div>` : ''; }).join('')}</div>
           </div>
-          <div class="w-foot"><span>最高 ${hi} · 最低 ${lo}</span><span>湿度 ${w.humidity === null ? '—' : Math.round(w.humidity) + '%'}</span><span>风 ${w.wind === null ? '—' : Math.round(w.wind) + ' km/h'}</span><span class="w-time">${weatherStamp(w.at)} 更新</span></div>`;
+          <div class="w-foot"><span>最高 ${hi} · 最低 ${lo}</span><span>湿度 ${w.humidity === null ? '—' : Math.round(w.humidity) + '%'}</span><span>风 ${w.wind === null ? '—' : Math.round(w.wind) + ' km/h'}</span><span class="w-time">${weatherStamp(w.at)} 更新</span><a class="w-src" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></div>`;
         el.querySelector('#w-refresh')?.addEventListener('click', () => loadWeather(true));
       };
 

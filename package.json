@@ -37,7 +37,8 @@
     "accept:alerts": "node scripts/accept-alerts.js",
     "accept:jobs:incremental": "node scripts/accept-jobs-incremental.js",
     "nav:caps": "node scripts/nav-caps-check.mjs",
-    "procedure:registry": "node scripts/procedure-registry-check.mjs"
+    "procedure:registry": "node scripts/procedure-registry-check.mjs",
+    "verify:store": "node scripts/verify-store-package.mjs"
   },
   "dependencies": {},
   "devDependencies": {},

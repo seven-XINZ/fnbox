@@ -128,7 +128,7 @@ const tarGz = (dir) => zlib.gzipSync(tarBuffer(dir), { level: 9 });
 function copyDir(src, dest) {
   fs.cpSync(src, dest, {
     recursive: true,
-    filter: (p) => !p.includes(`${path.sep}.git${path.sep}`) && !p.endsWith('.log') && !p.split(path.sep).includes('screenshots'),
+    filter: (p) => !p.includes(`${path.sep}.git${path.sep}`) && !p.endsWith('.log') && !p.split(path.sep).includes('screenshots') && !p.endsWith('fnbox-regions.csv') && !p.endsWith('geoip-sample-report.json'),
   });
 }
 
@@ -139,7 +139,7 @@ function assertFile(file) {
   }
 }
 
-function buildAppTgz(appDir, appVersion) {
+function buildAppTgz(appDir, appVersion, platform) {
   // 应用本体：server + web + data + package.json（零第三方依赖，无需 node_modules）
   fs.mkdirSync(appDir, { recursive: true });
   copyDir(path.join(ROOT, 'server'), path.join(appDir, 'server'));
@@ -150,6 +150,8 @@ function buildAppTgz(appDir, appVersion) {
   for (const extra of ['README.md', 'LICENSE', 'docs', 'release', 'openapi.json', 'routes-manifest.json']) {
     if (fs.existsSync(path.join(ROOT, extra))) copyDir(path.join(ROOT, extra), path.join(appDir, extra));
   }
+  // check_token_shim.so 仅 x86 构建需要；ARM 包不得携带 x86-64 二进制
+  if (platform !== 'x86') fs.rmSync(path.join(appDir, 'server/lib/check_token_shim.so'), { force: true });
   // 桌面入口配置必须在应用目录内（解压后为 target/ui/config）
   copyDir(path.join(FPK_DIR, 'ui'), path.join(appDir, 'ui'));
   return tarGz(appDir);
@@ -161,7 +163,7 @@ function buildOne(platform, version) {
   fs.mkdirSync(stage, { recursive: true });
 
   const appDir = path.join(stage, 'app');
-  const appTgz = buildAppTgz(appDir, version);
+  const appTgz = buildAppTgz(appDir, version, platform);
   const checksum = crypto.createHash('md5').update(appTgz).digest('hex');
 
   const pkgDir = path.join(stage, 'package');

@@ -41,6 +41,13 @@ const fields = {
 };
 for (const [k, re] of Object.entries(fields)) (re.test(text) ? ok : bad)(`manifest ${k}`);
 
+const pkg = JSON.parse(fs.readFileSync(path.resolve(path.dirname(file), '..', 'package.json'), 'utf8'));
+const mVersion = (text.match(/^version\s*=\s*(.+)$/m) || [, ''])[1].trim();
+const mPlatform = (text.match(/^platform\s*=\s*(.+)$/m) || [, ''])[1].trim();
+mVersion === pkg.version ? ok(`manifest 版本 ${mVersion}`) : bad(`manifest 版本 ${mVersion}，package.json 为 ${pkg.version}`);
+['x86', 'arm'].includes(mPlatform) ? ok(`manifest 平台 ${mPlatform}`) : bad(`manifest 平台非法：${mPlatform}`);
+text.includes('全部在本机运行') || text.includes('数据不上传') ? bad('manifest 含已过时的“数据不上传/全部本机”表述') : ok('manifest 外部服务表述已披露');
+
 const inner = spawnSync('tar', ['xzf', file, '-O', 'app.tgz'], { maxBuffer: 64 * 1024 * 1024 });
 if (inner.status !== 0) {
   bad('无法读取 app.tgz');

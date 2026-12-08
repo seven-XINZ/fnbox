@@ -4,7 +4,9 @@
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
 [![Version](https://img.shields.io/badge/version-1.19.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
 
-飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
+飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。核心功能在本机运行；天气、AI、测速、镜像拉取、更新检查、Webhook 等可选功能会在启用后访问外部服务，逐项说明见 [`PRIVACY.md`](PRIVACY.md)。
+
+> FnBox 是独立第三方项目，与“飞牛”“fnOS”权利人无隶属、代理、合作或背书关系。最终用户许可见 [`EULA.md`](EULA.md)，第三方与开源许可见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。上架材料与当前整改状态见 [`docs/app-store/README.md`](docs/app-store/README.md)。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >

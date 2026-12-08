@@ -19,7 +19,7 @@
     "items": [
       {
         "type": "tips",
-        "helpText": "应用以独立包用户运行（非 root），文件管理只能访问「应用设置 → 可访问的文件」里授权的目录。<br>Docker、SMART、rsync 能力在本机缺失时会自动降级，不影响其它功能。"
+        "helpText": "应用以 root 运行，以便调用 Docker、SMART、systemctl、appcenter-cli 等系统能力；所有命令经白名单执行器，文件写入按授权目录与危险目录闸门控制。<br>文件管理默认只能访问「应用设置 → 可访问的文件」里授权的目录；Docker、SMART、rsync 能力缺失时会自动降级。"
       }
     ]
   }

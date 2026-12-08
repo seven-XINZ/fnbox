@@ -1137,6 +1137,8 @@ table.tbl { max-width: 100%; }
 .w-label { margin-top: 4px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-foot { display: flex; align-items: center; gap: 10px; font-size: 10.5px; color: var(--dim); white-space: nowrap; overflow: hidden; }
 .w-foot .w-time { margin-left: auto; }
+.w-foot .w-src { color: var(--dim); text-decoration: none; opacity: .75; }
+.w-foot .w-src:hover { color: var(--accent); opacity: 1; }
 .w-state { height: 100%; display: flex; align-items: center; gap: 10px; }
 .w-state > div { min-width: 0; flex: 1; }
 .w-state-title { font-size: 13px; font-weight: 600; color: var(--text); }

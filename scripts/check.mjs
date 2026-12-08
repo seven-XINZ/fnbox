@@ -62,8 +62,8 @@ const webFiles = walk(path.join(ROOT, 'web')).filter((f) => /\.(js|html|css)$/.t
 const offenders = [];
 for (const f of webFiles) {
   const text = fs.readFileSync(f, 'utf8');
-  // 允许显式展示的项目主页链接；其余外部 URL 仍按“资源自包含”检查拦截。
-  const allowed = (text || '').split('https://github.com/seven-XINZ/moviepilot-v3-stack').join('').split('https://github.com/seven-XINZ/fnbox').join('');
+  // 允许显式展示的项目主页与天气数据署名链接；其余外部 URL 仍按“资源自包含”检查拦截。
+  const allowed = (text || '').split('https://github.com/seven-XINZ/moviepilot-v3-stack').join('').split('https://github.com/seven-XINZ/fnbox').join('').split('https://open-meteo.com/').join('');
   if (/https?:\/\/[^\s"'`)]+/.test(allowed)) offenders.push(path.relative(ROOT, f));
 }
 if (!offenders.length) ok(`${webFiles.length} 个前端文件均无外部链接引用`);
