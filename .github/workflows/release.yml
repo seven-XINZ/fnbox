@@ -37,7 +37,7 @@ jobs:
           cat SHA256SUMS.txt
       # 签名包由本地 fnpack 使用开发者证书生成，CI 只构建并验证未签名产物。
       # 不在此处发布 Release，避免未签名 FPK 覆盖同名签名资产。
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: fnbox-release-candidate
           path: |
