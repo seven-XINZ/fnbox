@@ -261,7 +261,11 @@ export function fnosWebOrigin(req, fnosStatus, browserOrigin = '') {
     return `${scheme}://${browserHost}${p}`;
   }
   if (browserPort !== servicePort) {
-    return `${scheme}://${browserHost}:${browserPort}`;
+    // 访问端口既不是 fnOS 自身端口，也不是 fnbox 的 8621：很可能是飞牛影视等
+    // 同主机应用（例如 5667）。此时必须回到 fnOS 桌面端口，避免把用户带到影视登录页。
+    const fnosScheme = fnosPort === 443 ? 'https' : 'http';
+    const portPart = (fnosScheme === 'http' && fnosPort === 80) || (fnosScheme === 'https' && fnosPort === 443) ? '' : `:${fnosPort}`;
+    return `${fnosScheme}://${browserHost}${portPart}`;
   }
   const portPart = (scheme === 'http' && fnosPort === 80) || (scheme === 'https' && fnosPort === 443) ? '' : `:${fnosPort}`;
   return `${scheme}://${fnosHost}${portPart}`;

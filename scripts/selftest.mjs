@@ -691,6 +691,7 @@ async function main() {
   (fnosWebOrigin({ headers: { host: '127.0.0.1:8621' } }, fnosStatus, 'https://www.xinz.fun') === 'https://www.xinz.fun' ? ok : bad)('浏览器 origin 覆盖反代 scheme', fnosWebOrigin({ headers: { host: '127.0.0.1:8621' } }, fnosStatus, 'https://www.xinz.fun'));
   (fnosBrowserLoginUrl({ headers: { host: '192.168.3.20:5666' } }, fnosStatus) === 'http://192.168.3.20:5666/' ? ok : bad)('fnOS 5666 原端口不被降级', fnosBrowserLoginUrl({ headers: { host: '192.168.3.20:5666' } }, fnosStatus));
   (fnosBrowserLoginUrl({ headers: { host: '192.168.3.20:8621' } }, fnosStatus) === 'http://192.168.3.20:5666/' ? ok : bad)('fnbox 8621 回落 fnOS 5666', fnosBrowserLoginUrl({ headers: { host: '192.168.3.20:8621' } }, fnosStatus));
+  (fnosBrowserLoginUrl({ headers: { host: 'www.xinz.fun:5667' } }, fnosStatus, 'https://www.xinz.fun:5667') === 'http://www.xinz.fun:5666/' ? ok : bad)('影视端口 5667 回到 fnOS 5666', fnosBrowserLoginUrl({ headers: { host: 'www.xinz.fun:5667' } }, fnosStatus, 'https://www.xinz.fun:5667'));
   const m9dir = path.join(tmpRoot, 'm9');
   fs.mkdirSync(m9dir, { recursive: true });
   const csvText = 'start,end,country,province,lat,lon\n198.51.100.0,198.51.100.255,中国,四川省,30.67,104.06\n203.0.113.0,203.0.113.255,中国,北京市,39.9,116.4\n';
