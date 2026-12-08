@@ -2,13 +2,18 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.18.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.18.1)
+[![Version](https://img.shields.io/badge/version-1.18.2-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.18.2)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.18.2 修复
+
+- 修复静态资源版本号混用：`web/index.html` 中残留的 `?v=1.9.0` 全部改为 `?v=1.18.2`，避免浏览器命中旧版模块缓存，导致告警/网络/AI 页面更新不生效。
+- 原子 JSON 写入改为每进程独立临时文件，避免多实例误启时 `rename` 竞争导致 `ENOENT`；告警“全部已读”必须显式 `all:true`，未执行任务与多挂载盘不再被误判恢复。
 
 ## 1.18.1 更新重点
 

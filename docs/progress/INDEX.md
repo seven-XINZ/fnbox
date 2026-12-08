@@ -12,6 +12,7 @@
 | T6 归属地溯源 | DONE | `docs/geoip-provenance.md`、`docs/geoip-sample-report.json` |
 | T7 MCP 桌面互操作验收 | PENDING-CLIENT | `docs/mcp-interop-checklist.md`；HTTP 18/18 PASS |
 | T8 2.0 可替代性检查 | DONE | `docs/2.0-readiness.md`、`scripts/e2e-contract.js` |
+| H1 1.18.2 静态资源缓存修复 | DONE | `docs/1.18.2-cachefix.md`；资源版本统一、原子写、告警误恢复修复 |
 | H1 1.18.1 清单加固 | DONE | `docs/1.18.1-hardening.md`；readyz 脱敏、告警状态、Procedure registry、网络聚合、Token rotate |
 
 ## T8 摘要
