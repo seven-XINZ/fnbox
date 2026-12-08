@@ -14,6 +14,7 @@ import { jobFailureFields } from './errors.js';
 
 const MAX_CONCURRENT = 3;
 const MAX_LOG = 500;
+const MAX_JOBS = 2000;
 const IDEM_MS = 30 * 60 * 1000;
 const TERMINAL = new Set(['succeeded', 'failed', 'canceled']);
 
@@ -60,6 +61,17 @@ function save() {
 }
 
 function now() { return Date.now(); }
+
+function pruneJobs() {
+  if (jobs.size <= MAX_JOBS) return;
+  const terminal = [...jobs.values()]
+    .filter((j) => TERMINAL.has(j.state))
+    .sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
+  for (const j of terminal) {
+    if (jobs.size <= MAX_JOBS) break;
+    jobs.delete(j.id);
+  }
+}
 
 function newId() {
   return `job_${now().toString(36)}_${(seq++).toString(36)}_${crypto.randomBytes(2).toString('hex')}`;
@@ -116,6 +128,7 @@ export function update(id, patch = {}) {
     if (!job.endedAt) job.endedAt = now();
     running.delete(id);
     if (job.resourceKey) activeResources.delete(job.resourceKey);
+    pruneJobs();
   }
   save();
   emitJob(job, TERMINAL.has(job.state) ? job.state : 'update');
@@ -187,7 +200,7 @@ export function list(opts = {}) {
 
 export function activeCount() { return running.size; }
 export function queuedCount() { return queue.length; }
-export function limits() { return { maxConcurrent: MAX_CONCURRENT, maxLogLines: MAX_LOG, idempotencyMs: IDEM_MS }; }
+export function limits() { return { maxConcurrent: MAX_CONCURRENT, maxLogLines: MAX_LOG, maxJobs: MAX_JOBS, idempotencyMs: IDEM_MS }; }
 
 function drain() {
   while (running.size < MAX_CONCURRENT && queue.length) {

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { sh, which } from './util.js';
 import { run as runProc } from './exec.js';
 
@@ -444,6 +445,11 @@ function validIds(kind, ids) {
   return arr;
 }
 
+export function pruneIdSetHash(kind, ids = []) {
+  const list = [...ids].map(String).sort();
+  return crypto.createHash('sha256').update(`${kind}:${list.join(',')}`).digest('hex').slice(0, 20);
+}
+
 /**
  * 清理预演。只读：不调用任何 prune / rm。
  */
@@ -569,14 +575,22 @@ export async function prunePreview(kind = 'images', opts = {}) {
   out.count = out.items.length;
   out.reclaimBytes = out.items.reduce((n, x) => n + Number(x.sizeBytes || 0), 0);
   out.note = out.note || '删除前需逐项勾选；不会执行全量 prune。';
+  out.idSetHash = pruneIdSetHash(kind, out.items.map((x) => x.id));
   return out;
 }
 
 /**
  * 按 ids 精确执行清理，禁止空 ids。返回逐项结果与 df 前后差值。
  */
-export async function pruneExecute(kind = 'images', ids = []) {
+export async function pruneExecute(kind = 'images', ids = [], opts = {}) {
   const list = validIds(kind, ids);
+  const currentHash = pruneIdSetHash(kind, list);
+  if (!opts.idSetHash) {
+    throw Object.assign(new Error('缺少预演 idSetHash，请先重新预演'), { status: 409, code: 'EPLANSTALE' });
+  }
+  if (String(opts.idSetHash) !== currentHash) {
+    throw Object.assign(new Error('预演清单已漂移，请重新预演'), { status: 409, code: 'EPLANSTALE', expected: currentHash });
+  }
   const before = await systemDf().catch(() => ({}));
   const preview = await prunePreview(kind === 'builder' ? 'builder' : kind, { allUnused: kind === 'images' ? true : undefined }).catch(() => null);
   const map = new Map((preview?.items || []).map((x) => [x.id, x]));
@@ -841,6 +855,20 @@ export async function imageDetail(ref) {
     entrypoint: raw.Config?.Entrypoint || [], cmd: raw.Config?.Cmd || [],
     exposedPorts: Object.keys(raw.Config?.ExposedPorts || {}),
     labels: raw.Config?.Labels || {}, usedBy,
+  };
+}
+
+export async function imageRemovePreview(ref) {
+  const detail = await imageDetail(ref);
+  const usedBy = detail.usedBy || [];
+  return {
+    ok: true,
+    ref: detail.ref,
+    id: detail.id,
+    tags: detail.tags,
+    size: detail.size,
+    usedBy,
+    warnings: usedBy.length ? ['镜像仍被容器引用；普通删除会被拒绝，需先处理引用容器'] : [],
   };
 }
 

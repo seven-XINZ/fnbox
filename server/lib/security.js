@@ -69,7 +69,11 @@ export function checkLogin(pwd, authFile) {
 export function createSession(meta = {}) {
   const sid = crypto.randomBytes(24).toString('hex');
   const csrf = crypto.randomBytes(18).toString('hex');
-  sessions.set(sid, { sid, csrf, createdAt: Date.now(), lastAt: Date.now(), ...meta });
+  const createdAt = Date.now();
+  const fingerprint = crypto.createHash('sha256')
+    .update(`${meta.source || ''}|${meta.user || ''}|${meta.ip || ''}|${createdAt}|${sid}`)
+    .digest('hex').slice(0, 20);
+  sessions.set(sid, { sid, csrf, createdAt, lastAt: createdAt, fingerprint, ...meta });
   return sessions.get(sid);
 }
 
@@ -85,7 +89,7 @@ export function getSession(sid) {
 }
 
 export function listSessions() {
-  return [...sessions.values()].map((s) => ({ sid: s.sid, user: s.user || 'local', role: s.role || 'admin', createdAt: s.createdAt, lastAt: s.lastAt, ua: s.ua || '' }));
+  return [...sessions.values()].map((s) => ({ sid: s.sid, user: s.user || 'local', role: s.role || 'admin', createdAt: s.createdAt, lastAt: s.lastAt, ua: s.ua || '', fingerprint: s.fingerprint || '', source: s.source || '' }));
 }
 
 export function dropSession(sid) {

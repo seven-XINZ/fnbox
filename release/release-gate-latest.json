@@ -1,8 +1,8 @@
 {
   "schema": "fnbox.release-gate.v2",
-  "at": "2026-12-08T11:32:58.763Z",
-  "version": "1.20.0",
-  "commit": "fd81cd6b102d32c5b9fd82998b60bdd618c6d190",
+  "at": "2026-12-08T12:23:53.139Z",
+  "version": "1.20.1",
+  "commit": "750f2590fd4c278f5c078dd3bce515e6e2f98125",
   "mode": "block",
   "pending": [
     {
@@ -32,30 +32,343 @@
     "unit": {
       "command": "npm run test:unit",
       "status": "pass",
-      "passed": 199,
+      "passed": 9,
       "failed": 0
     },
     "integration": {
       "command": "npm test",
       "status": "pass",
-      "passed": 210,
+      "passed": 214,
       "failed": 0
     },
     "e2e": {
-      "command": "npm run test:e2e",
+      "command": "npm run e2e:contract",
       "status": "pass",
       "passed": 29,
       "failed": 0
     }
   },
+  "appVersion": "1.20.1",
+  "fnosVerifiedVersion": "1.2.1202",
   "compat": {
     "endpoint": "/api/compat",
     "status": "runtime-handshake",
+    "checkIds": [
+      "fnos",
+      "tcp",
+      "ws",
+      "gateway",
+      "schema"
+    ],
     "verified": null
   },
   "procedureCount": 19,
-  "routeCount": 288,
-  "v1RouteCount": 63,
+  "procedureHash": "05cf59a25223dac7d655",
+  "procedures": [
+    {
+      "mode": "plan",
+      "previewRequired": true,
+      "previewExemptReason": "",
+      "kind": "apps.deploy",
+      "destructive": true,
+      "confirm": "DEPLOY",
+      "preview": "POST /api/apps/deploy/preview",
+      "apply": "POST /api/apps/deploy",
+      "target": "catalog app id",
+      "requires": [
+        "docker"
+      ],
+      "audit": "部署应用",
+      "notes": "预演生成 compose、端口/目录/重复部署检查与 planId；正式部署校验目标 hash，漂移返回 EPLANSTALE。"
+    },
+    {
+      "mode": "plan",
+      "previewRequired": true,
+      "previewExemptReason": "",
+      "kind": "docker.rebuild",
+      "destructive": true,
+      "confirm": "REBUILD_CONTAINER",
+      "preview": "POST /api/docker/:id/rebuild/preview",
+      "apply": "POST /api/docker/:id/rebuild",
+      "target": "container id",
+      "requires": [
+        "docker"
+      ],
+      "audit": "重建容器",
+      "notes": "适用于 compose 单容器重建；保留镜像/端口/卷/网络/环境变量，失败自动回滚旧容器。"
+    },
+    {
+      "mode": "plan",
+      "previewRequired": true,
+      "previewExemptReason": "",
+      "kind": "files.delete",
+      "legacyKind": "files.trash",
+      "destructive": true,
+      "confirm": "TRASH",
+      "preview": "POST /api/files/delete/preview",
+      "apply": "POST /api/files/delete/apply",
+      "target": "absolute path in authorized roots",
+      "requires": [
+        "files"
+      ],
+      "audit": "文件移入回收站",
+      "notes": "不直接 unlink；移动到数据目录回收站，可在回收站恢复或永久删除。"
+    },
+    {
+      "mode": "plan",
+      "previewRequired": true,
+      "previewExemptReason": "",
+      "kind": "media.root.migrate",
+      "destructive": true,
+      "confirm": "MIGRATE <basename>",
+      "preview": "POST /api/media/roots/migrate/preview",
+      "apply": "POST /api/media/roots/migrate/apply",
+      "target": "source media root",
+      "requires": [
+        "files"
+      ],
+      "audit": "迁移媒体根",
+      "notes": "同设备 rename，跨设备 copy；应用前校验目标父目录、设备与媒体根设置。"
+    },
+    {
+      "mode": "plan",
+      "previewRequired": true,
+      "previewExemptReason": "",
+      "kind": "ops.site.apply",
+      "destructive": true,
+      "confirm": "APPLY <site-code>",
+      "preview": "POST /api/ops/sites/:id/apply/preview",
+      "apply": "POST /api/ops/sites/:id/apply",
+      "target": "site id",
+      "requires": [
+        "openresty"
+      ],
+      "audit": "应用站点配置",
+      "notes": "先备份旧 conf/stream，再写入并 reload；OpenResty 不可用时只允许预演。"
+    },
+    {
+      "mode": "plan",
+      "previewRequired": true,
+      "previewExemptReason": "",
+      "kind": "backupv2.restore",
+      "destructive": true,
+      "confirm": "RESTORE <backup-dir>",
+      "preview": "POST /api/backupv2/restore/preview",
+      "apply": "POST /api/backupv2/restore/apply",
+      "target": "backup dir",
+      "requires": [
+        "files"
+      ],
+      "audit": "恢复备份",
+      "notes": "恢复前校验 manifest 每个文件 hash；不通过禁止恢复。1.20 起纳入统一 Procedure 注册表。"
+    },
+    {
+      "mode": "confirm",
+      "previewRequired": true,
+      "previewExemptReason": "",
+      "kind": "docker.container.remove",
+      "destructive": true,
+      "confirm": "REMOVE_CONTAINER",
+      "preview": "GET /api/docker/:id/remove-preview",
+      "apply": "POST /api/docker/:id/remove",
+      "target": "container id",
+      "requires": [
+        "docker"
+      ],
+      "audit": "删除容器",
+      "notes": "remove-preview 列出容器与卷/端口影响；apply 需要确认词，force/volumes 必须显式传入。"
+    },
+    {
+      "mode": "confirm",
+      "previewRequired": true,
+      "previewExemptReason": "",
+      "kind": "docker.image.remove",
+      "destructive": true,
+      "confirm": "REMOVE_IMAGE",
+      "preview": "GET /api/docker/images/:id/remove-preview",
+      "apply": "POST /api/docker/images/:id/remove",
+      "target": "image ref",
+      "requires": [
+        "docker"
+      ],
+      "audit": "删除镜像",
+      "notes": "remove-preview 返回镜像标签、引用容器与磁盘占用；apply 需要确认词 REMOVE_IMAGE。"
+    },
+    {
+      "mode": "confirm",
+      "previewRequired": true,
+      "previewExemptReason": "",
+      "kind": "docker.prune",
+      "destructive": true,
+      "confirm": "PRUNE",
+      "preview": "GET /api/docker/prune/preview",
+      "apply": "POST /api/docker/prune",
+      "target": "image/container/volume/network ids",
+      "requires": [
+        "docker"
+      ],
+      "audit": "Docker 精确清理",
+      "notes": "preview 返回可清理对象与 idSetHash；apply 只接受 preview 给出的 ids 与 idSetHash，漂移返回 EPLANSTALE，并要求确认词 PRUNE。"
+    },
+    {
+      "mode": "confirm",
+      "previewRequired": false,
+      "previewExemptReason": "仅截断应用日志，不删除日志文件，确认词 CLEAR_LOGS 足够",
+      "kind": "logs.clear",
+      "destructive": true,
+      "confirm": "CLEAR_LOGS",
+      "preview": "",
+      "apply": "POST /api/logs/clear",
+      "target": "app log",
+      "requires": [
+        "files"
+      ],
+      "audit": "清空应用日志",
+      "notes": "仅允许 source=app，不触碰系统日志。"
+    },
+    {
+      "mode": "confirm",
+      "previewRequired": false,
+      "previewExemptReason": "仅清空事件列表，规则与通知配置不变，确认词 CLEAR_ALERTS 足够",
+      "kind": "alerts.clear",
+      "destructive": true,
+      "confirm": "CLEAR_ALERTS",
+      "preview": "",
+      "apply": "POST /api/alerts/clear",
+      "target": "alert events",
+      "requires": [],
+      "audit": "清空告警",
+      "notes": "清空事件列表；规则与通知配置不变。"
+    },
+    {
+      "mode": "confirm",
+      "previewRequired": false,
+      "previewExemptReason": "数据目录保留，compose down 由应用列表二次确认",
+      "kind": "apps.remove",
+      "destructive": true,
+      "confirm": "REMOVE_APP",
+      "preview": "",
+      "apply": "POST /api/apps/deploy/:id/:action",
+      "target": "deploy id",
+      "requires": [
+        "docker"
+      ],
+      "audit": "移除应用部署",
+      "notes": "执行 compose down 并删除部署记录，数据目录保留。"
+    },
+    {
+      "mode": "confirm",
+      "previewRequired": false,
+      "previewExemptReason": "数据目录保留，compose down 由媒体部署列表二次确认",
+      "kind": "media.remove",
+      "destructive": true,
+      "confirm": "REMOVE_MEDIA",
+      "preview": "",
+      "apply": "POST /api/media/deploy/:id/:action",
+      "target": "deploy id",
+      "requires": [
+        "docker"
+      ],
+      "audit": "移除媒体部署",
+      "notes": "执行 compose down 并删除部署记录；已接管容器只读。"
+    },
+    {
+      "mode": "legacy",
+      "previewRequired": false,
+      "previewExemptReason": "旧兼容接口，新调用必须走 files.delete 预演",
+      "kind": "files.hard_delete",
+      "destructive": true,
+      "confirm": "<basename>",
+      "preview": "",
+      "apply": "POST /api/files/delete",
+      "target": "single absolute path",
+      "requires": [
+        "files"
+      ],
+      "audit": "永久删除",
+      "notes": "兼容旧接口；新调用应走 files.delete 的 preview/apply。hard=true 时确认词为文件名。"
+    },
+    {
+      "mode": "legacy",
+      "previewRequired": false,
+      "previewExemptReason": "仅删除回收站记录，UI 已有二次确认",
+      "kind": "files.trash.purge",
+      "destructive": true,
+      "confirm": "DELETE <trashId>",
+      "preview": "",
+      "apply": "DELETE /api/files/trash/:id",
+      "target": "trash id",
+      "requires": [
+        "files"
+      ],
+      "audit": "清空回收站项目",
+      "notes": "永久删除回收站记录；UI 现有二次确认。"
+    },
+    {
+      "mode": "legacy",
+      "previewRequired": false,
+      "previewExemptReason": "只清理终态任务历史，不影响运行作业",
+      "kind": "jobs.clear",
+      "destructive": true,
+      "confirm": "CLEAR_JOBS",
+      "preview": "",
+      "apply": "DELETE /api/jobs/history",
+      "target": "terminal jobs",
+      "requires": [
+        "jobs"
+      ],
+      "audit": "清理任务历史",
+      "notes": "只清理终态任务，不影响运行中的作业。"
+    },
+    {
+      "mode": "legacy",
+      "previewRequired": false,
+      "previewExemptReason": "结束进程需 PID 确认词，无法可靠预演",
+      "kind": "process.kill",
+      "destructive": true,
+      "confirm": "KILL <pid>",
+      "preview": "",
+      "apply": "POST /api/processes/kill",
+      "target": "pid",
+      "requires": [
+        "procfs"
+      ],
+      "audit": "结束进程",
+      "notes": "禁止杀 fnbox 自身；非 root 返回 403。"
+    },
+    {
+      "mode": "legacy",
+      "previewRequired": false,
+      "previewExemptReason": "TRIM 不删除数据，挂载点确认词足够",
+      "kind": "storage.trim",
+      "destructive": true,
+      "confirm": "TRIM <mount>",
+      "preview": "",
+      "apply": "POST /api/storage/trim",
+      "target": "mount point",
+      "requires": [
+        "fstrim"
+      ],
+      "audit": "TRIM",
+      "notes": "仅对授权挂载点执行 fstrim，不格式化、不删除数据。"
+    },
+    {
+      "mode": "legacy",
+      "previewRequired": false,
+      "previewExemptReason": "踢下线可重新登录，SID 确认词足够",
+      "kind": "access.session.kick",
+      "destructive": true,
+      "confirm": "KICK <sid>",
+      "preview": "",
+      "apply": "POST /api/access/sessions/:sid/kick",
+      "target": "session id",
+      "requires": [],
+      "audit": "踢下线会话",
+      "notes": "踢下线指定浏览器会话；Token 需单独吊销。"
+    }
+  ],
+  "routeCount": 289,
+  "v1RouteCount": 64,
   "breakingChanges": [],
-  "summary": "1.20.0 · fd81cd6 · pending=2 · procedures=19"
+  "summary": "1.20.1 · 750f259 · pending=2 · procedures=19"
 }

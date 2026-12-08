@@ -65,5 +65,9 @@ export function summarize(allList, shownList) {
     physical: allList.filter((i) => kindOf(i.name) === 'physical').length,
     bridges: allList.filter((i) => kindOf(i.name) === 'bridge').length,
     veth: allList.filter((i) => kindOf(i.name) === 'virtual').length,
+    rxRate: shownList.reduce((n, i) => n + Number(i.rxRate || 0), 0),
+    txRate: shownList.reduce((n, i) => n + Number(i.txRate || 0), 0),
+    drops: shownList.reduce((n, i) => n + Number(i.drops || 0), 0),
+    anomalies: shownList.filter((i) => Number(i.drops || 0) > 0).length,
   };
 }

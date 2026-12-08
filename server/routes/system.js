@@ -6,6 +6,7 @@ import * as dockercli from '../lib/dockercli.js';
 import * as capsLib from '../lib/caps.js';
 import { buildDashboard, buildMobileDashboard } from '../core/dashboard.js';
 import { probe as probeCompat } from '../lib/compat.js';
+import { readReleaseGate, gateSummary } from '../lib/release-gate-state.js';
 
 export default function routes(ctx) {
   return [
@@ -13,7 +14,14 @@ export default function routes(ctx) {
       method: 'GET',
       path: '/api/health',
       handler: async (req, res) => {
-        ctx.json(res, { ok: true, uptime: Math.floor(process.uptime()), version: ctx.version });
+        const gate = readReleaseGate(ctx.root, ctx.version);
+        ctx.json(res, {
+          ok: true,
+          uptime: Math.floor(process.uptime()),
+          version: ctx.version,
+          tests: gate.gate?.tests || null,
+          releaseGate: gateSummary(gate),
+        });
       },
     },
     {
@@ -60,6 +68,8 @@ export default function routes(ctx) {
         const pick = (id) => (data.checks || []).find((c) => c.id === id);
         const wsProbe = pick('ws') || {};
         const checks = {
+          fnos: pick('fnos') || { ok: null, status: 'unverified', code: 'FNOS_UNKNOWN', detail: '未探测' },
+          tcp: pick('tcp') || { ok: null, status: 'unverified', code: 'TCP_UNKNOWN', detail: '未探测' },
           gateway: pick('gateway') || data.gateway || { ok: null, status: 'unverified', code: 'GATEWAY_UNKNOWN', detail: '未探测到 fnOS 网关' },
           schema: pick('schema') || data.schema || { ok: null, status: 'unverified', code: 'SCHEMA_UNKNOWN', detail: 'schema 未探测' },
           ws: {
@@ -73,7 +83,21 @@ export default function routes(ctx) {
         const blocking = Object.entries(checks).filter(([k, v]) => ['gateway', 'schema', 'ws', 'dataDir'].includes(k) && v.ok === false);
         const unverified = Object.entries(checks).filter(([, v]) => v.ok === null).map(([k]) => k);
         const streamStats = typeof ctx.events.stats === 'function' ? ctx.events.stats() : { clients: 0, maxClients: 0, pressure: false };
-        const warnings = streamStats.pressure ? ['SSE_SUBSCRIBERS_AT_CAPACITY'] : [];
+        const gate = readReleaseGate(ctx.root, ctx.version);
+        const warnings = [
+          ...(streamStats.pressure ? ['SSE_SUBSCRIBERS_AT_CAPACITY'] : []),
+          ...gate.warnings,
+        ];
+        const jobLimits = ctx.jobs?.limits?.() || null;
+        const historyLimits = proc.historyLimits ? proc.historyLimits() : { points: 240, returned: 120 };
+        const retention = {
+          historyDays: null,
+          historyPoints: historyLimits.points,
+          historyReturned: historyLimits.returned,
+          jobKeepMax: Number(jobLimits?.maxJobs || 2000),
+          logRotateLines: Number(jobLimits?.maxLogLines || 500),
+          alertsKeepMax: 200,
+        };
         // 只为 fnOS 依赖阻塞返回 503；schema 漂移只降级写操作，不阻断进程探活。
         const critical = blocking.filter(([k]) => k === 'ws' || k === 'dataDir');
         const ok = critical.length === 0;
@@ -85,7 +109,9 @@ export default function routes(ctx) {
           ok, status, ready: ok, ts: Date.now(),
           checks: publicChecks, blocking: blocking.map(([k, v]) => ({ name: k, code: v.code })),
           unverified, warnings, streams: { ok: !streamStats.pressure, clients: streamStats.clients, max: streamStats.maxClients },
-          jobs: { running: ctx.jobs?.activeCount?.() || 0, queued: ctx.jobs?.queuedCount?.() || 0, limits: ctx.jobs?.limits?.() || null },
+          jobs: { running: ctx.jobs?.activeCount?.() || 0, queued: ctx.jobs?.queuedCount?.() || 0, limits: jobLimits },
+          retention,
+          releaseGate: gateSummary(gate),
           lastCheckedAt: data.lastCheckedAt || data.at || data.ts || null,
           retryAfterSec: ok ? 0 : 10,
         }, ok ? 200 : 503);
@@ -98,10 +124,14 @@ export default function routes(ctx) {
         const data = await probeCompat(ctx, { force: qs.get('force') === '1' });
         const startup = ctx.store.get('compat.last') || null;
         const live = ctx.store.get('compat.live') || null;
+        const gate = readReleaseGate(ctx.root, ctx.version);
         ctx.json(res, {
           ...data,
           startup,
           live,
+          gateState: gate.status,
+          releaseGate: gateSummary(gate),
+          tests: gate.gate?.tests || null,
           lastCheckedAt: data.lastCheckedAt || data.at || null,
           status: data.healthy ? 'ready' : 'degraded',
           verified: (data.checks || []).filter((c) => c.ok === true).length,
@@ -114,8 +144,8 @@ export default function routes(ctx) {
     {
       method: 'GET',
       path: '/api/dashboard',
-      handler: async (req, res, _p, { session }) => {
-        ctx.json(res, await buildDashboard(ctx, session));
+      handler: async (req, res, _p, { session, qs }) => {
+        ctx.json(res, await buildDashboard(ctx, session, { fullNetwork: qs.get('full') === '1' }));
       },
     },
     {
@@ -129,18 +159,19 @@ export default function routes(ctx) {
       method: 'GET',
       path: '/api/release',
       handler: async (req, res) => {
-        const candidates = ['release/release-gate-latest.json', 'docs/release-gate-latest.json'];
-        for (const rel of candidates) {
-          try {
-            const p = path.join(ctx.root, rel);
-            if (!fs.existsSync(p)) continue;
-            const gate = JSON.parse(fs.readFileSync(p, 'utf8'));
-            return ctx.json(res, { ok: true, data: { status: gate.pass ? 'pass' : 'fail', file: rel, gate } });
-          } catch (e) {
-            return ctx.json(res, { ok: true, data: { status: 'invalid', file: rel, error: e.message, fixHint: '重新运行 npm run release:gate' } });
-          }
-        }
-        ctx.json(res, { ok: true, data: { status: 'missing', files: candidates, fixHint: '运行 npm run release:gate 生成发布闸门产物' } });
+        const state = readReleaseGate(ctx.root, ctx.version);
+        const hint = state.status === 'ok' ? '' : '运行 npm run release:gate 重新生成发布闸门产物';
+        ctx.json(res, {
+          ok: true,
+          data: {
+            status: state.gate ? (state.pass ? 'pass' : 'fail') : state.status,
+            gateState: state.status,
+            file: state.file,
+            gate: state.gate,
+            warnings: state.warnings,
+            fixHint: hint,
+          },
+        });
       },
     },
     {

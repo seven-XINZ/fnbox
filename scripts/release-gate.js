@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const block = process.argv.includes('--block');
@@ -50,9 +51,15 @@ try { pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 let manifest = {};
 try { manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'routes-manifest.json'), 'utf8')); } catch {}
 let procedureCount = 0;
+let procedureHash = '';
+let procedures = [];
 try {
   const registryMod = await import('../server/lib/procedure/registry.js');
-  procedureCount = registryMod.listProcedures().length;
+  procedures = registryMod.listProcedures();
+  procedureCount = procedures.length;
+  procedureHash = crypto.createHash('sha256').update(procedures
+    .map((p) => [p.kind, p.apply, p.preview || '', p.confirm, (p.requires || []).join('|')].join('::'))
+    .sort().join('\n')).digest('hex').slice(0, 20);
 } catch {}
 const tested = {
   unit: { command: 'npm run check', status: 'pending' },
@@ -75,8 +82,17 @@ const result = {
   forceReason: forceWithReason || '',
   pass: bad === 0 || !!forceWithReason,
   tests: tested,
-  compat: { endpoint: '/api/compat', status: 'runtime-handshake', verified: null },
+  appVersion: pkg.version || '',
+  fnosVerifiedVersion: process.env.FNBOX_FNOS_VERSION || '',
+  compat: {
+    endpoint: '/api/compat',
+    status: 'runtime-handshake',
+    checkIds: ['fnos', 'tcp', 'ws', 'gateway', 'schema'],
+    verified: null,
+  },
   procedureCount,
+  procedureHash,
+  procedures,
   routeCount: Number(manifest.routeCount || (Array.isArray(manifest) ? manifest.length : 0)) || 0,
   v1RouteCount: Number(manifest.v1RouteCount || 0) || 0,
   breakingChanges: [],

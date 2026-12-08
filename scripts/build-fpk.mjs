@@ -151,6 +151,12 @@ function buildAppTgz(appDir, appVersion, platform) {
   for (const extra of ['README.md', 'LICENSE', 'release', 'openapi.json', 'routes-manifest.json']) {
     if (fs.existsSync(path.join(ROOT, extra))) copyDir(path.join(ROOT, extra), path.join(appDir, extra));
   }
+  // 发布闸门同时保留在 docs/ 兼容既有发布管道读取；运行端点优先读 release/。
+  const gateDocs = path.join(ROOT, 'docs/release-gate-latest.json');
+  if (fs.existsSync(gateDocs)) {
+    fs.mkdirSync(path.join(appDir, 'docs'), { recursive: true });
+    fs.copyFileSync(gateDocs, path.join(appDir, 'docs/release-gate-latest.json'));
+  }
   // 桌面入口配置必须在应用目录内（解压后为 target/ui/config）
   copyDir(path.join(FPK_DIR, 'ui'), path.join(appDir, 'ui'));
   return tarGz(appDir);

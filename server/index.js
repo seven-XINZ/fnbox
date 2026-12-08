@@ -21,6 +21,7 @@ import { normalizeRoots, autoRoots, which } from './lib/util.js';
 import { listLocalUsers } from './lib/localusers.js';
 import { authEnabled, sessionFrom } from './lib/security.js';
 import { setRootEnabled, rootEnabled, rootState, requireRoot, assertRouteAllowed } from './lib/privilege.js';
+import { procedureFor, assertProcedurePreconditions } from './lib/procedure/guard.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -487,6 +488,18 @@ async function handle(req, res) {
 
     try {
       assertRouteAllowed(req.method, urlPath, route.perm, route.previewRead);
+      const procedure = procedureFor(req.method, urlPath);
+      if (procedure) {
+        try {
+          await assertProcedurePreconditions(ctx, procedure);
+        } catch (e) {
+          ctx.audit('Procedure 前置校验拒绝', `${procedure.kind} · ${e.code || 'EPRECONDITION'}`, {
+            target: urlPath, result: 'failed', danger: true,
+            after: { kind: procedure.kind, code: e.code || 'EPRECONDITION', missing: e.missing || [] },
+          });
+          throw e;
+        }
+      }
       await route.handler(req, res, params, { qs, session, ctx });
       if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
         ctx.events.publish('change', { method: req.method, path: urlPath, scope: urlPath.split('/')[2] || '', at: Date.now() });

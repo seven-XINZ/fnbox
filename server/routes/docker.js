@@ -302,6 +302,13 @@ export default function routes(ctx) {
       handler: async (req, res, p) => ctx.json(res, { ok: true, data: await dockercli.imageDetail(decodeURIComponent(p.id)) }),
     },
     {
+      method: 'GET',
+      path: '/api/docker/images/:id/remove-preview',
+      perm: 'docker.read',
+      previewRead: true,
+      handler: async (req, res, p) => ctx.json(res, { ok: true, data: await dockercli.imageRemovePreview(decodeURIComponent(p.id)) }),
+    },
+    {
       method: 'POST',
       path: '/api/docker/images/pull',
       handler: async (req, res) => {
@@ -414,7 +421,7 @@ export default function routes(ctx) {
         const body = await ctx.readJson(req);
         if (String(body.confirm || '') !== 'PRUNE') throw Object.assign(new Error('清理需要确认词 PRUNE'), { status: 400, code: 'EPERM' });
         const kind = String(body.kind || '');
-        const r = await dockercli.pruneExecute(kind, body.ids);
+        const r = await dockercli.pruneExecute(kind, body.ids, { idSetHash: body.idSetHash });
         const detail = `kind=${kind} 请求 ${r.requested} 成功 ${r.succeeded} 失败 ${r.failed} ` +
           `估算 ${r.reclaimedEstimateBytes}B df差值 ${r.dfDeltaBytes}B 耗时 ${Date.now() - started}ms ` +
           `items=${(r.results || []).filter((x) => x.ok).map((x) => `${x.name || x.id}(${x.size || x.sizeBytes || 0}B)`).join(',')}`;

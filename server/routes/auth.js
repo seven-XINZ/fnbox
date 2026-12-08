@@ -73,7 +73,7 @@ function loginSession(ctx, res, req, who, source, role) {
   const ip = req.socket.remoteAddress || 'unknown';
   const s = createSession({ ip, role, user: who, source, fnos: source === 'fnos' || source === 'nas-sso' });
   setSid(res, s, req);
-  ctx.audit(role === 'admin' ? '管理员登录' : '只读登录', `${source} ${who} 来自 ${ip}`);
+  ctx.audit(role === 'admin' ? '管理员登录' : '只读登录', `${source} ${who} 来自 ${ip}`, { after: { fingerprint: s.fingerprint, source } });
   return s;
 }
 

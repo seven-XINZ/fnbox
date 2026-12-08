@@ -1,5 +1,18 @@
 # FnBox CHANGELOG
 
+## 1.20.1（2026-12-08）
+### 发布契约与运行边界
+- `GET /api/capabilities` 新增 `authMatrix`（desktopSso/nasBrowser/nasPassword/localAccount → roles/API 前缀/确认词）；会话新增 `fingerprint` 并写入登录审计。
+- Procedure 19 类全部带 `requires` 与 `previewRequired`；路由入口强制校验，缺能力/缺元数据返回 `EPRECONDITION` 并审计。
+- `files.trash` 统一为 `files.delete`（保留 `legacyKind: files.trash`）；`docker.image.remove` 新增 `GET /api/docker/images/:id/remove-preview`；`docker.prune` 增加 `idSetHash` 与 `EPLANSTALE`。
+- release gate v2 增加 `procedureHash`、`fnosVerifiedVersion`、Procedure 清单、测试分层摘要；`/api/release`、`/api/readyz`、`/api/compat` 返回 `gateState`，缺失/过期只告警不阻断。
+- `/api/dashboard` 默认可见网卡，`?full=1` 展开全部；`/api/dashboard/mobile` 只回网络聚合值。
+- jobs 上限 2000、history 240 点、alerts 200 条写入 readyz；`healthz/readyz/compat` 语义分层并对齐 check id。
+- 新增 `npm run docs:check`，检查 release gate、v1 契约、测试分层与版本一致性。
+
+### 验收
+- check、test:unit、npm test、e2e:contract、nav、rbac、api:check、procedure:registry、docs:check 全部通过。
+
 ## 1.20.0（2026-12-08）
 
 ### 安全

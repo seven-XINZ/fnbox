@@ -1,6 +1,6 @@
 {
   "name": "fnbox",
-  "version": "1.20.0",
+  "version": "1.20.1",
   "private": true,
   "description": "飞牛全范围管理助手 —— 原生 .fpk，零第三方依赖",
   "type": "module",
@@ -41,7 +41,8 @@
     "verify:store": "node scripts/verify-store-package.mjs",
     "test:unit": "node scripts/check.mjs && node --test test/unit/*.test.mjs",
     "test:integration": "node scripts/selftest.mjs",
-    "test:e2e": "node scripts/e2e-contract.js"
+    "test:e2e": "node scripts/e2e-contract.js",
+    "docs:check": "node scripts/docs-check.mjs"
   },
   "dependencies": {},
   "devDependencies": {},

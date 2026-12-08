@@ -12,7 +12,7 @@
 | 管理验收 | `npm run accept:manage` | settings/alerts/tasks/backups/files/map/media/docker config/jobs 写读回 | 36 / 0 |
 | 导航 | `npm run nav` | 285 条路由可解析权限、admin/operator/viewer 可见性 | 13 / 0 |
 | RBAC | `npm run rbac` | 三角色登录、读写拒绝、admin 高危操作 | 18 / 0 |
-| API 契约 | `npm run api:check` | 四组 63 条操作 100% 覆盖、25 条冻结字段、107 错误码收敛 | 3 组断言 / 0 |
+| API 契约 | `npm run api:check` | 四组 64 条操作 100% 覆盖、25 条冻结字段、125 错误码收敛 | 3 组断言 / 0 |
 | API 反断言 | `npm run api:tamper` | 删除 `containers` 响应字段后必须失败 | 2 / 0 |
 | Procedure | `npm run accept:procedure` | OpenResty 预览/应用/回滚、媒体迁移、生态预检、地图诊断 | 25 / 0 |
 | Job | `npm run accept:jobs` | 完成、idemKey、取消、resourceKey 排队 | 6 / 0 |
@@ -58,7 +58,7 @@
 
 | 类型 | 命令 | 覆盖 | 结果 |
 |---|---|---|---|
-| 契约 | `npm run api:check` | 四组 63 条 v1 操作、25 条冻结字段、二进制下载 | 通过 |
+| 契约 | `npm run api:check` | 四组 64 条 v1 操作、25 条冻结字段、二进制下载 | 通过 |
 | 导航/能力 | `npm run nav:caps` | 22 个导航页 cap 与 capabilities 项一致 | 22/22 |
 | Procedure | `npm run procedure:registry` | 4 个 kind 的 preview/apply 均在 manifest | 4/4 |
 | Token | `npm run accept:token` | 权限子集、过期、只读高危矩阵、MCP 审计 | 16/0 |
@@ -76,7 +76,7 @@
 | 实跑 | `npm test` | 1.19 接口、通知级别/来源、天气缓存回退、Token、Procedure | 181 / 0 |
 | 导航 | `npm run nav` | 23 页、285+ 路由权限、三角色可见性 | 17 / 0；23/18/16 |
 | RBAC | `npm run rbac` | 三角色登录、读写拒绝、admin 导航 23 | 18 / 0 |
-| API 契约 | `npm run api:check` | 63 条 v1 操作、25 冻结字段、116 错误码 | 通过 |
+| API 契约 | `npm run api:check` | 64 条 v1 操作、25 冻结字段、125 错误码 | 通过 |
 | 全量验收 | `npm run accept:all` | nav/rbac/token/api/procedure/sse/mcp/e2e/manage/terminal-ai/docker/guard/jobs/alerts | 全绿 |
 | UI | `node scripts/ui-check.mjs` | 六视口 × 23 页，无脚本异常、无横向溢出 | 138 / 138 |
 | 浏览器实测 | Playwright | 深链、搜索、Tab 顺序、P0 五页、天气四状态、问候六边界 | 通过 |

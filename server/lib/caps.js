@@ -29,6 +29,8 @@ export async function probe() {
     procfs: fs.existsSync('/proc/stat'),
     sysfs: fs.existsSync('/sys/class'),
     unixSocket: true,
+    openresty: null,
+    fstrim: null,
     root: rootEnabled(),
   };
 
@@ -49,6 +51,12 @@ export async function probe() {
     const r = await sh(smart, ['--version'], { timeout: 5000 });
     if (r.ok) caps.smartctl = { bin: smart, version: r.stdout.split('\n')[0].trim() };
   }
+
+  const openresty = which('openresty') || (fs.existsSync('/usr/local/openresty/bin/openresty') ? '/usr/local/openresty/bin/openresty' : null);
+  caps.openresty = !!openresty;
+
+  const fstrim = which('fstrim');
+  caps.fstrim = !!fstrim;
 
   const rsync = which('rsync');
   if (rsync) {

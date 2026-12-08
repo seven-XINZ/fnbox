@@ -5,7 +5,7 @@ import * as capsLib from '../lib/caps.js';
 import * as netview from '../lib/netview.js';
 
 /** 单一仪表盘数据源：HTTP 与 SSE 共用，避免两套口径。 */
-export async function buildDashboard(ctx, session = null) {
+export async function buildDashboard(ctx, session = null, opts = {}) {
   const metrics = proc.sample();
   const volumes = [];
   for (const m of proc.diskUsage()) {
@@ -17,6 +17,7 @@ export async function buildDashboard(ctx, session = null) {
   try { docker = await dockercli.summary(); } catch {}
   const netAll = metrics.net || [];
   const netVisible = netview.visible(netAll);
+  const netShown = opts.fullNetwork ? netview.annotate(netAll) : netVisible;
   const alerts = ctx.store.get('alerts') || { events: [] };
   const tasks = ctx.store.get('tasks') || [];
   const next = tasks.filter((t) => t.enabled && t.nextAt).sort((a, b) => a.nextAt - b.nextAt)[0] || null;
@@ -24,7 +25,11 @@ export async function buildDashboard(ctx, session = null) {
   return {
     ok: true,
     metrics,
-    network: { ...netview.summarize(netAll, netVisible), ifaces: netVisible.map((i) => ({ name: i.name, kind: i.kind, rxRate: i.rxRate, txRate: i.txRate, drops: i.drops, children: i.children })) },
+    network: {
+      ...netview.summarize(netAll, netShown),
+      full: !!opts.fullNetwork,
+      ifaces: netShown.map((i) => ({ name: i.name, kind: i.kind, rxRate: i.rxRate, txRate: i.txRate, drops: i.drops, children: i.children })),
+    },
     volumes,
     docker,
     alerts: {
@@ -51,6 +56,7 @@ export async function buildDashboard(ctx, session = null) {
 export async function buildMobileDashboard(ctx, session = null) {
   const full = await buildDashboard(ctx, session);
   const m = full.metrics || {};
+  const net = full.network || {};
   const mem = m.mem || {};
   const docker = full.docker || { available: false };
   return {
@@ -71,6 +77,11 @@ export async function buildMobileDashboard(ctx, session = null) {
     docker: { available: !!docker.available, containers: docker.containers || 0, running: docker.running || 0, stopped: docker.stopped || 0 },
     alerts: { open: full.alerts?.open || 0, unread: full.alerts?.unread || 0, last: full.alerts?.last ? { level: full.alerts.last.level, title: full.alerts.last.title, at: full.alerts.last.at } : null },
     tasks: { count: full.tasks?.count || 0, enabled: full.tasks?.enabled || 0, failed: full.tasks?.failed || 0 },
+    network: {
+      total: Number(net.total || 0), visible: Number(net.visible || 0), hidden: Number(net.hidden || 0),
+      rxRate: Number(net.rxRate || 0), txRate: Number(net.txRate || 0), drops: Number(net.drops || 0),
+      anomalies: Number(net.anomalies || 0),
+    },
     fnos: { authAvailable: !!full.fnos?.authAvailable, version: full.fnos?.version || '', currentUser: full.fnos?.currentUser || '' },
     caps: full.capsSummary || {},
   };

@@ -349,7 +349,7 @@
           if (count) { count.className = 'badge ' + (plans.length ? 'warn' : 'mute'); count.textContent = plans.length ? plans.length + ' 个待审批' : '暂无审批'; }
           function what(p) {
             const v = p.preview || {};
-            if (p.kind === 'files.trash') return `${v.path || p.target}（${v.sizeText || '目录'}）`;
+            if (p.kind === 'files.delete' || p.kind === 'files.trash') return `${v.path || p.target}（${v.sizeText || '目录'}）`;
             if (p.kind === 'media.root.migrate') return `${v.from || p.target} → ${v.to || '?'}，${v.fileCount || 0} 个文件`;
             if (p.kind === 'apps.deploy') return `部署 ${v.name || p.target}，端口 ${v.port || '?'}，镜像 ${v.image || '?'}`;
             if (p.kind === 'ops.site.apply') return `应用站点 ${v.code || p.target}`;

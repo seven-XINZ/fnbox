@@ -31,6 +31,8 @@ function familyOf(key) {
   return k.split(':')[0];
 }
 
+export const ALERTS_KEEP_MAX = 200;
+
 export function notifyMatch(notify, key, level) {
   const levels = Array.isArray(notify?.levels) && notify.levels.length ? notify.levels : ['bad', 'warn'];
   const sources = Array.isArray(notify?.sources) ? notify.sources : [];
@@ -78,7 +80,7 @@ function pushEvent(ctx, key, level, message, extra = {}, { force = false, dryRun
     diagnostics: 'pending',
   };
   events.unshift(ev);
-  alerts.events = events.slice(0, 200);
+  alerts.events = events.slice(0, ALERTS_KEEP_MAX);
   ctx.store.set('alerts', alerts);
   const job = scheduleDiagnostics(ctx, ev.id, ev.diagCode || key);
   if (job && job.id) {

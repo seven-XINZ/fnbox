@@ -1,8 +1,8 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 288,
-  "v1RouteCount": 63,
+  "routeCount": 289,
+  "v1RouteCount": 64,
   "groups": {
     "Docker": [
       {
@@ -578,6 +578,30 @@
         "method": "GET",
         "path": "/api/docker/images/:id/detail",
         "v1Path": "/api/v1/docker/images/{id}/detail",
+        "perm": "docker.read",
+        "public": false,
+        "write": false,
+        "params": [
+          "id"
+        ],
+        "responseKeys": [
+          "data",
+          "ok"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "data"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "docker",
+        "group": "Docker",
+        "method": "GET",
+        "path": "/api/docker/images/:id/remove-preview",
+        "v1Path": "/api/v1/docker/images/{id}/remove-preview",
         "perm": "docker.read",
         "public": false,
         "write": false,
@@ -1710,6 +1734,7 @@
     "EVERIFY",
     "EWRITE",
     "FNOS_UNAVAILABLE",
+    "FNOS_UNKNOWN",
     "GATEWAY_UNKNOWN",
     "GUARD_BAD_KIND",
     "GUARD_BAD_OP",
@@ -1741,6 +1766,7 @@
     "ROOT_REQUIRED",
     "SCHEMA_UNKNOWN",
     "SYMLINK",
+    "TCP_UNKNOWN",
     "UNAUTHORIZED",
     "UPDATE_BAD_ARCHIVE",
     "UPDATE_BAD_HOST",
@@ -2178,6 +2204,8 @@
       "params": [],
       "responseKeys": [
         "ok",
+        "releaseGate",
+        "tests",
         "uptime",
         "version"
       ],
@@ -2185,7 +2213,9 @@
         [
           "ok",
           "uptime",
-          "version"
+          "version",
+          "tests",
+          "releaseGate"
         ]
       ],
       "responseDynamic": false
@@ -2291,6 +2321,8 @@
         "lastCheckedAt",
         "ok",
         "ready",
+        "releaseGate",
+        "retention",
         "retryAfterSec",
         "status",
         "streams",
@@ -2310,6 +2342,8 @@
           "warnings",
           "streams",
           "jobs",
+          "retention",
+          "releaseGate",
           "lastCheckedAt",
           "retryAfterSec"
         ]
@@ -2327,12 +2361,15 @@
       "write": false,
       "params": [],
       "responseKeys": [
+        "gateState",
         "gateway",
         "lastCheckedAt",
         "live",
+        "releaseGate",
         "schema",
         "startup",
         "status",
+        "tests",
         "unverified",
         "verified"
       ],
@@ -2340,6 +2377,9 @@
         [
           "startup",
           "live",
+          "gateState",
+          "releaseGate",
+          "tests",
           "lastCheckedAt",
           "status",
           "verified",
@@ -2393,14 +2433,6 @@
         "ok"
       ],
       "responseVariants": [
-        [
-          "ok",
-          "data"
-        ],
-        [
-          "ok",
-          "data"
-        ],
         [
           "ok",
           "data"
@@ -3245,6 +3277,30 @@
       "method": "GET",
       "path": "/api/docker/images/:id/detail",
       "v1Path": "/api/v1/docker/images/{id}/detail",
+      "perm": "docker.read",
+      "public": false,
+      "write": false,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "docker",
+      "group": "Docker",
+      "method": "GET",
+      "path": "/api/docker/images/:id/remove-preview",
+      "v1Path": "/api/v1/docker/images/{id}/remove-preview",
       "perm": "docker.read",
       "public": false,
       "write": false,
@@ -8466,16 +8522,22 @@
       "params": [],
       "responseKeys": [
         "at",
+        "authMatrix",
         "caps",
         "items",
-        "ok"
+        "ok",
+        "root",
+        "session"
       ],
       "responseVariants": [
         [
           "ok",
           "at",
           "items",
-          "caps"
+          "caps",
+          "root",
+          "authMatrix",
+          "session"
         ]
       ],
       "responseDynamic": false
@@ -8493,8 +8555,10 @@
       "responseKeys": [
         "confirmKinds",
         "count",
+        "legacyKinds",
         "ok",
         "planKinds",
+        "previewRequired",
         "procedures",
         "routes"
       ],
@@ -8504,6 +8568,8 @@
           "count",
           "planKinds",
           "confirmKinds",
+          "legacyKinds",
+          "previewRequired",
           "procedures",
           "routes"
         ]

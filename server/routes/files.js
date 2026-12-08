@@ -342,7 +342,7 @@ export default function routes(ctx) {
         if (!st) throw Object.assign(new Error('目标不存在'), { status: 404 });
         const hash = hashInput({ path: abs, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino });
         const plan = createPlan({
-          kind: 'files.trash', target: abs, hash,
+          kind: 'files.delete', target: abs, hash,
           preview: { path: abs, name: path.basename(abs), dir: st.isDirectory(), size: st.size, sizeText: st.isDirectory() ? '-' : bytes(st.size), scope },
           confirm: 'TRASH',
           label: `移入回收站：${abs}`,
@@ -362,7 +362,7 @@ export default function routes(ctx) {
         const st = statSafe(abs);
         if (!st) throw Object.assign(new Error('目标已变化，请重新预演'), { status: 409, code: 'EPLANSTALE' });
         consumePlan(String(body.planId || ''), {
-          kind: 'files.trash', target: abs,
+          kind: 'files.delete', target: abs,
           hash: hashInput({ path: abs, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino }),
           confirm: String(body.confirm || ''),
         });

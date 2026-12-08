@@ -1044,7 +1044,7 @@
               if (String(box.querySelector('#pr-confirm-count').value || '').trim() !== String(ids.length)) { FB.toast('输入数量不一致', 'err'); return false; }
               if (namedVolumes.length && !box.querySelector('#pr-named-ack')?.checked) { FB.toast('请确认命名卷风险', 'err'); return false; }
               try {
-                const r = await ctx.api('/api/docker/prune', { method: 'POST', body: JSON.stringify({ kind: preview.kind, ids, confirm: 'PRUNE' }) });
+                const r = await ctx.api('/api/docker/prune', { method: 'POST', body: JSON.stringify({ kind: preview.kind, ids, idSetHash: preview.idSetHash, confirm: 'PRUNE' }) });
                 FB.toast(`清理完成：成功 ${r.succeeded}，失败 ${r.failed}，df 差值 ${bytes(r.dfDeltaBytes || 0)}`, r.failed ? 'warn' : 'ok', 7000);
                 await load();
                 render();

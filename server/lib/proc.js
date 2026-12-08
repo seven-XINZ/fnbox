@@ -287,6 +287,10 @@ export function history() {
   return state.history.slice(-120);
 }
 
+export function historyLimits() {
+  return { points: 240, returned: 120 };
+}
+
 export function cpuModel() {
   const txt = readFile('/proc/cpuinfo');
   const m = txt.match(/model name\s*:\s*(.+)/);

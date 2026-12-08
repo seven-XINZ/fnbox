@@ -1,8 +1,8 @@
 # 核心 API v1 契约
 
-状态：`1.16.0` 起由 `routes-manifest.json` 生成四组全量契约；字段名与错误码冻结，minor 只做兼容性增补。`1.20.0` 明确 `/api/v1/*` 是全部 `/api/*` 的稳定别名：服务端剥离前缀后复用现有路由，响应层统一包 `data`；四组（Docker/文件/存储/Job）有冻结契约与快照测试，其余路径按同一 envelope 渐进纳入。`/api/*` 保留到至少 `2.0`。
+状态：`1.16.0` 起由 `routes-manifest.json` 生成四组全量契约；字段名与错误码冻结，minor 只做兼容性增补。`1.20.1` 增加 authMatrix、Procedure 前置校验、release gate 状态与 readyz/healthz/compat 语义分层。`1.20.0` 明确 `/api/v1/*` 是全部 `/api/*` 的稳定别名：服务端剥离前缀后复用现有路由，响应层统一包 `data`；四组（Docker/文件/存储/Job）有冻结契约与快照测试，其余路径按同一 envelope 渐进纳入。`/api/*` 保留到至少 `2.0`。
 
-> 实现说明：`1.20.0` 的别名覆盖全部 `/api/*` 现有路径，返回统一 envelope；有冻结契约与快照测试的是 Docker / 文件 / 存储 / Job 四组；`/api/v1/files/download` 与 `/api/v1/jobs/{id}/log?download=1` 是二进制/流式响应，不包 envelope。`npm run api:check` 依次生成 `routes-manifest.json`、`openapi.json` 并做 schema 驱动断言：四组 63 条操作 100% 覆盖、25 条冻结响应契约、124 个源码错误码收敛。`npm run api:tamper` 删除一个响应字段后必须失败，作为 CI 反断言。运行时契约覆盖见 `npm test` 的 v1 envelope 断言。
+> 实现说明：`1.20.0` 的别名覆盖全部 `/api/*` 现有路径，返回统一 envelope；有冻结契约与快照测试的是 Docker / 文件 / 存储 / Job 四组；`/api/v1/files/download` 与 `/api/v1/jobs/{id}/log?download=1` 是二进制/流式响应，不包 envelope。`npm run api:check` 依次生成 `routes-manifest.json`、`openapi.json` 并做 schema 驱动断言：四组 64 条操作 100% 覆盖、25 条冻结响应契约、125 个源码错误码收敛（1.20.1）。`npm run api:tamper` 删除一个响应字段后必须失败，作为 CI 反断言。运行时契约覆盖见 `npm test` 的 v1 envelope 断言。
 
 冻结契约只包括四组：**Docker / 文件 / 存储 / Job**。其余页面接口可通过 `/api/v1/*` 调用并返回同一 envelope，但不承诺字段冻结；稳定后再逐组纳入快照测试。
 
@@ -49,6 +49,32 @@
 | 存储 | `storage.read` | — | `storage.trim` |
 | Job | `jobs.read` | `jobs.write`、`jobs.run` | `jobs.clear` |
 
+### 1.4 认证入口矩阵
+
+`GET /api/v1/capabilities` 返回 `authMatrix`，每项固定字段：
+
+```json
+{"loginMethod":"desktopSso","enabled":true,"roles":["admin","operator","viewer"],"apiPrefixes":["/api/v1/*","/api/*"],"requiresConfirm":true}
+```
+
+四类入口：`desktopSso`、`nasBrowser`、`nasPassword`、`localAccount`。所有入口都走同一角色目录与同一 CSRF/确认词规则，不允许某一入口绕过 Procedure。会话创建时生成 `fingerprint`（source/user/ip/createdAt 的 SHA-256 截断），登录审计写入该指纹。
+
+### 1.5 Procedure 前置校验
+
+所有已登记破坏性写路由在进入 handler 前校验：`confirm` 非空、`requires` 为数组、所需能力可用。缺元数据返回 `412 EPRECONDITION`；缺能力返回 `412 EPRECONDITION` 并带 `missing`。被拒绝的调用写审计 `Procedure 前置校验拒绝`，本操作不执行。
+
+`GET /api/v1/procedures` 每个破坏性项返回 `previewRequired`：为 `true` 必须有非空 `preview`；为 `false` 必须带 `previewExemptReason`。`docker.prune/preview` 返回 `idSetHash`，`POST /api/docker/prune` 必须携带同一 hash；集合变化返回 `409 EPLANSTALE`，不执行清理。
+
+### 1.6 健康端点语义
+
+| 端点 | 语义 | 内容 |
+|---|---|---|
+| `GET /api/v1/healthz` | liveness | 仅进程存活与版本，不查依赖 |
+| `GET /api/v1/readyz` | readiness | `fnos/tcp/gateway/schema/ws/dataDir` + jobs/SSE/retention；`blocking` 明确阻塞项 |
+| `GET /api/v1/compat` | 版本兼容 | 同一批 check id + `fixHint` + `gateState` |
+
+契约测试断言 `readyz.checks` 的 id 集合 ⊆ `compat.checks` id ∪ `{dataDir}`。`readyz` 对 `ws`/`dataDir` 失败返回 503；release gate 缺失/过期只写 `warnings`，不阻断探活。
+
 ## 二、Docker
 
 | 方法 | 路径 | 说明 | 权限 |
@@ -61,9 +87,10 @@
 | POST | `/api/v1/docker/{id}/rebuild/preview` | 重建预检，返回 `planId/confirm/expiresAt`；只读可用 | `docker.read` |
 | POST | `/api/v1/docker/{id}/rebuild` | 按计划重建，必须 `planId + confirm=REBUILD_CONTAINER`；`dryRun:true` 兼容为预检 | `docker.container.destructive` |
 | POST | `/api/v1/docker/images/pull` | 拉取镜像 | `docker.image.write` |
+| GET | `/api/v1/docker/images/{id}/remove-preview` | 删除前预演：标签、引用容器、磁盘占用 | `docker.read` |
 | POST | `/api/v1/docker/images/{id}/remove` | 删除镜像，必须 `confirm: REMOVE_IMAGE` | `docker.image.destructive` |
 | GET | `/api/v1/docker/prune/preview?kind=` | 清理预演，不写 | `docker.read` |
-| POST | `/api/v1/docker/prune` | 按 ids 清理 | `docker.image.destructive` |
+| POST | `/api/v1/docker/prune` | 按 ids + `idSetHash` 清理；漂移返回 `EPLANSTALE` | `docker.image.destructive` |
 
 重建预检响应：
 
