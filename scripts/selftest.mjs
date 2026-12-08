@@ -22,6 +22,7 @@ import { parseCsv, createGeo, ipv4ToInt } from '../server/lib/map/geo.js';
 import { createReader, realIp, inCidrs } from '../server/lib/map/reader.js';
 import { createAggregator } from '../server/lib/map/agg.js';
 import { setRootEnabled, assertCommandAllowed } from '../server/lib/privilege.js';
+import { fnosWebOrigin, fnosBrowserLoginUrl } from '../server/lib/fnos-oauth.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = '/app/fnbox';
@@ -686,6 +687,10 @@ async function main() {
 
   /* M9 纯函数与聚合 */
   console.log('\n[M9 单元]');
+  const fnosStatus = { host: '192.168.3.20', port: 5666 };
+  (fnosWebOrigin({ headers: { host: '127.0.0.1:8621' } }, fnosStatus, 'https://www.xinz.fun') === 'https://www.xinz.fun' ? ok : bad)('浏览器 origin 覆盖反代 scheme', fnosWebOrigin({ headers: { host: '127.0.0.1:8621' } }, fnosStatus, 'https://www.xinz.fun'));
+  (fnosBrowserLoginUrl({ headers: { host: '192.168.3.20:5666' } }, fnosStatus) === 'http://192.168.3.20:5666/' ? ok : bad)('fnOS 5666 原端口不被降级', fnosBrowserLoginUrl({ headers: { host: '192.168.3.20:5666' } }, fnosStatus));
+  (fnosBrowserLoginUrl({ headers: { host: '192.168.3.20:8621' } }, fnosStatus) === 'http://192.168.3.20:5666/' ? ok : bad)('fnbox 8621 回落 fnOS 5666', fnosBrowserLoginUrl({ headers: { host: '192.168.3.20:8621' } }, fnosStatus));
   const m9dir = path.join(tmpRoot, 'm9');
   fs.mkdirSync(m9dir, { recursive: true });
   const csvText = 'start,end,country,province,lat,lon\n198.51.100.0,198.51.100.255,中国,四川省,30.67,104.06\n203.0.113.0,203.0.113.255,中国,北京市,39.9,116.4\n';

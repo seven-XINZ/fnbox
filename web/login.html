@@ -157,6 +157,8 @@
       body: JSON.stringify({ kind: 'nas-sso' })
     }).then(function (r) {
       if (r.ok && r.d.ok) { finish(); return true; }
+      if (session) session.nasSession = false;
+      if (desktopSso) desktopSso.hidden = true;
       busy(false);
       msg((r.d && r.d.error) || '飞牛桌面会话不可用，请打开飞牛登录页');
       if (mask.hidden) openSheet('nas');

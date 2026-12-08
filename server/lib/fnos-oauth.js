@@ -215,7 +215,7 @@ export function sanitizeOrigin(value, req) {
  * 浏览器在 fnOS 登录成功后，同一主机（Cookie 不区分端口）会带上 fnos-token，
  * fnbox 轮询 /api/session/public 即可自动完成登录。不伪造授权弹窗、不收集密码。
  */
-export function fnosWebOrigin(req, fnosStatus) {
+export function fnosWebOrigin(req, fnosStatus, browserOrigin = '') {
   const explicit = String(process.env.FNBOX_FNOS_WEB_URL || '').trim();
   if (explicit) {
     try {
@@ -225,19 +225,49 @@ export function fnosWebOrigin(req, fnosStatus) {
       }
     } catch {}
   }
-  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  let hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  let browserScheme = '';
+  try {
+    const u = new URL(String(browserOrigin || ''));
+    if (['http:', 'https:'].includes(u.protocol) && u.hostname && !u.username && !u.password) {
+      hostHeader = u.host;
+      browserScheme = u.protocol.replace(':', '');
+    }
+  } catch {}
   let browserHost = '';
-  try { browserHost = new URL(`http://${hostHeader}`).hostname; } catch {}
+  let browserPort = 0;
+  try {
+    const u = new URL(`http://${hostHeader}`);
+    browserHost = u.hostname;
+    browserPort = Number(u.port || 0) || 0;
+  } catch {}
   const loopback = (h) => !h || /^(127\.|localhost$|\[::1\]|::1$)/i.test(h);
   const fnosHost = fnosStatus?.host && !loopback(fnosStatus.host) ? fnosStatus.host : browserHost;
   if (!fnosHost) return '';
-  const scheme = String(process.env.FNBOX_FNOS_WEB_SCHEME || 'http').trim() === 'https' ? 'https' : 'http';
-  const port = Number(process.env.FNBOX_FNOS_WEB_PORT || fnosStatus?.port || 5666) || 5666;
-  const portPart = (scheme === 'http' && port === 80) || (scheme === 'https' && port === 443) ? '' : `:${port}`;
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const scheme = browserScheme === 'https' || forwardedProto === 'https' || String(process.env.FNBOX_FNOS_WEB_SCHEME || 'http').trim() === 'https' ? 'https' : 'http';
+  const servicePort = Number(process.env.SS_PORT || 8621) || 8621;
+  const fnosPort = Number(process.env.FNBOX_FNOS_WEB_PORT || fnosStatus?.port || 5666) || 5666;
+
+  // 通过 fnOS 桌面 / 反向代理访问时，请求 Host 很可能就是 fnOS 的 80/443，
+  // 这时不能硬拼 :5666，否则会把用户带到未开放的端口。若当前端口本身就是
+  // fnOS 端口，也直接复用当前 origin；只有访问的是 fnbox 自己的 8621 端口时，
+  // 才回落到同主机的 fnOS 端口。
+  if (!browserPort || browserPort === 80 || browserPort === 443) {
+    return `${scheme}://${browserHost}`;
+  }
+  if (browserPort === fnosPort) {
+    const p = (scheme === 'http' && fnosPort === 80) || (scheme === 'https' && fnosPort === 443) ? '' : `:${fnosPort}`;
+    return `${scheme}://${browserHost}${p}`;
+  }
+  if (browserPort !== servicePort) {
+    return `${scheme}://${browserHost}:${browserPort}`;
+  }
+  const portPart = (scheme === 'http' && fnosPort === 80) || (scheme === 'https' && fnosPort === 443) ? '' : `:${fnosPort}`;
   return `${scheme}://${fnosHost}${portPart}`;
 }
 
-export function fnosBrowserLoginUrl(req, fnosStatus) {
-  const origin = fnosWebOrigin(req, fnosStatus);
+export function fnosBrowserLoginUrl(req, fnosStatus, browserOrigin = '') {
+  const origin = fnosWebOrigin(req, fnosStatus, browserOrigin);
   return origin ? `${origin}/` : '';
 }

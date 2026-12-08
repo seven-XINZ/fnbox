@@ -4,6 +4,8 @@
 
 > **实测纠错（本机 `192.168.3.20`）**：按本文授权码流程拿到 `/signin` 的 `code` 后，影视 `/v/api/v1/auth` 及 `/oauthapi/token`、`/oauthapi/third-part/token` 均返回 `11002 authentication failed` 或 `11001 invalid request`；`/oauthapi/userinfo` 实际只接受 POST，GET 返回 404；原生影视配置里的 `nas_oauth.url` 为无效的 `://`。因此 FnBox **不再把 OAuth 扫码/授权码作为主登录入口**，改为「NAS 账号 + NAS 密码」走 fnOS 本机账号校验（`POST /api/login {kind:'fnos'}`），成功后签发 FnBox 自己的 HttpOnly 会话。本文保留仅作协议资料，不能据此宣称“一键扫码登录可用”。
 >
+> **2026-12-08 代码更正（1.19.5）**：登录地址改为端口感知并优先使用浏览器 `origin`。经反向代理或 HTTPS 访问时复用当前 `https://域名`，不再拼 `:5666`；只有直接访问 fnbox `8621` 端口才回落同主机 fnOS `5666`。飞牛桌面会话失效后会清除 `nasSession` 并自动改为打开 fnOS 登录页。真机 API 验证：`www.xinz.fun` + `https` → `https://www.xinz.fun/`；`192.168.3.20:8621` → `http://192.168.3.20:5666/`。
+
 > **2026-12-08 代码更正（1.19.4）**：已移除代码中复用影视 `client_id/secret` 的默认值。此前 `/signin` 弹窗会显示“飞牛影视 正在请求…”，属于身份冒充。现在配置 fnbox 自己的 `FNBOX_FNOS_CLIENT_ID` 后启用与影视同形的 `/signin` + PKCE + 一次性 code 流程；`FNBOX_FNOS_CLIENT_SECRET` 可选，仅兼容机密客户端。未配置 `client_id` 时不伪造授权弹窗，改为打开 fnOS 自己的登录页，登录后共享同主机 Cookie 自动进入；NAS 账号密码仅作降级。
 适用范围：fnOS 自带「影视」应用，Web 地址为 `http://<NAS>:5666/v`，API 前缀 `/v/api/v1`。
 

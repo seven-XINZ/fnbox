@@ -174,7 +174,7 @@ export default function routes(ctx) {
         if (!origin) throw Object.assign(new Error('无法确定 fnbox 访问地址'), { status: 400, code: 'NO_ORIGIN' });
 
         if (!oauthStatus().enabled) {
-          const url = fnosBrowserLoginUrl(req, st);
+          const url = fnosBrowserLoginUrl(req, st, origin);
           if (!url) throw Object.assign(new Error('无法确定 fnOS 登录页地址，请使用 NAS 账号密码'), { status: 501, code: 'NAS_BROWSER_UNAVAILABLE' });
           ctx.json(res, { ok: true, mode: 'browser', url, appName: FNOS_APP_NAME });
           return;
@@ -186,7 +186,7 @@ export default function routes(ctx) {
         ctx.json(res, {
           ok: true,
           mode: 'oauth',
-          url: buildAuthorizeUrl({ origin: fnosWebOrigin(req, st) || origin, redirectUri, state: oauth.state, challenge: oauth.challenge }),
+          url: buildAuthorizeUrl({ origin: fnosWebOrigin(req, st, origin) || origin, redirectUri, state: oauth.state, challenge: oauth.challenge }),
           state: oauth.state,
           clientId: FNOS_CLIENT_ID,
           clientSecretSet: !!FNOS_CLIENT_SECRET,
