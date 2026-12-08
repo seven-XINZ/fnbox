@@ -14,6 +14,14 @@
 
 两包均包含 `META-INF/signature.json`、`META-INF/checksums.json`、`META-INF/developer.crt`；包内 18 个文件的 SHA-256 已全量复核，`app.tgz` MD5 与 manifest 一致，`verify-store-package.mjs` x86/ARM 均通过。
 
-## 安装
+## 安装与验证
 
-fnOS 应用中心 → 手动安装 → 选择对应平台的 `.fpk`。本次仅完成签名，尚未安装到 NAS，也未创建 GitHub Release。
+已在 fnOS 1.2.1202（x86_64）上完成升级安装并验证：
+
+- 应用版本 `1.20.2`，应用中心状态 `running`
+- `/api/healthz`：`ok=true`，`version=1.20.2`
+- `/api/readyz`：`ready=true`，fnos/tcp/gateway/schema/ws/dataDir 六项全部通过
+- 发布闸门：`state=ok`，`procedureHash=bd1ce6e0d075fa273c63`
+- Web UI：HTTP 200，应用数据与配置保留
+
+安装方式：fnOS 应用中心 → 手动安装 → 选择对应平台的 `.fpk`，或通过应用中心的升级流程。
