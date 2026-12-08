@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import { setPasswordFile, checkLogin, authEnabled, createSession, dropSession, sessionFrom } from '../lib/security.js';
 import { listLocalUsers, publicLocalUsers, createLocalUser, updateLocalUser, deleteLocalUser, verifyLocalUser } from '../lib/localusers.js';
 import { identityFromToken, nasIdentity, nasTokenPresent } from '../lib/nas-sso.js';
@@ -96,6 +97,7 @@ function publicSession(ctx, req) {
     localAccounts: accounts.filter((a) => a.enabled).length,
     loggedIn: mode === 'open' ? true : !!sessionFrom(req),
     appName: ctx.displayName,
+    serverName: process.env.FNBOX_SERVER_NAME || os.hostname().replace(/\.local$/i, ''),
     version: ctx.version,
     base: process.env.SS_BASE || '/app/fnbox',
   };
