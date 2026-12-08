@@ -35,7 +35,7 @@ jobs:
           cd dist
           sha256sum *.fpk *.zip SBOM.json openapi.json routes-manifest.json RELEASE.md > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/*.fpk
