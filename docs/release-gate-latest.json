@@ -1,8 +1,8 @@
 {
   "schema": "fnbox.release-gate.v2",
-  "at": "2026-12-08T13:19:42.990Z",
+  "at": "2026-12-08T13:22:39.180Z",
   "version": "1.20.2",
-  "commit": "b6ccc49761084806c378ac0abea23e201bc787cf",
+  "commit": "bccd885de94e5e86781094cb7ea9f915dbfa4544",
   "mode": "block",
   "pending": [
     {
@@ -380,5 +380,5 @@
   "routeCount": 312,
   "v1RouteCount": 64,
   "breakingChanges": [],
-  "summary": "1.20.2 · b6ccc49 · pending=2 · procedures=20"
+  "summary": "1.20.2 · bccd885 · pending=2 · procedures=20"
 }
