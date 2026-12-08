@@ -60,6 +60,63 @@
         return raw.map((r) => r && Array.isArray(r.items) ? r : { providerName: r.providerName || '历史记录', model: r.model || '', at: r.at || 0, summary: r.summary || '', items: Array.isArray(r.items) ? r.items : [] });
       }
 
+      function improveRunText(r, index = 0, total = 1) {
+        const lines = [];
+        const name = r.providerName || '模型';
+        lines.push(`## ${name}${total > 1 ? `（${index + 1}/${total}）` : ''}`);
+        const meta = [r.model, r.at ? new Date(r.at).toLocaleString() : ''].filter(Boolean).join(' · ');
+        if (meta) lines.push(`> ${meta}`);
+        if (r.summary) lines.push('', r.summary);
+        const items = Array.isArray(r.items) ? r.items : [];
+        if (!items.length) lines.push('', '（本组未生成条目）');
+        items.forEach((it, i) => {
+          lines.push('', `${i + 1}. [${it.priority || 'P1'}] ${it.title || '未命名改进项'}`);
+          if (it.problem) lines.push(`   - 问题：${it.problem}`);
+          if (it.change) lines.push(`   - 改法：${it.change}`);
+          if (it.accept) lines.push(`   - 验收：${it.accept}`);
+          if (it.risk) lines.push(`   - 风险：${it.risk}`);
+        });
+        return lines.join('\n');
+      }
+
+      function improveAllText(recs) {
+        const count = recs.reduce((n, r) => n + (r.items || []).length, 0);
+        const head = [
+          '# FnBox 自动完善优化清单',
+          `> 生成时间：${new Date().toLocaleString()} · ${recs.length} 个模型 · ${count} 项`,
+        ];
+        return [...head, '', recs.map((r, i) => improveRunText(r, i, recs.length)).join('\n\n')].join('\n');
+      }
+
+      async function copyText(text, okMsg = '已复制到剪贴板') {
+        if (!text) { toast('没有可复制的内容', 'warn'); return; }
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
+          await navigator.clipboard.writeText(text);
+          toast(okMsg, 'ok');
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); toast(okMsg, 'ok'); }
+          catch { toast('复制失败，请手动选择', 'warn'); }
+          ta.remove();
+        }
+      }
+
+      function copyImproveAll() {
+        const recs = records();
+        if (!recs.length) { toast('还没有改进清单', 'warn'); return; }
+        copyText(improveAllText(recs), '全部优化清单已复制');
+      }
+
+      function copyImproveRun(index) {
+        const recs = records();
+        const run = recs[index];
+        if (!run) { toast('找不到该组清单', 'warn'); return; }
+        copyText(improveRunText(run, index, recs.length), '本组优化清单已复制');
+      }
+
       function selectedFor(purpose) {
         return Array.from(host.querySelectorAll(`[data-model-purpose="${purpose}"]:checked`)).map((x) => x.value);
       }
@@ -121,6 +178,8 @@
         const providers = s.providers || [];
         const settings = s.settings || {};
         const enabled = providers.filter((p) => p.enabled);
+        const recs = records();
+        const improveTotal = recs.reduce((n, r) => n + (r.items || []).length, 0);
         host.innerHTML = `<div class="ai-page">
           <div class="ai-hero card fade-up">
             <div class="ai-hero-text">
@@ -190,9 +249,9 @@
           </div>
 
           <div class="card mt10 fade-up ai-improve-card">
-            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">全范围只读体检 · ${s.coverage?.get || 0}/${s.coverage?.total || 0} 个 GET API 可被模型请求 · 写操作仍需你确认</div></div><div class="spacer"></div>${records().length ? '<span class="badge ok">' + records().reduce((n, r) => n + (r.items || []).length, 0) + ' 项</span>' : '<span class="badge warn">待体检</span>'}</div>
+            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">全范围只读体检 · ${s.coverage?.get || 0}/${s.coverage?.total || 0} 个 GET API 可被模型请求 · 写操作仍需你确认</div></div><div class="spacer"></div><div class="ai-improve-actions">${recs.length ? `<button class="btn sm ghost" id="ai-copy-all" type="button">${icon('copy', 12)} 复制全部</button><span class="badge ok">${improveTotal} 项</span>` : '<span class="badge warn">待体检</span>'}</div></div>
             <div class="card-body">
-              ${records().length ? records().map((r) => `<div class="ai-improve-run"><div class="ai-improve-run-head"><b>${esc(r.providerName || '模型')}</b><span class="dim tiny">${esc(r.model || '')}${r.at ? ' · ' + new Date(r.at).toLocaleString() : ''}</span></div>${r.summary ? `<div class="ai-improve-summary">${esc(r.summary)}</div>` : ''}<div class="ai-improve-list">${(r.items || []).map((it) => `<div class="ai-improve-item"><span class="ai-prio ${esc((it.priority || 'P1').toLowerCase())}">${esc(it.priority || 'P1')}</span><div><b>${esc(it.title)}</b><div class="dim tiny mt4">${esc(it.problem || '')}</div><div class="small mt6"><span class="dim">改法：</span>${esc(it.change || '')}</div><div class="dim tiny mt4">验收：${esc(it.accept || '—')} · 风险：${esc(it.risk || '—')}</div></div></div>`).join('')}</div></div>`).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 FnBox」勾选 1 个或多个模型，再点“立即体检”。每个模型会独立生成清单。</div></div>`}
+              ${recs.length ? recs.map((r, ri) => `<div class="ai-improve-run" data-run-index="${ri}"><div class="ai-improve-run-head"><b>${esc(r.providerName || '模型')}</b><span class="dim tiny">${esc(r.model || '')}${r.at ? ' · ' + new Date(r.at).toLocaleString() : ''}</span><span class="spacer" style="flex:1"></span><button type="button" class="btn sm ghost ai-copy-run" data-run-index="${ri}">${icon('copy', 11)} 复制本组</button></div>${r.summary ? `<div class="ai-improve-summary">${esc(r.summary)}</div>` : ''}<div class="ai-improve-list">${(r.items || []).map((it) => `<div class="ai-improve-item"><span class="ai-prio ${esc((it.priority || 'P1').toLowerCase())}">${esc(it.priority || 'P1')}</span><div><b>${esc(it.title)}</b><div class="dim tiny mt4">${esc(it.problem || '')}</div><div class="small mt6"><span class="dim">改法：</span>${esc(it.change || '')}</div><div class="dim tiny mt4">验收：${esc(it.accept || '—')} · 风险：${esc(it.risk || '—')}</div></div></div>`).join('')}</div></div>`).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 FnBox」勾选 1 个或多个模型，再点“立即体检”。每个模型会独立生成清单。</div></div>`}
             </div>
           </div>
 
@@ -335,22 +394,15 @@
       async function copyKey(btn) {
         const code = btn.closest('.ai-key-reveal')?.querySelector('code')?.textContent || '';
         if (!code) return;
-        try {
-          await navigator.clipboard.writeText(code);
-          toast('Key 已复制到剪贴板', 'ok');
-        } catch {
-          const ta = document.createElement('textarea');
-          ta.value = code; ta.style.position = 'fixed'; ta.style.left = '-9999px';
-          document.body.appendChild(ta); ta.select();
-          try { document.execCommand('copy'); toast('Key 已复制到剪贴板', 'ok'); } catch { toast('复制失败，请手动选择', 'warn'); }
-          ta.remove();
-        }
+        await copyText(code, 'Key 已复制到剪贴板');
       }
 
       function bind() {
         host.querySelector('#ai-add-btn')?.addEventListener('click', addProvider);
         host.querySelector('#ai-save')?.addEventListener('click', saveSettings);
         host.querySelector('#ai-improve-now')?.addEventListener('click', runImproveNow);
+        host.querySelector('#ai-copy-all')?.addEventListener('click', copyImproveAll);
+        host.querySelectorAll('.ai-copy-run').forEach((b) => b.addEventListener('click', () => copyImproveRun(Number(b.dataset.runIndex))));
         host.querySelector('#ai-chat-send')?.addEventListener('click', sendAiChat);
         host.querySelector('#ai-chat-input')?.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendAiChat(); }

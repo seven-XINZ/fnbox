@@ -53,6 +53,7 @@
     template: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
     firewall: 'M4 4h16v16H4zM4 9h16M9 4v16M14 9v11M9 14h11',
     edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z',
+    copy: 'M9 9h11v11H9zM5 15V4h11',
     drag: 'M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01',
   };
 

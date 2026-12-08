@@ -59,6 +59,8 @@ SSE 不是唯一通道：轮询保留最近 256KB，断线后可按 `seq` 续读
 | --- | --- | --- |
 | `takeover` | 关 | 开：AI 可读取仪表盘、告警、容器摘要、终端最近输出；关：只使用用户主动粘贴的终端输出。 |
 | `autoImprove` | 关 | 开：每 24 小时（可配 6–168 小时）做一次只读体检，生成改进清单。**不改代码、不执行命令**。 |
+| `takeoverModels` | `[defaultProviderId]` | 接管 FnBox 可勾选 1–8 个模型；空数组表示不启用。 |
+| `improveModels` | `[defaultProviderId]` | FnBox 优化可勾选 1–8 个模型；空数组表示不启用。 |
 | `improveHours` | 24 | 自动体检间隔。 |
 | `systemPrompt` | 空 | 追加在只读安全规则之后，最多 1500 字。 |
 
@@ -67,9 +69,10 @@ SSE 不是唯一通道：轮询保留最近 256KB，断线后可按 `seq` 续读
 ### 3.3 自动完善优化 FnBox
 
 - 手动：AI 管家页「立即体检」→ `POST /api/ai/improve`。
-- 自动：开关打开后，服务每小时检查一次，距上次体检超过 `improveHours` 才调用默认模型；启动后 5 分钟首次检查。
+- 自动：开关打开后，服务每小时检查一次，距上次体检超过 `improveHours` 才调用 `improveModels` 中勾选的模型；启动后 5 分钟首次检查。
 - 上下文：版本、路由数、仪表盘、告警、`docs/progress/INDEX.md`、`docs/2.0-readiness.md` 的只读摘要。
-- 输出：严格 JSON，落 `data/ai/improvements.json`，保留最近 20 次；页面按 P0/P1/P2 展示。
+- 输出：严格 JSON，落 `data/ai/improvements.json`，保留最近 20 次；页面按 P0/P1/P2 与模型分组展示。
+- 批量复制：清单顶部「复制全部」导出所有模型，每组「复制本组」导出当前模型；内容为 Markdown，含摘要、优先级、问题、改法、验收与风险。
 - 目的：把“下一步该做什么”变成可审阅的清单，而不是让模型直接改生产代码。实际落地仍由开发者/编码 Agent 在仓库内完成并走测试门禁。
 
 ### 3.4 接口
@@ -82,8 +85,8 @@ SSE 不是唯一通道：轮询保留最近 256KB，断线后可按 `seq` 续读
 | DELETE | `/api/ai/providers/:id` | 需 `{confirm:"DELETE_MODEL"}` |
 | POST | `/api/ai/providers/:id/test` | 连通测试 |
 | POST | `/api/ai/providers/:id/reveal` | 管理员查看单次明文 Key；写审计、禁缓存，界面 30 秒自动隐藏 |
-| POST | `/api/ai/settings` | `takeover/autoImprove/improveHours/defaultProviderId/systemPrompt` |
-| POST | `/api/ai/chat` | `{providerId,messages,terminalOutput?}`；只读上下文 |
+| POST | `/api/ai/settings` | `takeover/autoImprove/improveHours/defaultProviderId/takeoverModels/improveModels/systemPrompt` |
+| POST | `/api/ai/chat` | `{providerId?,providerIds?,messages,terminalOutput?}`；单模型或多模型只读上下文 |
 | GET | `/api/ai/improvements` | 最近改进清单与上次体检时间 |
 | POST | `/api/ai/improve` | 立即体检 |
 
