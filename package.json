@@ -1,6 +1,6 @@
 {
   "name": "fnbox",
-  "version": "1.19.5",
+  "version": "1.19.6",
   "private": true,
   "description": "飞牛全范围管理助手 —— 原生 .fpk，零第三方依赖",
   "type": "module",

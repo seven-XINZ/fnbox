@@ -1,9 +1,13 @@
 import { run as runCommand } from './exec.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { FnOSClient } from './fnosws.js';
 
 const run = runCommand;
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const TOKEN_HELPER = path.join(HERE, 'fnos-token-check.py');
 const CACHE = new Map();
 const CACHE_TTL = 45 * 1000;
 
@@ -62,12 +66,14 @@ function parseIdentity(data, fallbackUser) {
 }
 
 /**
- * 用 fnOS 自带的 check_token 校验浏览器携带的 `ost` 令牌。
- * 这是最可靠的一键登录方式：不接触 NAS 密码，也不把浏览器令牌写盘。
+ * 用 fnOS 自带的 check_token 校验浏览器携带的 `ost` 令牌；
+ * check_token 的 C++ ABI 失效时回落到 libntoken.query2。
+ * 不接触 NAS 密码，也不把浏览器令牌写盘。
  */
 async function checkFnOSToken(token) {
   const bin = '/usr/trim/bin/check_token';
-  if (!fs.existsSync(bin) || !token) return null;
+  if (!token) return null;
+  if (!fs.existsSync(bin)) return await checkTokenViaLib(token);
   try {
     const env = {
       ...process.env,
@@ -82,7 +88,7 @@ async function checkFnOSToken(token) {
       env,
     });
     const text = clean(stdout);
-    if (!text) return null;
+    if (!text) return await checkTokenViaLib(token);
     // 实际输出形如：[tokensrv_query2] uid:1000, is_admin:1, username:seven
     const m = text.match(/uid\s*[:=]\s*(\d+)\s*,\s*is_admin\s*[:=]\s*(\d+)\s*,\s*username\s*[:=]\s*([^,\s]+)/i);
     if (m) return { user: m[3], uid: Number(m[1]), admin: truthy(m[2]) };
@@ -94,9 +100,31 @@ async function checkFnOSToken(token) {
     if (text.startsWith('{')) {
       try { Object.assign(obj, JSON.parse(text)); } catch {}
     }
-    if (!obj.uid && !obj.username && !obj.user) return null;
+    if (!obj.uid && !obj.username && !obj.user) return await checkTokenViaLib(token);
     obj.admin = obj.admin ?? obj.is_admin ?? obj.isAdmin ?? (String(obj.role || '').toLowerCase() === 'admin');
     return parseIdentity(obj);
+  } catch {
+    return await checkTokenViaLib(token);
+  }
+}
+
+/**
+ * 直接调用 fnOS 的 libntoken C 接口校验 44 字节令牌。
+ * check_token 在部分 fnOS 版本会因为 C++ ABI 与 libntoken 不匹配而报
+ * undefined symbol，但 tokensrv_query2 的 C 符号仍可用。
+ */
+async function checkTokenViaLib(token) {
+  if (!fs.existsSync(TOKEN_HELPER)) return null;
+  try {
+    const { stdout } = await run('python3', [TOKEN_HELPER], {
+      input: token,
+      timeout: 5000,
+      maxBuffer: 1024 * 1024,
+      env: { ...process.env, FNBOX_NTOKEN_LIB: '/usr/trim/lib/libntoken.so' },
+    });
+    const data = JSON.parse(String(stdout || '').trim());
+    if (!data || data.ok !== true || !data.username) return null;
+    return { user: String(data.username), uid: Number(data.uid) || null, admin: data.admin === true };
   } catch {
     return null;
   }

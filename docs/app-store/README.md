@@ -30,9 +30,9 @@
 
 ## 当前包
 
-- `dist/signed-1.19.5/fnbox_1.19.5_x86.fpk`
-- `dist/signed-1.19.5/fnbox_1.19.5_arm.fpk`
-- `dist/signed-1.19.5/SHA256SUMS-1.19.5.txt`
+- `dist/signed-1.19.6/fnbox_1.19.6_x86.fpk`
+- `dist/signed-1.19.6/fnbox_1.19.6_arm.fpk`
+- `dist/signed-1.19.6/SHA256SUMS-1.19.6.txt`
 
 这些是**已用当前开发者证书签名的包**，包含 `META-INF`，可用于开发者中心上传测试；平台联网校验仍需上传后完成。签名后的包应通过：
 
