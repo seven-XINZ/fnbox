@@ -31,6 +31,7 @@ export async function probe() {
     unixSocket: true,
     openresty: null,
     fstrim: null,
+    appcenter: null,
     root: rootEnabled(),
   };
 
@@ -54,9 +55,17 @@ export async function probe() {
 
   const openresty = which('openresty') || (fs.existsSync('/usr/local/openresty/bin/openresty') ? '/usr/local/openresty/bin/openresty' : null);
   caps.openresty = !!openresty;
+  // fnOS 上 OpenResty 通常以 Docker 容器运行；只探测宿主机二进制会把“可预览但不可应用”误判成缺能力。
+  if (dockerBin && caps.docker) {
+    const ps = await sh(dockerBin, ['ps', '--format', '{{.Names}} {{.Image}} {{.State}}'], { timeout: 5000 });
+    if (ps.ok && /openresty|nginx/i.test(ps.stdout || '')) caps.openresty = true;
+  }
 
   const fstrim = which('fstrim');
   caps.fstrim = !!fstrim;
+
+  const appcenter = which('appcenter-cli') || (fs.existsSync('/usr/trim/bin/appcenter-cli') ? '/usr/trim/bin/appcenter-cli' : null);
+  caps.appcenter = appcenter ? { bin: appcenter } : false;
 
   const rsync = which('rsync');
   if (rsync) {
@@ -100,5 +109,6 @@ export function summary(caps) {
   items.push({ key: 'root', label: 'root', ok: !!caps.root, detail: caps.root ? 'Root 权限已开启' : 'Root 权限已关闭/非 root' });
   items.push({ key: 'mapGeo', label: '归属地库', ok: null, detail: '按地图页按需探测' });
   items.push({ key: 'openresty', label: 'OpenResty', ok: null, detail: '按站点页按需探测' });
+  items.push({ key: 'appcenter', label: '应用中心 CLI', ok: !!caps.appcenter, detail: caps.appcenter?.bin || '未检测到' });
   return items;
 }

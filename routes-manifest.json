@@ -1,7 +1,7 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 289,
+  "routeCount": 312,
   "v1RouteCount": 64,
   "groups": {
     "Docker": [
@@ -3804,6 +3804,230 @@
       "responseDynamic": false
     },
     {
+      "module": "appsources",
+      "group": "appsources",
+      "method": "GET",
+      "path": "/api/apps/sources",
+      "v1Path": "/api/v1/apps/sources",
+      "perm": "apps.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "sources"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "sources"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "appsources",
+      "group": "appsources",
+      "method": "POST",
+      "path": "/api/apps/sources",
+      "v1Path": "/api/v1/apps/sources",
+      "perm": "apps.source.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "source",
+        "synced",
+        "warn"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "source",
+          "synced",
+          "warn"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "appsources",
+      "group": "appsources",
+      "method": "PUT",
+      "path": "/api/apps/sources/:id",
+      "v1Path": "/api/v1/apps/sources/{id}",
+      "perm": "apps.source.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok",
+        "source",
+        "synced",
+        "warn"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "source",
+          "synced",
+          "warn"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "appsources",
+      "group": "appsources",
+      "method": "DELETE",
+      "path": "/api/apps/sources/:id",
+      "v1Path": "/api/v1/apps/sources/{id}",
+      "perm": "apps.source.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "id",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "id"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "appsources",
+      "group": "appsources",
+      "method": "POST",
+      "path": "/api/apps/sources/:id/sync",
+      "v1Path": "/api/v1/apps/sources/{id}/sync",
+      "perm": "apps.source.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "ok",
+        "source",
+        "synced",
+        "warn"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "source",
+          "synced",
+          "warn"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "appsources",
+      "group": "appsources",
+      "method": "GET",
+      "path": "/api/apps/fpk",
+      "v1Path": "/api/v1/apps/fpk",
+      "perm": "apps.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "dir",
+        "items",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "items",
+          "dir"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "appsources",
+      "group": "appsources",
+      "method": "PUT",
+      "path": "/api/apps/fpk/upload",
+      "v1Path": "/api/v1/apps/fpk/upload",
+      "perm": "apps.fpk",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "item",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "item"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "appsources",
+      "group": "appsources",
+      "method": "POST",
+      "path": "/api/apps/fpk/:id/install",
+      "v1Path": "/api/v1/apps/fpk/{id}/install",
+      "perm": "apps.fpk",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "item",
+        "ok",
+        "output"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "item",
+          "output"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "appsources",
+      "group": "appsources",
+      "method": "DELETE",
+      "path": "/api/apps/fpk/:id",
+      "v1Path": "/api/v1/apps/fpk/{id}",
+      "perm": "apps.fpk",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "id",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "id"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
       "module": "files",
       "group": "Files",
       "method": "GET",
@@ -5109,6 +5333,27 @@
       "params": [],
       "responseKeys": [
         "event",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "event"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "GET",
+      "path": "/api/alerts/notify",
+      "v1Path": "/api/v1/alerts/notify",
+      "perm": "alerts.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
         "levels",
         "notify",
         "ok",
@@ -5117,20 +5362,34 @@
       "responseVariants": [
         [
           "ok",
-          "event"
-        ],
-        [
-          "ok",
           "notify",
           "levels",
           "sources"
-        ],
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "POST",
+      "path": "/api/alerts/notify",
+      "v1Path": "/api/v1/alerts/notify",
+      "perm": "alerts.rule.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "notify",
+        "ok"
+      ],
+      "responseVariants": [
         [
           "ok",
           "notify"
         ]
       ],
-      "responseDynamic": true
+      "responseDynamic": false
     },
     {
       "module": "backups",
@@ -6994,6 +7253,34 @@
       "responseDynamic": false
     },
     {
+      "module": "stream",
+      "group": "stream",
+      "method": "GET",
+      "path": "/api/events/stream",
+      "v1Path": "/api/v1/events/stream",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "stream",
+      "group": "stream",
+      "method": "GET",
+      "path": "/api/stream",
+      "v1Path": "/api/v1/stream",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
       "module": "guard",
       "group": "guard",
       "method": "GET",
@@ -7030,6 +7317,10 @@
         "ok"
       ],
       "responseVariants": [
+        [
+          "ok",
+          "data"
+        ],
         [
           "ok",
           "data"
@@ -8257,6 +8548,27 @@
       ],
       "responseKeys": [
         "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
+      "method": "POST",
+      "path": "/api/access/webhook/test",
+      "v1Path": "/api/v1/access/webhook/test",
+      "perm": "access.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
         "error",
         "ms",
         "ok",
@@ -8264,10 +8576,6 @@
         "success"
       ],
       "responseVariants": [
-        [
-          "ok",
-          "data"
-        ],
         [
           "ok",
           "success",
@@ -8603,6 +8911,74 @@
         ]
       ],
       "responseDynamic": false
+    },
+    {
+      "module": "mcp",
+      "group": "mcp",
+      "method": "GET",
+      "path": "/api/mcp/status",
+      "v1Path": "/api/v1/mcp/status",
+      "perm": "mcp.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "count",
+        "enabled",
+        "mode",
+        "ok",
+        "tools"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "enabled",
+          "mode",
+          "tools",
+          "count"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mcp",
+      "group": "mcp",
+      "method": "POST",
+      "path": "/api/mcp/config",
+      "v1Path": "/api/v1/mcp/config",
+      "perm": "mcp.invoke",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "enabled",
+        "mode",
+        "note",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "enabled",
+          "mode",
+          "note"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "mcp",
+      "group": "mcp",
+      "method": "POST",
+      "path": "/api/mcp",
+      "v1Path": "/api/v1/mcp",
+      "perm": "mcp.invoke",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
     },
     {
       "module": "terminal",
@@ -9026,16 +9402,8 @@
       "write": true,
       "params": [],
       "responseKeys": [
-        "at",
         "data",
-        "discarded",
-        "kind",
-        "label",
         "ok",
-        "planId",
-        "plans",
-        "registry",
-        "result",
         "session"
       ],
       "responseVariants": [
@@ -9043,7 +9411,31 @@
           "ok",
           "data",
           "session"
-        ],
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "GET",
+      "path": "/api/ai/plans",
+      "v1Path": "/api/v1/ai/plans",
+      "perm": "ai.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "at",
+        "kind",
+        "label",
+        "ok",
+        "planId",
+        "plans",
+        "registry",
+        "result"
+      ],
+      "responseVariants": [
         [
           "ok",
           "plans",
@@ -9056,13 +9448,117 @@
           "kind",
           "label",
           "result"
-        ],
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
+      "method": "DELETE",
+      "path": "/api/ai/plans/:id",
+      "v1Path": "/api/v1/ai/plans/{id}",
+      "perm": "ai.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "discarded",
+        "ok"
+      ],
+      "responseVariants": [
         [
           "ok",
           "discarded"
         ]
       ],
       "responseDynamic": false
+    },
+    {
+      "module": "weather",
+      "group": "weather",
+      "method": "GET",
+      "path": "/api/weather",
+      "v1Path": "/api/v1/weather",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "weather",
+      "group": "weather",
+      "method": "GET",
+      "path": "/api/weather/geocode",
+      "v1Path": "/api/v1/weather/geocode",
+      "perm": "settings.write",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "list",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "list"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "weather",
+      "group": "weather",
+      "method": "POST",
+      "path": "/api/weather/refresh",
+      "v1Path": "/api/v1/weather/refresh",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "weather",
+      "group": "weather",
+      "method": "PUT",
+      "path": "/api/settings/weather",
+      "v1Path": "/api/v1/settings/weather",
+      "perm": "settings.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "ok",
+        "weather"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "weather"
+        ]
+      ],
+      "responseDynamic": true
     }
   ]
 }

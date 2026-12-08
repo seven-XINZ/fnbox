@@ -1,5 +1,14 @@
 # FnBox CHANGELOG
 
+## 1.20.2（2026-12-08）
+### 导航、应用源与本地 FPK
+- 新增 `nav:contract` 与 `nav:tabs`：23 个一级页面、23 个模块、332 条路由声明，逐页校验可见子页与脚本异常。
+- 应用中心新增应用源：`GET/POST/PUT/DELETE /api/apps/sources`、`POST /api/apps/sources/:id/sync`；公网强制 HTTPS，内网源显式勾选，DNS/重定向逐跳 SSRF 校验，同步失败保留缓存。
+- 应用中心新增本地 FPK：上传只做 tar 路径与 manifest 预检，记录 SHA-256；安装前复核 hash，并调用 fnOS `appcenter-cli`，缺少能力返回 `EPRECONDITION`/`EAPPCENTER_UNAVAILABLE`，失败保留日志。
+- 防护名单 RPC 不可达时降级为 `degraded` + `fixHint`；OpenResty 探测识别 Docker 内 openresty/nginx 容器。
+- Procedure 增至 20 类，新增 `apps.fpk.install`；路由提取器支持单行/紧凑路由对象，manifest 从 289 修正为 312 条。
+- 新增 `accept:appsource`（12 项）并纳入 `accept:all`。
+
 ## 1.20.1（2026-12-08）
 ### 发布契约与运行边界
 - `GET /api/capabilities` 新增 `authMatrix`（desktopSso/nasBrowser/nasPassword/localAccount → roles/API 前缀/确认词）；会话新增 `fingerprint` 并写入登录审计。

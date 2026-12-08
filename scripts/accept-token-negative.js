@@ -122,7 +122,11 @@ async function main() {
   ];
   for (const [perm, method, route, body] of matrix) {
     const readPerm = perm.split('.')[0] + '.read';
-    const tok = await issue(H, { name: 'r5-' + perm, role: 'viewer', permissions: [readPerm] });
+    // terminal/settings 的读权限本身只属于 admin：用 admin 角色签发“只含读权限”的 Token，
+    // 才能验证“已认证但权限不足 → 403 READONLY”，而不是签发失败导致的 401。
+    const role = ['terminal.read', 'settings.read'].includes(readPerm) ? 'admin' : 'viewer';
+    const tok = await issue(H, { name: 'r5-' + perm, role, permissions: [readPerm] });
+    if (!tok.token) { bad(`R5 只读 Token 签发 ${route}`, `role=${role} perm=${readPerm} status=${tok.r.status}`); continue; }
     const r = await call(method, route, body, { Authorization: 'Bearer ' + tok.token });
     (r.status === 403 && r.data?.code === 'READONLY' ? ok(`R5 只读 Token 拒绝 ${route}`, `perm=${readPerm}`) : bad(`R5 只读矩阵 ${route}`, `status=${r.status} code=${r.data?.code}`));
   }

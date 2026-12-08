@@ -18,6 +18,7 @@ function capabilityOk(caps, key) {
   if (key === 'jobs') return true;
   if (key === 'procfs') return !!caps.procfs;
   if (key === 'fstrim') return caps.fstrim == null ? null : !!caps.fstrim;
+  if (key === 'appcenter') return !!caps.appcenter;
   return null;
 }
 

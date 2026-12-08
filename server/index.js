@@ -207,6 +207,7 @@ import monitorRoutes from './routes/monitor.js';
 import storageRoutes from './routes/storage.js';
 import dockerRoutes from './routes/docker.js';
 import appsRoutes from './routes/apps.js';
+import appsourcesRoutes from './routes/appsources.js';
 import filesRoutes from './routes/files.js';
 import usersRoutes from './routes/users.js';
 import networkRoutes from './routes/network.js';
@@ -244,6 +245,7 @@ const modules = [
   storageRoutes,
   dockerRoutes,
   appsRoutes,
+  appsourcesRoutes,
   filesRoutes,
   usersRoutes,
   networkRoutes,

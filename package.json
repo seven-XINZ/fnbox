@@ -1,6 +1,6 @@
 {
   "name": "fnbox",
-  "version": "1.20.1",
+  "version": "1.20.2",
   "private": true,
   "description": "飞牛全范围管理助手 —— 原生 .fpk，零第三方依赖",
   "type": "module",
@@ -17,6 +17,7 @@
     "accept:manage": "node scripts/management-accept.mjs",
     "accept:docker": "node scripts/docker-accept.mjs",
     "nav": "node scripts/nav-accept.mjs",
+    "nav:contract": "node scripts/nav-contract-check.mjs",
     "rbac": "node scripts/rbac-accept.mjs",
     "api:check": "node scripts/extract-routes.js && node scripts/build-openapi.js && node scripts/api-check.js",
     "api:manifest": "node scripts/extract-routes.js",
@@ -30,10 +31,11 @@
     "accept:sse": "node scripts/sse-accept.mjs",
     "sbom": "node scripts/sbom.mjs",
     "mcp": "node scripts/mcp-accept.mjs",
-    "accept:all": "npm run nav && npm run nav:caps && npm run rbac && npm run accept:token && npm run api:check && npm run procedure:registry && npm run accept:procedure && npm run accept:jobs && npm run accept:sse && npm run mcp && npm run e2e:contract && npm run accept:manage && npm run accept:terminal-ai && npm run accept:docker && npm run accept:guard && npm run accept:jobs:incremental && npm run accept:alerts",
+    "accept:all": "npm run nav && npm run nav:contract && npm run nav:caps && npm run rbac && npm run accept:token && npm run api:check && npm run procedure:registry && npm run accept:procedure && npm run accept:jobs && npm run accept:sse && npm run mcp && npm run e2e:contract && npm run accept:manage && npm run accept:terminal-ai && npm run accept:docker && npm run accept:guard && npm run accept:jobs:incremental && npm run accept:alerts && npm run accept:appsource",
     "accept:terminal-ai": "node scripts/terminal-ai-accept.mjs",
     "release:gate": "node scripts/release-gate.js --block",
     "accept:guard": "node scripts/accept-guard.js",
+    "accept:appsource": "node scripts/appsource-accept.mjs",
     "accept:alerts": "node scripts/accept-alerts.js",
     "accept:jobs:incremental": "node scripts/accept-jobs-incremental.js",
     "nav:caps": "node scripts/nav-caps-check.mjs",
@@ -42,7 +44,8 @@
     "test:unit": "node scripts/check.mjs && node --test test/unit/*.test.mjs",
     "test:integration": "node scripts/selftest.mjs",
     "test:e2e": "node scripts/e2e-contract.js",
-    "docs:check": "node scripts/docs-check.mjs"
+    "docs:check": "node scripts/docs-check.mjs",
+    "nav:tabs": "node scripts/nav-tabs-check.mjs"
   },
   "dependencies": {},
   "devDependencies": {},

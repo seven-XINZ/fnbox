@@ -9,6 +9,7 @@
     let rows = [];
     let q = '';
     let total = 0;
+    let degraded = null;
     let selected = new Set();
     let loading = false;
     const canWrite = ctx.state.session && ctx.state.session.role === 'admin';
@@ -26,11 +27,13 @@
         status = st.data;
         rows = list.data.list || [];
         total = list.data.total;
+        degraded = list.data.degraded ? { code: list.data.code, fixHint: list.data.fixHint } : null;
         selected.clear();
       } catch (e) {
         status = null;
         rows = [];
         total = 0;
+        degraded = null;
         renderError(e);
         loading = false;
         return;
@@ -60,8 +63,9 @@
               <div style="flex:1;min-width:0">
                 <div style="font-size:18px;font-weight:700">防护名单</div>
                 <div class="dim small mt6">飞牛原生 IP 封禁与允许名单，写操作直接走本机 fnOS 私有接口；不修改 iptables，不改云端账号数据。</div>
-                <div class="row wrap mt10">${badge(diff, 'info')}${s.status === 'degraded' ? badge('降级 · ' + (s.code || ''), 'bad') : ''}${badge(enabled ? '自动封禁已开启' : '自动封禁已关闭', enabled ? 'ok' : 'warn')}${badge('deny ' + (s.deny ?? 0), 'mute')}${badge('allow ' + (s.allow ?? 0), 'mute')}</div>
+                <div class="row wrap mt10">${badge(diff, 'info')}${s.status === 'degraded' ? badge('降级 · ' + (s.code || ''), 'bad') : ''}${degraded ? badge('名单读取降级 · ' + (degraded.code || ''), 'warn') : ''}${badge(enabled ? '自动封禁已开启' : '自动封禁已关闭', enabled ? 'ok' : 'warn')}${badge('deny ' + (s.deny ?? 0), 'mute')}${badge('allow ' + (s.allow ?? 0), 'mute')}</div>
                 ${s.status === 'degraded' && s.fixHint ? `<div class="hint" style="color:var(--warn);margin-top:8px">${esc(s.fixHint)}</div>` : ''}
+                ${degraded && degraded.fixHint && degraded.fixHint !== s.fixHint ? `<div class="hint" style="color:var(--warn);margin-top:8px">${esc(degraded.fixHint)}</div>` : ''}
               </div>
               <label class="switch" title="自动封禁"><input type="checkbox" id="gd-enabled" ${enabled ? 'checked' : ''} ${!canWrite ? 'disabled' : ''}/><i></i></label>
             </div>
@@ -110,7 +114,7 @@
         <td>${badge(kind === 'deny' ? '封禁' : '允许', kind === 'deny' ? 'bad' : 'ok')}</td>
         <td class="dim tiny">${r.banBegin ? FB.dateTime(r.banBegin * 1000) : '—'}</td>
         <td class="dim tiny">${r.banEnd ? FB.dateTime(r.banEnd * 1000) : '永久'}</td>
-      </tr>`).join('') : `<tr><td colspan="5">${FB.empty('shield', q ? '没有匹配的 IP' : '名单为空', q ? '换个关键词试试' : '点击「批量新增」粘贴多行 IP')}</td></tr>`;
+      </tr>`).join('') : `<tr><td colspan="5">${degraded ? FB.empty('shield', '防护名单暂不可读', esc(degraded.fixHint || 'fnOS 原生 RPC 不可用；页面已降级，不会把未知当成空名单')) : FB.empty('shield', q ? '没有匹配的 IP' : '名单为空', q ? '换个关键词试试' : '点击「批量新增」粘贴多行 IP')}</td></tr>`;
       host.querySelector('#gd-foot').textContent = `显示 ${rows.length} / ${total} 条${q ? '（搜索：' + q + '）' : ''} · 单次批量 500 · 总量 5000`;
     }
 

@@ -28,17 +28,27 @@
       let data = null;
       let tab = 'discovered';
       let filter = '';
+      let fpkBusy = false;
 
       host.innerHTML = `<div class="empty"><div class="icon spin">${icon('refresh', 24)}</div><h4>读取应用与已发现项目…</h4></div>`;
 
-      async function fetchAll() {
-        data = await ctx.api('/api/apps');
-        if (data.discovered && data.discovered.length) tab = 'discovered';
-        else if (data.fnos.available) tab = 'fnos';
-        else tab = 'catalog';
+      async function fetchAll(reselect = false) {
+        const [apps, sources, fpk] = await Promise.all([
+          ctx.api('/api/apps'),
+          ctx.api('/api/apps/sources').catch(() => ({ sources: [] })),
+          ctx.api('/api/apps/fpk').catch(() => ({ items: [] })),
+        ]);
+        data = apps;
+        data.sources = sources.sources || [];
+        data.fpk = fpk.items || [];
+        if (reselect) {
+          if (data.discovered && data.discovered.length) tab = 'discovered';
+          else if (data.fnos.available) tab = 'fnos';
+          else tab = 'catalog';
+        }
       }
 
-      try { await fetchAll(); }
+      try { await fetchAll(true); }
       catch (e) { host.innerHTML = FB.empty('warning', '读取失败', esc(e.message)); return; }
 
       host.innerHTML = `
@@ -49,6 +59,8 @@
               <button class="tab" data-tab="discovered">已发现</button>
               <button class="tab" data-tab="fnos">fnOS 应用</button>
               <button class="tab" data-tab="catalog">应用目录</button>
+              <button class="tab" data-tab="sources">应用源</button>
+              <button class="tab" data-tab="fpk">本地 FPK</button>
               <button class="tab" data-tab="preview">部署预演</button>
               <button class="tab" data-tab="deployed">已部署</button>
             </div>
@@ -65,8 +77,8 @@
         return [
           ['已发现项目', discovered, 'search', 'Docker / Compose / fnOS 自动纳管'],
           ['fnOS 应用', d.fnos.available ? d.fnos.apps.length : '—', 'apps', d.fnos.available ? '本机已安装' : '未连接 fnOS'],
-          ['应用模板', d.catalog.length, 'docker', '不会自动安装'],
-          ['运行容器', running, 'play', d.docker && d.docker.available ? 'Docker 中' : 'Docker 未启用'],
+          ['应用源', (d.sources || []).length, 'globe', (d.sources || []).reduce((n, s) => n + (s.count || 0), 0) + ' 个可安装条目'],
+          ['本地 FPK', (d.fpk || []).filter((x) => x.status === 'ready').length, 'file', '已预检，待确认安装'],
         ].map(([l, v, ic, f]) => `<div class="card stat fade-up"><div class="stat-top"><span class="ico">${icon(ic, 15)}</span>${l}</div>
           <div class="stat-value" style="font-size:26px">${v}</div><div class="stat-foot">${esc(f)}</div></div>`).join('');
       }
@@ -89,14 +101,107 @@
             return;
           }
           const apps = d.fnos.apps.filter((a) => !filter || (a.name || '').toLowerCase().includes(filter) || (a.appName || '').toLowerCase().includes(filter));
+          const entries = d.fnos.entries || [];
           host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px"><div class="app-grid">
-            ${apps.map((a) => `<div class="app-card">
+            ${apps.map((a) => {
+              const entry = entries.find((e) => e && (e.appName === a.appName || e.name === a.name || e.appname === a.appName));
+              const raw = entry && (entry.uri || entry.url || entry.entry || entry.path);
+              let href = '';
+              if (raw) {
+                try {
+                  const u = new URL(String(raw), location.origin);
+                  if (['http:', 'https:'].includes(u.protocol)) href = u.toString();
+                } catch {}
+              }
+              if (!href) {
+                const port = Number(a.port);
+                if (Number.isInteger(port) && port > 0 && port < 65536) href = `${a.protocol === 'https' ? 'https' : 'http'}://${a.host || location.hostname}:${port}/`;
+              }
+              return `<div class="app-card">
               <div class="app-head"><div class="app-ico">${esc((a.name || '?').slice(0, 1))}</div>
                 <div style="min-width:0"><div class="app-name">${esc(a.name || a.appName)}</div><div class="dim tiny mono">${esc(a.appName)}</div></div></div>
-              <div class="app-desc">${a.port ? '端口 ' + esc(String(a.port)) : '系统应用'}</div>
+              <div class="app-desc">${a.port ? '端口 ' + esc(String(a.port)) : '系统应用'}${entry ? '<br><span class="dim tiny">已有系统入口</span>' : ''}</div>
               <div class="app-foot">${badge(a.status || '已安装', a.status === 'running' ? 'ok' : 'mute')}
-                ${a.port ? `<span class="dim tiny">${esc(a.protocol || 'http')}://${esc(a.host || 'NAS')}:${esc(String(a.port))}</span>` : ''}</div>
-            </div>`).join('') || FB.empty('apps', '无匹配应用', '')}</div></div>`;
+                ${href ? `<a class="btn sm ghost" href="${esc(href)}" target="_blank" rel="noopener">${icon('external', 11)} 打开应用</a>` : '<span class="dim tiny">应用未提供入口</span>'}
+                <div class="spacer" style="flex:1"></div><span class="dim tiny" title="应用内部配置由应用自身提供，FnBox 不接管">配置在应用内</span></div>
+            </div>`; }).join('') || FB.empty('apps', '无匹配应用', '')}</div></div>`;
+        } else if (tab === 'sources') {
+          const list = d.sources || [];
+          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px">
+            <div class="row mb12"><span class="dim small">${icon('globe', 13)} 多个 fpk-index 源；同步失败保留上次成功缓存，不把列表清空。</span><div class="spacer" style="flex:1"></div><button class="btn sm primary" id="ap-src-add">${icon('plus', 12)} 添加应用源</button></div>
+            ${list.length ? `<div class="stack gap10">${list.map((s) => `<div class="card" style="margin:0"><div class="card-body">
+              <div class="row" style="align-items:flex-start;gap:12px">
+                <div class="app-ico" style="width:36px;height:36px">${icon('globe', 16)}</div>
+                <div style="flex:1;min-width:0"><div class="row"><b>${esc(s.name)}</b>${s.enabled ? badge('启用', 'ok') : badge('停用', 'mute')}${s.internal ? badge('内网源', 'warn') : ''}${badge('优先级 ' + s.priority, 'mute')}</div>
+                  <div class="dim tiny mono" style="word-break:break-all;margin-top:4px">${esc(s.url)}</div>
+                  <div class="dim tiny mt6">${s.count || 0} 个应用 · ${s.lastSyncAt ? '上次同步 ' + FB.dateTime(s.lastSyncAt) : '尚未同步'}${s.lastError ? ' · <span style="color:var(--danger)">' + esc(s.lastError) + '</span>' : ''}</div></div>
+                <div class="row nowrap" style="gap:6px"><button class="btn sm ghost js-src-sync" data-id="${esc(s.id)}" title="立即同步">${icon('refresh', 12)}</button><button class="btn sm ghost js-src-edit" data-id="${esc(s.id)}" title="编辑">${icon('edit', 12)}</button><button class="btn sm ghost js-src-del" data-id="${esc(s.id)}" style="color:#ffb0b0" title="删除">${icon('trash', 12)}</button></div>
+              </div>
+              ${(s.apps || []).length ? `<div class="row wrap mt10" style="gap:6px">${(s.apps || []).slice(0, 8).map((a) => badge(a.name + ' ' + a.version, 'info')).join('')}${(s.apps || []).length > 8 ? badge('+' + ((s.apps || []).length - 8), 'mute') : ''}</div>` : '<div class="dim tiny mt8">还没有应用条目；点击同步或检查源索引。</div>'}
+            </div></div>`).join('')}</div>` : FB.empty('globe', '还没有应用源', '添加 fpk-index 地址后，可在这里看到多个源的应用条目；不会自动安装。')}
+          </div>`;
+          host.querySelector('#ap-src-add')?.addEventListener('click', () => sourceDrawer(null));
+          host.querySelectorAll('.js-src-sync').forEach((b) => b.addEventListener('click', async () => {
+            try { await ctx.api('/api/apps/sources/' + b.dataset.id + '/sync', { method: 'POST' }); FB.toast('已同步', 'ok'); await load(); }
+            catch (e) { FB.toast(e.message, 'err'); }
+          }));
+          host.querySelectorAll('.js-src-edit').forEach((b) => b.addEventListener('click', () => sourceDrawer(list.find((s) => s.id === b.dataset.id))));
+          host.querySelectorAll('.js-src-del').forEach((b) => b.addEventListener('click', async () => {
+            if (!await FB.confirm({ title: '删除应用源', text: '只删除源配置与缓存，不删除已安装应用。', okText: '删除', danger: true })) return;
+            try { await ctx.api('/api/apps/sources/' + b.dataset.id, { method: 'DELETE' }); FB.toast('已删除', 'ok'); await load(); }
+            catch (e) { FB.toast(e.message, 'err'); }
+          }));
+        } else if (tab === 'fpk') {
+          const list = d.fpk || [];
+          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px">
+            <div class="row mb12"><span class="dim small">${icon('shield', 13)} 上传只做 tar 路径与 manifest 预检，不执行包内脚本；安装需再次确认并调用 fnOS 原生 appcenter-cli。</span><div class="spacer" style="flex:1"></div><input type="file" id="ap-fpk-file" accept=".fpk" style="display:none" /><button class="btn sm primary" id="ap-fpk-add">${icon('upload', 12)} 上传 FPK</button></div>
+            ${list.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>应用</th><th>版本 / 架构</th><th>大小</th><th>预检</th><th>状态</th><th></th></tr></thead><tbody>
+              ${list.map((x) => `<tr>
+                <td><b>${esc(x.inspect?.displayName || x.inspect?.appname || x.name)}</b><div class="dim tiny mono">${esc(x.name)}</div><div class="dim tiny mono">${esc((x.sha256 || '').slice(0, 16))}…</div></td>
+                <td>${esc(x.inspect?.version || '—')}<div class="dim tiny">${esc(x.inspect?.platform || '—')}</div></td>
+                <td>${esc(bytes(x.size))}</td>
+                <td>${x.status === 'invalid' ? badge('未通过', 'bad') : x.inspect?.signature === 'none' ? badge('无签名', 'warn') : badge('预检通过', 'ok')}<div class="dim tiny">${x.inspect?.entries ? x.inspect.entries + ' 条目' : esc(x.error || '')}</div></td>
+                <td>${x.status === 'installed' ? badge('已安装', 'ok') : x.status === 'invalid' ? badge('不可安装', 'bad') : x.status === 'failed' ? badge('安装失败', 'bad') : x.status === 'unavailable' ? badge('CLI 不可用', 'warn') : badge('待安装', 'info')}</td>
+                <td class="right nowrap">${x.status === 'ready' ? `<button class="btn sm primary js-fpk-install" data-id="${esc(x.id)}">${icon('download', 12)} 安装</button>` : x.status === 'installed' ? `<button class="btn sm ghost js-fpk-log" data-id="${esc(x.id)}">${icon('terminal', 12)} 日志</button>` : ''}
+                  <button class="btn sm ghost js-fpk-del" data-id="${esc(x.id)}" style="color:#ffb0b0" title="删除">${icon('trash', 12)}</button></td>
+              </tr>`).join('')}
+            </tbody></table></div>` : FB.empty('file', '还没有上传 FPK', '点击右上角「上传 FPK」，预检通过后再确认安装。')}
+          </div>`;
+          const input = host.querySelector('#ap-fpk-file');
+          host.querySelector('#ap-fpk-add')?.addEventListener('click', () => input.click());
+          input?.addEventListener('change', async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            if (fpkBusy) return;
+            fpkBusy = true;
+            FB.toast('正在上传并预检 ' + file.name + '…', 'info', 3000);
+            try {
+              const r = await FB.upload('/api/apps/fpk/upload', file, (p) => { if (p >= 1) FB.toast('上传完成，正在预检…', 'info', 2000); });
+              FB.toast('预检通过：' + (r.item?.inspect?.displayName || '') + ' ' + (r.item?.inspect?.version || ''), 'ok', 4000);
+              await load();
+            } catch (e) { FB.toast(e.message, 'err', 6000); }
+            finally { fpkBusy = false; input.value = ''; }
+          });
+          host.querySelectorAll('.js-fpk-install').forEach((b) => b.addEventListener('click', async () => {
+            const x = list.find((i) => i.id === b.dataset.id);
+            const label = (x.inspect?.displayName || x.inspect?.appname || x.name) + ' ' + (x.inspect?.version || '');
+            if (!await FB.confirm({ title: '安装 FPK', text: `将通过 fnOS appcenter-cli 安装 <b>${esc(label)}</b>。<br>安装会执行包内脚本，请确认来源可信；失败会保留日志，不会伪造成功。`, okText: '确认安装', danger: true })) return;
+            try {
+              const r = await ctx.api('/api/apps/fpk/' + x.id + '/install', { method: 'POST', body: JSON.stringify({ confirm: 'INSTALL' }) });
+              FB.toast('安装命令已完成', 'ok', 4000);
+              await load();
+              if (r.output) FB.drawer('安装输出 · ' + label, `<pre class="code">${esc(r.output)}</pre>`, { wide: true });
+            } catch (e) { FB.toast(e.message, 'err', 8000); }
+          }));
+          host.querySelectorAll('.js-fpk-log').forEach((b) => b.addEventListener('click', () => {
+            const x = list.find((i) => i.id === b.dataset.id);
+            FB.drawer('安装日志 · ' + (x.inspect?.displayName || x.name), `<pre class="code">${esc(x.installLog || '无输出')}</pre>`, { wide: true });
+          }));
+          host.querySelectorAll('.js-fpk-del').forEach((b) => b.addEventListener('click', async () => {
+            if (!await FB.confirm({ title: '删除 FPK 记录', text: '只删除上传文件与预检记录，不影响已安装应用。', okText: '删除', danger: true })) return;
+            try { await ctx.api('/api/apps/fpk/' + b.dataset.id, { method: 'DELETE' }); FB.toast('已删除', 'ok'); await load(); }
+            catch (e) { FB.toast(e.message, 'err'); }
+          }));
         } else if (tab === 'preview') {
           host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:16px">
             <div class="grid g2" style="gap:16px">
@@ -175,6 +280,39 @@
             } catch (e) { FB.toast(e.message, 'err'); }
           }));
         }
+      }
+
+      function sourceDrawer(src) {
+        const dr = FB.drawer((src ? '编辑' : '添加') + '应用源', `
+          <div class="hint dim tiny">源索引格式 <span class="mono">fnbox.appsource.v1</span>；公网必须 HTTPS，内网源需显式勾选并接受明文风险。同步只读取 JSON，不执行任何包。</div>
+          <label class="fld mt12"><span>名称</span><input id="src-name" value="${esc(src?.name || '')}" placeholder="例如 实验室源" /></label>
+          <label class="fld"><span>索引地址</span><input id="src-url" value="${esc(src?.url || '')}" placeholder="源索引地址（公网必须 HTTPS）" /></label>
+          <div class="form-row"><label class="fld"><span>优先级（0-100）</span><input id="src-priority" type="number" min="0" max="100" value="${esc(String(src?.priority ?? 10))}" /></label>
+            <label class="fld"><span>状态</span><select id="src-enabled"><option value="1" ${src?.enabled !== false ? 'selected' : ''}>启用</option><option value="0" ${src?.enabled === false ? 'selected' : ''}>停用</option></select></label></div>
+          <label class="risk-ack"><input type="checkbox" id="src-internal" ${src?.internal ? 'checked' : ''} /> <span>这是内网源，允许 HTTP 与内网地址（明文传输，风险自担）</span></label>
+          <div class="row mt16"><button class="btn primary" id="src-save">${icon('check', 12)} ${src ? '保存并同步' : '添加并同步'}</button><div class="spacer"></div><span class="dim tiny" id="src-state"></span></div>`,
+          { wide: true, sub: '多个源可并存；同 id 的版本冲突由源优先级决定，页面会显示来源' });
+        dr.body.querySelector('#src-save').onclick = async () => {
+          const body = {
+            name: dr.body.querySelector('#src-name').value.trim(),
+            url: dr.body.querySelector('#src-url').value.trim(),
+            priority: Number(dr.body.querySelector('#src-priority').value),
+            enabled: dr.body.querySelector('#src-enabled').value === '1',
+            internal: dr.body.querySelector('#src-internal').checked,
+            sync: true,
+          };
+          if (!body.url) { FB.toast('请填写索引地址', 'err'); return; }
+          const btn = dr.body.querySelector('#src-save');
+          btn.disabled = true;
+          dr.body.querySelector('#src-state').textContent = '保存并同步中…';
+          try {
+            const r = src
+              ? await ctx.api('/api/apps/sources/' + src.id, { method: 'PUT', body: JSON.stringify(body) })
+              : await ctx.api('/api/apps/sources', { method: 'POST', body: JSON.stringify(body) });
+            FB.toast(r.synced ? '源已保存并同步 ' + (r.source?.count || 0) + ' 个应用' : '源已保存，但同步失败：' + (r.warn || ''), r.synced ? 'ok' : 'warn', 5000);
+            dr.close(); await load();
+          } catch (e) { FB.toast(e.message, 'err', 6000); btn.disabled = false; dr.body.querySelector('#src-state').textContent = ''; }
+        };
       }
 
       async function deploy(ds) {
@@ -290,7 +428,8 @@
 
       async function load() {
         try {
-          data = await ctx.api('/api/apps'); panel(data);
+          await fetchAll(false);
+          panel(data);
         } catch (e) {}
       }
 

@@ -174,7 +174,11 @@ export function permFor(method, path) {
     if (path.includes('/rebuild') || path.includes('/remove') || path.includes('/delete')) return 'docker.container.destructive';
     return READ_METHODS.has(m) ? 'docker.read' : 'docker.container.write';
   }
-  if (base === 'apps') return READ_METHODS.has(m) ? 'apps.read' : (DESTRUCTIVE.test(path) ? 'apps.remove' : 'apps.deploy');
+  if (base === 'apps') {
+    if (path.includes('/sources')) return READ_METHODS.has(m) ? 'apps.read' : 'apps.source.write';
+    if (path.includes('/fpk')) return READ_METHODS.has(m) ? 'apps.read' : 'apps.fpk';
+    return READ_METHODS.has(m) ? 'apps.read' : (DESTRUCTIVE.test(path) ? 'apps.remove' : 'apps.deploy');
+  }
   if (base === 'media') {
     if (path.includes('/remove') || path.includes('/uninstall')) return 'media.remove';
     return READ_METHODS.has(m) ? 'media.read' : (path.includes('/connect') ? 'media.connect' : 'media.deploy');
@@ -216,7 +220,7 @@ export function permFor(method, path) {
 const ALL_PERMS = Object.freeze([
   'access.read', 'access.session.kick', 'access.write', 'ai.read', 'ai.write',
   'alerts.clear', 'alerts.event.ack', 'alerts.read', 'alerts.rule.write',
-  'apps.deploy', 'apps.read', 'apps.remove', 'audit.export', 'audit.read',
+  'apps.deploy', 'apps.fpk', 'apps.read', 'apps.remove', 'apps.source.write', 'audit.export', 'audit.read',
   'backups.read', 'backups.restore', 'backups.run', 'backups.write',
   'dashboard.read', 'docker.container.destructive', 'docker.container.write',
   'docker.daemon.write', 'docker.image.destructive', 'docker.image.write',

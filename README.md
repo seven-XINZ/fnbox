@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.20.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
+[![Version](https://img.shields.io/badge/version-1.20.2-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。核心功能在本机运行；天气、AI、测速、镜像拉取、更新检查、Webhook 等可选功能会在启用后访问外部服务，逐项说明见 [`PRIVACY.md`](PRIVACY.md)。
 
@@ -11,6 +11,14 @@
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.20.2 导航、应用源与本地 FPK
+
+- 导航契约门禁覆盖 23 个一级页面、23 个前端模块与 332 条路由声明；`npm run nav:contract` 校验路由挂载与页面注册，`npm run nav:tabs` 逐页校验 23 个子页。
+- 应用中心新增「应用源」与「本地 FPK」：应用源支持 HTTPS/内网源校验、SSRF 防护、增删改查与同步，失败保留上次缓存；本地 FPK 支持上传预检、tar 路径检查、manifest 解析、SHA-256 复核与二次确认安装。
+- 防护名单在 fnOS RPC 不可达时返回 `degraded` 与 `fixHint`，页面显示原因，不再整页 500，也不伪装成空名单。
+- OpenResty 能力探测同时识别宿主机二进制与 Docker 内运行的 openresty/nginx 容器。
+- Procedure 增至 20 类，新增 `apps.fpk.install`（`INSTALL` 确认词、`appcenter` 前置能力、安装前复核 hash）；API 清单随路由提取器修正后为 312 条。
 
 ## 1.20.1 发布契约与运行边界收口
 

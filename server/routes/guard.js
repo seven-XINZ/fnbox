@@ -1,4 +1,4 @@
-import { normalizeList, parseImport, query, status, add, remove, toggle, LIMITS } from '../lib/guard.js';
+import { normalizeList, parseImport, query, status, add, remove, toggle, LIMITS, probe } from '../lib/guard.js';
 
 function kindOf(v) {
   const k = String(v || 'deny').toLowerCase();
@@ -25,9 +25,23 @@ export default function routes(ctx) {
         const q = String(qs.get('q') || '').trim();
         const limit = Math.min(500, Math.max(1, Number(qs.get('limit') || 100)));
         const offset = Math.max(0, Number(qs.get('offset') || 0));
-        const all = await query(ctx, kind);
-        const filtered = q ? all.filter((x) => x.ip.includes(q)) : all;
-        ctx.json(res, { ok: true, data: { kind, total: filtered.length, list: filtered.slice(offset, offset + limit), limit, offset } });
+        try {
+          const all = await query(ctx, kind);
+          const filtered = q ? all.filter((x) => x.ip.includes(q)) : all;
+          ctx.json(res, { ok: true, data: { kind, total: filtered.length, list: filtered.slice(offset, offset + limit), limit, offset } });
+        } catch (e) {
+          // 页面必须能打开：RPC 不可用时返回明确 degraded 的空集，不冒充“名单为空”，也不让整页 500。
+          const p = probe(ctx);
+          ctx.json(res, {
+            ok: true,
+            data: {
+              kind, total: 0, list: [], limit, offset,
+              degraded: true,
+              code: p.code || 'GUARD_RPC_UNAVAILABLE',
+              fixHint: p.fixHint || `fnOS 防护 RPC 不可用：${String(e.message || e).slice(0, 120)}`,
+            },
+          });
+        }
       },
     },
     {

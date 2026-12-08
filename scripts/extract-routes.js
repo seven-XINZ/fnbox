@@ -112,13 +112,13 @@ async function main() {
     const src = fs.readFileSync(path.join(ROOT, 'server/routes', item.file + '.js'), 'utf8');
     for (const code of src.matchAll(/code:\s*'([A-Z][A-Z0-9_]*)'/g)) errorCodes.add(code[1]);
     for (const code of src.matchAll(/fail\('([A-Z][A-Z0-9_]*)'/g)) errorCodes.add(code[1]);
-    const starts = [...src.matchAll(/^    \{\n      method: '([^']+)',\n      path: '([^']+)',/gm)];
+    const starts = [...src.matchAll(/^(\s*)\{\s*(?:\n\s*)?method: '([^']+)',\s*(?:\n\s*)?path: '([^']+)',/gm)];
     for (let i = 0; i < starts.length; i++) {
       const m = starts[i];
       const start = m.index;
       const end = i + 1 < starts.length ? starts[i + 1].index : src.length;
-      const method = m[1].toUpperCase();
-      const routePath = m[2];
+      const method = m[2].toUpperCase();
+      const routePath = m[3];
       const shape = responseShape(src, start, end);
       const perm = permFor(method, routePath);
       if (!perm) throw new Error(`[routes-manifest] 路由未声明权限: ${method} ${routePath}`);

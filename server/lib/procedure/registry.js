@@ -46,6 +46,13 @@ export const PROCEDURES = Object.freeze([
     notes: 'remove-preview 列出容器与卷/端口影响；apply 需要确认词，force/volumes 必须显式传入。',
   },
   {
+    kind: 'apps.fpk.install', destructive: true, confirm: 'INSTALL', mode: 'confirm',
+    preview: '', apply: 'POST /api/apps/fpk/:id/install',
+    target: 'uploaded fpk id', requires: ['appcenter'], audit: '安装本地 FPK',
+    previewExemptReason: 'FPK 已完成 tar 路径与 manifest 预检并校验 SHA-256，安装前再次展示应用名/版本并要求确认',
+    notes: '只安装本机上传且预检通过的 FPK；执行前复核文件 hash，调用 fnOS appcenter-cli，失败如实返回。',
+  },
+  {
     kind: 'docker.image.remove', destructive: true, confirm: 'REMOVE_IMAGE', mode: 'confirm',
     preview: 'GET /api/docker/images/:id/remove-preview', apply: 'POST /api/docker/images/:id/remove',
     target: 'image ref', requires: ['docker'], audit: '删除镜像',
