@@ -95,10 +95,21 @@ export default function routes(ctx) {
       },
     },
     {
+      method: 'GET',
+      path: '/api/ai/improve/status',
+      perm: 'ai.read',
+      handler: async (req, res) => { ctx.json(res, { ok: true, data: ai.improveStatus(ctx) }); },
+    },
+    {
       method: 'POST',
       path: '/api/ai/improve',
       perm: 'ai.write',
       handler: async (req, res, _p, { session }) => {
+        const body = await ctx.readJson(req).catch(() => ({}));
+        if (body.background === true) {
+          ctx.json(res, { ok: true, data: ai.startImprove(ctx, session, 'manual') });
+          return;
+        }
         ctx.json(res, { ok: true, data: await ai.runImprove(ctx, session, 'manual') });
       },
     },

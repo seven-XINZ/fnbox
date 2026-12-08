@@ -12,6 +12,7 @@
 | T6 归属地溯源 | DONE | `docs/geoip-provenance.md`、`docs/geoip-sample-report.json` |
 | T7 MCP 桌面互操作验收 | PENDING-CLIENT | `docs/mcp-interop-checklist.md`；HTTP 18/18 PASS |
 | T8 2.0 可替代性检查 | DONE | `docs/2.0-readiness.md`、`scripts/e2e-contract.js` |
+| H1 1.18.6 AI 体检异步化 | DONE | `docs/1.18.6-ai-async.md`；后台体检、进度/具体错误、完成自动刷新 |
 | H1 1.18.5 AI 按体检批次保留 | DONE | `docs/1.18.5-ai-batches.md`；最新+前一次、全部复制取最新 |
 | H1 1.18.4 AI 清单保留两组 | DONE | `docs/1.18.4-ai-retention.md`；仅保留最近 2 组、可清理任意一组 |
 | H1 1.18.3 打包契约修复 | DONE | `docs/1.18.3-packaging.md`；FPK 载荷补入 openapi/manifest |

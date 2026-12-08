@@ -7,14 +7,108 @@
     async mount(host, ctx) {
       let status = null;
       let improvement = null;
+      let improveRun = null;
+      let improveTimer = null;
+      let lastImproveFinish = 0;
       let busy = false;
 
       const unwrap = (r) => r.data || r;
 
       async function load() {
-        const [a, b] = await Promise.all([ctx.api('/api/ai/status'), ctx.api('/api/ai/improvements').catch(() => ({ ok: true, data: { items: [] } }))]);
+        const [a, b, c] = await Promise.all([
+          ctx.api('/api/ai/status'),
+          ctx.api('/api/ai/improvements').catch(() => ({ ok: true, data: { items: [], batches: [] } })),
+          ctx.api('/api/ai/improve/status').catch(() => null),
+        ]);
         status = unwrap(a);
         improvement = unwrap(b);
+        if (c) {
+          improveRun = unwrap(c);
+          if (!lastImproveFinish && improveRun?.finishedAt) lastImproveFinish = Number(improveRun.finishedAt);
+          if (improveRun?.running) startImprovePoll();
+        }
+      }
+
+      function stopImprovePoll() {
+        if (improveTimer) { clearInterval(improveTimer); improveTimer = null; }
+      }
+
+      function startImprovePoll() {
+        if (improveTimer) return;
+        improveTimer = setInterval(() => pollImprove(false), 2000);
+        setTimeout(() => pollImprove(false), 600);
+      }
+
+      function liveText() {
+        if (!improveRun) return { cls: '', text: '' };
+        if (improveRun.running) {
+          const total = Number(improveRun.total || 0);
+          return { cls: 'warn', text: `体检中 ${improveRun.done || 0}/${total || '?'}` };
+        }
+        if (improveRun.ok === false && improveRun.error) {
+          return { cls: 'err', text: `上次失败：${improveRun.error.code || 'EAICALL'}`, title: improveRun.error.message || '' };
+        }
+        if (improveRun.ok === true && improveRun.finishedAt) {
+          return { cls: 'ok', text: '上次完成' };
+        }
+        return { cls: '', text: '' };
+      }
+
+      function updateImproveLive() {
+        const el = host.querySelector('#ai-improve-live');
+        if (!el) return;
+        const v = liveText();
+        el.className = 'badge ' + (v.cls || '');
+        el.textContent = v.text || '';
+        if (v.title) el.title = v.title; else el.removeAttribute('title');
+        const btn = host.querySelector('#ai-improve-now');
+        if (btn) {
+          if (improveRun?.running) {
+            btn.disabled = true;
+            btn.innerHTML = `${icon('refresh', 12)} 体检中 ${improveRun.done || 0}/${improveRun.total || '?'}`;
+          } else if (btn.disabled && btn.dataset.improveBusy === '1') {
+            btn.disabled = false;
+            btn.dataset.improveBusy = '';
+            btn.innerHTML = `${icon('play', 12)} 立即体检`;
+          }
+        }
+        const prog = host.querySelector('#ai-improve-progress');
+        if (prog) {
+          if (improveRun?.running) {
+            prog.hidden = false;
+            prog.textContent = `正在体检：${improveRun.done || 0}/${improveRun.total || '?'} 个模型 · ${improveRun.percent || 0}%`;
+          } else prog.hidden = true;
+        }
+      }
+
+      async function pollImprove(manual = false) {
+        try {
+          const r = await ctx.api('/api/ai/improve/status');
+          improveRun = unwrap(r);
+        } catch (e) {
+          if (manual) toast(`刷新失败：${e.message}${e.code ? '（' + e.code + '）' : ''}`, 'err', 7000);
+          return null;
+        }
+        updateImproveLive();
+        if (improveRun?.running) { startImprovePoll(); return improveRun; }
+        stopImprovePoll();
+        const finished = Number(improveRun?.finishedAt || 0);
+        if (finished && finished > lastImproveFinish) {
+          lastImproveFinish = finished;
+          await load(); render();
+          if (improveRun?.ok) {
+            if (improveRun.failures?.length) toast(`体检完成，清单已自动刷新；${improveRun.failures.length} 个模型失败：${improveRun.failures.map((f) => f.providerName + ' ' + f.error).join('；').slice(0, 220)}`, 'warn', 9000);
+            else toast('体检完成，清单已自动刷新', 'ok');
+          } else {
+            const msg = improveRun?.error?.message || '未知错误';
+            const code = improveRun?.error?.code ? `（${improveRun.error.code}）` : '';
+            toast(`体检失败：${msg}${code}`, 'err', 9000);
+          }
+        } else if (manual) {
+          await load(); render();
+          toast('清单已刷新', 'ok');
+        }
+        return improveRun;
       }
 
       function providerCard(p) {
@@ -273,7 +367,7 @@
                 </div>
                 <div class="dim tiny mt6">${settings.autoImprove ? '已开启：每 ' + (settings.improveHours || 24) + ' 小时只读体检一次，生成改进清单；不会自动改代码或执行命令。' : '开启后生成“可落地的改进清单”，不改代码、不执行命令。'}</div>
                 ${modelPicker('improve', settings.improveModels, providers)}
-                <div class="row mt8"><button class="btn sm ghost" id="ai-improve-now">${icon('play', 12)} 立即体检</button><span class="dim tiny" id="ai-improve-at">${improvement && improvement.lastAt ? '上次 ' + new Date(improvement.lastAt).toLocaleString() : '尚未体检'}</span></div>
+                <div class="row mt8"><button class="btn sm ghost" id="ai-improve-now" ${improveRun?.running ? 'disabled' : ''}>${icon(improveRun?.running ? 'refresh' : 'play', 12)} ${improveRun?.running ? `体检中 ${improveRun.done || 0}/${improveRun.total || '?'}` : '立即体检'}</button><span class="badge ${liveText().cls}" id="ai-improve-live" title="${esc(liveText().title || '')}">${esc(liveText().text)}</span><span class="dim tiny" id="ai-improve-at">${improvement && improvement.lastAt ? '上次 ' + new Date(improvement.lastAt).toLocaleString() : '尚未体检'}</span></div>
               </div>
             </div>
           </div>
@@ -323,8 +417,11 @@
           </div>
 
           <div class="card mt10 fade-up ai-improve-card">
-            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">只保留最新和前一次体检 · 全部复制只取最新一次 · 可清理任意一次或单个模型 · ${s.coverage?.get || 0}/${s.coverage?.total || 0} 个 GET API 可被模型请求</div></div><div class="spacer"></div><div class="ai-improve-actions">${groups.length ? `<button class="btn sm ghost" id="ai-copy-all" type="button">${icon('copy', 12)} 复制最新清单</button><span class="badge ok">最新 ${latestTotal} 项 · ${groups.length} 次体检</span>` : '<span class="badge warn">待体检</span>'}</div></div>
+            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">只保留最新和前一次体检 · 全部复制只取最新一次 · 可清理任意一次或单个模型 · ${s.coverage?.get || 0}/${s.coverage?.total || 0} 个 GET API 可被模型请求</div></div><div class="spacer"></div><div class="ai-improve-actions"><button class="btn sm ghost" id="ai-refresh-improve" type="button" title="重新读取清单">${icon('refresh', 12)} 刷新</button>${groups.length ? `<button class="btn sm ghost" id="ai-copy-all" type="button">${icon('copy', 12)} 复制最新清单</button><span class="badge ok">最新 ${latestTotal} 项 · ${groups.length} 次体检</span>` : '<span class="badge warn">待体检</span>'}</div></div>
             <div class="card-body">
+              <div class="ai-improve-livebar" id="ai-improve-progress" ${improveRun?.running ? '' : 'hidden'}>${improveRun?.running ? `正在体检：${improveRun.done || 0}/${improveRun.total || '?'} 个模型 · ${improveRun.percent || 0}%` : ''}</div>
+              ${improveRun?.ok === false && improveRun?.error ? `<div class="ai-improve-error"><b>上次体检失败</b><span>${esc(improveRun.error.message || '未知错误')}${improveRun.error.code ? '（' + esc(improveRun.error.code) + '）' : ''}</span></div>` : ''}
+              ${improveRun?.ok === true && improveRun.failures?.length ? `<div class="ai-improve-error warn"><b>部分模型体检失败</b><span>${improveRun.failures.map((f) => esc(f.providerName + '：' + f.error + (f.code ? '（' + f.code + '）' : ''))).join('<br>')}</span></div>` : ''}
               ${groups.length ? groups.map(improveBatchHtml).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 FnBox」勾选 1 个或多个模型，再点“立即体检”。每次体检会保留全部模型结果，最多保留最新两次。</div></div>`}
             </div>
           </div>
@@ -417,18 +514,32 @@
       }
 
       async function runImproveNow() {
+        if (improveRun?.running) {
+          startImprovePoll();
+          toast('已有体检正在进行，完成后会自动刷新', 'warn');
+          return;
+        }
         const btn = host.querySelector('#ai-improve-now');
         const old = btn.innerHTML;
-        btn.disabled = true; btn.innerHTML = '体检中…';
+        btn.disabled = true; btn.dataset.improveBusy = '1'; btn.innerHTML = '提交中…';
         try {
-          const r = await ctx.api('/api/ai/improve', { method: 'POST', body: '{}' });
-          const d = unwrap(r);
-          const runs = d.runs || (d.items ? [d] : []);
-          toast(runs.length > 1 ? `${runs.length} 个模型完成体检` : '体检完成，已生成改进清单', 'ok');
-          await load(); render();
-          if (d.failures && d.failures.length) toast(`有 ${d.failures.length} 个模型失败：${d.failures.map((f) => f.error).join('；').slice(0, 160)}`, 'warn', 6000);
-        } catch (e) { toast(e.message, 'err', 5000); }
-        finally { btn.disabled = false; btn.innerHTML = old; }
+          const r = await ctx.api('/api/ai/improve', { method: 'POST', body: JSON.stringify({ background: true }) });
+          improveRun = unwrap(r);
+          render();
+          startImprovePoll();
+          toast('体检已开始；完成后清单会自动刷新，也可手动刷新', 'ok', 5000);
+        } catch (e) {
+          btn.disabled = false; btn.dataset.improveBusy = ''; btn.innerHTML = old;
+          if (e.code === 'EBUSY') {
+            toast(`已有体检正在进行：${e.message}`, 'warn', 6000);
+            await pollImprove(true);
+          } else if (e.status === 504) {
+            toast('网关 504：启动请求超时；后端可能已开始体检。请点「刷新」查看进度，完成后会自动刷新清单', 'err', 10000);
+            await pollImprove(true);
+          } else {
+            toast(`体检启动失败：${e.message}${e.code ? '（' + e.code + '）' : ''}`, 'err', 9000);
+          }
+        }
       }
 
       async function revealKey(id, btn) {
@@ -474,6 +585,7 @@
         host.querySelector('#ai-add-btn')?.addEventListener('click', addProvider);
         host.querySelector('#ai-save')?.addEventListener('click', saveSettings);
         host.querySelector('#ai-improve-now')?.addEventListener('click', runImproveNow);
+        host.querySelector('#ai-refresh-improve')?.addEventListener('click', () => pollImprove(true));
         host.querySelector('#ai-copy-all')?.addEventListener('click', copyImproveAll);
         host.querySelectorAll('.ai-copy-batch').forEach((b) => b.addEventListener('click', () => copyImproveBatch(Number(b.dataset.batchIndex))));
         host.querySelectorAll('.ai-del-batch').forEach((b) => b.addEventListener('click', () => removeImproveBatch(b.dataset.batchId, Number(b.dataset.batchIndex))));

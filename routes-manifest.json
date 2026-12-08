@@ -1,7 +1,7 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 282,
+  "routeCount": 283,
   "v1RouteCount": 63,
   "groups": {
     "Docker": [
@@ -8714,6 +8714,28 @@
     {
       "module": "ai",
       "group": "ai",
+      "method": "GET",
+      "path": "/api/ai/improve/status",
+      "v1Path": "/api/v1/ai/improve/status",
+      "perm": "ai.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "ai",
+      "group": "ai",
       "method": "POST",
       "path": "/api/ai/improve",
       "v1Path": "/api/v1/ai/improve",
@@ -8727,6 +8749,11 @@
         "session"
       ],
       "responseVariants": [
+        [
+          "ok",
+          "data",
+          "session"
+        ],
         [
           "ok",
           "data",

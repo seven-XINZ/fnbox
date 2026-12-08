@@ -8,6 +8,18 @@ import crypto from 'node:crypto';
 
 const MAX_PROVIDERS = 8;
 const MAX_IMPROVE_BATCHES = 2;
+const improveState = {
+  running: false,
+  ok: null,
+  trigger: '',
+  batchId: '',
+  startedAt: 0,
+  finishedAt: 0,
+  total: 0,
+  done: 0,
+  failures: [],
+  error: null,
+};
 const REQ_WINDOW = 60_000;
 const REQ_LIMIT = 12;
 const reqLog = new Map();
@@ -358,23 +370,37 @@ async function improveOne(ctx, p, key, trigger, context, batchId) {
   return { id: 'imp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6), batchId, at: Date.now(), trigger, providerId: p.id, providerName: p.name, model: out.model, content: out.content, summary: plan.summary, items: plan.items };
 }
 
-export async function runImprove(ctx, session = {}, trigger = 'manual') {
+export async function runImprove(ctx, session = {}, trigger = 'manual', hooks = {}) {
   const d = load(ctx);
   const ids = selectedModels(d, 'improveModels');
   if (!ids.length) throw Object.assign(new Error('尚未选择 FnBox 优化模型，请先在 AI 管家勾选'), { status: 400, code: 'ENOPROVIDER' });
   const actor = session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'ai-steward');
   rate(ctx, actor, ids.length);
-  const context = await improveContext(ctx);
   const batchId = 'batch_' + Date.now().toString(36);
+  const emit = (fn, value) => { try { fn?.(value); } catch {} };
+  emit(hooks.onStart, { batchId, total: ids.length, trigger });
+  emit(hooks.onPhase, { phase: 'context', batchId, total: ids.length });
+  const context = await improveContext(ctx);
+  emit(hooks.onPhase, { phase: 'models', batchId, total: ids.length });
+  let done = 0;
   const tasks = ids.map(async (id) => {
     const { p, key } = providerById(ctx, id);
     if (!p.enabled) throw Object.assign(new Error(`模型「${p.name}」已停用`), { status: 400, code: 'EAIDISABLED' });
     if (!key) throw Object.assign(new Error(`模型「${p.name}」Key 不可用`), { status: 400, code: 'ENOKEY' });
-    return improveOne(ctx, p, key, trigger, context, batchId);
+    try {
+      const rec = await improveOne(ctx, p, key, trigger, context, batchId);
+      done += 1;
+      emit(hooks.onProgress, { batchId, total: ids.length, done, providerId: id, providerName: p.name, ok: true });
+      return rec;
+    } catch (e) {
+      done += 1;
+      emit(hooks.onProgress, { batchId, total: ids.length, done, providerId: id, providerName: p.name, ok: false, error: String(e?.message || e).slice(0, 200), code: e?.code || 'EAICALL' });
+      throw e;
+    }
   });
   const results = await Promise.allSettled(tasks);
   const runs = results.filter((x) => x.status === 'fulfilled').map((x) => x.value);
-  const failures = results.map((x, i) => x.status === 'rejected' ? { providerId: ids[i], error: String(x.reason?.message || x.reason).slice(0, 300), code: x.reason?.code || 'EAICALL' } : null).filter(Boolean);
+  const failures = results.map((x, i) => x.status === 'rejected' ? { providerId: ids[i], providerName: (d.providers.find((p) => p.id === ids[i]) || {}).name || ids[i], error: String(x.reason?.message || x.reason).slice(0, 300), code: x.reason?.code || 'EAICALL' } : null).filter(Boolean);
   if (runs.length) {
     const store = loadImprove(ctx);
     store.items = pruneImprove(runs.concat(store.items));
@@ -387,10 +413,71 @@ export async function runImprove(ctx, session = {}, trigger = 'manual') {
   for (const f of failures) {
     ctx.audit('AI 自动体检失败', `${f.providerId} · ${f.error}`, { who: session?.user || 'ai-steward', actor, target: f.providerId, danger: true, after: { batchId, trigger } });
   }
-  if (!runs.length) throw Object.assign(new Error(failures[0]?.error || '所有优化模型调用失败'), { status: 502, code: 'EAICALL' });
+  if (!runs.length) throw Object.assign(new Error(failures[0] ? `模型「${failures[0].providerName}」体检失败：${failures[0].error}` : '所有优化模型调用失败'), { status: 502, code: 'EAICALL' });
   const first = runs[0];
   const at = Math.max(...runs.map((r) => r.at));
   return { ...first, batchId, at, trigger, runs, failures };
+}
+
+export function improveStatus(ctx) {
+  const d = loadImprove(ctx);
+  const batches = groupImprove(d.items);
+  const total = Number(improveState.total || 0);
+  return {
+    ...improveState,
+    percent: total ? Math.round((Number(improveState.done || 0) / total) * 100) : (improveState.running ? 0 : 100),
+    latestBatchId: batches[0]?.batchId || '',
+    batchCount: batches.length,
+    itemCount: d.items.length,
+    lastAt: d.lastAt,
+  };
+}
+
+export function startImprove(ctx, session = {}, trigger = 'manual') {
+  if (improveState.running) {
+    throw Object.assign(new Error('已有体检正在进行，请等待完成或查看进度'), { status: 409, code: 'EBUSY', state: improveStatus(ctx) });
+  }
+  Object.assign(improveState, {
+    running: true,
+    ok: null,
+    trigger,
+    batchId: '',
+    startedAt: Date.now(),
+    finishedAt: 0,
+    total: 0,
+    done: 0,
+    failures: [],
+    error: null,
+  });
+  runImprove(ctx, session, trigger, {
+    onStart: ({ batchId, total }) => Object.assign(improveState, { batchId, total }),
+    onPhase: () => {},
+    onProgress: ({ done, total, providerId, providerName, ok, error, code }) => {
+      improveState.done = done;
+      improveState.total = total;
+      if (!ok) improveState.failures.push({ providerId, providerName, error, code });
+    },
+  }).then((result) => {
+    Object.assign(improveState, {
+      running: false,
+      ok: true,
+      finishedAt: Date.now(),
+      batchId: result.batchId,
+      total: (result.runs?.length || 0) + (result.failures?.length || 0) || improveState.total,
+      done: (result.runs?.length || 0) + (result.failures?.length || 0) || improveState.done,
+      failures: result.failures || [],
+      error: null,
+    });
+  }).catch((e) => {
+    Object.assign(improveState, {
+      running: false,
+      ok: false,
+      finishedAt: Date.now(),
+      failures: improveState.failures || [],
+      error: { message: String(e?.message || e).slice(0, 300), code: e?.code || 'EAICALL', status: e?.status || 500 },
+    });
+  });
+  return improveStatus(ctx);
 }
 
 export function status(ctx) {

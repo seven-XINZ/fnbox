@@ -36,6 +36,17 @@ async function poll(id, after, needle, H, ms = 5000) {
   }
   return { text, seq };
 }
+async function waitImprove(H, ms = 12000) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    const r = await call('GET', '/api/ai/improve/status', null, H);
+    const d = r.data?.data || r.data;
+    if (d && d.running === false && d.finishedAt) return d;
+    await sleep(250);
+  }
+  return null;
+}
+
 async function main() {
   // 纯权限单元
   (can('admin', 'terminal.read', 'GET', '/api/terminal') && can('admin', 'ai.write', 'POST', '/api/ai/providers') ? ok : bad)('admin 可读写终端/AI');
@@ -140,6 +151,11 @@ async function main() {
     (imp.status === 200 && (imp.data?.data?.autoImprove === true) ? ok : bad)('改进清单可读且带开关状态');
     const chat = await call('POST', '/api/ai/chat', { messages: [{ role: 'user', content: 'hi' }] }, H);
     (chat.status === 502 || chat.status === 400 ? ok : bad)('不可达模型失败不吞错', 'status=' + chat.status);
+    const bgFail = await call('POST', '/api/ai/improve', { background: true }, H);
+    const bgFailState = bgFail.data?.data || bgFail.data;
+    (bgFail.status === 200 && bgFailState?.running === true ? ok : bad)('后台体检立即返回不阻塞请求', 'status=' + bgFail.status + ' running=' + bgFailState?.running);
+    const bgDone = await waitImprove(H);
+    (bgDone && bgDone.ok === false && bgDone.error?.message && bgDone.error?.code ? ok : bad)('后台体检失败返回具体错误', JSON.stringify(bgDone?.error || {}));
     const improve = await call('POST', '/api/ai/improve', {}, H);
     (improve.status === 502 || improve.status === 400 ? ok : bad)('手动体检失败可观测', 'status=' + improve.status);
     const fix = await call('PUT', `/api/ai/providers/${provider.id}`, { baseUrl: `http://127.0.0.1:${mockPort}/v1` }, H);
