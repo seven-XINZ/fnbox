@@ -60,7 +60,7 @@ class WSClient {
             `Connection: Upgrade\r\n` +
             `Sec-WebSocket-Key: ${key}\r\n` +
             `Sec-WebSocket-Version: 13\r\n` +
-            `User-Agent: FnBox/1.0\r\n\r\n`
+            `User-Agent: fnbox/1.0\r\n\r\n`
         );
       });
 
@@ -345,7 +345,7 @@ export class FnOSClient {
     return data;
   }
 
-  async login(username, password, deviceName = 'FnBox') {
+  async login(username, password, deviceName = 'fnbox') {
     await this.getRsaPub();
     if (!this.did) this.did = crypto.randomBytes(16).toString('hex');
     let data = await this.call('user.login', {
@@ -389,7 +389,7 @@ export class FnOSClient {
     let data = await this.call('user.tokenLogin', {
       token: longToken,
       deviceType: 'Browser',
-      deviceName: 'FnBox',
+      deviceName: 'fnbox',
       did: this.did,
     });
     data = this._decryptMaybe(data);

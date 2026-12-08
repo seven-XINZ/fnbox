@@ -1,7 +1,7 @@
 /**
  * 安装目录候选。
  *
- * 以 Docker 真实根目录为首选，聚合 compose 工作目录、存储池、FnBox 应用数据与
+ * 以 Docker 真实根目录为首选，聚合 compose 工作目录、存储池、fnbox 应用数据与
  * 已授权目录；只读探测，不创建目录、不修改任何文件。
  */
 import fs from 'node:fs';
@@ -154,9 +154,9 @@ export async function candidates(ctx, tplId = '') {
     uniqPush(map, p, { label: `存储空间 ${p}`, source: 'storage-pool', rank: 3, usedBy: ['存储空间'] });
   }
 
-  // 5) FnBox 应用数据目录。
+  // 5) fnbox 应用数据目录。
   if (ctx.dataDir && isDir(ctx.dataDir)) {
-    uniqPush(map, ctx.dataDir, { label: 'FnBox 应用数据', source: 'appdata', rank: 4, usedBy: ['FnBox 应用数据'] });
+    uniqPush(map, ctx.dataDir, { label: 'fnbox 应用数据', source: 'appdata', rank: 4, usedBy: ['fnbox 应用数据'] });
   }
 
   // 6) 已授权目录。

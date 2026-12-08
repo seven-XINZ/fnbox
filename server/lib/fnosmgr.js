@@ -165,7 +165,7 @@ export class FnOSManager {
     const client = new FnOSClient(host, Number(c.port) || 5666, 8000);
     await client.connect('main');
     try {
-      await client.login(username, password, 'FnBox-Web');
+      await client.login(username, password, 'fnbox-Web');
       this.sessionCred = { host, port: Number(c.port) || 5666, username, password };
       const info = (await client.userInfo()) || {};
       const adminFlag = (obj) => {

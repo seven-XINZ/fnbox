@@ -206,7 +206,7 @@
         const count = recs.reduce((n, r) => n + (r.items || []).length, 0);
         const at = Math.max(...recs.map((r) => Number(r.at || 0)), 0);
         const head = [
-          '# FnBox 自动完善优化清单',
+          '# fnbox 自动完善优化清单',
           `> 生成时间：${new Date(at || Date.now()).toLocaleString()} · ${recs.length} 个模型 · ${count} 项`,
         ];
         return [...head, '', recs.map((r, i) => improveRunText(r, i, recs.length)).join('\n\n')].join('\n');
@@ -320,7 +320,7 @@
         const text = String(input?.value || '').trim();
         if (!text) return;
         const ids = selectedFor('takeover');
-        if (!ids.length) { toast('先在「接管 FnBox」勾选至少 1 个模型', 'warn'); return; }
+        if (!ids.length) { toast('先在「接管 fnbox」勾选至少 1 个模型', 'warn'); return; }
         chatMessages.push({ role: 'user', content: text });
         input.value = '';
         btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = '思考中…';
@@ -377,18 +377,18 @@
         host.innerHTML = `<div class="ai-page">
           <div class="ai-hero card fade-up">
             <div class="ai-hero-text">
-              <div class="ai-kicker">${icon('shield', 14)} FnBox AI 管家</div>
+              <div class="ai-kicker">${icon('shield', 14)} fnbox AI 管家</div>
               <div class="ai-hero-title">把运维上下文交给模型，把执行权留给你</div>
               <div class="ai-hero-sub">支持任意 OpenAI 兼容接口（OpenAI / 火山方舟 / DeepSeek / 自建 one-api）。Key 使用 AES-256-GCM 加密落盘，界面默认只显示掩码；管理员可点「查看 Key」临时显示明文，查看操作会写审计。</div>
             </div>
             <div class="ai-takeover-card ${settings.takeover ? 'on' : ''}">
-              <div class="row"><b>接管 FnBox</b><span class="spacer" style="flex:1"></span>
+              <div class="row"><b>接管 fnbox</b><span class="spacer" style="flex:1"></span>
                 <label class="switch"><input type="checkbox" id="ai-takeover" ${settings.takeover ? 'checked' : ''} /><i></i></label>
               </div>
               <div class="dim tiny mt6">${settings.takeover ? '已开启：AI 可读取仪表盘、告警与终端最近输出等只读上下文；仍不能自动执行写操作。' : '关闭时：AI 只使用你主动粘贴的终端输出，不读取面板状态。'}</div>
               ${modelPicker('takeover', settings.takeoverModels, providers)}
               <div class="ai-toggle-sub">
-                <div class="row"><b>自动完善优化 FnBox</b><span class="spacer" style="flex:1"></span>
+                <div class="row"><b>自动完善优化 fnbox</b><span class="spacer" style="flex:1"></span>
                   <label class="switch"><input type="checkbox" id="ai-autoimprove" ${settings.autoImprove ? 'checked' : ''} /><i></i></label>
                 </div>
                 <div class="dim tiny mt6">${settings.autoImprove ? '已开启：每 ' + (settings.improveHours || 24) + ' 小时只读体检一次，生成改进清单；不会自动改代码或执行命令。' : '开启后生成“可落地的改进清单”，不改代码、不执行命令。'}</div>
@@ -439,9 +439,9 @@
           </div>
 
           <div class="card mt10 fade-up ai-chat-card">
-            <div class="card-head"><div><div class="card-title">管家对话 · 接管 FnBox</div><div class="card-sub">同时问已勾选的接管模型；每个模型独立回答，失败不影响其它模型</div></div><div class="spacer"></div><span class="badge ${(settings.takeoverModels || []).length ? 'ok' : 'warn'}" id="ai-chat-badge">${(settings.takeoverModels || []).length ? (settings.takeoverModels || []).length + ' 个模型' : '未选模型'}</span></div>
+            <div class="card-head"><div><div class="card-title">管家对话 · 接管 fnbox</div><div class="card-sub">同时问已勾选的接管模型；每个模型独立回答，失败不影响其它模型</div></div><div class="spacer"></div><span class="badge ${(settings.takeoverModels || []).length ? 'ok' : 'warn'}" id="ai-chat-badge">${(settings.takeoverModels || []).length ? (settings.takeoverModels || []).length + ' 个模型' : '未选模型'}</span></div>
             <div class="card-body">
-              <div class="ai-chat-out" id="ai-chat-out"><div class="ai-empty">${icon('info', 18)}<div>先在「接管 FnBox」里勾选 1 个或多个模型，再在这里提问。多选时会并行调用，分别展示回答。</div></div></div>
+              <div class="ai-chat-out" id="ai-chat-out"><div class="ai-empty">${icon('info', 18)}<div>先在「接管 fnbox」里勾选 1 个或多个模型，再在这里提问。多选时会并行调用，分别展示回答。</div></div></div>
               <textarea class="ai-chat-input" id="ai-chat-input" rows="3" placeholder="例如：现在 Docker 和存储有什么风险？给我一个只读排查顺序。"></textarea>
               <div class="row mt8"><span class="dim tiny">只读上下文 · 不执行写操作 · 多模型回答会标注来源</span><span class="spacer" style="flex:1"></span><button class="btn primary sm" id="ai-chat-send">${icon('play', 12)} 发送</button></div>
             </div>
@@ -453,7 +453,7 @@
               <div class="ai-improve-livebar" id="ai-improve-progress" ${improveRun?.running ? '' : 'hidden'}>${improveRun?.running ? `正在体检：${improveRun.done || 0}/${improveRun.total || '?'} 个模型 · ${improveRun.percent || 0}%` : ''}</div>
               ${improveRun?.ok === false && improveRun?.error ? `<div class="ai-improve-error"><b>上次体检失败</b><span>${esc(improveRun.error.message || '未知错误')}${improveRun.error.code ? '（' + esc(improveRun.error.code) + '）' : ''}</span></div>` : ''}
               ${improveRun?.ok === true && improveRun.failures?.length ? `<div class="ai-improve-error warn"><b>部分模型体检失败</b><span>${improveRun.failures.map((f) => esc(f.providerName + '：' + f.error + (f.code ? '（' + f.code + '）' : ''))).join('<br>')}</span></div>` : ''}
-              ${groups.length ? groups.map(improveBatchHtml).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 FnBox」勾选 1 个或多个模型，再点“立即体检”。每次体检会保留全部模型结果，最多保留最新两次。</div></div>`}
+              ${groups.length ? groups.map(improveBatchHtml).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 fnbox」勾选 1 个或多个模型，再点“立即体检”。每次体检会保留全部模型结果，最多保留最新两次。</div></div>`}
             </div>
           </div>
           <div class="card mt10 fade-up">

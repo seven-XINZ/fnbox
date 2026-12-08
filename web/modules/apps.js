@@ -77,7 +77,7 @@
         policy.innerHTML = `<span class="dim tiny">${icon('shield', 12)} 初始化不会自动安装任何项目。点击「安装」才会创建 Compose，安装前可填写端口、目录、时区、PUID/PGID、镜像与环境变量。</span>`;
         if (tab === 'discovered') {
           const list = (d.discovered || []).filter((x) => !filter || (x.name + ' ' + (x.appName || '')).toLowerCase().includes(filter));
-          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:14px"><div class="app-grid">${list.map(discoveredCard).join('') || FB.empty('search', '没有发现项目', '安装 Docker 应用或项目后，FnBox 会自动纳入；也可到「应用目录」手动安装')}</div></div>`;
+          host.querySelector('#ap-panel').innerHTML = `<div class="card-body" style="padding-top:14px"><div class="app-grid">${list.map(discoveredCard).join('') || FB.empty('search', '没有发现项目', '安装 Docker 应用或项目后，fnbox 会自动纳入；也可到「应用目录」手动安装')}</div></div>`;
           host.querySelectorAll('.js-goto-docker').forEach((b) => b.addEventListener('click', () => {
             const cid = b.dataset.cid;
             if (cid) FB.goto('/docker', '#container-' + cid);
@@ -158,7 +158,7 @@
                 <button class="btn sm ghost js-compose" data-id="${x.id}" title="查看 compose">${icon('terminal', 12)}</button>
                 <button class="btn sm ghost js-dep-act" data-id="${x.id}" data-act="remove" style="color:#ffb0b0" title="移除">${icon('trash', 12)}</button>
               </td></tr>`).join('')}
-            </tbody></table></div>` : FB.empty('docker', '还没有由 FnBox 安装的项目', '到「应用目录」选择项目，点击安装并填写配置');
+            </tbody></table></div>` : FB.empty('docker', '还没有由 fnbox 安装的项目', '到「应用目录」选择项目，点击安装并填写配置');
           host.querySelectorAll('.js-dep-act').forEach((b) => b.addEventListener('click', async () => {
             if (b.dataset.act === 'remove') {
               const ok = await FB.confirm({ title: '移除部署', text: '将执行 compose down 并删除部署记录（数据目录保留）。', okText: '移除' });
@@ -207,11 +207,11 @@
         const communities = rec.communityImages || app.communityImages || [];
         const m = FB.modal({
           title: '安装 ' + ds.name,
-          body: `<div class="hint dim tiny mb10">只有点击「开始安装」才会写入 Compose 并启动；留空的配置项使用 FnBox 默认值。</div>
+          body: `<div class="hint dim tiny mb10">只有点击「开始安装」才会写入 Compose 并启动；留空的配置项使用 fnbox 默认值。</div>
             <div class="img-source">
               <div class="dim tiny mb8">镜像来源</div>
               <label class="src-opt"><input type="radio" name="dep-src" value="official" checked /> <span><b>官方版</b> <span class="badge ok">推荐</span><div class="dim tiny">模板维护的默认镜像，优先使用官方发布渠道。</div></span></label>
-              <label class="src-opt" ${communities.length ? '' : 'data-disabled="1"'}><input type="radio" name="dep-src" value="community" ${communities.length ? '' : 'disabled'} /> <span><b>社区版</b> <span class="badge warn">非官方</span><div class="dim tiny">${communities.length ? '由第三方或社区维护，FnBox 不背书其授权、更新与供应链安全。' : '该模板暂无社区镜像，仅提供官方来源。'}</div></span></label>
+              <label class="src-opt" ${communities.length ? '' : 'data-disabled="1"'}><input type="radio" name="dep-src" value="community" ${communities.length ? '' : 'disabled'} /> <span><b>社区版</b> <span class="badge warn">非官方</span><div class="dim tiny">${communities.length ? '由第三方或社区维护，fnbox 不背书其授权、更新与供应链安全。' : '该模板暂无社区镜像，仅提供官方来源。'}</div></span></label>
               <label class="src-opt"><input type="radio" name="dep-src" value="custom" /> <span><b>自定义镜像</b> <span class="badge warn">非官方 · 使用者自担后果</span><div class="dim tiny">必须写完整 repository:tag 或 @sha256；提交前会执行 docker manifest inspect。</div></span></label>
             </div>
             <div id="dep-community" style="display:none">
@@ -226,7 +226,7 @@
             </div>
             <div class="form-row">
               ${field('宿主端口', 'dep-port', ds.port, 'bridge 模式必填，不能与现有服务冲突；host 模式不映射端口，可留空使用模板默认值。', 'type="number" min="1" max="65535"')}
-              ${field('数据目录', 'dep-dir', '', '留空则使用 FnBox 应用私有目录；填写必须是已授权的飞牛目录（如 /vol1/1000/appdata/xxx）。', 'placeholder="留空默认"')}
+              ${field('数据目录', 'dep-dir', '', '留空则使用 fnbox 应用私有目录；填写必须是已授权的飞牛目录（如 /vol1/1000/appdata/xxx）。', 'placeholder="留空默认"')}
             </div>
             <div class="form-row cols3">
               ${field('时区', 'dep-tz', 'Asia/Shanghai', '容器 TZ 环境变量，默认 Asia/Shanghai。')}

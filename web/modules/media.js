@@ -44,7 +44,7 @@
     { group: 'Jellyfin 美化', name: 'ElegantFin', kind: '纯 CSS', desc: 'Jellyfin 现代暗色主题，统一桌面、手机和 TV 布局；只改 Web UI，不影响客户端原生界面。', docs: WEB + 'github.com/lscambo13/ElegantFin' },
     { group: 'qBittorrent 美化', name: 'VueTorrent', kind: '替代 WebUI', desc: 'qBittorrent 的 Vue WebUI，暗色、响应式、RSS/搜索/日志/批量操作；解压到 qB 配置目录，勾选「使用备用 WebUI」并填 /vuetorrent。', docs: WEB + 'github.com/VueTorrent/VueTorrent' },
     { group: '媒体功能', name: 'Jellyseerr', kind: '请求管理', desc: '面向 Jellyfin/Emby 的媒体请求与审批门户，用户自助点播、管理员审批、自动通知；默认 5055，需与媒体服务器 API 对接。', docs: WEB + 'github.com/fallenbagel/jellyseerr' },
-    { group: 'NAS 首页', name: 'Homepage', kind: '仪表盘', desc: 'YAML 配置的 NAS 首页，100+ 服务组件、Docker 状态、实时统计；适合把 FnBox、Emby、qB、MoviePilot 收到一个入口。', docs: WEB + 'gethomepage.dev/' },
+    { group: 'NAS 首页', name: 'Homepage', kind: '仪表盘', desc: 'YAML 配置的 NAS 首页，100+ 服务组件、Docker 状态、实时统计；适合把 fnbox、Emby、qB、MoviePilot 收到一个入口。', docs: WEB + 'gethomepage.dev/' },
     { group: 'NAS 首页', name: 'Dashy', kind: '仪表盘 / 美化', desc: '高可定制 homelab 首页，内置多主题、图标、状态检测和 60+ 组件；可在浏览器里编辑布局，适合做可视化门户。', docs: WEB + 'dashy.to/' },
   ];
   const ADDON_LABEL = { beautify: 'Emby 美化', danmaku: 'Emby 弹幕' };
@@ -65,7 +65,7 @@
       .map((x) => `<button type="button" class="btn sm ghost mi-preset" data-fill="${esc(target)}" data-value="${esc(x.value)}" title="${esc(x.value)}">${esc(x.label)}${x.warn ? ' · 社区' : ''}</button>`)
       .join('');
   }
-  const KIND_LABEL = { docker: 'Docker', deploy: 'FnBox', port: '端口探测', native: 'fnOS 原生', none: '未安装' };
+  const KIND_LABEL = { docker: 'Docker', deploy: 'fnbox', port: '端口探测', native: 'fnOS 原生', none: '未安装' };
 
   M.media = {
     async mount(host, ctx) {
@@ -180,7 +180,7 @@
 
           ${eco.length ? `<div class="card mt16 fade-up">
             <div class="card-head"><div><div class="card-title">飞牛影视生态 · GitHub 精选</div>
-              <div class="card-sub">第三方客户端、在线扩展、刮削整理、STRM 与配套服务；FnBox 只索引入口，不下载、不执行、不自动安装</div></div>
+              <div class="card-sub">第三方客户端、在线扩展、刮削整理、STRM 与配套服务；fnbox 只索引入口，不下载、不执行、不自动安装</div></div>
               <div class="spacer"></div>${badge(eco.length + ' 个项目', 'mute')}${badge('全部第三方', 'warn')}</div>
             <div class="card-body">
               <div class="hint" style="margin-bottom:12px;line-height:1.75">建议先按「客户端 / 在线扩展 / 整理」选择需要的形态；涉及接管 trim.media 的项目先备份影视配置，涉及写 NFO / 移动文件的项目先预览。所有项目均非飞牛官方，使用前阅读各自 README 与许可证。</div>
@@ -207,7 +207,7 @@
 
           <div class="card mt16 fade-up">
             <div class="card-head"><div><div class="card-title">项目扩展：美化与功能</div>
-              <div class="card-sub">Emby / Jellyfin / qBittorrent / NAS 首页的可选项目；均为第三方或手动配置，FnBox 只提供入口，不自动下载或执行脚本</div></div>
+              <div class="card-sub">Emby / Jellyfin / qBittorrent / NAS 首页的可选项目；均为第三方或手动配置，fnbox 只提供入口，不自动下载或执行脚本</div></div>
               <div class="spacer"></div>${badge('手动选配', 'mute')}</div>
             <div class="card-body"><div class="app-grid">
               ${EXTRAS.map((x) => `<div class="app-card">
@@ -350,7 +350,7 @@
             const pathBase = (p) => String(p || '').split('/').pop();
             const shq = (v) => `'${String(v || '').replace(/'/g, `'\\''`)}'`;
             const cmds = adopted
-              ? `# 已接管现有容器，只读记录；以下命令仅供参考，FnBox 不执行\n# 原 Compose: ${dep.composePath || '(未记录)'}\ncd ${shq(dep.dir)}\ndocker compose -f ${shq(pathBase(dep.composePath))} ps\ndocker compose -f ${shq(pathBase(dep.composePath))} logs -f --tail=200`
+              ? `# 已接管现有容器，只读记录；以下命令仅供参考，fnbox 不执行\n# 原 Compose: ${dep.composePath || '(未记录)'}\ncd ${shq(dep.dir)}\ndocker compose -f ${shq(pathBase(dep.composePath))} ps\ndocker compose -f ${shq(pathBase(dep.composePath))} logs -f --tail=200`
               : `cd ${shq(dep.dir)}\ndocker compose -f docker-compose.yml up -d --remove-orphans\ndocker compose -f docker-compose.yml restart\ndocker compose -f docker-compose.yml down\ndocker compose -f docker-compose.yml logs -f --tail=200`;
             const dr = FB.drawer(dep.name + ' · 部署详情', `<div class="small dim mb10 mono" style="word-break:break-all">${esc(dep.dir || '')}</div>
               <div class="row mb8"><b>${adopted ? '已接管容器（只读）' : 'Compose（可编辑）'}</b><div class="spacer" style="flex:1"></div>${badge(dep.status, dep.status === 'running' ? 'ok' : dep.status === 'failed' ? 'bad' : 'warn')}</div>
@@ -362,7 +362,7 @@
                 <button class="btn sm ghost" id="dep-copy-compose">复制 Compose</button>
               </div>
               ${(dep.addons || []).length ? `<div class="hint dim tiny mt6">已记录可选增强：${(dep.addons || []).map((a) => esc(ADDON_LABEL[a] || a)).join('、')}；需按「项目扩展：美化与功能」手动配置，不改变 Compose。</div>` : ''}
-              <div class="hint dim tiny mt6">${adopted ? '已接管记录为只读；迁移计划会先展示目标目录、挂载差异和命令，不会自动改动现有容器。' : '保存会写回部署目录的 docker-compose.yml；「保存并重新部署」会执行 compose up -d --remove-orphans。FnBox 只执行固定 compose 动作，不执行任意 shell。'}</div>
+              <div class="hint dim tiny mt6">${adopted ? '已接管记录为只读；迁移计划会先展示目标目录、挂载差异和命令，不会自动改动现有容器。' : '保存会写回部署目录的 docker-compose.yml；「保存并重新部署」会执行 compose up -d --remove-orphans。fnbox 只执行固定 compose 动作，不执行任意 shell。'}</div>
               <div class="row mt16 mb6"><b>部署命令</b><div class="spacer" style="flex:1"></div><button class="btn sm ghost" id="dep-copy-cmd">复制命令</button></div>
               <pre class="code" id="dep-cmd" style="white-space:pre-wrap">${esc(cmds)}</pre>
               <div class="b mt16 mb6">输出</div><pre class="code" id="dep-out">${esc(dep.output || '（暂无输出）')}</pre>`, { wide: true });
@@ -405,7 +405,7 @@
           <div class="app-desc">${s.port ? '端口 <span class="mono">' + esc(String(s.port)) + '</span>' : '未监听端口'}
             ${conn ? ' · 已连接 <b>' + esc(conn.server && conn.server.name ? conn.server.name : '') + '</b>' : ''}
             ${s.version ? ' · v' + esc(s.version) : ''}</div>
-          ${s.image ? `<div class="dim tiny mono" style="word-break:break-all">镜像 ${esc(s.image)}${s.imageDigest ? ' · ' + esc(String(s.imageDigest).slice(0, 12)) : ''}${s.customImage ? '（自定义）' : ''}${s.imageSource === 'community' ? ' · 社区/自定义，FnBox 不背书授权与供应链' : ''}</div>` : ''}
+          ${s.image ? `<div class="dim tiny mono" style="word-break:break-all">镜像 ${esc(s.image)}${s.imageDigest ? ' · ' + esc(String(s.imageDigest).slice(0, 12)) : ''}${s.customImage ? '（自定义）' : ''}${s.imageSource === 'community' ? ' · 社区/自定义，fnbox 不背书授权与供应链' : ''}</div>` : ''}
           ${(s.addons || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${s.addons.map((a) => badge('可选 ' + (ADDON_LABEL[a] || a), 'warn')).join('')}</div>` : ''}
           ${conn ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${badge(libs + ' 个媒体库', 'info')}${conn.user && conn.user.admin ? badge('影视管理员', 'ok') : ''}${conn.libraries.slice(0, 3).map((l) => badge(l.name, 'mute')).join('')}</div>` : ''}
           <div class="app-foot">
@@ -446,7 +446,7 @@
         const candidateList = pc.candidates || [];
         const grouped = {};
         for (const c of candidateList) (grouped[c.source] = grouped[c.source] || []).push(c);
-        const sourceLabel = { 'docker-root': 'Docker 安装目录', 'compose-dir': 'Compose 项目目录', 'storage-pool': '存储池', appdata: 'FnBox 应用数据', 'media-root': '媒体根目录', settings: '授权目录', manual: '上次选择' };
+        const sourceLabel = { 'docker-root': 'Docker 安装目录', 'compose-dir': 'Compose 项目目录', 'storage-pool': '存储池', appdata: 'fnbox 应用数据', 'media-root': '媒体根目录', settings: '授权目录', manual: '上次选择' };
         const pathCards = Object.entries(grouped).map(([src, list]) => `<div class="path-group">${esc(sourceLabel[src] || src)}</div><div class="path-cards">${list.map((c) => `
           <label class="path-card ${selectedPaths.has(c.path) ? 'on' : ''}" data-path="${esc(c.path)}">
             <div class="row" style="gap:7px"><input type="checkbox" class="mi-path" value="${esc(c.path)}" ${selectedPaths.has(c.path) ? 'checked' : ''} /><b style="font-size:13px">${esc(c.label)}</b></div>
@@ -458,7 +458,7 @@
               ...tpl.components.map((c) => ({ name: c.name, image: c.image, port: String(c.port), note: c.note }))]
           : [{ name: tpl.name, image: tpl.image, port: String(tpl.port), note: tpl.desc }];
         const dr = FB.drawer('安装 ' + tpl.name, `
-          ${tpl.id === 'emby' ? `<div class="hint dim tiny" style="margin-bottom:10px">默认推荐官方 <span class="mono">emby/embyserver</span>；也允许 <span class="mono">amilys/embyserver</span> 等社区/改造镜像。FnBox 不拦截任何镜像名，仅提示来源、授权与兼容性风险，请自行确认。</div>` : ''}
+          ${tpl.id === 'emby' ? `<div class="hint dim tiny" style="margin-bottom:10px">默认推荐官方 <span class="mono">emby/embyserver</span>；也允许 <span class="mono">amilys/embyserver</span> 等社区/改造镜像。fnbox 不拦截任何镜像名，仅提示来源、授权与兼容性风险，请自行确认。</div>` : ''}
           ${tpl.warning ? `<div class="card mb10" style="border-color:rgba(251,191,36,.45)"><div class="card-body small" style="line-height:1.7;color:#fcd34d">${icon('warning', 14)} ${esc(tpl.warning)}</div></div>` : ''}
           <div class="card mb12"><div class="card-head"><div><div class="card-title">安装目录</div><div class="card-sub">Docker 同级优先 · 可多选 · 不会弹原生输入层</div></div><div class="spacer"></div>${pc.dockerRoot ? `<span class="badge info mono">${esc(pc.dockerRoot)}</span>` : ''}</div><div class="card-body">
             <div id="mi-paths">${pathCards || '<div class="dim small">未读取到候选目录，请使用下方自定义路径</div>'}</div>
@@ -528,7 +528,7 @@
               <label class="fld"><span>MoviePilot V3 <span class="dim tiny">推荐镜像：<span class="mono">${esc(tpl.image)}</span></span></span><input id="mi-image-mp" class="mi-image" data-comp="mp" placeholder="${esc(tpl.image)}" autocomplete="off" /><div class="row mt4" style="gap:4px;flex-wrap:wrap">${imagePresets('mi-image-mp', 'moviepilot')}</div></label>
               ${tpl.components.map((c) => `<label class="fld"><span>${esc(c.name)} <span class="dim tiny">推荐镜像：<span class="mono">${esc(c.image)}</span></span></span><input id="mi-image-${esc(c.id)}" class="mi-image" data-comp="${esc(c.id)}" placeholder="${esc(c.image)}" autocomplete="off" /><div class="row mt4" style="gap:4px;flex-wrap:wrap">${imagePresets('mi-image-' + c.id, c.id)}</div></label>`).join('')}
             </div>` : `<label class="fld mt12"><span>自定义镜像（可选） <span class="dim tiny">推荐镜像：<span class="mono">${esc(tpl.image)}</span></span></span><input id="mi-image" class="mi-image" placeholder="${esc(tpl.image)}" autocomplete="off" /><div class="row mt4" style="gap:4px;flex-wrap:wrap">${imagePresets('mi-image', tpl.id)}</div></label>`}
-            <div class="hint mt8" style="color:var(--amber);line-height:1.65">⚠ 仅提示：不推荐使用非官方镜像。FnBox 不校验、不拦截任何镜像名；留空使用上面的推荐镜像，填写后的来源、架构和兼容性由你负责。</div>
+            <div class="hint mt8" style="color:var(--amber);line-height:1.65">⚠ 仅提示：不推荐使用非官方镜像。fnbox 不校验、不拦截任何镜像名；留空使用上面的推荐镜像，填写后的来源、架构和兼容性由你负责。</div>
             <div class="hint dim tiny">推荐填写完整 <span class="mono">registry/name:tag</span> 或 <span class="mono">@sha256</span> 摘要；这里只是建议，不是强制格式。</div>
           </details>
           <div class="mt16 row" style="gap:10px">
@@ -541,7 +541,7 @@
             <div class="table-wrap mt8"><table class="tbl"><thead><tr><th>组件</th><th>推荐镜像</th><th>端口</th><th>用途 / 说明</th></tr></thead><tbody>
               ${helpRows.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td class="mono tiny" style="word-break:break-all">${esc(x.image)}</td><td>${esc(x.port)}</td><td class="small dim">${esc(x.note)}</td></tr>`).join('')}
             </tbody></table></div>
-            <div class="small dim mt8" style="line-height:1.7">${tpl.stack ? 'host 网络组件之间用 127.0.0.1 联动：MP 填 qB ' + SCHEME + '127.0.0.1:18080、Emby ' + SCHEME + '127.0.0.1:8096、Jackett ' + SCHEME + '127.0.0.1:9117、Flare ' + SCHEME + '127.0.0.1:8191。媒体根必须同一物理目录，PUID/PGID 全栈一致。' : '安装只负责生成 Compose、目录与容器；账号、API Key、媒体库路径、站点索引器等在各自 Web 内按官方文档完成，FnBox 不伪造登录或密钥流程。'}</div>
+            <div class="small dim mt8" style="line-height:1.7">${tpl.stack ? 'host 网络组件之间用 127.0.0.1 联动：MP 填 qB ' + SCHEME + '127.0.0.1:18080、Emby ' + SCHEME + '127.0.0.1:8096、Jackett ' + SCHEME + '127.0.0.1:9117、Flare ' + SCHEME + '127.0.0.1:8191。媒体根必须同一物理目录，PUID/PGID 全栈一致。' : '安装只负责生成 Compose、目录与容器；账号、API Key、媒体库路径、站点索引器等在各自 Web 内按官方文档完成，fnbox 不伪造登录或密钥流程。'}</div>
           </details>
           ${tpl.guide && tpl.guide.length ? `<details class="mt12"><summary class="small dim" style="cursor:pointer">官方配置步骤（安装后照做）</summary>
             <ol class="small dim mt8" style="line-height:1.8;padding-left:18px">${tpl.guide.map((g) => `<li>${esc(g)}</li>`).join('')}</ol>

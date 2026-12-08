@@ -6,16 +6,16 @@ import crypto from 'node:crypto';
  * 与飞牛影视 /signin 的登录方式保持一致：
  *   GET  /signin?client_id=...&redirect_uri=...&app_name=...
  *   用户确认授权后，fnOS 将 code 追加到 redirect_uri；
- *   FnBox 服务端用授权码换取 access token，再读取 /oauthapi/userinfo。
+ *   fnbox 服务端用授权码换取 access token，再读取 /oauthapi/userinfo。
  *
  * 说明：fnOS 目前没有公开“第三方应用注册 OAuth client”的入口。
  * 这里复用系统内置的影视客户端（client_id U1G8OGDF3Y），
- * 通过 app_name 把授权弹窗显示为“飞牛管家”，只申请登录身份，不申请影视数据权限。
+ * 通过 app_name 把授权弹窗显示为“fnbox”，只申请登录身份，不申请影视数据权限。
  * 可通过 FNBOX_FNOS_CLIENT_ID / FNBOX_FNOS_CLIENT_SECRET / FNBOX_FNOS_CLIENT_APP_NAME 覆盖。
  */
 export const FNOS_CLIENT_ID = process.env.FNBOX_FNOS_CLIENT_ID || 'U1G8OGDF3Y';
 export const FNOS_CLIENT_SECRET = process.env.FNBOX_FNOS_CLIENT_SECRET || '4CEB9LA3WDEDDLUH2WLY';
-export const FNOS_APP_NAME = process.env.FNBOX_FNOS_CLIENT_APP_NAME || '飞牛管家';
+export const FNOS_APP_NAME = process.env.FNBOX_FNOS_CLIENT_APP_NAME || 'fnbox';
 
 const STATE_TTL = 10 * 60 * 1000;
 const states = new Map();

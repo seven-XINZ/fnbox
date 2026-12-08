@@ -77,7 +77,7 @@ export default function routes(ctx) {
         await runAsRoot(ctx.etcDir, 'tar', ['xzf', fpk, '-C', stage], { timeout: 60000 });
         const r = await runAsRoot(ctx.etcDir, cli, ['install-local', '-d', stage, '-a', 'yes', '-v', '1'], { timeout: 180000 });
         fs.rmSync(gz, { force: true });
-        ctx.json(res, { ok: true, version: m.version, file: fpk, sha256: got.sha256, backup, message: '更新已提交，FnBox 将自动重启；配置已备份并保留。' });
+        ctx.json(res, { ok: true, version: m.version, file: fpk, sha256: got.sha256, backup, message: '更新已提交，fnbox 将自动重启；配置已备份并保留。' });
       },
     },
   ];

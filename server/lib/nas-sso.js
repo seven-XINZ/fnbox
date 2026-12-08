@@ -69,18 +69,13 @@ async function checkFnOSToken(token) {
   const bin = '/usr/trim/bin/check_token';
   if (!fs.existsSync(bin) || !token) return null;
   try {
-    const shim = new URL('./check_token_shim.so', import.meta.url).pathname;
     const env = {
       ...process.env,
       LD_LIBRARY_PATH: ['/usr/trim/lib', '/usr/trim/lib/trim', process.env.LD_LIBRARY_PATH || '']
         .filter(Boolean)
         .join(':'),
     };
-    // fnOS 部分版本的 check_token 与 libntoken 的 C++ ABI 不一致；
-    // 打包的 x86/arm 同名 shim 只做符号转发，失败时仍回落到 WebSocket tokenLogin。
-    if (process.arch === 'x64') {
-      try { fs.accessSync(shim, fs.constants.R_OK); env.LD_PRELOAD = shim; } catch {}
-    }
+    // 不携带来源不明的 native shim；check_token 失败时回落到 WebSocket tokenLogin。
     const { stdout } = await run(bin, [token], {
       timeout: 5000,
       maxBuffer: 1024 * 1024,

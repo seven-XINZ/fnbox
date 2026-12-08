@@ -17,6 +17,7 @@ const DEFAULTS = {
     backgroundOpacity: 0.28,
     refreshSec: 3,
     dangerConfirm: true,
+    security: { rootEnabled: true },
     roots: [],
     paths: { byTemplate: {} },
     fnos: { host: '', port: 5666, username: '', saveToken: true },

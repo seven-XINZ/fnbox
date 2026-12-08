@@ -1,4 +1,4 @@
-/* 飞牛管家 UI 基础库 —— 无第三方依赖 */
+/* fnbox UI 基础库 —— 无第三方依赖 */
 (function () {
   const ICONS = {
     dashboard: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',

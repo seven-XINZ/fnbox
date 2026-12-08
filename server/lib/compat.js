@@ -112,7 +112,7 @@ export async function probe(ctx, { force = false } = {}) {
       gatewayOk
         ? (gwSocket ? `网关 socket 已注入：${gwSocket}；TCP ${st.host}:${st.port} 可达` : `TCP ${st.host}:${st.port} 可达（直连模式）`)
         : `网关不可达：${tcpCheck.message}`,
-      gatewayOk ? '' : '检查 fnOS 服务、端口和防火墙；从 fnOS 桌面打开 FnBox 可验证嵌入'
+      gatewayOk ? '' : '检查 fnOS 服务、端口和防火墙；从 fnOS 桌面打开 fnbox 可验证嵌入'
     ));
     checks.push(check(
       'schema',

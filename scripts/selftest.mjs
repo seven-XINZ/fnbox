@@ -21,6 +21,7 @@ import { statSafe } from '../server/lib/util.js';
 import { parseCsv, createGeo, ipv4ToInt } from '../server/lib/map/geo.js';
 import { createReader, realIp, inCidrs } from '../server/lib/map/reader.js';
 import { createAggregator } from '../server/lib/map/agg.js';
+import { setRootEnabled, assertCommandAllowed } from '../server/lib/privilege.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = '/app/fnbox';
@@ -379,7 +380,7 @@ async function main() {
     body: JSON.stringify({ username: 'selftest-admin', password: 'local1234', role: 'admin' }),
   });
   const acd = await ac.json();
-  (ac.status === 200 && acd.account?.role === 'admin' ? ok : bad)('创建 FnBox 本地管理员账号', acd.account?.username || JSON.stringify(acd).slice(0, 100));
+  (ac.status === 200 && acd.account?.role === 'admin' ? ok : bad)('创建 fnbox 本地管理员账号', acd.account?.username || JSON.stringify(acd).slice(0, 100));
   const pub = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/accounts/public`);
   const pubd = await pub.json();
   (pub.status === 200 && (pubd.accounts || []).some((x) => x.username === 'selftest-admin') ? ok : bad)('其它账号登录入口可读到本地账号');
@@ -388,7 +389,7 @@ async function main() {
     body: JSON.stringify({ kind: 'account', username: 'selftest-admin', password: 'local1234' }),
   });
   const ald = await al.json();
-  (al.status === 200 && ald.role === 'admin' && ald.authMode === 'local-account' ? ok : bad)('FnBox 本地账号登录', JSON.stringify(ald).slice(0, 120));
+  (al.status === 200 && ald.role === 'admin' && ald.authMode === 'local-account' ? ok : bad)('fnbox 本地账号登录', JSON.stringify(ald).slice(0, 120));
 
   const rs = await fetch(`http://127.0.0.1:${port}${BASE}/api/auth/root`, { headers: authHeaders });
   const rsd = await rs.json();
@@ -648,6 +649,31 @@ async function main() {
   const badPath = await call('GET', '/api/jobs/not-exist', null, authHeaders);
   (badPath.status === 404 && badPath.data.code === 'ENOTFOUND' ? ok : bad)('统一错误码大写 ENOTFOUND', badPath.data.code);
 
+  /* Root 权限开关 */
+  console.log('\n[Root 权限开关]');
+  const sec0 = await call('GET', '/api/settings/security', null, authHeaders);
+  (sec0.status === 200 && sec0.data.security.enabled === true && typeof sec0.data.security.processRoot === 'boolean' ? ok : bad)('Root 权限状态可读', `enabled=${sec0.data.security?.enabled} processRoot=${sec0.data.security?.processRoot}`);
+  const offBad = await call('PUT', '/api/settings/security', { rootEnabled: false }, authHeaders);
+  (offBad.status === 400 && offBad.data.code === 'ECONFIRM' ? ok : bad)('关闭 Root 权限需确认词', offBad.data.code);
+  const rootOff = await call('PUT', '/api/settings/security', { rootEnabled: false, confirm: 'ROOT_OFF' }, authHeaders);
+  (rootOff.status === 200 && rootOff.data.security.enabled === false ? ok : bad)('Root 权限可关闭', `closed=${rootOff.data.closedTerminals}`);
+  const rootAfterOff = await call('GET', '/api/files?scope=root&path=%2F', null, authHeaders);
+  (rootAfterOff.status === 403 && rootAfterOff.data.code === 'EROOTDISABLED' ? ok : bad)('关闭后根目录层被拒', 'status=' + rootAfterOff.status);
+  const termAfterOff = await call('POST', '/api/terminal', {}, authHeaders);
+  (termAfterOff.status === 403 && termAfterOff.data.code === 'EROOTDISABLED' ? ok : bad)('关闭后终端被拒', 'status=' + termAfterOff.status);
+  const dockerAfterOff = await call('POST', '/api/docker/images/pull', { image: 'alpine:3.20' }, authHeaders);
+  (dockerAfterOff.status === 403 && dockerAfterOff.data.code === 'EROOTDISABLED' ? ok : bad)('关闭后镜像拉取被拒', 'status=' + dockerAfterOff.status);
+  const backupAfterOff = await call('POST', '/api/backups/x/run', { id: 'x' }, authHeaders);
+  (backupAfterOff.status === 403 && backupAfterOff.data.code === 'EROOTDISABLED' ? ok : bad)('关闭后备份任务被拒', 'status=' + backupAfterOff.status);
+  const rootsAfterOff = await call('POST', '/api/settings', { roots: ['/'] }, authHeaders);
+  (rootsAfterOff.status === 403 && rootsAfterOff.data.code === 'EROOTDISABLED' ? ok : bad)('关闭后修改授权目录被拒', 'status=' + rootsAfterOff.status);
+  const updateAfterOff = await call('POST', '/api/update/apply', { confirm: 'UPDATE_FNBOX' }, authHeaders);
+  (updateAfterOff.status === 403 && updateAfterOff.data.code === 'EROOTDISABLED' ? ok : bad)('关闭后自动更新被拒', 'status=' + updateAfterOff.status);
+  const rootOn = await call('PUT', '/api/settings/security', { rootEnabled: true, confirm: 'ROOT_ON' }, authHeaders);
+  (rootOn.status === 200 && rootOn.data.security.enabled === true ? ok : bad)('Root 权限可重新开启', '');
+  const rootAfterOn = await call('GET', '/api/files?scope=root&path=%2F', null, authHeaders);
+  (rootAfterOn.status === 200 ? ok : bad)('开启后根目录层恢复', 'status=' + rootAfterOn.status);
+
   /* M9 纯函数与聚合 */
   console.log('\n[M9 单元]');
   const m9dir = path.join(tmpRoot, 'm9');
@@ -680,6 +706,27 @@ async function main() {
   (tk.regions.length === 30 && tk.other.pv === 5 && Buffer.byteLength(JSON.stringify(tk)) <= 8192 ? ok : bad)('tick top30 + other / ≤8KB', `regions=${tk.regions.length} other=${tk.other.pv} bytes=${Buffer.byteLength(JSON.stringify(tk))}`);
   const m9sm = rag.summary('5m', 'block', 'world');
   (m9sm.total === 5 && m9sm.regions.length === 5 && m9sm.series.length === 60 ? ok : bad)('拦截档只换计数与配色语义', `block=${m9sm.total} series=${m9sm.series.length}`);
+
+  setRootEnabled(false);
+  let dockerReadOk = true;
+  try { assertCommandAllowed('docker', ['ps', '-a']); } catch { dockerReadOk = false; }
+  (dockerReadOk ? ok : bad)('关闭后 Docker 只读命令放行', 'docker ps');
+  let dockerWriteBlocked = false;
+  try { assertCommandAllowed('docker', ['run', 'alpine']); } catch (e) { dockerWriteBlocked = e.code === 'EROOTDISABLED'; }
+  (dockerWriteBlocked ? ok : bad)('关闭后 Docker 变更被拒', 'docker run');
+  let systemBlocked = false;
+  try { assertCommandAllowed('systemctl', ['restart', 'docker']); } catch (e) { systemBlocked = e.code === 'EROOTDISABLED'; }
+  (systemBlocked ? ok : bad)('关闭后 systemctl 被拒', 'systemctl');
+  let findBlocked = false;
+  try { assertCommandAllowed('find', ['/', '-delete']); } catch (e) { findBlocked = e.code === 'EROOTDISABLED'; }
+  (findBlocked ? ok : bad)('关闭后 find 变更被拒', 'find -delete');
+  let ipSetBlocked = false;
+  try { assertCommandAllowed('ip', ['link', 'set', 'eth0', 'down']); } catch (e) { ipSetBlocked = e.code === 'EROOTDISABLED'; }
+  (ipSetBlocked ? ok : bad)('关闭后 ip 变更被拒', 'ip link set');
+  let ipShowOk = true;
+  try { assertCommandAllowed('ip', ['addr', 'show']); } catch { ipShowOk = false; }
+  (ipShowOk ? ok : bad)('关闭后 ip 只读查询放行', 'ip addr show');
+  setRootEnabled(true);
 
   cleanup();
   finish();

@@ -320,7 +320,7 @@
           const b = $('#tm-takeover');
           b.className = 'badge ' + (takeover ? 'ok' : 'warn');
           b.textContent = takeover ? '已接管' : '未接管';
-          b.title = takeover ? 'AI 可读取 FnBox 只读上下文' : 'AI 只使用你输入的终端输出';
+          b.title = takeover ? 'AI 可读取 fnbox 只读上下文' : 'AI 只使用你输入的终端输出';
         } catch (e) {
           providerSel.innerHTML = '<option value="">读取失败</option>';
         }

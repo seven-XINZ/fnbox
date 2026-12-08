@@ -1,13 +1,13 @@
-# FnBox 第三方与开源许可清单
+# fnbox 第三方与开源许可清单
 
 版本：1.0  
 更新日期：2026-12-08
 
-FnBox 自身代码按 MIT 许可证发布，完整文本见 `LICENSE`。本文件列出随仓库分发、随安装包运行或由用户按需拉取的第三方组件与数据。各组件仍归其各自权利人所有，适用其各自许可证。
+fnbox 自身代码按 MIT 许可证发布，完整文本见 `LICENSE`。本文件列出随仓库分发、随安装包运行或由用户按需拉取的第三方组件与数据。各组件仍归其各自权利人所有，适用其各自许可证。
 
 ## 1. 随仓库/安装包分发
 
-### 1.1 FnBox 代码
+### 1.1 fnbox 代码
 
 - 许可证：MIT
 - 版权：Copyright (c) 2026 seven/xinz
@@ -25,13 +25,11 @@ FnBox 自身代码按 MIT 许可证发布，完整文本见 `LICENSE`。本文�
 
 如果你从源码仓库再分发 `docs/fnbox-regions.csv`，请保留本声明与 Apache-2.0 文本，并注明是否修改。
 
-### 1.3 原生 token shim（当前 x86 包包含，需处理）
+### 1.3 原生 token shim（已移除）
 
-- 文件：`server/lib/check_token_shim.so`
-- 用途：x86-64 下 `LD_PRELOAD` 到 fnOS `/usr/trim/bin/check_token`，做符号转发
-- 源码/构建脚本：仓库中**没有**
-- 许可证：**未声明**
-- 结论：上架前应删除，或补齐源码、构建脚本、许可证与 SBOM。详见 `docs/app-store/上架合规审查.md`
+- 原文件：`server/lib/check_token_shim.so`
+- 原用途：x86-64 下 `LD_PRELOAD` 到 fnOS `/usr/trim/bin/check_token`，做符号转发
+- 现状：因源码、构建脚本与许可证缺失，1.19.1 已从仓库和安装包移除；token 登录失败时回落到 fnOS WebSocket `tokenLogin`。
 
 ### 1.4 图标与地图 SVG
 
@@ -41,13 +39,13 @@ FnBox 自身代码按 MIT 许可证发布，完整文本见 `LICENSE`。本文�
 
 ### 1.5 运行时
 
-- Node.js：由 fnOS 依赖应用 `nodejs_v22` 提供，不随 FnBox 打包
+- Node.js：由 fnOS 依赖应用 `nodejs_v22` 提供，不随 fnbox 打包
 - 系统命令：`docker`、`smartctl`、`systemctl`、`journalctl`、`rsync`、`iptables`/`nft`、`openssl` 等由 fnOS 系统提供
 - 前端：原生 ES Module、CSS、SVG，无 npm 运行时依赖、无 CDN
 
 ## 2. 用户按需拉取的第三方镜像
 
-应用中心内置 26 个 Docker 模板。FnBox 只生成 Compose 配置，镜像由 Docker 从对应仓库拉取，**不随 FnBox 安装包分发**。每个镜像适用其自身许可证，常见包括 Apache-2.0、MIT、GPL、AGPL 或商业许可。
+应用中心内置 26 个 Docker 模板。fnbox 只生成 Compose 配置，镜像由 Docker 从对应仓库拉取，**不随 fnbox 安装包分发**。每个镜像适用其自身许可证，常见包括 Apache-2.0、MIT、GPL、AGPL 或商业许可。
 
 | 模板 | 默认镜像 | 备注 |
 | --- | --- | --- |
@@ -78,7 +76,7 @@ FnBox 自身代码按 MIT 许可证发布，完整文本见 `LICENSE`。本文�
 | Home Assistant | `ghcr.io/home-assistant/home-assistant:stable` | Apache-2.0 |
 | Emby | `emby/embyserver:latest` | **商业软件，需自行取得授权**；社区镜像 `amilys/embyserver` 另计 |
 
-> 上表许可证是常见声明，不构成法律确认。镜像标签可能变化，实际许可证以拉取到的镜像内 `LICENSE` 与其仓库为准。FnBox 不拦截自定义镜像，也不背书其授权、完整性与供应链安全。
+> 上表许可证是常见声明，不构成法律确认。镜像标签可能变化，实际许可证以拉取到的镜像内 `LICENSE` 与其仓库为准。fnbox 不拦截自定义镜像，也不背书其授权、完整性与供应链安全。
 
 ## 3. 媒体生态项目（链接/模板，不随包分发）
 
@@ -89,7 +87,7 @@ FnBox 自身代码按 MIT 许可证发布，完整文本见 `LICENSE`。本文�
 - MoviePilot V3 / MoviePilot V3 全栈、IYUU Plus、NAS-Tools
 - AniBox、fnmedia-ext、fnmedia-ext-turbo、fnos_media_ext、xieyin、fnos-media-suite、SmartStrm、feiying、danmu_api、fntv-electron、fnos_tv_danmu
 
-其中 Emby、Plex 为商业软件，FnBox 不提供授权、破解或官方分发；请通过其官方渠道取得许可。
+其中 Emby、Plex 为商业软件，fnbox 不提供授权、破解或官方分发；请通过其官方渠道取得许可。
 
 ## 4. 外部服务
 
@@ -113,7 +111,7 @@ Open-Meteo 署名已显示在仪表盘天气卡，链接到 https://open-meteo.c
 
 ## 6. 再分发注意事项
 
-如果你分发 FnBox 的修改版或安装包：
+如果你分发 fnbox 的修改版或安装包：
 
 1. 保留 `LICENSE`、本文件、`EULA.md`、`PRIVACY.md`；
 2. 保留 MIT 版权与许可声明；

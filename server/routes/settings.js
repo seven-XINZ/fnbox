@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { setRootEnabled } from '../lib/privilege.js';
+import * as terminal from '../lib/terminal.js';
 
 export default function routes(ctx) {
   return [
@@ -18,10 +20,53 @@ export default function routes(ctx) {
       },
     },
     {
+      method: 'GET',
+      path: '/api/settings/security',
+      perm: 'settings.read',
+      handler: async (req, res) => {
+        ctx.json(res, { ok: true, security: ctx.rootState() });
+      },
+    },
+    {
+      method: 'PUT',
+      path: '/api/settings/security',
+      perm: 'settings.root.write',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        if (typeof body.rootEnabled !== 'boolean') {
+          throw Object.assign(new Error('rootEnabled 必须是布尔值'), { status: 400, code: 'EINVAL' });
+        }
+        const before = ctx.rootState();
+        if (body.rootEnabled && !before.canEnable) {
+          throw Object.assign(new Error('当前进程不是 root，无法开启 Root 权限'), { status: 409, code: 'EROOTUNAVAILABLE' });
+        }
+        if (body.rootEnabled && body.confirm !== 'ROOT_ON') {
+          throw Object.assign(new Error('开启 Root 权限需要确认词 ROOT_ON'), { status: 400, code: 'ECONFIRM' });
+        }
+        if (!body.rootEnabled && body.confirm !== 'ROOT_OFF') {
+          throw Object.assign(new Error('关闭 Root 权限需要确认词 ROOT_OFF'), { status: 400, code: 'ECONFIRM' });
+        }
+        const settings = ctx.store.get('settings');
+        settings.security = { ...(settings.security || {}), rootEnabled: body.rootEnabled };
+        ctx.store.set('settings', settings);
+        setRootEnabled(body.rootEnabled);
+        let closed = 0;
+        if (!body.rootEnabled) closed = terminal.closeAll('root-disabled');
+        const after = ctx.rootState();
+        ctx.audit('切换 Root 权限', body.rootEnabled ? '开启系统级操作' : `关闭系统级操作 · 结束终端 ${closed} 个`, {
+          who: 'admin', danger: !body.rootEnabled, before, after,
+        });
+        ctx.json(res, { ok: true, security: after, closedTerminals: closed });
+      },
+    },
+    {
       method: 'POST',
       path: '/api/settings',
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
+        if (body.roots !== undefined && !ctx.rootEnabled()) {
+          throw Object.assign(new Error('Root 权限已关闭：不能修改授权目录'), { status: 403, code: 'EROOTDISABLED' });
+        }
         const settings = ctx.store.get('settings');
         const allowed = ['theme', 'accent', 'background', 'backgroundOpacity', 'refreshSec', 'dangerConfirm', 'notify', 'catalogAutoUpdate', 'roots', 'paths'];
         for (const k of allowed) {

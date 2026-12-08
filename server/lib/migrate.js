@@ -3,7 +3,7 @@ import path from 'node:path';
 
 /**
  * 配置 schema 幂等迁移。
- * 只迁移 FnBox 自己的 JSON 配置，不改 fnOS 配置；迁移前复制到 backups/，失败不覆盖原文件。
+ * 只迁移 fnbox 自己的 JSON 配置，不改 fnOS 配置；迁移前复制到 backups/，失败不覆盖原文件。
  */
 export const CURRENT_SCHEMA = 1;
 

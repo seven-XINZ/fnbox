@@ -1,4 +1,4 @@
-/* 飞牛管家 应用外壳与路由 */
+/* fnbox 应用外壳与路由 */
 (function () {
   const $ = (s) => document.querySelector(s);
   let CSRF = '';
@@ -171,7 +171,7 @@
     const meta = PAGES[page] || [page, ''];
     $('#page-title').textContent = meta[0];
     $('#page-sub').textContent = meta[1];
-    document.title = `${meta[0]} · 飞牛管家`;
+    document.title = `${meta[0]} · fnbox`;
   }
 
   function updatePills(dash) {
@@ -378,7 +378,7 @@
         });
       });
       applyNavFilter();
-      document.title = '飞牛管家';
+      document.title = 'fnbox';
       const ui = s.ui || {};
       applyUi(ui);
       api('/api/settings').then((r) => applyUi(r.settings || {})).catch(() => {});

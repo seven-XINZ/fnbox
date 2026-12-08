@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>登录 · 飞牛管家 FnBox</title>
+<title>登录 · fnbox</title>
 <link rel="stylesheet" href="app.css" />
 </head>
 <body class="login-body">
 <div class="login-wrap">
   <div class="login-card">
     <div class="login-logo">FB</div>
-    <h1>飞牛管家</h1>
-    <p class="login-sub" id="login-sub">FnBox · fnOS 全范围管理助手</p>
+    <h1>fnbox</h1>
+    <p class="login-sub" id="login-sub">fnbox · fnOS 全范围管理助手</p>
 
     <div class="nas-box" id="nas-box">
       <form id="fnos-form">
@@ -25,7 +25,7 @@
         </label>
         <button class="btn primary login-btn" type="submit" id="nas-btn">使用 NAS 账号登录</button>
       </form>
-      <div class="nas-note" id="nas-note">账号密码只在本次请求中交给本机 fnOS 校验；FnBox 只保存会话，不落盘密码。</div>
+      <div class="nas-note" id="nas-note">账号密码只在本次请求中交给本机 fnOS 校验；fnbox 只保存会话，不落盘密码。</div>
     </div>
 
     <div class="login-or"><span>或</span></div>
@@ -35,20 +35,20 @@
 
     <form id="account-form" class="account-form" style="display:none">
       <label class="fld">
-        <span>FnBox 账号</span>
+        <span>fnbox 账号</span>
         <select id="account-select" autocomplete="username"></select>
       </label>
       <label class="fld">
         <span>密码</span>
-        <input type="password" id="account-pwd" placeholder="请输入 FnBox 本地密码" autocomplete="current-password" />
+        <input type="password" id="account-pwd" placeholder="请输入 fnbox 本地密码" autocomplete="current-password" />
       </label>
-      <button class="btn primary login-btn" type="submit" id="account-btn">登录 FnBox</button>
+      <button class="btn primary login-btn" type="submit" id="account-btn">登录 fnbox</button>
       <button class="login-switch" type="button" id="back-nas">返回 NAS 账号登录</button>
     </form>
 
     <div class="login-foot" id="login-foot">
       开发者 / 发布者：<b>seven/xinz</b><br>
-      FnBox：<a href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener">github.com/seven-XINZ/fnbox</a><br>
+      fnbox：<a href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener">github.com/seven-XINZ/fnbox</a><br>
       MoviePilot 栈：<a href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener">moviepilot-v3-stack</a>
     </div>
   </div>
@@ -145,7 +145,7 @@
       var list = (r.d && r.d.accounts) || [];
       sel.innerHTML = list.length
         ? list.map(function (a) { return '<option value="' + a.username.replace(/"/g, '&quot;') + '">' + a.username.replace(/</g, '&lt;') + '</option>'; }).join('')
-        : '<option value="">尚未创建 FnBox 其它账号</option>';
+        : '<option value="">尚未创建 fnbox 其它账号</option>';
       accountBtn.disabled = !list.length;
       return list;
     }).catch(function () { return []; });
@@ -158,7 +158,7 @@
     if (session.user && fnosUser) fnosUser.value = session.user;
     if (session.fnosAuthEnabled) {
       showPanel('nas');
-      sub.textContent = session.serverName ? session.serverName + ' · FnBox' : 'FnBox · fnOS 全范围管理助手';
+      sub.textContent = session.serverName ? session.serverName + ' · fnbox' : 'fnbox · fnOS 全范围管理助手';
     } else {
       nasBox.style.display = 'none';
       otherBtn.style.display = 'none';
@@ -185,7 +185,7 @@
   accountForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var u = sel.value;
-    if (!u) { msg('请先在 FnBox 设置中创建其它账号'); return; }
+    if (!u) { msg('请先在 fnbox 设置中创建其它账号'); return; }
     login({ kind: 'account', username: u, password: accountPwd.value });
   });
   if (!session) oauthError();

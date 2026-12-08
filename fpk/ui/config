@@ -1,7 +1,7 @@
 {
   ".url": {
     "fnbox.main": {
-      "title": "飞牛管家",
+      "title": "fnbox",
       "icon": "images/icon_{0}.png",
       "type": "iframe",
       "protocol": "",

@@ -1,11 +1,12 @@
 /**
- * FnBox 受控终端：固定 shell、无任意命令参数、仅 admin。
+ * fnbox 受控终端：固定 shell、无任意命令参数、仅 admin。
  * 优先用 `script` 分配 PTY；没有 script 时降级为 bash/sh 管道。
  * 输出保留 ANSI 原始字节，前端自行渲染；服务端只做长度裁剪。
  */
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { which } from './util.js';
+import { rootEnabled, rootDisabledError } from './privilege.js';
 
 const MAX_SESSIONS = 4;
 const MAX_PER_OWNER = 2;
@@ -55,6 +56,7 @@ function ownerOf(session) {
 }
 
 export function create(ctx, session) {
+  if (!rootEnabled()) throw rootDisabledError('打开终端');
   const now = Date.now();
   for (const [id, s] of sessions) if (!s.alive && now - s.lastAt > 5 * 60 * 1000) sessions.delete(id);
   const total = [...sessions.values()].filter((s) => s.alive).length;
@@ -95,6 +97,20 @@ export function create(ctx, session) {
 
 function info(rec) {
   return { id: rec.id, shell: rec.shell, pid: rec.pid, alive: rec.alive, createdAt: rec.createdAt, lastAt: rec.lastAt, bytes: rec.bytes, chunks: rec.chunks.length, seq: seqGlobal };
+}
+
+export function closeAll(reason = 'root-disabled') {
+  let n = 0;
+  for (const rec of sessions.values()) {
+    if (!rec.alive) continue;
+    try { rec.proc.kill('SIGTERM'); } catch {}
+    rec.alive = false;
+    push(rec, `\n[Root 权限已关闭，终端会话被结束：${reason}]\n`);
+    for (const sse of rec.clients) { try { sse.send('exit', { session: rec.id, code: null, signal: 'SIGTERM', reason }); } catch {} }
+    rec.clients.clear();
+    n++;
+  }
+  return n;
 }
 
 export function list(session) {

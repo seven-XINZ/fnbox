@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { sh, which } from './util.js';
 import { probe as probeGuard } from './guard.js';
+import { rootEnabled } from './privilege.js';
 
 /**
  * 能力探测：所有功能在缺依赖时优雅降级，不阻塞启动。
@@ -28,7 +29,7 @@ export async function probe() {
     procfs: fs.existsSync('/proc/stat'),
     sysfs: fs.existsSync('/sys/class'),
     unixSocket: true,
-    root: typeof process.getuid === 'function' ? process.getuid() === 0 : false,
+    root: rootEnabled(),
   };
 
   const dockerBin = which('docker');
@@ -88,7 +89,7 @@ export function summary(caps) {
   items.push({ key: 'fnos', label: 'fnOS', ok: caps.fnos, detail: caps.fnos ? '原生环境' : '通用 Linux' });
   items.push({ key: 'guard', label: 'IP 防护', ok: !!caps.guard && caps.guard.ok, detail: caps.guard ? (caps.guard.ok ? `名单 ${caps.guard.deny} 条` : `${caps.guard.status} · ${caps.guard.code}`) : '未探测' });
   items.push({ key: 'compose', label: 'Docker Compose', ok: !!caps.dockerCompose, detail: caps.dockerCompose ? '可用' : '未检测到' });
-  items.push({ key: 'root', label: 'root', ok: !!caps.root, detail: caps.root ? '已以 root 运行' : '非 root 运行' });
+  items.push({ key: 'root', label: 'root', ok: !!caps.root, detail: caps.root ? 'Root 权限已开启' : 'Root 权限已关闭/非 root' });
   items.push({ key: 'mapGeo', label: '归属地库', ok: null, detail: '按地图页按需探测' });
   items.push({ key: 'openresty', label: 'OpenResty', ok: null, detail: '按站点页按需探测' });
   return items;

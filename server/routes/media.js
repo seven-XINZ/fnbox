@@ -222,7 +222,7 @@ async function overview(ctx) {
 
   const dockerHits = detectFromContainers(containers);
 
-  // 自动识别并纳入管理：只写入 FnBox 自己的接管记录，不停止、不重建、不改原 Compose。
+  // 自动识别并纳入管理：只写入 fnbox 自己的接管记录，不停止、不重建、不改原 Compose。
   if (dockerHits.length) {
     let changed = false;
     for (const hit of dockerHits) {
@@ -643,7 +643,7 @@ export default function routes(ctx) {
         });
         runDeploy(ctx, entry, 'up');
         const imageNotice = imageSource !== 'official'
-          ? '安装任务已启动；社区/自定义镜像：FnBox 不背书第三方授权与供应链，请自行确认来源和兼容性'
+          ? '安装任务已启动；社区/自定义镜像：fnbox 不背书第三方授权与供应链，请自行确认来源和兼容性'
           : crossFsWarning ? '安装任务已启动；' + crossFsWarning
             : '';
         ctx.json(res, { ok: true, entry, compose, imageNotice, crossFsWarning, imageSource });

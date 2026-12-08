@@ -5,8 +5,8 @@ import { readJson, writeJson } from './util.js';
 import { hashPassword, verifyPassword } from './security.js';
 
 /**
- * FnBox 本地账号。
- * 这些账号只用于 FnBox 自身登录，不会写入 fnOS 用户库；
+ * fnbox 本地账号。
+ * 这些账号只用于 fnbox 自身登录，不会写入 fnOS 用户库；
  * NAS 账号仍由 fnOS 原生登录/一键 SSO 负责。
  */
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{2,32}$/;

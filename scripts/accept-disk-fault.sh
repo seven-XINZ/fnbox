@@ -149,7 +149,7 @@ else
 fi
 
 cat >"$REPORT" <<EOF
-# FnBox 磁盘故障验收
+# fnbox 磁盘故障验收
 
 - 时间：$(date -Iseconds)
 - 主机：$(hostname)
@@ -182,7 +182,7 @@ cat >"$REPORT" <<EOF
 - [ ] 物理盘拔盘/掉线后，媒体根 API 返回 \`EDISK_OFFLINE\`
 - [ ] 真实只读存储（快照回滚、写保护）返回 \`EDISK_READONLY\`
 - [ ] 双盘跨盘迁移中断后，Job 记录 \`reason=io_error\` 或 \`hash_mismatch\`，审计可用 \`diskRef\` 定位
-- [ ] fnOS 存储管理器重建挂载点后，FnBox 无需重启即可恢复读
+- [ ] fnOS 存储管理器重建挂载点后，fnbox 无需重启即可恢复读
 
 EOF
 

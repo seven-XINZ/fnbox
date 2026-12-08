@@ -18,6 +18,13 @@ FnBox 1.5.0 起以 **root 运行**（1.6.0 延续），但 root 只用于完成 
 - **资源边界**：统一 `timeout` 与 `maxBuffer`，超时/超限返回结构化错误，供页面显示。
 - **审计**：调用方写入动作、参数摘要与结果；审计条目含 `uid`，root 操作单独标记 `root: true`。
 
+## 2.1 Root 权限开关（1.19.1）
+
+- 设置页「Root 权限」开关由管理员控制应用层系统特权，默认开启。
+- `PUT /api/settings/security` 需 `ROOT_ON` / `ROOT_OFF` 确认词；关闭时结束终端并审计。
+- 关闭后 `server/lib/exec.js` 拒绝变更类命令，`scope=root/all` 文件访问 403，终端创建 403；只保留只读监控与 Docker 只读查询。
+- 该开关不改变进程身份；安装包仍按 `run-as: root` 启动。
+
 ## 3. root 下的四道闸
 
 1. **网络面**：只监听 `127.0.0.1:8621` 与 fnOS 注入的 unix socket，不监听 `0.0.0.0`；外部访问由 fnOS 网关完成鉴权。

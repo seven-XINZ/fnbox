@@ -109,7 +109,7 @@
         if (!w) return;
         if (scope === 'all') {
           w.style.display = '';
-          w.innerHTML = `${icon('warning', 14)} 全盘可写：FnBox 以 root 运行，删除、覆盖和移动会直接影响系统。请只操作你确认的路径。`;
+          w.innerHTML = `${icon('warning', 14)} 全盘可写：fnbox 以 root 运行，删除、覆盖和移动会直接影响系统。请只操作你确认的路径。`;
         } else {
           w.style.display = 'none';
         }

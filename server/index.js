@@ -20,6 +20,7 @@ import { FnOSManager } from './lib/fnosmgr.js';
 import { normalizeRoots, autoRoots, which } from './lib/util.js';
 import { listLocalUsers } from './lib/localusers.js';
 import { authEnabled, sessionFrom } from './lib/security.js';
+import { setRootEnabled, rootEnabled, rootState, requireRoot, assertRouteAllowed } from './lib/privilege.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -66,6 +67,10 @@ function isLoopbackPeer(addr) {
 const store = new Store(DATA_DIR);
 const fnos = new FnOSManager(DATA_DIR);
 
+/* Root 权限开关：设置缺失时保持旧版行为；实际系统权限由进程身份决定，开关只做应用层闸门。 */
+const initialSecurity = store.get('settings')?.security || {};
+setRootEnabled(initialSecurity.rootEnabled !== false);
+
 /* ---------------- 授权目录 ---------------- */
 function loadRoots() {
   const fromEnv = process.env.SS_ROOTS ? process.env.SS_ROOTS.split(':') : null;
@@ -102,7 +107,7 @@ function sendV1Json(res, body, status) {
 const ctx = {
   version: PKG.version,
   appName: 'fnbox',
-  displayName: '飞牛管家',
+  displayName: 'fnbox',
   root: ROOT,
   dataDir: DATA_DIR,
   etcDir: ETC_DIR,
@@ -121,6 +126,9 @@ const ctx = {
   jobs,
   dashboard: (session) => buildDashboard(ctx, session),
   authEnabled: () => authEnabled(AUTH_FILE),
+  rootEnabled,
+  rootState,
+  requireRoot,
   json: sendV1Json,
   error: sendError,
   text: sendText,
@@ -469,6 +477,7 @@ async function handle(req, res) {
     route.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1])));
 
     try {
+      assertRouteAllowed(req.method, urlPath, route.perm, route.previewRead);
       await route.handler(req, res, params, { qs, session, ctx });
       if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
         ctx.events.publish('change', { method: req.method, path: urlPath, scope: urlPath.split('/')[2] || '', at: Date.now() });

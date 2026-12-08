@@ -21,7 +21,7 @@ import {
  * 登录模型：
  * - NAS 一键登录：浏览器已登录 fnOS 时，用 `ost/osrt` 令牌向本机 token 服务换取身份，
  *   不需要再次输入飞牛密码；授权由 fnOS 原生会话完成。
- * - FnBox 其他账号：仅用于 FnBox 自身，账号在「设置 → 本地账号」创建，不写入 fnOS。
+ * - fnbox 其他账号：仅用于 fnbox 自身，账号在「设置 → 本地账号」创建，不写入 fnOS。
  * - fnOS 账号密码登录：保留给没有桌面会话、但知道管理员密码的场景。
  * - 本机访问密码：未接管 fnOS 时的兼容模式。
  */
@@ -143,12 +143,12 @@ export default function routes(ctx) {
       },
     },
     {
-      /* 第一步：返回 fnOS 原生 /signin 授权地址。与飞牛影视一致，不把飞牛密码交给 FnBox。 */
+      /* 第一步：返回 fnOS 原生 /signin 授权地址。与飞牛影视一致，不把飞牛密码交给 fnbox。 */
       method: 'GET',
       path: '/api/login/nas/start',
       handler: async (req, res, _p, { qs }) => {
         const origin = sanitizeOrigin(qs.get('origin') || '', req) || oauthOrigin(req);
-        if (!origin) throw Object.assign(new Error('无法确定 FnBox 访问地址'), { status: 400, code: 'NO_ORIGIN' });
+        if (!origin) throw Object.assign(new Error('无法确定 fnbox 访问地址'), { status: 400, code: 'NO_ORIGIN' });
         const base = String(process.env.SS_BASE || '/app/fnbox').replace(/\/+$/, '');
         const redirectUri = `${origin}${base}/api/login/nas/oauth`;
         const state = createOAuthState(origin, redirectUri);
@@ -231,26 +231,26 @@ export default function routes(ctx) {
 
         /* ---- NAS 桌面一键登录：只接受浏览器已有的 fnOS 会话 ---- */
         if (kind === 'nas' || kind === 'nas-sso') {
-          if (!fnosOn) throw Object.assign(new Error('当前版本未检测到本机 fnOS 认证，请使用 FnBox 本地账号登录'), { status: 400, code: 'NAS_SSO_OFF' });
+          if (!fnosOn) throw Object.assign(new Error('当前版本未检测到本机 fnOS 认证，请使用 fnbox 本地账号登录'), { status: 400, code: 'NAS_SSO_OFF' });
           const who = await nasIdentity(req);
           if (!who) {
             ctx.audit('登录失败', `未检测到 fnOS 会话 来自 ${ip}`);
-            throw Object.assign(new Error('未检测到飞牛登录状态，请从飞牛桌面重新打开 FnBox'), { status: 401, code: 'NO_NAS_SESSION' });
+            throw Object.assign(new Error('未检测到飞牛登录状态，请从飞牛桌面重新打开 fnbox'), { status: 401, code: 'NO_NAS_SESSION' });
           }
           const s = loginSession(ctx, res, req, who.user, 'nas-sso', who.admin ? 'admin' : 'viewer');
           ctx.json(res, { ok: true, role: s.role, user: s.user, csrf: s.csrf, authMode: 'fnos' });
           return;
         }
 
-        /* ---- FnBox 本地其他账号 ---- */
+        /* ---- fnbox 本地其他账号 ---- */
         if (kind === 'account' || body.account) {
           const username = String(body.username || body.account || '').trim();
           const password = loginPassword(body);
-          if (!username || !password) throw Object.assign(new Error('请输入 FnBox 账号与密码'), { status: 400 });
+          if (!username || !password) throw Object.assign(new Error('请输入 fnbox 账号与密码'), { status: 400 });
           const who = verifyLocalUser(ctx.etcDir, username, password);
           if (!who) {
             await new Promise((r) => setTimeout(r, 600));
-            throw Object.assign(new Error('FnBox 账号或密码错误'), { status: 401 });
+            throw Object.assign(new Error('fnbox 账号或密码错误'), { status: 401 });
           }
           const s = loginSession(ctx, res, req, who.username, 'fnbox-user', ['admin', 'operator', 'viewer'].includes(who.role) ? who.role : 'viewer');
           ctx.json(res, { ok: true, role: s.role, user: s.user, csrf: s.csrf, authMode: 'local-account' });
@@ -259,7 +259,7 @@ export default function routes(ctx) {
 
         /* ---- 飞牛账号密码（兼容没有桌面会话的场景） ---- */
         if (kind === 'fnos') {
-          if (!fnosOn) throw Object.assign(new Error('尚未配置 fnOS 连接，请使用 FnBox 账号登录'), { status: 400 });
+          if (!fnosOn) throw Object.assign(new Error('尚未配置 fnOS 连接，请使用 fnbox 账号登录'), { status: 400 });
           const username = String(body.username || '').trim();
           const password = loginPassword(body);
           if (!username || !password) throw Object.assign(new Error('请输入飞牛账号与密码'), { status: 400 });
@@ -277,7 +277,7 @@ export default function routes(ctx) {
         }
 
         /* ---- 兼容：本机访问密码 ---- */
-        if (fnosOn) throw Object.assign(new Error('权限由飞牛原生管理员账户接管，请使用 NAS 一键登录或 FnBox 账号'), { status: 403 });
+        if (fnosOn) throw Object.assign(new Error('权限由飞牛原生管理员账户接管，请使用 NAS 一键登录或 fnbox 账号'), { status: 403 });
         if (!localOn) {
           const s = loginSession(ctx, res, req, 'local', 'open', 'admin');
           ctx.json(res, { ok: true, role: 'admin', csrf: s.csrf, authMode: 'open' });
@@ -325,7 +325,7 @@ export default function routes(ctx) {
       },
     },
 
-    /* ---------------- FnBox 本地账号管理 ---------------- */
+    /* ---------------- fnbox 本地账号管理 ---------------- */
     {
       method: 'GET',
       path: '/api/auth/accounts',
@@ -339,7 +339,7 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const body = await ctx.readJson(req);
         const u = createLocalUser(ctx.etcDir, body);
-        ctx.audit('创建 FnBox 本地账号', `${u.username} · ${u.role}`);
+        ctx.audit('创建 fnbox 本地账号', `${u.username} · ${u.role}`);
         ctx.json(res, { ok: true, account: u });
       },
     },
@@ -349,7 +349,7 @@ export default function routes(ctx) {
       handler: async (req, res, params) => {
         const body = await ctx.readJson(req);
         const u = updateLocalUser(ctx.etcDir, params.id, body);
-        ctx.audit('更新 FnBox 本地账号', `${u.username} · ${u.role}`);
+        ctx.audit('更新 fnbox 本地账号', `${u.username} · ${u.role}`);
         ctx.json(res, { ok: true, account: u });
       },
     },
@@ -358,7 +358,7 @@ export default function routes(ctx) {
       path: '/api/auth/accounts/:id',
       handler: async (req, res, params) => {
         const u = deleteLocalUser(ctx.etcDir, params.id);
-        ctx.audit('删除 FnBox 本地账号', u.username);
+        ctx.audit('删除 fnbox 本地账号', u.username);
         ctx.json(res, { ok: true });
       },
     },
@@ -401,7 +401,7 @@ export default function routes(ctx) {
       path: '/api/auth/root',
       handler: async (req, res) => {
         await clearRootAuth(ctx.etcDir);
-        ctx.audit('清除 root 授权', '只删除 FnBox 保存的凭据');
+        ctx.audit('清除 root 授权', '只删除 fnbox 保存的凭据');
         ctx.json(res, { ok: true });
       },
     },

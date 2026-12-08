@@ -312,7 +312,7 @@ export default function routes(ctx) {
         const defaultImage = app.defaultImage || app.image || '';
         const image = safeText(body.image, 300) || defaultImage;
         const dataRaw = safeText(body.dataDir, 500);
-        let dirOk = true, dirDetail = '留空使用 FnBox 私有目录';
+        let dirOk = true, dirDetail = '留空使用 fnbox 私有目录';
         if (dataRaw) {
           const abs = dataRaw.startsWith('/') ? dataRaw : '/' + dataRaw;
           const roots = ctx.roots();
@@ -359,7 +359,7 @@ export default function routes(ctx) {
             const defaultImage = app.defaultImage || app.image || '';
         const communityImages = Array.isArray(app.communityImages) ? app.communityImages : [];
         const dataRaw = safeText(body.dataDir, 500);
-        let dirOk = true, dirDetail = '留空使用 FnBox 私有目录';
+        let dirOk = true, dirDetail = '留空使用 fnbox 私有目录';
         if (dataRaw) {
           const abs = dataRaw.startsWith('/') ? dataRaw : '/' + dataRaw;
           const roots = ctx.roots();
@@ -424,7 +424,7 @@ export default function routes(ctx) {
         if (dataDirRaw) {
           const abs = dataDirRaw.startsWith('/') ? dataDirRaw : '/' + dataDirRaw;
           const roots = ctx.roots();
-          if (!roots.length) throw Object.assign(new Error('尚未授权任何飞牛目录，无法把数据目录放到外部路径；请留空使用 FnBox 私有目录，或先在设置中授权'), { status: 403 });
+          if (!roots.length) throw Object.assign(new Error('尚未授权任何飞牛目录，无法把数据目录放到外部路径；请留空使用 fnbox 私有目录，或先在设置中授权'), { status: 403 });
           if (!roots.some((r) => abs === r || abs.startsWith(r + '/'))) {
             throw Object.assign(new Error('数据目录必须位于已授权的飞牛目录内'), { status: 403 });
           }

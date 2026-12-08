@@ -25,7 +25,7 @@ export const TEMPLATES = [
     website: 'https://jellyfin.org',
     docs: 'https://jellyfin.org/docs/general/installation/container/',
     desc: 'Emby 的开源分支，电影/剧集/音乐/有声书都能管，多用户、硬件转码、字幕与插件生态完整。',
-    guide: ['打开 http://NAS:8096，按首次向导创建管理员；媒体根已挂到容器 /media。', '控制台 → 媒体库 → 添加媒体库：电影选 /media/Movies，剧集选 /media/TV，音乐选 /media/Music。', '控制台 → 播放 → 转码：检测到 /dev/dri 时可启用硬件转码；Jellyfin 硬解不收费。', '控制台 → API 密钥 → 新建密钥，复制保存；回到 FnBox「连接配置」填地址 + 密钥，可建库与扫描。', '需要海报/字幕时在控制台配置元数据语言、OpenSubtitles 或本地字幕目录。'],
+    guide: ['打开 http://NAS:8096，按首次向导创建管理员；媒体根已挂到容器 /media。', '控制台 → 媒体库 → 添加媒体库：电影选 /media/Movies，剧集选 /media/TV，音乐选 /media/Music。', '控制台 → 播放 → 转码：检测到 /dev/dri 时可启用硬件转码；Jellyfin 硬解不收费。', '控制台 → API 密钥 → 新建密钥，复制保存；回到 fnbox「连接配置」填地址 + 密钥，可建库与扫描。', '需要海报/字幕时在控制台配置元数据语言、OpenSubtitles 或本地字幕目录。'],
     libs: [
       { type: 'movies', label: '电影', dir: 'Movies' },
       { type: 'tvshows', label: '剧集', dir: 'TV' },
@@ -54,7 +54,7 @@ export const TEMPLATES = [
     website: 'https://emby.media',
     docs: 'https://emby.media/docker-server.html',
     desc: '官方 Emby Server。基础媒体库、多用户与播放免费；硬件转码、影院模式等属于 Premiere 订阅能力。',
-    guide: ['打开 http://NAS:8097，按首次向导创建管理员；媒体根已只读挂到 /media。', '设置 → 媒体库 → 添加媒体库：电影 /media/Movies、剧集 /media/TV、音乐 /media/Music。', '设置 → 高级 → API 密钥 → 新建密钥；回到 FnBox「连接配置」填地址 + 密钥。', '硬件转码需要 Emby Premiere；FnBox 不内置破解/授权绕过版本，自定义镜像可填写第三方，风险自负。', '远程访问、影院模式、封面增强等属于 Premiere 或插件能力，按 Emby 官方文档配置。'],
+    guide: ['打开 http://NAS:8097，按首次向导创建管理员；媒体根已只读挂到 /media。', '设置 → 媒体库 → 添加媒体库：电影 /media/Movies、剧集 /media/TV、音乐 /media/Music。', '设置 → 高级 → API 密钥 → 新建密钥；回到 fnbox「连接配置」填地址 + 密钥。', '硬件转码需要 Emby Premiere；fnbox 不内置破解/授权绕过版本，自定义镜像可填写第三方，风险自负。', '远程访问、影院模式、封面增强等属于 Premiere 或插件能力，按 Emby 官方文档配置。'],
     libs: [
       { type: 'movies', label: '电影', dir: 'Movies' },
       { type: 'tvshows', label: '剧集', dir: 'TV' },
@@ -80,7 +80,7 @@ export const TEMPLATES = [
     website: 'https://www.plex.tv',
     docs: 'https://support.plex.tv/articles/200288586-installing-plex-media-server/',
     desc: '海报墙和客户端体验成熟，适合电视/手机多端。远程访问与硬件转码属于 Plex Pass 能力。',
-    guide: ['打开 http://NAS:32400，登录 Plex 账号；如安装时填了 Claim Token 会自动绑定服务器。', 'Plex 网页 → 管理媒体库 → 添加电影/剧集/音乐，路径分别选 /media/Movies、/media/TV、/media/Music。', '设置 → 网络 → 显示高级设置，确认远程访问与端口；需要公网访问时再配端口映射。', '获取 X-Plex-Token：Plex Web → 设置 → 网络/账号，或按官方 Claim 流程；回到 FnBox 填地址 + Token。', '硬件转码与移动端离线等属于 Plex Pass，按 Plex 官方文档配置。'],
+    guide: ['打开 http://NAS:32400，登录 Plex 账号；如安装时填了 Claim Token 会自动绑定服务器。', 'Plex 网页 → 管理媒体库 → 添加电影/剧集/音乐，路径分别选 /media/Movies、/media/TV、/media/Music。', '设置 → 网络 → 显示高级设置，确认远程访问与端口；需要公网访问时再配端口映射。', '获取 X-Plex-Token：Plex Web → 设置 → 网络/账号，或按官方 Claim 流程；回到 fnbox 填地址 + Token。', '硬件转码与移动端离线等属于 Plex Pass，按 Plex 官方文档配置。'],
     libs: [
       { type: 'movies', label: '电影', dir: 'Movies' },
       { type: 'tvshows', label: '剧集', dir: 'TV' },
@@ -109,7 +109,7 @@ export const TEMPLATES = [
     website: 'https://www.navidrome.org',
     docs: 'https://www.navidrome.org/docs/installation/docker/',
     desc: '轻量音乐服务器，兼容 Subsonic 协议，手机端可用 substreamer、play:Sub 等客户端。',
-    guide: ['打开 http://NAS:4533，首次启动后创建管理员账号。', '媒体根已挂到容器 /music；进入设置确认音乐目录，触发首次扫描。', 'Navidrome 兼容 Subsonic API，可用 substreamer、play:Sub、Symfonium 等客户端。', '如需转码/封面，按官方配置调整 ND_ENABLE... 环境变量；FnBox 当前只暴露 TZ。'],
+    guide: ['打开 http://NAS:4533，首次启动后创建管理员账号。', '媒体根已挂到容器 /music；进入设置确认音乐目录，触发首次扫描。', 'Navidrome 兼容 Subsonic API，可用 substreamer、play:Sub、Symfonium 等客户端。', '如需转码/封面，按官方配置调整 ND_ENABLE... 环境变量；fnbox 当前只暴露 TZ。'],
     libs: [{ type: 'music', label: '音乐', dir: 'Music' }],
     env: ['TZ'],
     hardware: false,
@@ -133,7 +133,7 @@ export const TEMPLATES = [
     website: 'https://www.audiobookshelf.org',
     docs: 'https://www.audiobookshelf.org/docs/',
     desc: '有声书与播客服务器，支持多用户、进度同步和移动端 App。',
-    guide: ['打开 http://NAS:13378，首次启动后创建管理员。', '添加 Library，类型选 Books 或 Podcasts，路径使用容器内 /media/Audiobooks。', '手机端安装 Audiobookshelf App，填 NAS 地址后用同一账号登录。', '设置 → API 密钥 可生成 Token；回到 FnBox「连接配置」填地址 + Token。'],
+    guide: ['打开 http://NAS:13378，首次启动后创建管理员。', '添加 Library，类型选 Books 或 Podcasts，路径使用容器内 /media/Audiobooks。', '手机端安装 Audiobookshelf App，填 NAS 地址后用同一账号登录。', '设置 → API 密钥 可生成 Token；回到 fnbox「连接配置」填地址 + Token。'],
     libs: [{ type: 'audiobooks', label: '有声书', dir: 'Audiobooks' }],
     env: ['TZ'],
     hardware: false,
@@ -333,7 +333,7 @@ export const TEMPLATES = [
     fixedPort: true,
     group: 'stack',
     name: 'MoviePilot V3 全栈',
-    vendor: 'seven-XINZ / FnBox 适配',
+    vendor: 'seven-XINZ / fnbox 适配',
     image: 'jxxghp/moviepilot-v3:latest',
     containerPort: 3000,
     defaultPort: 3000,
@@ -342,7 +342,7 @@ export const TEMPLATES = [
     api: 'none',
     website: 'https://github.com/seven-XINZ/moviepilot-v3-stack',
     docs: 'https://github.com/seven-XINZ/moviepilot-v3-stack',
-    desc: '把 seven-XINZ/moviepilot-v3-stack 的拓扑做成 FnBox 一键栈：MP V3 使用 host 网络直连本机组件，qBittorrent / Jackett / FlareSolverr 同样 host 网络，Emby 走 bridge；媒体根统一，端口固定，SubFinder Pro 可选。',
+    desc: '把 seven-XINZ/moviepilot-v3-stack 的拓扑做成 fnbox 一键栈：MP V3 使用 host 网络直连本机组件，qBittorrent / Jackett / FlareSolverr 同样 host 网络，Emby 走 bridge；媒体根统一，端口固定，SubFinder Pro 可选。',
     libs: [],
     dirs: ['Downloads', 'Movies', 'TV'],
     env: [],
@@ -355,7 +355,7 @@ export const TEMPLATES = [
       { id: 'flare', name: 'FlareSolverr', port: 8191, default: true, note: '给 Jackett 过 Cloudflare', image: 'ghcr.io/flaresolverr/flaresolverr:latest' },
       { id: 'subfinder', name: 'SubFinder Pro', port: 19040, default: false, note: '社区镜像，字幕自动查找，可选', image: 'gwfooter/subfinder-pro:latest' },
     ],
-    warning: '这是 FnBox 对 seven-XINZ/moviepilot-v3-stack 的适配版：沿用 host 网络与统一媒体根，但把 Emby 换成官方镜像、qBittorrent 换成 LinuxServer 官方镜像，并去掉 AUTH_SITE / IYUU_SIGN / PUID=0 等博客口径。SubFinder Pro 是社区镜像，默认不勾选。',
+    warning: '这是 fnbox 对 seven-XINZ/moviepilot-v3-stack 的适配版：沿用 host 网络与统一媒体根，但把 Emby 换成官方镜像、qBittorrent 换成 LinuxServer 官方镜像，并去掉 AUTH_SITE / IYUU_SIGN / PUID=0 等博客口径。SubFinder Pro 是社区镜像，默认不勾选。',
     guide: [
       '首次打开 MoviePilot 3000 完成管理员初始化并生成 API Key。',
       'qBittorrent 18080 首次登录后改密码；MP 下载器填 http://127.0.0.1:18080（host 网络）。',
@@ -446,7 +446,7 @@ export function resolveMediaImage(tpl, opt = {}) {
   if (imageSource === 'custom') {
     const check = validateImageRef(custom);
     if (!check.ok) return { ok: false, reason: check.reason, code: 'EIMAGEINVALID' };
-    return { ok: true, image: custom, imageSource: 'custom', communityNote: '自定义镜像：使用者自行确认来源、授权与供应链', license: '', risk: '自定义镜像未经 FnBox 验证', digest: check.digest };
+    return { ok: true, image: custom, imageSource: 'custom', communityNote: '自定义镜像：使用者自行确认来源、授权与供应链', license: '', risk: '自定义镜像未经 fnbox 验证', digest: check.digest };
   }
   const list = tpl.communityImages || [];
   const wanted = String(opt.communityImage || '').trim();
@@ -548,7 +548,7 @@ export function buildCompose(tpl, opt) {
   if (tpl.id === 'mpstack') {
     const list = Array.isArray(components) ? components.map(String) : ['emby', 'qb', 'jackett', 'flare'];
     const has = (id) => list.includes(id);
-    let out = `# 由 FnBox 媒体中心生成：${tpl.name}（seven-XINZ/moviepilot-v3-stack 适配）\nservices:\n  moviepilot:\n    image: ${img('mp', tpl.image)}\n    container_name: fnbox-stack-moviepilot\n    hostname: moviepilot-v3\n    network_mode: host\n    restart: always\n    stdin_open: true\n    tty: true\n    stop_grace_period: 120s\n    volumes:\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}      - "${q(path.join(configRoot, 'moviepilot'))}:/config"\n      - "${q(path.join(configRoot, 'core'))}:/moviepilot/.cloakbrowser"\n    environment:\n      - "NGINX_PORT=3000"\n      - "PORT=3001"\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
+    let out = `# 由 fnbox 媒体中心生成：${tpl.name}（seven-XINZ/moviepilot-v3-stack 适配）\nservices:\n  moviepilot:\n    image: ${img('mp', tpl.image)}\n    container_name: fnbox-stack-moviepilot\n    hostname: moviepilot-v3\n    network_mode: host\n    restart: always\n    stdin_open: true\n    tty: true\n    stop_grace_period: 120s\n    volumes:\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}      - "${q(path.join(configRoot, 'moviepilot'))}:/config"\n      - "${q(path.join(configRoot, 'core'))}:/moviepilot/.cloakbrowser"\n    environment:\n      - "NGINX_PORT=3000"\n      - "PORT=3001"\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
     if (has('emby')) {
       out += `  emby:\n    image: ${img('emby', 'emby/embyserver:latest')}\n    container_name: fnbox-stack-emby\n    restart: unless-stopped\n    network_mode: bridge\n    ports:\n      - "8096:8096"\n      - "8920:8920"\n    volumes:\n${aggregateMounts(':ro').map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}      - "${q(path.join(configRoot, 'emby'))}:/config"\n    environment:\n      - "UID=${puid}"\n      - "GID=${pgid}"\n      - "TZ=${q(timezone)}"\n`;
       if (hardware) out += `    devices:\n      - "/dev/dri:/dev/dri"\n`;
@@ -569,32 +569,32 @@ export function buildCompose(tpl, opt) {
   }
 
   if (tpl.id === 'qbittorrent') {
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  qbittorrent:\n    image: ${primaryImage}\n    container_name: fnbox-media-qbittorrent\n    restart: unless-stopped\n    ports:\n      - "${port}:${port}"\n      - "6881:6881"\n      - "6881:6881/udp"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(downloadsRoot, 'Downloads'))}:/downloads"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "WEBUI_PORT=${port}"\n      - "TORRENTING_PORT=6881"\n`;
+    return `# 由 fnbox 媒体中心生成：${tpl.name}\nservices:\n  qbittorrent:\n    image: ${primaryImage}\n    container_name: fnbox-media-qbittorrent\n    restart: unless-stopped\n    ports:\n      - "${port}:${port}"\n      - "6881:6881"\n      - "6881:6881/udp"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(downloadsRoot, 'Downloads'))}:/downloads"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "WEBUI_PORT=${port}"\n      - "TORRENTING_PORT=6881"\n`;
   }
 
   if (tpl.id === 'transmission') {
     const auth = username ? `      - "USER=${q(username)}"\n      - "PASS=${q(password)}"\n` : '';
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  transmission:\n    image: ${primaryImage}\n    container_name: fnbox-media-transmission\n    restart: unless-stopped\n    ports:\n      - "${port}:9091"\n      - "51413:51413"\n      - "51413:51413/udp"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(downloadsRoot, 'Downloads'))}:/downloads"\n      - "${q(path.join(configRoot, 'watch'))}:/watch"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "PEERPORT=51413"\n${auth}`;
+    return `# 由 fnbox 媒体中心生成：${tpl.name}\nservices:\n  transmission:\n    image: ${primaryImage}\n    container_name: fnbox-media-transmission\n    restart: unless-stopped\n    ports:\n      - "${port}:9091"\n      - "51413:51413"\n      - "51413:51413/udp"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(downloadsRoot, 'Downloads'))}:/downloads"\n      - "${q(path.join(configRoot, 'watch'))}:/watch"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "PEERPORT=51413"\n${auth}`;
   }
 
   if (tpl.id === 'jackett') {
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  jackett:\n    image: ${primaryImage}\n    container_name: fnbox-media-jackett\n    restart: unless-stopped\n    ports:\n      - "${port}:9117"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "AUTO_UPDATE=true"\n`;
+    return `# 由 fnbox 媒体中心生成：${tpl.name}\nservices:\n  jackett:\n    image: ${primaryImage}\n    container_name: fnbox-media-jackett\n    restart: unless-stopped\n    ports:\n      - "${port}:9117"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "TZ=${q(timezone)}"\n      - "AUTO_UPDATE=true"\n`;
   }
 
   if (tpl.id === 'flaresolverr') {
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  flaresolverr:\n    image: ${primaryImage}\n    container_name: fnbox-media-flaresolverr\n    restart: unless-stopped\n    ports:\n      - "${port}:8191"\n    environment:\n      - "LOG_LEVEL=info"\n`;
+    return `# 由 fnbox 媒体中心生成：${tpl.name}\nservices:\n  flaresolverr:\n    image: ${primaryImage}\n    container_name: fnbox-media-flaresolverr\n    restart: unless-stopped\n    ports:\n      - "${port}:8191"\n    environment:\n      - "LOG_LEVEL=info"\n`;
   }
 
   if (tpl.id === 'iyuu') {
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  iyuuplus:\n    image: ${primaryImage}\n    container_name: fnbox-media-iyuu\n    restart: always\n    stdin_open: true\n    tty: true\n    ports:\n      - "${port}:8780"\n    volumes:\n      - "${q(path.join(configRoot, 'iyuu'))}:/iyuu"\n      - "${q(path.join(configRoot, 'data'))}:/data"\n`;
+    return `# 由 fnbox 媒体中心生成：${tpl.name}\nservices:\n  iyuuplus:\n    image: ${primaryImage}\n    container_name: fnbox-media-iyuu\n    restart: always\n    stdin_open: true\n    tty: true\n    ports:\n      - "${port}:8780"\n    volumes:\n      - "${q(path.join(configRoot, 'iyuu'))}:/iyuu"\n      - "${q(path.join(configRoot, 'data'))}:/data"\n`;
   }
 
   if (tpl.id === 'nastool') {
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  nastool:\n    image: ${primaryImage}\n    container_name: fnbox-media-nastool\n    restart: unless-stopped\n    ports:\n      - "${port}:3000"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
+    return `# 由 fnbox 媒体中心生成：${tpl.name}\nservices:\n  nastool:\n    image: ${primaryImage}\n    container_name: fnbox-media-nastool\n    restart: unless-stopped\n    ports:\n      - "${port}:3000"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}    environment:\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
   }
 
   if (tpl.id === 'moviepilot') {
-    return `# 由 FnBox 媒体中心生成：${tpl.name}\nservices:\n  moviepilot:\n    image: ${primaryImage}\n    container_name: fnbox-media-moviepilot\n    hostname: moviepilot-v3\n    restart: always\n    stop_grace_period: 120s\n    ports:\n      - "${port}:3000"\n      - "${port + 1}:3001"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(configRoot, 'core'))}:/moviepilot/.cloakbrowser"\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}    environment:\n      - "NGINX_PORT=3000"\n      - "PORT=3001"\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
+    return `# 由 fnbox 媒体中心生成：${tpl.name}\nservices:\n  moviepilot:\n    image: ${primaryImage}\n    container_name: fnbox-media-moviepilot\n    hostname: moviepilot-v3\n    restart: always\n    stop_grace_period: 120s\n    ports:\n      - "${port}:3000"\n      - "${port + 1}:3001"\n    volumes:\n      - "${q(path.join(configRoot, 'config'))}:/config"\n      - "${q(path.join(configRoot, 'core'))}:/moviepilot/.cloakbrowser"\n${aggregateMounts().map((m) => `      - "${q(m.host)}:${m.container}${m.mode}"\\n`).join('')}    environment:\n      - "NGINX_PORT=3000"\n      - "PORT=3001"\n      - "PUID=${puid}"\n      - "PGID=${pgid}"\n      - "UMASK=000"\n      - "TZ=${q(timezone)}"\n`;
   }
 
   const volumes = [];
@@ -621,7 +621,7 @@ export function buildCompose(tpl, opt) {
   if (tpl.id === 'audiobookshelf') env.push('AUDIOBOOKSHELF_UID=0', 'AUDIOBOOKSHELF_GID=0');
 
   const lines = [
-    `# 由 FnBox 媒体中心生成：${tpl.name}`,
+    `# 由 fnbox 媒体中心生成：${tpl.name}`,
     'services:',
     `  ${tpl.id}:`,
     `    image: ${primaryImage}`,
@@ -653,7 +653,7 @@ export function request(url, opts = {}) {
   if (['169.254.169.254', 'metadata.google.internal'].includes(target.hostname)) throw new Error('该地址不允许访问');
   const mod = target.protocol === 'https:' ? https : http;
   const body = opts.body == null ? null : Buffer.from(typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body));
-  const headers = { 'User-Agent': 'FnBox/1.0', ...(opts.headers || {}) };
+  const headers = { 'User-Agent': 'fnbox/1.0', ...(opts.headers || {}) };
   if (body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   if (body) headers['Content-Length'] = body.length;
 

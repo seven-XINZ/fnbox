@@ -164,7 +164,7 @@ export default function routes(ctx) {
         const n = settings.notify || {};
         const quiet = n.quiet;
         if (quiet && quiet.from && quiet.to && isQuiet(quiet)) { ctx.json(res, { ok: true, data: { skipped: true, reason: '静默时段' } }); return; }
-        const text = renderNotify(n.templates?.default || '{{title}} {{summary}}', { title: body.title || 'FnBox 测试通知', summary: body.summary || '通知链路正常', level: 'info', target: 'fnbox', time: new Date().toISOString(), url: '' });
+        const text = renderNotify(n.templates?.default || '{{title}} {{summary}}', { title: body.title || 'fnbox 测试通知', summary: body.summary || '通知链路正常', level: 'info', target: 'fnbox', time: new Date().toISOString(), url: '' });
         const results = [];
         for (const c of n.channels || []) {
           if (c.kind === 'inbox') { results.push({ kind: 'inbox', ok: true }); continue; }
@@ -311,8 +311,8 @@ export default function routes(ctx) {
         try {
           const r = await fetch(u, {
             method: 'POST', redirect: 'manual',
-            headers: { 'Content-Type': 'application/json', 'User-Agent': 'FnBox-Webhook-Test/1.19' },
-            body: JSON.stringify({ source: 'fnbox', type: 'webhook.test', message: 'FnBox Webhook 测试', at: Date.now() }),
+            headers: { 'Content-Type': 'application/json', 'User-Agent': 'fnbox-Webhook-Test/1.19' },
+            body: JSON.stringify({ source: 'fnbox', type: 'webhook.test', message: 'fnbox Webhook 测试', at: Date.now() }),
             signal: AbortSignal.timeout(5000),
           });
           status = r.status;

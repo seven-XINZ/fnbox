@@ -1,16 +1,22 @@
-# 飞牛管家 FnBox
+# fnbox
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.19.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
+[![Version](https://img.shields.io/badge/version-1.19.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。核心功能在本机运行；天气、AI、测速、镜像拉取、更新检查、Webhook 等可选功能会在启用后访问外部服务，逐项说明见 [`PRIVACY.md`](PRIVACY.md)。
 
-> FnBox 是独立第三方项目，与“飞牛”“fnOS”权利人无隶属、代理、合作或背书关系。最终用户许可见 [`EULA.md`](EULA.md)，第三方与开源许可见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。上架材料与当前整改状态见 [`docs/app-store/README.md`](docs/app-store/README.md)。
+> fnbox 是独立第三方项目，与“飞牛”“fnOS”权利人无隶属、代理、合作或背书关系。最终用户许可见 [`EULA.md`](EULA.md)，第三方与开源许可见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。上架材料与当前整改状态见 [`docs/app-store/README.md`](docs/app-store/README.md)。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.19.1 应用名与 Root 权限开关
+
+- 应用名统一为 `fnbox`：桌面标题、登录页、OAuth 弹窗、AI 提示词与 manifest 同步修改，不再使用“飞牛管家”作为产品名。
+- 设置新增「Root 权限」开关：由管理员决定是否允许系统级操作；关闭后立即拒绝新的系统级命令、终端、SMART、systemctl、appcenter-cli、root 目录写入、镜像拉取/变更、备份与更新，只保留只读监控和 Docker 只读查询；开启需二次确认。
+- 安装包仍按 `fpk/config/privilege` 的身份启动，该开关是应用层闸门；真正非 root 进程需要非 root 安装包。
 
 ## 1.19.0 导航重构与仪表盘天气
 
@@ -63,9 +69,9 @@
 
 ## 1.17.0 更新重点
 
-- **AI 管家多模型按用途选择**：接管 FnBox 与 FnBox 优化各自可勾选 1–8 个模型，可同时开启，也可只开一个；旧单默认模型配置自动迁移。
+- **AI 管家多模型按用途选择**：接管 fnbox 与 fnbox 优化各自可勾选 1–8 个模型，可同时开启，也可只开一个；旧单默认模型配置自动迁移。
 - **接管多模型对话**：新增「管家对话」卡片，多选模型并行回答、按模型分卡展示；单个模型失败不影响其它模型，限流按实际模型调用数计。
-- **FnBox 优化全范围读取**：规划上下文覆盖仪表盘、存储、Docker、告警、任务、作业、审计、账户、能力摘要与全部 270 条路由目录。
+- **fnbox 优化全范围读取**：规划上下文覆盖仪表盘、存储、Docker、告警、任务、作业、审计、账户、能力摘要与全部 270 条路由目录。
 - **全部 GET API 可只读调用**：模型可先请求最多 8 个只读 API，服务端用进程内 admin 会话真实读取后回灌；仅允许 `public`/`*.read` JSON、禁止下载/流式/导出，全部写审计。
 - **多模型体检**：每个优化模型独立生成改进清单并分组展示，失败隔离并落审计；验收 `npm run accept:terminal-ai` 37/0。
 
@@ -79,7 +85,7 @@
 - **导航新增「智能」**：终端（受控 PTY、多皮肤/字体颜色）与 AI 管家（多模型、加密 Key、接管开关、终端 AI），均 admin-only。
 - **终端**：`script` PTY + SSE/轮询双通道，4 会话上限、30 分钟空闲回收；`打开/输入/关闭` 全审计；ANSI 颜色渲染。
 - **AI 管家**：最多 8 个 OpenAI-compatible 端点；AES-256-GCM 加密 Key、只掩码返回、连通测试；`takeover` 只授予只读上下文。
-- **自动完善优化 FnBox**：开关打开后按 6–168 小时只读体检，生成 P0/P1/P2 改进清单；不自动改代码、不自动执行命令，实际落地仍走仓库测试门禁。
+- **自动完善优化 fnbox**：开关打开后按 6–168 小时只读体检，生成 P0/P1/P2 改进清单；不自动改代码、不自动执行命令，实际落地仍走仓库测试门禁。
 - 验收：`npm run accept:terminal-ai` 27/0（含 mock 模型成功路径）；`npm run check` 179/0、`npm test` 168/0、`npm run arch` 4/0、`npm run api:check` 通过；`npm run ui-check` 已覆盖终端/AI 两页六视口。
 
 ## 1.15.1 更新重点
@@ -102,7 +108,7 @@
 
 ## 1.14.0 更新重点
 
-- **容器重建**：只对 `fnbox.managed=1` 且非 Compose 的 FnBox 自建容器开放；可换镜像、重启策略、最大重试次数、CPU、内存，保留原端口、环境变量、挂载、网络、标签和入口命令。
+- **容器重建**：只对 `fnbox.managed=1` 且非 Compose 的 fnbox 自建容器开放；可换镜像、重启策略、最大重试次数、CPU、内存，保留原端口、环境变量、挂载、网络、标签和入口命令。
 - **预检与回滚**：`POST /api/docker/:id/rebuild` 支持 `dryRun` 返回脱敏命令、变更字段和沿用数量；实际重建先停旧容器、改名保留，`docker create/start` 失败会自动删除新容器、把旧容器改回原名并恢复运行。
 - **保留 Docker 默认参数**：重建会沿用 `MemorySwap`、日志驱动/参数和镜像健康检查，不再把这些 daemon/镜像默认值误判为“高级参数”拒绝。
 - 验收：`npm run check` 147/0，`npm test` 161/0，`accept:docker` 79/0；真实 NAS 重建见 `docs/验收-1.14.0.md`。
@@ -127,7 +133,7 @@
 - **清理闭环**：镜像 / 网络 / 卷 / 构建缓存四类分开预演，逐项勾选、数量确认、按 ids 精确执行、逐项审计。镜像默认仅 dangling；卷逐卷 `inspect`，**不调用全量 `docker volume prune`**；1Panel 在用资源不列。
 - **磁盘与配置**：概览新增磁盘占用卡（镜像 / 容器 / 本地卷 / 构建缓存）与 `daemon.json` 只读配置卡；「去修改」跳到设置页，不直接写 daemon.json。
 - **运维底座**：统一 Job（并发 3、resourceKey 互斥、取消终态）、事件总线与 SSE Last-Event-ID、append-only 审计、`{ok,data,code}` 错误协议；媒体库新增命名审计、五类源探测、六组件探针、60 秒刷新去重与库类型锁；治理新增 operator/viewer、API Token、备份 manifest、服务端口白名单、通知模板白名单、健康趋势；编排新增 Procedure 四阶段与 ResourceSync diff/确认/回写，1Panel 相关接口只做只读快照与证书指纹校验，不切换、不接管面板；Web 层能力统一归入 OpenResty 接管。
-- **继续保留**：root 运行 + `server/lib/exec.js` 单点执行器、文件三档 scope 与回收站、SSE 实时刷新、六视口移动端适配、Ed25519 更新校验。
+- **继续保留**：root 运行（设置可关闭应用层 Root 权限）+ `server/lib/exec.js` 单点执行器、文件三档 scope 与回收站、SSE 实时刷新、六视口移动端适配、Ed25519 更新校验。
 
 完整说明见 [Release v1.8.0](https://github.com/seven-XINZ/fnbox/releases/tag/v1.8.0)、[`docs/验收-1.8.0.md`](docs/验收-1.8.0.md) 与 [`docs/PR-1.8.0.md`](docs/PR-1.8.0.md)。
 
@@ -196,7 +202,7 @@ GET /api/paths/candidates
 | 官方 | 是 | 推荐 | 使用 `officialImage`，按上游变量与端口 |
 | 社区 / 自定义 | 否 | 非官方 · 使用者自担后果 | 必须 `riskAck`，否则 `403 EIMAGE_CONSENT` |
 
-部署记录写入 `image`、`imageSource`、`communityNote`、`imageDigest`。FnBox **不按镜像名拦截，也不背书第三方授权、完整性与供应链**；生产环境建议官方镜像或自行构建并固定 digest。
+部署记录写入 `image`、`imageSource`、`communityNote`、`imageDigest`。fnbox **不按镜像名拦截，也不背书第三方授权、完整性与供应链**；生产环境建议官方镜像或自行构建并固定 digest。
 
 ### 定位跳转
 
@@ -248,7 +254,7 @@ POST /api/docker/prune   { kind, ids: [...] }
 
 ## 安全模型
 
-1. **运行身份**：`fpk/config/privilege` 固定 `run-as: root`；`fpk/cmd/main` 启动前断言 `id -u = 0`，否则 `report_failure` 退出，不静默降级。逐项用途与约束见 [`docs/privilege.md`](docs/privilege.md)。
+1. **运行身份**：`fpk/config/privilege` 固定 `run-as: root`；`fpk/cmd/main` 启动前断言 `id -u = 0`，否则 `report_failure` 退出，不静默降级。设置页提供「Root 权限」开关，管理员可关闭应用层系统特权；关闭后拒绝终端、根目录/全盘写入和变更类命令，只保留只读监控与 Docker 只读查询。该开关不改变进程身份。逐项用途与约束见 [`docs/privilege.md`](docs/privilege.md)。
 2. **网络面**：只监听 `127.0.0.1:8621` 与 fnOS 注入的 unix socket，不监听 `0.0.0.0`。
 3. **执行面**：`server/lib/exec.js` 是唯一外部命令入口；命令白名单、参数正则、超时、maxBuffer，禁止 `sh -c`。
 4. **文件面**：服务端按 scope 解析绝对路径，不信任前端；危险目录需 override；默认软删。
@@ -289,7 +295,7 @@ sudo appcenter-cli install-local -d /tmp/fnbox-1.9.0-stage -a yes -v 1
 | `/vol1/@appdata/fnbox` | 数据、Compose、回收站、审计 |
 | `/vol1/@appconf/fnbox` | fnOS 应用配置 |
 
-升级前建议备份 `@appdata/fnbox` 与 `@appconf/fnbox`。若 4443 网关 token 在重启后失效，从 fnOS 桌面重新打开 FnBox 或访问 `/app/fnbox/login`。
+升级前建议备份 `@appdata/fnbox` 与 `@appconf/fnbox`。若 4443 网关 token 在重启后失效，从 fnOS 桌面重新打开 fnbox 或访问 `/app/fnbox/login`。
 
 ## 开发
 
@@ -359,7 +365,7 @@ docs/                SECURITY、media-stack、PR、验收记录
 ## 相关文档
 
 - [安全模型](docs/SECURITY.md)
-- [root 运行与 fpk 权限](docs/privilege.md)
+- [运行身份与 Root 权限开关](docs/privilege.md)
 - [MCP 只读工具层](docs/mcp.md)
 - [版本节奏与废弃策略](docs/deprecation.md)
 - [部署与升级](docs/deploy.md)
@@ -376,7 +382,7 @@ docs/                SECURITY、media-stack、PR、验收记录
 
 - fnOS 私有 WebSocket 协议随系统版本可能变化；失败只影响原生数据页。
 - 带宽测速依赖外网可达；离线环境会失败并提示。
-- 社区镜像、第三方项目授权与上游供应链由使用者自行核验；FnBox 不做背书。
+- 社区镜像、第三方项目授权与上游供应链由使用者自行核验；fnbox 不做背书。
 - Docker 清理的实际回收量以 `docker system df` 前后差值为准，`RECLAIMABLE` 只是估算。
 - OpenResty 接管对象是容器配置：先备份、写入前 `openresty -t`、仅 reload；不停止、不重建容器，不接管 1Panel 面板本身。
 - 1Panel 卸载仍要求确认词与影响清单；只卸载 1Panel，不删除 Docker 容器、Compose 或数据卷。

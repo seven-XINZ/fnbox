@@ -5,7 +5,7 @@ import { sh, which, toAbs, resolveInside } from '../lib/util.js';
 import * as dockercli from '../lib/dockercli.js';
 import { createPlan, consumePlan, hashInput } from '../lib/procedure.js';
 
-/* 说明：站点/证书/数据库/模板优先管理 FnBox 自己的实例；
+/* 说明：站点/证书/数据库/模板优先管理 fnbox 自己的实例；
  * 可选择“接管 OpenResty”：对已存在的 OpenResty 容器做只加配置、先备份、可回滚的托管，
  * 接管的是 OpenResty 容器本身，不接管 1Panel 面板，也不停止原容器。
  */
@@ -326,7 +326,7 @@ function siteConfig(site) {
     return '# 四层转发配置在 stream.d 中；此文件不生成 HTTP server\n';
   }
   const lines = [
-    '# 由 FnBox 站点工坊生成；请勿让多个面板同时改写同一文件',
+    '# 由 fnbox 站点工坊生成；请勿让多个面板同时改写同一文件',
     `# site: ${site.name}${site.code ? ` / ${site.code}` : ''}`,
     `# mode: ${site.mode}${site.parentId ? ` / parent: ${site.parentId}` : ''}`,
     upstreamBlock(site),
@@ -367,7 +367,7 @@ function siteConfig(site) {
 
 function streamConfig(site) {
   if (!site.streams?.length) return '';
-  const lines = ['# 由 FnBox 站点工坊生成的四层转发；只作用于 FnBox 自建 OpenResty', `# site: ${site.name}`];
+  const lines = ['# 由 fnbox 站点工坊生成的四层转发；只作用于 fnbox 自建 OpenResty', `# site: ${site.name}`];
   for (const s of site.streams) {
     lines.push('server {', `    listen ${s.listen} ${s.protocol === 'udp' ? 'udp' : 'tcp'};`, `    proxy_pass ${s.target};`, '}');
   }
@@ -791,7 +791,7 @@ export default function routes(ctx) {
           ensureDir(site.root);
           if (site.mode === 'static') {
             const index = path.join(site.root, 'index.html');
-            if (!fs.existsSync(index)) fs.writeFileSync(index, `<!doctype html><meta charset="utf-8"><title>${name}</title><h1>${name}</h1><p>由 FnBox 创建于 ${new Date().toISOString()}</p>\n`);
+            if (!fs.existsSync(index)) fs.writeFileSync(index, `<!doctype html><meta charset="utf-8"><title>${name}</title><h1>${name}</h1><p>由 fnbox 创建于 ${new Date().toISOString()}</p>\n`);
           }
         }
         if (body.app?.enabled) {
@@ -808,7 +808,7 @@ export default function routes(ctx) {
           ftp.password = pwd || crypto.randomBytes(8).toString('base64url').slice(0, 12);
           ftp.dir = ftp.dir || site.root;
           ftp.command = `需在已安装的 FTP 容器或主机 FTP 服务中创建账户：${ftp.username}，目录 ${ftp.dir}`;
-          ftp.requires = 'FnBox 不自动安装 FTP 服务；如检测到 FTP 容器，可在对应容器中手动执行账户创建。';
+          ftp.requires = 'fnbox 不自动安装 FTP 服务；如检测到 FTP 容器，可在对应容器中手动执行账户创建。';
           site.ftp = ftp;
         }
         if (body.database?.enabled) {
@@ -1011,7 +1011,7 @@ export default function routes(ctx) {
         try { const pp = sitePaths(ctx, site); fs.rmSync(pp.configPath, { force: true }); if (pp.streamPath) fs.rmSync(pp.streamPath, { force: true }); } catch (e) { throw fail('删除站点配置失败：' + e.message, 500, 'EPARTIAL'); }
         ctx.store.set('ops.sites', list.filter((s) => s.id !== p.id));
         ctx.audit('删除站点', site.name);
-        ctx.json(res, { ok: true, note: '只删除 FnBox 生成的配置；站点目录、应用容器和数据库不会自动删除。' });
+        ctx.json(res, { ok: true, note: '只删除 fnbox 生成的配置；站点目录、应用容器和数据库不会自动删除。' });
       },
     },
     {
@@ -1043,7 +1043,7 @@ export default function routes(ctx) {
         const name = String(body.name || '').trim();
         if (!name) throw fail('必须指定 OpenResty 容器', 400, 'ENOTFOUND');
         if (String(body.confirm || '') !== `ADOPT ${name}`) throw fail('确认词必须是 ADOPT ' + name, 400, 'EPERM');
-        if (name === OPENRESTY_NAME) throw fail('FnBox 自建实例无需接管', 400, 'EPERM');
+        if (name === OPENRESTY_NAME) throw fail('fnbox 自建实例无需接管', 400, 'EPERM');
         const current = adoptedOpenresty(ctx);
         if (current) throw fail('已接管 ' + current.name + '，请先解除接管', 409, 'EBUSY');
         const containers = await dockerList();
@@ -1083,7 +1083,7 @@ export default function routes(ctx) {
         settings.ops = next;
         ctx.store.set('settings', settings);
         ctx.audit('解除接管 OpenResty', a.name, { before: { adopted: a }, after: { adopted: null } });
-        ctx.json(res, { ok: true, data: { detached: true, name: a.name, note: '容器与配置保持现状，FnBox 不再写入。' } });
+        ctx.json(res, { ok: true, data: { detached: true, name: a.name, note: '容器与配置保持现状，fnbox 不再写入。' } });
       },
     },
     {
@@ -1098,7 +1098,7 @@ export default function routes(ctx) {
         if (httpsPort === port) throw fail('HTTP 与 HTTPS 端口不能相同');
         if (adoptedOpenresty(ctx)) throw fail('已接管外部 OpenResty，不能同时创建独立实例；请先解除接管', 409, 'EBUSY');
         const containers = await dockerList();
-        if (managedOpenresty(containers)) throw fail('已存在 FnBox OpenResty 实例', 409, 'EBUSY');
+        if (managedOpenresty(containers)) throw fail('已存在 fnbox OpenResty 实例', 409, 'EBUSY');
         const dir = ensureDir(path.join(opsDir(ctx), 'openresty'));
         writeOpenrestyBase(ctx);
         ensureDir(path.join(dir, 'logs'));
@@ -1132,7 +1132,7 @@ export default function routes(ctx) {
         if (!['start', 'stop', 'restart', 'reload'].includes(action)) throw fail('不支持的操作');
         const a = adoptedOpenresty(ctx);
         if (a) {
-          if (action !== 'reload') throw fail('已接管的外部 OpenResty 不支持由 FnBox 启停，避免影响既有站点', 403, 'EPERM');
+          if (action !== 'reload') throw fail('已接管的外部 OpenResty 不支持由 fnbox 启停，避免影响既有站点', 403, 'EPERM');
           const r = await reloadOpenresty(ctx);
           ctx.audit('重载接管 OpenResty', a.name, { before: null, after: { ok: r.ok } });
           ctx.json(res, { ok: true, adopted: true, ...r });
@@ -1140,7 +1140,7 @@ export default function routes(ctx) {
         }
         const containers = await dockerList();
         const managed = managedOpenresty(containers);
-        if (!managed) throw fail('未找到 FnBox OpenResty；请先创建实例或接管外部 OpenResty', 403, 'ENOTFOUND');
+        if (!managed) throw fail('未找到 fnbox OpenResty；请先创建实例或接管外部 OpenResty', 403, 'ENOTFOUND');
         if (action === 'reload') {
           const r = await reloadOpenresty(ctx);
           ctx.audit('重载 OpenResty', '');
@@ -1320,7 +1320,7 @@ export default function routes(ctx) {
       path: '/api/ops/databases/:id/:action',
       handler: async (req, res, p) => {
         const item = readList(ctx, 'ops.databases').find((d) => d.id === p.id);
-        if (!item) throw fail('不是 FnBox 管理的数据库；外部数据库只读，避免误操作', 403);
+        if (!item) throw fail('不是 fnbox 管理的数据库；外部数据库只读，避免误操作', 403);
         const action = p.action;
         if (!['start', 'stop', 'restart'].includes(action)) throw fail('不支持的操作');
         const r = await dockercli.action(item.containerName, action);

@@ -23,7 +23,7 @@ function rpcError(id, code, message) { return { jsonrpc: '2.0', id, error: { cod
 
 const TOOLS = [
   {
-    name: 'fnbox_capabilities', description: '只读：FnBox 能力摘要（Docker/root/compose/等）',
+    name: 'fnbox_capabilities', description: '只读：fnbox 能力摘要（Docker/root/compose/等）',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -93,7 +93,7 @@ export default function routes(ctx) {
         settings.mcp = { ...(settings.mcp || {}), enabled: body.enabled === true };
         ctx.store.set('settings', settings);
         ctx.audit('配置 MCP 工具层', settings.mcp.enabled ? '开启（只读）' : '关闭', { who: session?.user, before: { enabled: before }, after: { enabled: settings.mcp.enabled } });
-        ctx.json(res, { ok: true, enabled: settings.mcp.enabled, mode: 'read-only', note: 'MCP 仅暴露只读查询；写操作仍需在 FnBox UI 中预览+确认。' });
+        ctx.json(res, { ok: true, enabled: settings.mcp.enabled, mode: 'read-only', note: 'MCP 仅暴露只读查询；写操作仍需在 fnbox UI 中预览+确认。' });
       },
     },
     {
@@ -104,7 +104,7 @@ export default function routes(ctx) {
         const id = body && body.id !== undefined ? body.id : null;
         const method = String(body && body.method || '');
         if (method === 'initialize') {
-          const out = rpcResult(id, { protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'fnbox', version: ctx.version }, instructions: '只读工具层；所有写操作必须在 FnBox UI 中 preview + 确认。' });
+          const out = rpcResult(id, { protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'fnbox', version: ctx.version }, instructions: '只读工具层；所有写操作必须在 fnbox UI 中 preview + 确认。' });
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
           res.end(JSON.stringify(out));
           return;

@@ -273,7 +273,7 @@
           : `<span class="badge mute">当前账号只读</span>`;
         return `<div class="app-card compose-card" data-compose-card data-search="${esc((p.name + ' ' + (p.file || '') + ' ' + services.join(' ')).toLowerCase())}" data-anchor="${esc(anchor)}" id="${esc(anchor)}">
           <div class="app-head"><div class="app-ico">${icon('layers', 15)}</div>
-            <div style="min-width:0"><div class="app-name">${esc(p.name)}</div>${canWrite ? '<div class="dim tiny">FnBox 编排 · 可读写</div>' : '<div class="dim tiny">FnBox 编排 · 当前只读</div>'}</div></div>
+            <div style="min-width:0"><div class="app-name">${esc(p.name)}</div>${canWrite ? '<div class="dim tiny">fnbox 编排 · 可读写</div>' : '<div class="dim tiny">fnbox 编排 · 当前只读</div>'}</div></div>
           <div class="app-desc">${badge(state, running ? 'ok' : p.status === 'failed' ? 'err' : 'mute')}
             <span class="dim tiny">${cs.length ? `${running}/${cs.length} 个容器` : '暂无容器'}${services.length ? ' · ' + services.map(esc).join(', ') : ''}</span>
             <div class="mono tiny dim" style="word-break:break-all;margin-top:5px">${esc(p.file || p.workingDir || '—')}</div></div>
@@ -289,8 +289,8 @@
             key: 'm:' + s.id, id: s.id, appId: s.appId, name: s.name, file: s.file, workingDir: s.dir,
             status: s.status, containers: composeContainers({ appId: s.appId, file: s.file }, d.list),
           }));
-          host.querySelector('#dk-panel').innerHTML = `<div class="toolbar"><span class="dim small">FnBox 编排 ${stacks.length} 个</span><div class="spacer"></div><span class="dim tiny">${canWrite ? '全部可读写：新建、编辑、部署、停止、重启、删除' : '当前账号只读'}</span><button class="btn sm primary" id="dk-compose-new" ${canWrite ? '' : 'disabled'}>${icon('plus', 12)} 新建编排</button></div>
-            <div class="card-body" style="padding-top:14px"><div class="app-grid">${composeList.map(composeCard).join('') || FB.empty('layers', '还没有编排项目', '点击「新建编排」创建 FnBox 自建的 docker-compose.yml')}</div></div>`;
+          host.querySelector('#dk-panel').innerHTML = `<div class="toolbar"><span class="dim small">fnbox 编排 ${stacks.length} 个</span><div class="spacer"></div><span class="dim tiny">${canWrite ? '全部可读写：新建、编辑、部署、停止、重启、删除' : '当前账号只读'}</span><button class="btn sm primary" id="dk-compose-new" ${canWrite ? '' : 'disabled'}>${icon('plus', 12)} 新建编排</button></div>
+            <div class="card-body" style="padding-top:14px"><div class="app-grid">${composeList.map(composeCard).join('') || FB.empty('layers', '还没有编排项目', '点击「新建编排」创建 fnbox 自建的 docker-compose.yml')}</div></div>`;
           host.querySelector('#dk-compose-new')?.addEventListener('click', openComposeCreate);
           host.querySelectorAll('[data-comp-action]').forEach((b) => b.addEventListener('click', async () => {
             const p = composeList.find((x) => x.key === b.dataset.key);
@@ -364,7 +364,7 @@
         catch (e) { compose = '读取失败：' + e.message; }
         const cs = p.containers || [];
         const rows = [
-          ['名称', p.name], ['来源', canWrite ? 'FnBox 自建编排（可读写）' : 'FnBox 自建编排（当前账号只读）'],
+          ['名称', p.name], ['来源', canWrite ? 'fnbox 自建编排（可读写）' : 'fnbox 自建编排（当前账号只读）'],
           ['状态', cs.filter((c) => c.running).length ? '运行中' : cs.length ? '已停止' : '未部署'],
           ['容器', `${cs.filter((c) => c.running).length}/${cs.length}`],
           ['Compose 文件', p.file || '—'], ['工作目录', p.workingDir || '—'], ['项目名', p.appId || '—'],
@@ -476,7 +476,7 @@
         const dr = FB.drawer('新建编排项目', `<label class="fld"><span>编排名称</span><input id="cmp-new-name" placeholder="例如 my-stack" autocomplete="off" /></label>
           <label class="fld"><span>docker-compose.yml</span><textarea id="cmp-new-text" class="code" style="height:330px;font-family:monospace;font-size:12px">${esc(sample)}</textarea></label>
           <label class="row"><input type="checkbox" id="cmp-new-deploy" checked /><span>创建后立即部署</span></label>
-          <div class="hint dim tiny mt10">只写入 FnBox 私有 stacks 目录；创建前用 docker compose config 校验，失败不会落盘。</div>
+          <div class="hint dim tiny mt10">只写入 fnbox 私有 stacks 目录；创建前用 docker compose config 校验，失败不会落盘。</div>
           <div id="cmp-new-msg" class="hint" style="color:#f87171"></div>
           <div class="row mt16"><button class="btn primary" id="cmp-new-go">创建</button></div>`, { wide: true });
         dr.body.querySelector('#cmp-new-go').addEventListener('click', async () => {
@@ -679,7 +679,7 @@
             ${d.rebuildable ? `<button class="btn sm" id="ct-rebuild">${icon('refresh', 12)} 重建容器</button>` : ''}
             <button class="btn sm danger" id="ct-rm">${icon('trash', 12)} 删除</button>
           </div>` : ''}
-          <div class="hint dim tiny mt16">${d.rebuildable ? '仅重建 FnBox 自建容器：沿用原端口、挂载、环境变量和网络，失败自动回滚。' : esc(d.rebuildReason || 'Compose 容器请从编排页整体操作。')}</div>`;
+          <div class="hint dim tiny mt16">${d.rebuildable ? '仅重建 fnbox 自建容器：沿用原端口、挂载、环境变量和网络，失败自动回滚。' : esc(d.rebuildReason || 'Compose 容器请从编排页整体操作。')}</div>`;
         dr.body.querySelector('#ct-pause')?.addEventListener('click', async () => {
           const action = d.state === 'paused' ? 'unpause' : 'pause';
           try { await ctx.api(`/api/docker/${encodeURIComponent(id)}/${action}`, { method: 'POST' }); FB.toast(action === 'pause' ? '已暂停' : '已恢复'); dr.close(); render(); }

@@ -113,7 +113,7 @@ function containerInfo(raw) {
     mounts: (raw?.Mounts || []).map((m) => ({ type: m.Type || '', source: m.Source || '', destination: m.Destination || '', rw: !!m.RW, name: m.Name || '' })),
     managed,
     rebuildable: managed,
-    rebuildReason: managed ? '' : '仅支持 FnBox 自建容器（带 fnbox.managed=1）',
+    rebuildReason: managed ? '' : '仅支持 fnbox 自建容器（带 fnbox.managed=1）',
     labels: managed ? {} : Object.fromEntries(Object.entries(labels).filter(([k]) => k.startsWith('com.docker.compose.'))),
     compose: {
       project: composeProject,
@@ -746,7 +746,7 @@ export function writeDaemonConfig(data, file = daemonFile()) {
     }
     throw Object.assign(new Error('写入 daemon.json 失败：' + e.message), { status: 500, code: 'EWRITE' });
   } finally {
-    // 只保留最近 5 份 FnBox 备份，避免长期堆积。
+    // 只保留最近 5 份 fnbox 备份，避免长期堆积。
     const prefix = path.basename(file) + '.fnbox-bak.';
     try {
       const olds = fs.readdirSync(dir).filter((n) => n.startsWith(prefix)).sort().reverse().slice(5);
@@ -757,7 +757,7 @@ export function writeDaemonConfig(data, file = daemonFile()) {
 
 export function rollbackDaemonConfig(file = daemonFile()) {
   const backup = latestBackup(file);
-  if (!backup) throw Object.assign(new Error('没有可回滚的 FnBox 备份'), { status: 404, code: 'ENOTFOUND' });
+  if (!backup) throw Object.assign(new Error('没有可回滚的 fnbox 备份'), { status: 404, code: 'ENOTFOUND' });
   return { ok: true, ...writeDaemonConfig(JSON.parse(fs.readFileSync(backup, 'utf8')), file), restoredFrom: backup };
 }
 
@@ -1025,7 +1025,7 @@ function validateVolume(v) {
   return { source, destination, mode };
 }
 
-/** 创建并启动一个 FnBox 自建容器；先做参数校验、镜像/网络预检，再执行 docker run。 */
+/** 创建并启动一个 fnbox 自建容器；先做参数校验、镜像/网络预检，再执行 docker run。 */
 export async function createContainer(body = {}) {
   const name = safeName(body.name, '容器名称');
   const image = safeImageRef(body.image);
@@ -1107,12 +1107,12 @@ export async function createContainer(body = {}) {
 }
 
 
-/** 重建 FnBox 自建容器：仅支持 fnbox.managed=1 且非 Compose；失败自动回滚旧容器。 */
+/** 重建 fnbox 自建容器：仅支持 fnbox.managed=1 且非 Compose；失败自动回滚旧容器。 */
 export async function rebuildContainer(id, body = {}) {
   const raw = await inspectRaw(id);
   const info = containerInfo(raw);
   const labels = raw.Config?.Labels || {};
-  if (labels['fnbox.managed'] !== '1') throw Object.assign(new Error('只允许重建 FnBox 自建容器（带 fnbox.managed=1）'), { status: 409, code: 'EFOREIGN' });
+  if (labels['fnbox.managed'] !== '1') throw Object.assign(new Error('只允许重建 fnbox 自建容器（带 fnbox.managed=1）'), { status: 409, code: 'EFOREIGN' });
   if (labels['com.docker.compose.project'] && !info.managed) throw Object.assign(new Error('Compose 容器请从编排页整体重建'), { status: 409, code: 'ECOMPOSE' });
   if (info.state === 'paused') throw Object.assign(new Error('容器处于暂停状态，请先恢复运行后再重建'), { status: 409, code: 'EPAUSED' });
 

@@ -408,7 +408,7 @@ export default function routes(ctx) {
         for (const x of selected) {
           const image = String(images[x.id] || '').trim();
           const requestedPort = Number(ports[x.id] || x.defaultPort || 0);
-          if (!image) warnings.push(`${x.name}: 未提供镜像，片段保留 REPLACE_ME_${x.id} 占位；FnBox 不猜测镜像地址。`);
+          if (!image) warnings.push(`${x.name}: 未提供镜像，片段保留 REPLACE_ME_${x.id} 占位；fnbox 不猜测镜像地址。`);
           if (requestedPort) {
             const conflict = used.has(requestedPort);
             const free = await portFree(requestedPort);
@@ -419,7 +419,7 @@ export default function routes(ctx) {
           const sname = x.id.replace(/[^a-z0-9_-]/gi, '-').toLowerCase();
           services.push(`  ${sname}:\n    image: ${image || 'REPLACE_ME_' + x.id}\n    container_name: fnbox-eco-${sname}\n    restart: unless-stopped${requestedPort ? `\n    ports:\n      - "${requestedPort}:${requestedPort}"` : ''}\n    volumes:\n      - "./${sname}:/data"`);
         }
-        const compose = `# FnBox 生态部署预检片段 — 不自动安装，请核对镜像/端口/卷后再部署\nservices:\n${services.join('\n')}\n`;
+        const compose = `# fnbox 生态部署预检片段 — 不自动安装，请核对镜像/端口/卷后再部署\nservices:\n${services.join('\n')}\n`;
         ctx.json(res, { ok: true, data: { ids, services: selected.map((x) => ({ id: x.id, name: x.name, kind: x.kind, repo: x.repo, image: String(images[x.id] || '') || null, defaultPort: x.defaultPort || 0 })), compose, warnings, conflicts, portChecks, note: '只生成片段与预检，不创建 Compose、不拉镜像、不启动容器；镜像必须来自项目文档或用户输入。' } });
       },
     },

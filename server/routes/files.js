@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { listDir, resolveInside, statSafe, ensureDir, bytes } from '../lib/util.js';
 import { pipeToFile } from '../lib/http.js';
 import { createPlan, consumePlan, hashInput } from '../lib/procedure/index.js';
+import { rootEnabled, isSystemPath } from '../lib/privilege.js';
 
 const TEXT_EXT = /\.(txt|md|log|json|yml|yaml|conf|ini|env|csv|xml|html|css|js|mjs|sh|py|toml|properties|nfo|srt|ass)$/i;
 const MAX_READ = 1024 * 1024;
@@ -57,7 +58,10 @@ function guardWrite(abs, override) {
 }
 
 function scopedRoots(ctx, scope = 'fnos') {
-  if (scope === 'root' || scope === 'all') return ['/'];
+  if (scope === 'root' || scope === 'all') {
+    if (!ctx.rootEnabled()) throw Object.assign(new Error('Root 权限已关闭：根目录层与全盘写入不可用'), { status: 403, code: 'EROOTDISABLED' });
+    return ['/'];
+  }
   return ctx.roots();
 }
 
@@ -76,14 +80,18 @@ function rootPath(input) {
   const abs = path.resolve(String(input || '/'));
   for (const p of READ_SENSITIVE) {
     if (abs === p || abs.startsWith(p + '/')) {
-      throw Object.assign(new Error('该敏感系统文件不在 FnBox 中提供读取'), { status: 403, code: 'ROOT_BLOCKED' });
+      throw Object.assign(new Error('该敏感系统文件不在 fnbox 中提供读取'), { status: 403, code: 'ROOT_BLOCKED' });
     }
   }
   return abs;
 }
 
 function resolveScoped(input, roots, scope = 'fnos') {
-  return scope === 'root' || scope === 'all' ? rootPath(input) : resolveInside(input, roots);
+  const abs = scope === 'root' || scope === 'all' ? rootPath(input) : resolveInside(input, roots);
+  if (!rootEnabled() && isSystemPath(abs)) {
+    throw Object.assign(new Error('Root 权限已关闭：系统目录不可访问'), { status: 403, code: 'EROOTDISABLED' });
+  }
+  return abs;
 }
 
 function requestScope(qs, body, fallback = 'fnos') {
@@ -134,6 +142,9 @@ function moveIntoTrash(ctx, abs, st, scope) {
 }
 
 function restoreOne(ctx, rec) {
+  if (!rootEnabled() && (rec.scope === 'root' || rec.scope === 'all' || isSystemPath(rec.original))) {
+    throw Object.assign(new Error('Root 权限已关闭：不能还原根目录层或系统路径'), { status: 403, code: 'EROOTDISABLED' });
+  }
   if (statSafe(rec.original)) throw Object.assign(new Error(`原位置已存在同名项：${rec.original}`), { status: 409 });
   fs.mkdirSync(path.dirname(rec.original), { recursive: true });
   try {

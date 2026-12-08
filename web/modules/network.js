@@ -150,7 +150,7 @@
                 </div>
               </div>`).join('')}
             </div>
-            <div class="hint dim tiny mt12">FnBox 以 root 运行，外部命令统一经 server/lib/exec.js 白名单执行器；防火墙变更仍需页面四步确认并写入审计。飞牛原生安全中心优先保持系统自带管理。</div>`;
+            <div class="hint dim tiny mt12">fnbox 以 root 运行，外部命令统一经 server/lib/exec.js 白名单执行器；防火墙变更仍需页面四步确认并写入审计。飞牛原生安全中心优先保持系统自带管理。</div>`;
           body.querySelectorAll('.js-fw-pick').forEach((b) => b.addEventListener('click', async () => {
             try { await ctx.api('/api/network/firewall/prefer', { method: 'POST', body: JSON.stringify({ id: b.dataset.id }) }); FB.toast('已保存偏好'); renderFirewall(); }
             catch (e) { FB.toast(e.message, 'err'); }

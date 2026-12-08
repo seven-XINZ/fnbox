@@ -41,13 +41,13 @@
               <div class="dim small mt6">按顺序核对：登录 → Docker → 安装配置 → 日常使用。每项都给出当前状态与下一步按钮；不会自动安装或修改现有容器。</div>
             </div>
             <div class="right dim tiny">开发者 / 发布者<br><b style="color:var(--text)">seven/xinz</b><br>
-              <a href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener" style="color:var(--accent)">FnBox 仓库</a><br><a href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener" style="color:var(--accent)">MoviePilot 栈</a>
+              <a href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener" style="color:var(--accent)">fnbox 仓库</a><br><a href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener" style="color:var(--accent)">MoviePilot 栈</a>
             </div>
           </div>
         </div>
 
         <div class="grid g4 mt16">
-          <div class="card stat"><div class="stat-top"><span class="ico">${icon('lock', 15)}</span>登录方式</div><div class="stat-value" style="font-size:20px">${nas ? 'NAS 账号' : acc ? 'FnBox 账号' : '开放/密码'}</div><div class="stat-foot">${badge(nas ? 'fnOS 本机校验' : '本地', nas ? 'ok' : 'info')}</div></div>
+          <div class="card stat"><div class="stat-top"><span class="ico">${icon('lock', 15)}</span>登录方式</div><div class="stat-value" style="font-size:20px">${nas ? 'NAS 账号' : acc ? 'fnbox 账号' : '开放/密码'}</div><div class="stat-foot">${badge(nas ? 'fnOS 本机校验' : '本地', nas ? 'ok' : 'info')}</div></div>
           <div class="card stat"><div class="stat-top"><span class="ico">${icon('docker', 15)}</span>运行容器</div><div class="stat-value" style="font-size:20px">${docker.running ?? '—'}</div><div class="stat-foot">${dockerOn ? 'Docker 可用' : '不可用'}</div></div>
           <div class="card stat"><div class="stat-top"><span class="ico">${icon('search', 15)}</span>自动纳管</div><div class="stat-value" style="font-size:20px">${disc}</div><div class="stat-foot">Compose / 容器 / fnOS 应用</div></div>
           <div class="card stat"><div class="stat-top"><span class="ico">${icon('terminal', 15)}</span>运行身份</div><div class="stat-value" style="font-size:20px">${root.configured ? 'root' : '非 root'}</div><div class="stat-foot">单点执行器 + 审计</div></div>
@@ -58,14 +58,14 @@
             ${row({
               icon: 'lock', title: '① NAS 账号一键登录',
               badge: badge(nas ? '已启用 · ' + esc(session.user || '') : '待确认', nas ? 'ok' : 'warn'),
-              desc: '登录页与飞牛影视同构：输入 NAS 账号和密码，由 fnOS 本机账号体系校验；成功后签发 HttpOnly 会话，FnBox 不保存密码。',
-              hint: '其它账号只在 FnBox 设置里创建，映射为管理员或只读访客，不写入 fnOS 用户库。',
+              desc: '登录页与飞牛影视同构：输入 NAS 账号和密码，由 fnOS 本机账号体系校验；成功后签发 HttpOnly 会话，fnbox 不保存密码。',
+              hint: '其它账号只在 fnbox 设置里创建，映射为管理员或只读访客，不写入 fnOS 用户库。',
               actions: `<button class="btn sm" data-go="settings">${icon('settings', 12)} 登录设置</button>`
             })}
             ${row({
-              icon: 'users', title: '② FnBox 内部其它账号',
+              icon: 'users', title: '② fnbox 内部其它账号',
               badge: badge(acc ? acc + ' 个可用' : '未创建', acc ? 'ok' : 'mute'),
-              desc: '“使用其它账号登录”不是 fnOS 用户，而是 FnBox 自己维护的账号。管理员可在设置里创建、改角色或删除。',
+              desc: '“使用其它账号登录”不是 fnOS 用户，而是 fnbox 自己维护的账号。管理员可在设置里创建、改角色或删除。',
               hint: '账号密码用 scrypt 散列保存；只读账号不能执行启动、删除、写入等操作。',
               actions: `<button class="btn sm" data-go="settings">${icon('plus', 12)} 管理本地账号</button>`
             })}
@@ -79,13 +79,13 @@
               icon: 'apps', title: '④ 项目安装与配置向导',
               badge: badge('全部手动', 'info'),
               desc: '初始化不自动安装任何项目。在应用目录点“安装”后弹出配置框：宿主端口、数据目录、时区、PUID/PGID、镜像、容器名、网络模式和附加环境变量；每项都有说明，留空使用默认值。',
-              hint: '安装只生成 FnBox 自己的 Compose；不会改动已有容器或其它项目的 Compose。',
+              hint: '安装只生成 fnbox 自己的 Compose；不会改动已有容器或其它项目的 Compose。',
               actions: `<button class="btn sm" data-go="apps">${icon('download', 12)} 去安装</button>`
             })}
             ${row({
               icon: 'search', title: '⑤ 已有项目自动发现',
               badge: badge(disc ? disc + ' 个已纳管' : '暂未发现', disc ? 'ok' : 'mute'),
-              desc: 'FnBox 按 Docker Compose 项目、单容器和 fnOS 本机应用自动分组，显示运行状态、端口与可打开地址；点击卡片右侧地址即可直接打开，无需重新安装。',
+              desc: 'fnbox 按 Docker Compose 项目、单容器和 fnOS 本机应用自动分组，显示运行状态、端口与可打开地址；点击卡片右侧地址即可直接打开，无需重新安装。',
               actions: `<button class="btn sm" data-go="apps">${icon('search', 12)} 查看已发现</button>`
             })}
             ${row({
@@ -104,7 +104,7 @@
             ${row({
               icon: 'shield', title: '⑧ Root 受控授权',
               badge: badge(root.configured ? '已保存' : '未设置', root.configured ? 'ok' : 'warn'),
-              desc: '设置时只把 root 密码用于一次性写入 /etc/sudoers.d/fnbox 固定命令白名单，密码不落盘；之后受控操作只走 sudo -n，FnBox 不提供任意 root shell API。',
+              desc: '设置时只把 root 密码用于一次性写入 /etc/sudoers.d/fnbox 固定命令白名单，密码不落盘；之后受控操作只走 sudo -n，fnbox 不提供任意 root shell API。',
               hint: '保存后可点“校验”测试；失败会提示，不会影响其它功能。',
               actions: `<button class="btn sm" data-go="settings">${icon('settings', 12)} 设置 Root</button>`
             })}
@@ -131,8 +131,8 @@
             ${row({
               icon: 'link', title: '⑫ 开发者与发布信息',
               badge: badge('seven/xinz', 'info'),
-              desc: '开发者与发布者均为 seven/xinz；FnBox 仓库为 github.com/seven-XINZ/fnbox，MoviePilot 栈为 seven-XINZ/moviepilot-v3-stack。',
-              actions: `<a class="btn sm ghost" href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener">${icon('external', 12)} FnBox</a><a class="btn sm ghost" href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener">${icon('external', 12)} MP 栈</a>`
+              desc: '开发者与发布者均为 seven/xinz；fnbox 仓库为 github.com/seven-XINZ/fnbox，MoviePilot 栈为 seven-XINZ/moviepilot-v3-stack。',
+              actions: `<a class="btn sm ghost" href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener">${icon('external', 12)} fnbox</a><a class="btn sm ghost" href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener">${icon('external', 12)} MP 栈</a>`
             })}
           </div>
         </div>`;

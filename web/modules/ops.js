@@ -41,7 +41,7 @@
         const adopted = d.openresty?.adopted;
         const external = od.candidates || d.openresty?.external || [];
         panel.innerHTML = `${stats([
-          ['站点总数', d.sites.length, 'globe', 'FnBox 生成配置'],
+          ['站点总数', d.sites.length, 'globe', 'fnbox 生成配置'],
           ['运行中', d.sites.filter((s) => s.enabled).length, 'play', '逻辑启用'],
           ['证书', cd.certs.length, 'cert', '本地证书库'],
           ['OpenResty', adopted ? (adopted.running ? '已接管' : '接管脱机') : managed ? (managed.running ? '运行中' : '已停止') : '未创建', 'docker', adopted ? adopted.name : managed ? managed.name : '可创建或接管'],
@@ -75,7 +75,7 @@
         }));
         panel.querySelectorAll('.js-or-adopt').forEach((b) => b.addEventListener('click', () => {
           const name = b.dataset.name;
-          const dr = FB.drawer('接管 OpenResty · ' + name, `<div class="hint dim tiny">接管的是 <b>OpenResty 容器配置</b>，不是 1Panel 面板。FnBox 先备份配置目录，之后站点写入该容器的 conf.d 并仅执行 reload；不会 stop/rm 容器。</div><label class="fld mt12"><span>输入确认词 <span class="mono">ADOPT ${esc(name)}</span></span><input id="or-adopt-confirm" autocomplete="off" placeholder="ADOPT ${esc(name)}" /></label><div class="row mt16"><button class="btn primary" id="or-adopt-go">备份并接管</button></div>`);
+          const dr = FB.drawer('接管 OpenResty · ' + name, `<div class="hint dim tiny">接管的是 <b>OpenResty 容器配置</b>，不是 1Panel 面板。fnbox 先备份配置目录，之后站点写入该容器的 conf.d 并仅执行 reload；不会 stop/rm 容器。</div><label class="fld mt12"><span>输入确认词 <span class="mono">ADOPT ${esc(name)}</span></span><input id="or-adopt-confirm" autocomplete="off" placeholder="ADOPT ${esc(name)}" /></label><div class="row mt16"><button class="btn primary" id="or-adopt-go">备份并接管</button></div>`);
           dr.body.querySelector('#or-adopt-go').addEventListener('click', async () => {
             try {
               const r = await post('/api/ops/openresty/adopt', { name, confirm: dr.body.querySelector('#or-adopt-confirm').value.trim() });
@@ -84,7 +84,7 @@
           });
         }));
         panel.querySelector('#op-or-detach')?.addEventListener('click', async () => {
-          const ok = await FB.confirm({ title: '解除接管 OpenResty', text: '容器和配置保持现状，FnBox 不再写入。之后站点配置会回到 FnBox 独立目录；不会删除已有站点配置。', okText: '解除接管' });
+          const ok = await FB.confirm({ title: '解除接管 OpenResty', text: '容器和配置保持现状，fnbox 不再写入。之后站点配置会回到 fnbox 独立目录；不会删除已有站点配置。', okText: '解除接管' });
           if (!ok) return;
           try { await post('/api/ops/openresty/detach', {}); FB.toast('已解除接管', 'info'); renderSites(); } catch (e) { FB.toast(e.message, 'err'); }
         });
@@ -251,14 +251,14 @@
               <div class="row"><span class="ico">${icon('apps', 14)}</span><b>${esc(a.name)}</b><div class="spacer"></div>${a.official ? badge('官方', 'ok') : badge('自选', 'info')}</div>
               <div class="dim tiny">${esc(a.desc)}</div><div class="dim tiny mono mt6">${esc(a.image)} · :${esc(a.port)}</div>
             </button>`).join('')}</div>
-            <div class="hint dim tiny mt10">新装应用不会静默安装；勾选“明确创建容器”并确认后才会写入 FnBox compose 并启动。已有同名容器请先在 Docker 页面确认。</div>`;
+            <div class="hint dim tiny mt10">新装应用不会静默安装；勾选“明确创建容器”并确认后才会写入 fnbox compose 并启动。已有同名容器请先在 Docker 页面确认。</div>`;
           }
 
           function runtimeCards() {
             return `<div class="wz-grid">${(sd.runtimes || []).map((r) => `<button class="wz-item ${st.runtime === r.cmd ? 'sel' : ''}" data-run="${esc(r.cmd)}">
               <div class="row"><span class="ico">${icon('code', 14)}</span><b>${esc(r.name)}</b><div class="spacer"></div>${badge(r.installed ? '已检测' : '未安装', r.installed ? 'ok' : 'mute')}</div>
               <div class="dim tiny mono">${esc(r.version || r.path || r.cmd)}</div>
-              <div class="dim tiny mt6">${r.installed ? '可直接选用；站点只生成配置，不自动安装运行时。' : '未检测到；可手装后再建站，FnBox 不自动安装。'}</div>
+              <div class="dim tiny mt6">${r.installed ? '可直接选用；站点只生成配置，不自动安装运行时。' : '未检测到；可手装后再建站，fnbox 不自动安装。'}</div>
             </button>`).join('') || '<div class="wz-empty">未检测到运行环境。</div>'}</div>`;
           }
 
@@ -316,11 +316,11 @@
               <div class="wz-sec"><div class="wz-sec-head"><b>建站时自动创建 FTP</b><input type="checkbox" data-f="ftpEnabled" ${st.ftp.enabled ? 'checked' : ''} /></div>
                 <div class="grid g2"><label class="fld"><span>FTP 用户名</span><input data-f="ftpUser" value="${esc(st.ftp.username)}" placeholder="site-user" /></label><label class="fld"><span>FTP 密码</span><input data-f="ftpPass" type="password" value="${esc(st.ftp.password)}" placeholder="至少 6 位，留空自动生成" /></label></div>
                 <label class="fld"><span>FTP 目录</span><input data-f="ftpDir" value="${esc(st.ftp.dir)}" placeholder="留空使用网站目录" /></label>
-                <div class="hint dim tiny mt6">FnBox 只记录账户并生成操作说明，不自动安装 FTP 服务；已有 FTP 容器可纳入管理。</div></div>
+                <div class="hint dim tiny mt6">fnbox 只记录账户并生成操作说明，不自动安装 FTP 服务；已有 FTP 容器可纳入管理。</div></div>
               <div class="wz-sec"><div class="wz-sec-head"><b>建站时自动创建数据库</b><input type="checkbox" data-f="dbEnabled" ${st.database.enabled ? 'checked' : ''} /></div>
                 <div class="grid g2"><label class="fld"><span>类型</span><select data-f="dbKind">${Object.entries(d ? { mysql: 'MySQL', mariadb: 'MariaDB', postgres: 'PostgreSQL', redis: 'Redis', mongo: 'MongoDB' } : {}).map(([k, v]) => `<option value="${k}" ${st.database.kind === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label class="fld"><span>容器名</span><input data-f="dbName" value="${esc(st.database.name)}" placeholder="留空自动生成" /></label><label class="fld"><span>宿主端口</span><input data-f="dbPort" type="number" value="${esc(st.database.port || 3306)}" /></label></div>
-                <div class="hint dim tiny mt6">数据库会作为独立 FnBox 容器创建并启动；密码留空自动生成。已有数据库只读识别，不改数据卷。</div></div>
-              <div class="wz-sec"><div class="wz-sec-head"><b>目录策略</b></div><label class="fld"><span>创建目录</span><select data-f="dirPolicy"><option value="create" ${st.dirPolicy === 'create' ? 'selected' : ''}>创建并写入欢迎页</option><option value="keep" ${st.dirPolicy === 'keep' ? 'selected' : ''}>只建目录，不写文件</option><option value="none" ${st.dirPolicy === 'none' ? 'selected' : ''}>不创建，使用已有目录</option></select></label><div class="hint dim tiny mt6">目录必须在 FnBox 授权目录内；不会递归修改已有站点文件。</div></div>
+                <div class="hint dim tiny mt6">数据库会作为独立 fnbox 容器创建并启动；密码留空自动生成。已有数据库只读识别，不改数据卷。</div></div>
+              <div class="wz-sec"><div class="wz-sec-head"><b>目录策略</b></div><label class="fld"><span>创建目录</span><select data-f="dirPolicy"><option value="create" ${st.dirPolicy === 'create' ? 'selected' : ''}>创建并写入欢迎页</option><option value="keep" ${st.dirPolicy === 'keep' ? 'selected' : ''}>只建目录，不写文件</option><option value="none" ${st.dirPolicy === 'none' ? 'selected' : ''}>不创建，使用已有目录</option></select></label><div class="hint dim tiny mt6">目录必须在 fnbox 授权目录内；不会递归修改已有站点文件。</div></div>
             </div>`;
           }
 
@@ -353,11 +353,11 @@
                 ${modeCard('child', 'globe', '子网站', '在父站点下创建子站，可复用父站目录或已有目录。', ['父站目录', '独立域名'])}
                 ${modeCard('forward', 'network', 'TCP / UDP 代理', '四层端口转发与多节点负载均衡，支持 UDP。', ['stream', '负载均衡'])}
                 ${modeCard('advanced', 'settings', '高级设置', '直接编辑完整站点参数；适合迁移已有配置。', ['全字段', '预览'])}
-              </div><div class="wz-note">所有能力均为“按需启用”。FnBox 不自动安装应用、不自动改系统防火墙、不覆盖已有容器。</div>`;
+              </div><div class="wz-note">所有能力均为“按需启用”。fnbox 不自动安装应用、不自动改系统防火墙、不覆盖已有容器。</div>`;
             } else if (st.step === 2) {
               if (st.mode === 'deploy-installed' || st.mode === 'proxy') {
                 main = `<div class="wz-sec-head"><b>${st.mode === 'proxy' ? '选择要反向代理的已装应用' : '选择已装应用'}</b><span class="dim tiny">端口自动带出，可继续改协议与地址</span></div>
-                  ${sourceCards()}<div class="wz-note">选中后自动填写名称、代号、分组和代理目标；原容器保持只读，不由 FnBox 启停。</div>`;
+                  ${sourceCards()}<div class="wz-note">选中后自动填写名称、代号、分组和代理目标；原容器保持只读，不由 fnbox 启停。</div>`;
               } else if (st.mode === 'deploy-new') {
                 main = `<div class="wz-sec-head"><b>选择新装应用</b><span class="dim tiny">不自动安装，先确认再创建</span></div>${appCards()}
                   ${st.app ? `<div class="wz-sec mt12"><div class="wz-sec-head"><b>${esc(st.app.name)} · 创建参数</b><label class="row"><input type="checkbox" data-f="appDeploy" ${st.appDeploy ? 'checked' : ''} /><span class="small">明确创建并启动容器</span></label></div>
@@ -367,12 +367,12 @@
               } else if (st.mode === 'static') {
                 main = `<div class="wz-sec-head"><b>静态网站目录 / 模板</b><span class="dim tiny">模板只填参数，不覆盖已有文件</span></div>
                   <div class="grid g2"><label class="fld"><span>站点目录</span><div class="row"><input data-f="root" value="${esc(st.root)}" placeholder="/vol1/1000/www/my-site" style="flex:1" /><button class="btn sm ghost" id="wz-mkdir">${icon('folder', 12)} 创建</button></div></label><label class="fld"><span>从模板导入</span><select id="wz-preset"><option value="">空白静态站</option>${(sd.presets || []).filter((p) => ['blank-static', 'wordpress-app'].includes(p.id)).map((p) => `<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.desc)}</option>`).join('')}</select></label></div>
-                  <div class="hint dim tiny mt8">目录必须已授权；FnBox 只创建目录和欢迎页，不删除已有文件。</div>`;
+                  <div class="hint dim tiny mt8">目录必须已授权；fnbox 只创建目录和欢迎页，不删除已有文件。</div>`;
               } else if (st.mode === 'child') {
                 main = `<div class="wz-sec-head"><b>选择父站点</b></div><div class="wz-grid">${d.sites.map((s) => `<button class="wz-item ${st.parentId === s.id ? 'sel' : ''}" data-parent="${esc(s.id)}"><div class="row"><span class="ico">${icon('globe', 14)}</span><b>${esc(s.name)}</b><div class="spacer"></div>${badge(s.enabled ? '启用' : '停用', s.enabled ? 'ok' : 'mute')}</div><div class="dim tiny mono">${esc(s.domain)}</div><div class="dim tiny">${esc(s.root)}</div></button>`).join('') || '<div class="wz-empty">暂无父站点，请先创建主站。</div>'}</div>
                   <label class="row mt10"><input type="checkbox" data-f="reuseParentRoot" ${st.reuseParentRoot ? 'checked' : ''} /><span class="small">复用父站目录作为子站主目录</span></label>`;
               } else if (st.mode === 'forward') {
-                main = `<div class="wz-sec-head"><b>TCP / UDP 端口转发</b><span class="dim tiny">保存到 FnBox 自建 OpenResty 的 stream.d</span></div>${streamRows()}<div class="wz-note">转发规则不依赖域名；目标地址支持 IP:端口 或 host:端口。UDP 需要在端口映射中同步发布。</div>`;
+                main = `<div class="wz-sec-head"><b>TCP / UDP 端口转发</b><span class="dim tiny">保存到 fnbox 自建 OpenResty 的 stream.d</span></div>${streamRows()}<div class="wz-note">转发规则不依赖域名；目标地址支持 IP:端口 或 host:端口。UDP 需要在端口映射中同步发布。</div>`;
               } else if (st.mode === 'advanced') {
                 st.step = 3; render(); return;
               }
@@ -476,7 +476,7 @@
           catch (e) { FB.toast(e.message, 'err'); }
         }));
         panel.querySelectorAll('.js-site-del').forEach((b) => b.addEventListener('click', async () => {
-          if (!await FB.confirm({ title: '删除站点', text: '只删除 FnBox 生成的配置，不会删除站点根目录文件。', okText: '删除' })) return;
+          if (!await FB.confirm({ title: '删除站点', text: '只删除 fnbox 生成的配置，不会删除站点根目录文件。', okText: '删除' })) return;
           try { await del(`/api/ops/sites/${encodeURIComponent(b.dataset.id)}`); renderSites(); } catch (e) { FB.toast(e.message, 'err'); }
         }));
       }
@@ -536,13 +536,13 @@
         const d = await api('/api/ops/databases');
         panel.innerHTML = `${stats([
           ['数据库条目', d.list.length, 'database', '含外部只读'],
-          ['FnBox 管理', d.list.filter((x) => x.managed).length, 'shield', '可启停'],
+          ['fnbox 管理', d.list.filter((x) => x.managed).length, 'shield', '可启停'],
           ['远程记录', d.remote.length, 'network', '只存连接元数据'],
           ['类型', Object.keys(d.templates).length, 'template', 'MySQL/PG/Redis/Mongo'],
         ])}
-        <div class="card mt16"><div class="card-head"><div><div class="card-title">数据库与缓存</div><div class="card-sub">已存在的数据库容器只读识别；FnBox 创建的容器可启停，不碰原有数据卷</div></div><div class="spacer"></div><button class="btn sm" id="db-remote">${icon('plus', 13)} 远程服务器</button><button class="btn sm primary" id="db-add">${icon('database', 13)} 创建数据库</button></div>
+        <div class="card mt16"><div class="card-head"><div><div class="card-title">数据库与缓存</div><div class="card-sub">已存在的数据库容器只读识别；fnbox 创建的容器可启停，不碰原有数据卷</div></div><div class="spacer"></div><button class="btn sm" id="db-remote">${icon('plus', 13)} 远程服务器</button><button class="btn sm primary" id="db-add">${icon('database', 13)} 创建数据库</button></div>
         <div class="table-wrap"><table class="tbl"><thead><tr><th>名称</th><th>类型</th><th>镜像</th><th>端口</th><th>状态</th><th></th></tr></thead><tbody>
-          ${d.list.map((x) => `<tr><td><b>${esc(x.name)}</b><div class="dim tiny">${x.managed ? 'FnBox 管理' : '外部只读'}</div></td><td>${badge(x.kind, 'info')}</td><td class="mono dim">${esc(x.image)}</td><td class="num">${esc(x.ports || x.port || '')}</td><td>${badge(x.running ? '运行中' : x.state || '已停止', x.running ? 'ok' : 'mute')}</td><td class="right nowrap">
+          ${d.list.map((x) => `<tr><td><b>${esc(x.name)}</b><div class="dim tiny">${x.managed ? 'fnbox 管理' : '外部只读'}</div></td><td>${badge(x.kind, 'info')}</td><td class="mono dim">${esc(x.image)}</td><td class="num">${esc(x.ports || x.port || '')}</td><td>${badge(x.running ? '运行中' : x.state || '已停止', x.running ? 'ok' : 'mute')}</td><td class="right nowrap">
             ${x.managed ? `<button class="btn sm ghost js-db-act" data-id="${esc(x.id)}" data-act="${x.running ? 'stop' : 'start'}">${icon(x.running ? 'pause' : 'play', 12)}</button><button class="btn sm ghost js-db-act" data-id="${esc(x.id)}" data-act="restart">${icon('refresh', 12)}</button>` : '<span class="badge mute">只读</span>'}
             ${x.managed ? `<button class="btn sm ghost js-db-term" data-id="${esc(x.id)}" title="连接命令">${icon('terminal', 12)}</button>` : ''}
           </td></tr>`).join('') || `<tr><td colspan="6">${FB.empty('database', '暂无数据库', '可创建 MySQL / PostgreSQL / Redis / MongoDB；不会修改已有实例。')}</td></tr>`}
@@ -553,7 +553,7 @@
 
         panel.querySelector('#db-add')?.addEventListener('click', () => {
           const kinds = Object.entries(d.templates).map(([k, t]) => `<option value="${k}">${esc(t.name)} · ${esc(t.image)}</option>`).join('');
-          const dr = FB.drawer('创建数据库', `<div class="grid g2"><label class="fld"><span>类型</span><select id="db-kind">${kinds}</select></label><label class="fld"><span>容器名</span><input id="db-name" placeholder="fnbox-mysql" /></label><label class="fld"><span>宿主端口</span><input id="db-port" type="number" value="3306" /></label><label class="fld"><span>密码</span><input id="db-pass" type="password" placeholder="留空自动生成" /></label><label class="fld" style="grid-column:1/-1"><span>自定义镜像（可选）</span><input id="db-image" placeholder="留空使用官方默认" /></label></div><div class="hint dim tiny mt8">创建会写入 FnBox 数据目录并执行 docker compose up；已有同名容器会被拒绝。</div><div class="row mt16"><button class="btn primary" id="db-go">创建并启动</button></div>`, { wide: true });
+          const dr = FB.drawer('创建数据库', `<div class="grid g2"><label class="fld"><span>类型</span><select id="db-kind">${kinds}</select></label><label class="fld"><span>容器名</span><input id="db-name" placeholder="fnbox-mysql" /></label><label class="fld"><span>宿主端口</span><input id="db-port" type="number" value="3306" /></label><label class="fld"><span>密码</span><input id="db-pass" type="password" placeholder="留空自动生成" /></label><label class="fld" style="grid-column:1/-1"><span>自定义镜像（可选）</span><input id="db-image" placeholder="留空使用官方默认" /></label></div><div class="hint dim tiny mt8">创建会写入 fnbox 数据目录并执行 docker compose up；已有同名容器会被拒绝。</div><div class="row mt16"><button class="btn primary" id="db-go">创建并启动</button></div>`, { wide: true });
           const kindSel = dr.body.querySelector('#db-kind');
           const portInput = dr.body.querySelector('#db-port');
           const syncPort = () => { portInput.value = d.templates[kindSel.value]?.port || portInput.value; };
@@ -605,7 +605,7 @@
 
       async function renderTemplates() {
         const d = await api('/api/ops/templates');
-        panel.innerHTML = `<div class="card"><div class="card-head"><div><div class="card-title">编排模板</div><div class="card-sub">保存 Compose 片段；产物在 FnBox 数据目录，不自动部署</div></div><div class="spacer"></div><button class="btn sm primary" id="tp-add">${icon('plus', 13)} 创建模板</button></div>
+        panel.innerHTML = `<div class="card"><div class="card-head"><div><div class="card-title">编排模板</div><div class="card-sub">保存 Compose 片段；产物在 fnbox 数据目录，不自动部署</div></div><div class="spacer"></div><button class="btn sm primary" id="tp-add">${icon('plus', 13)} 创建模板</button></div>
         <div class="grid g3">${d.list.map((t) => `<div class="card" style="box-shadow:none"><div class="card-body" style="padding:16px">
           <div class="row"><b>${esc(t.name)}</b><div class="spacer"></div><button class="btn sm ghost js-tp-del" data-id="${esc(t.id)}" style="color:#ffb0b0">${icon('trash', 12)}</button></div>
           <div class="dim small mt6">${esc(t.desc || '无描述')}</div>
@@ -619,7 +619,7 @@
           });
         });
         panel.querySelectorAll('.js-tp-del').forEach((b) => b.addEventListener('click', async () => {
-          if (!await FB.confirm({ title: '删除模板', text: '只删除 FnBox 保存的模板，不会删除已部署容器。', okText: '删除' })) return;
+          if (!await FB.confirm({ title: '删除模板', text: '只删除 fnbox 保存的模板，不会删除已部署容器。', okText: '删除' })) return;
           try { await del(`/api/ops/templates/${encodeURIComponent(b.dataset.id)}`); renderTemplates(); } catch (e) { FB.toast(e.message, 'err'); }
         }));
       }
@@ -633,7 +633,7 @@
           ['审计事件', d.audit.length, 'logs', '最近 30 条'],
         ])}
         <div class="grid g2 mt16"><div class="card"><div class="card-head"><div><div class="card-title">WAF 策略草稿</div><div class="card-sub">只保存策略与规则文本，不自动改写 OpenResty；避免误拦截</div></div><div class="spacer"></div>${badge(d.waf.enabled ? '草稿启用' : '草稿停用', d.waf.enabled ? 'ok' : 'mute')}</div>
-          <div class="card-body"><label class="fld"><span>规则（每行一条）</span><textarea id="waf-rules" rows="7">${esc((d.waf.rules || []).join('\n'))}</textarea></label><label class="row mt8"><input type="checkbox" id="waf-on" ${d.waf.enabled ? 'checked' : ''} /><span>标记为启用草稿</span></label><button class="btn primary sm mt12" id="waf-save">保存草稿</button><div class="hint dim tiny mt8">实际 WAF 生效需在 OpenResty / ModSecurity 中按规则自行部署；FnBox 不静默启用。</div></div></div>
+          <div class="card-body"><label class="fld"><span>规则（每行一条）</span><textarea id="waf-rules" rows="7">${esc((d.waf.rules || []).join('\n'))}</textarea></label><label class="row mt8"><input type="checkbox" id="waf-on" ${d.waf.enabled ? 'checked' : ''} /><span>标记为启用草稿</span></label><button class="btn primary sm mt12" id="waf-save">保存草稿</button><div class="hint dim tiny mt8">实际 WAF 生效需在 OpenResty / ModSecurity 中按规则自行部署；fnbox 不静默启用。</div></div></div>
           <div class="card"><div class="card-head"><div><div class="card-title">网站防篡改 / 完整性</div><div class="card-sub">对授权目录做 SHA256 基线，对比新增、修改、缺失</div></div><div class="spacer"></div><button class="btn sm primary" id="int-scan">${icon('shield', 13)} 扫描</button></div><div class="card-body"><div class="dim small">基线根目录：${(d.integrity.roots || []).map((r) => `<span class="badge mute mono">${esc(r)}</span>`).join('') || '未建立'}</div><div id="int-res" class="mt10"></div></div></div></div>
         <div class="grid g2 mt16"><div class="card"><div class="card-head"><div><div class="card-title">运维报表</div><div class="card-sub">本地只读统计，不发起外部探测</div></div></div><div class="card-body" id="ops-report"><span class="dim small">读取中…</span></div></div>
           <div class="card"><div class="card-head"><div><div class="card-title">站点巡检 / 资源同步</div><div class="card-sub">检查配置、证书、代理与转发规则</div></div><div class="spacer"></div><button class="btn sm primary" id="site-health">${icon('shield', 13)} 巡检</button></div><div class="card-body" id="health-res"><span class="dim small">点击巡检生成结果；文件同步请到「备份同步」用 rsync 任务。</span></div></div></div>

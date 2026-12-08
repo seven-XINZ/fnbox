@@ -22,12 +22,12 @@
 
         <div class="grid g-1-2">
           <div class="card fade-up">
-            <div class="card-head"><div><div class="card-title">当前身份</div><div class="card-sub">${localSession ? 'FnBox 本地账号' : 'fnOS 会话用户'}</div></div></div>
+            <div class="card-head"><div><div class="card-title">当前身份</div><div class="card-sub">${localSession ? 'fnbox 本地账号' : 'fnOS 会话用户'}</div></div></div>
             <div class="card-body">
               <div class="row" style="gap:14px">
                 <div class="avatar" style="width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:rgba(79,140,255,.14);font-weight:700">${esc(String((cur && cur.user && cur.user.user) || 'U').slice(0, 1).toUpperCase())}</div>
                 <div><div class="b">${esc((cur && cur.user && cur.user.user) || sess.user || d.source + ' 账号')}</div>
-                <div class="dim tiny">${localSession ? 'FnBox 本地会话' : (cur && cur.user && cur.user.uid !== undefined ? 'uid ' + cur.user.uid : (cur && cur.source === 'session' ? 'fnOS 会话账号' : '本地进程身份'))}</div></div>
+                <div class="dim tiny">${localSession ? 'fnbox 本地会话' : (cur && cur.user && cur.user.uid !== undefined ? 'uid ' + cur.user.uid : (cur && cur.source === 'session' ? 'fnOS 会话账号' : '本地进程身份'))}</div></div>
               </div>
               <div class="mt16"></div>
               <dl class="kv">
@@ -54,7 +54,7 @@
         </div>
 
         <div class="card mt16 fade-up" id="local-accounts">
-          <div class="card-head"><div><div class="card-title">FnBox 本地账号</div><div class="card-sub">「使用其它账号登录」只认这里创建的账号</div></div><div class="spacer"></div><span class="badge info">独立于 fnOS</span></div>
+          <div class="card-head"><div><div class="card-title">fnbox 本地账号</div><div class="card-sub">「使用其它账号登录」只认这里创建的账号</div></div><div class="spacer"></div><span class="badge info">独立于 fnOS</span></div>
           <div class="card-body">
             <div id="local-users" class="small dim">加载中…</div>
             <div class="form-row mt12">
@@ -62,8 +62,8 @@
               <label class="fld"><span>角色</span><select id="lu-role"><option value="viewer">只读</option><option value="operator">运维</option><option value="admin">管理员</option></select></label>
             </div>
             <label class="fld"><span>密码（至少 6 位）</span><input type="password" id="lu-pwd" placeholder="不会写入 fnOS 用户库" autocomplete="new-password" /></label>
-            <button class="btn sm primary" id="lu-add">${icon('plus', 12)} 创建 FnBox 账号</button>
-            <div class="hint dim tiny mt10">这类账号用于没有飞牛桌面会话时登录 FnBox；它们不会出现在飞牛用户列表，也不能绕过 fnOS 的系统权限。</div>
+            <button class="btn sm primary" id="lu-add">${icon('plus', 12)} 创建 fnbox 账号</button>
+            <div class="hint dim tiny mt10">这类账号用于没有飞牛桌面会话时登录 fnbox；它们不会出现在飞牛用户列表，也不能绕过 fnOS 的系统权限。</div>
           </div>
         </div>
 
@@ -96,7 +96,7 @@
             <span class="dim tiny">${u.enabled ? '启用' : '停用'}</span><span class="spacer" style="flex:1"></span>
             <button class="btn sm ghost" data-lu-del="${u.id}" title="删除">${icon('trash', 12)}</button></div>`).join('') : '<span class="dim">尚未创建。创建后登录页「使用其它账号登录」会显示该账号。</span>';
           lbox.querySelectorAll('[data-lu-del]').forEach((b) => b.addEventListener('click', async () => {
-            const ok = await FB.confirm({ title: '删除 FnBox 账号', text: '只删除 FnBox 本地账号，不影响 fnOS 用户。', okText: '删除' });
+            const ok = await FB.confirm({ title: '删除 fnbox 账号', text: '只删除 fnbox 本地账号，不影响 fnOS 用户。', okText: '删除' });
             if (!ok) return;
             try { await ctx.api('/api/auth/accounts/' + encodeURIComponent(b.dataset.luDel), { method: 'DELETE' }); FB.toast('已删除'); loadLocalUsers(); }
             catch (e) { FB.toast(e.message, 'err'); }
@@ -109,7 +109,7 @@
         try {
           await ctx.api('/api/auth/accounts', { method: 'POST', body: JSON.stringify(body) });
           host.querySelector('#lu-name').value = ''; host.querySelector('#lu-pwd').value = '';
-          FB.toast('FnBox 账号已创建'); loadLocalUsers();
+          FB.toast('fnbox 账号已创建'); loadLocalUsers();
         } catch (e) { FB.toast(e.message, 'err'); }
       });
       loadLocalUsers();

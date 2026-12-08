@@ -81,7 +81,7 @@ for (const route of manifest.routes.filter((r) => CORE.includes(r.group))) {
 const spec = {
   openapi: '3.0.3',
   info: {
-    title: 'FnBox Core API v1（全量四组）',
+    title: 'fnbox Core API v1（全量四组）',
     version: pkg.version,
     'x-contract-version': '1.16.0',
     'x-frozen-fields': true,

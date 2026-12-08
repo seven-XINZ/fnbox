@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 零依赖 .fpk 打包器（飞牛管家 FnBox）。
+ * 零依赖 .fpk 打包器（fnbox）。
  *
  * fpk 本质是 tar.gz：
  *   manifest      key=value 清单（含 app.tgz 的 md5）
@@ -150,8 +150,6 @@ function buildAppTgz(appDir, appVersion, platform) {
   for (const extra of ['README.md', 'LICENSE', 'docs', 'release', 'openapi.json', 'routes-manifest.json']) {
     if (fs.existsSync(path.join(ROOT, extra))) copyDir(path.join(ROOT, extra), path.join(appDir, extra));
   }
-  // check_token_shim.so 仅 x86 构建需要；ARM 包不得携带 x86-64 二进制
-  if (platform !== 'x86') fs.rmSync(path.join(appDir, 'server/lib/check_token_shim.so'), { force: true });
   // 桌面入口配置必须在应用目录内（解压后为 target/ui/config）
   copyDir(path.join(FPK_DIR, 'ui'), path.join(appDir, 'ui'));
   return tarGz(appDir);

@@ -219,7 +219,7 @@ function routeCatalog(ctx) {
 
 /** 全范围只读快照：仪表盘/存储/网络/Docker/应用/告警/任务/作业/审计/账户/能力 + 全部 GET 路由目录。 */
 async function improveContext(ctx) {
-  const parts = ['FnBox 版本：' + ctx.version];
+  const parts = ['fnbox 版本：' + ctx.version];
   try {
     const root = ctx.root || process.cwd();
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'routes-manifest.json'), 'utf8'));
@@ -340,7 +340,7 @@ export function removeImprovement(ctx, id, session = {}) {
 
 async function improveOne(ctx, p, key, trigger, context, batchId) {
   const sys = [
-    '你是 FnBox（飞牛 fnOS 管理助手）的架构评审 Agent。目标：全范围只读分析现状，提出可落地的改进项，不自动改代码。',
+    '你是 fnbox（飞牛 fnOS 管理助手）的架构评审 Agent。目标：全范围只读分析现状，提出可落地的改进项，不自动改代码。',
     '你可以第一轮只输出 {"reads":["/api/..."]}（最多 8 个，必须来自给出的只读 API 目录），系统会真实读取后再次调用你；拿到结果后再给最终 JSON。',
     '严格输出 JSON：{"summary":"一句话结论","items":[{"title":"","priority":"P0/P1/P2","problem":"","change":"","risk":"","accept":""}]}，3-6 项，按优先级排序。',
     '重点看：安全边界、零依赖单进程可持续性、v1 API 契约、Procedure 复用、测试分层、移动端可用性、文档与发布治理。',
@@ -373,7 +373,7 @@ async function improveOne(ctx, p, key, trigger, context, batchId) {
 export async function runImprove(ctx, session = {}, trigger = 'manual', hooks = {}) {
   const d = load(ctx);
   const ids = selectedModels(d, 'improveModels');
-  if (!ids.length) throw Object.assign(new Error('尚未选择 FnBox 优化模型，请先在 AI 管家勾选'), { status: 400, code: 'ENOPROVIDER' });
+  if (!ids.length) throw Object.assign(new Error('尚未选择 fnbox 优化模型，请先在 AI 管家勾选'), { status: 400, code: 'ENOPROVIDER' });
   const actor = session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'ai-steward');
   rate(ctx, actor, ids.length);
   const batchId = 'batch_' + Date.now().toString(36);
@@ -643,7 +643,7 @@ export async function chat(ctx, session, body = {}) {
   if (!messages.length) throw Object.assign(new Error('消息不能为空'), { status: 400, code: 'EINVAL' });
   const ctxText = await contextText(ctx, body);
   const sys = [
-    '你是 FnBox（飞牛管家）的只读 AI 管家。回答用中文，先给结论再看需要时给步骤。',
+    '你是 fnbox 的只读 AI 管家。回答用中文，先给结论再看需要时给步骤。',
     '你只能读取上下文并给建议。不要声称已经执行、重启、删除或修改任何东西；需要写操作时给出 preview → 用户确认 → 执行的步骤。',
     '终端命令放在 ```bash 代码块中；危险命令必须说明风险。',
     d.settings?.systemPrompt ? '用户自定义规则：' + String(d.settings.systemPrompt).slice(0, 1000) : '',

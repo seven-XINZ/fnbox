@@ -1,5 +1,5 @@
 /**
- * FnBox 唯一外部命令入口。
+ * fnbox 唯一外部命令入口。
  *
  * 安全边界：
  *  - 只允许白名单二进制，按 basename 解析，不执行任意 shell；
@@ -12,6 +12,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertCommandAllowed } from './privilege.js';
 
 const PATH_DIRS = (process.env.PATH || '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin')
   .split(':')
@@ -119,6 +120,7 @@ export function killTree(child, signal = 'SIGTERM') {
 
 export function start(command, args = [], opts = {}) {
   const bin = resolveBinary(command);
+  assertCommandAllowed(bin, args);
   const literal = opts.literalArgs === true && path.basename(bin) === 'docker' && ['create', 'run'].includes(String(args[0]));
   validateArgs(args, literal);
   const child = spawn(bin, args.map(String), {

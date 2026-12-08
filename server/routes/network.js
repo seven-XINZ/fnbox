@@ -129,12 +129,12 @@ async function firewallOptions() {
   const options = [
     {
       id: 'fnos', name: '飞牛原生安全中心', available: native, active: native ? true : null,
-      desc: '优先使用 fnOS 自带的安全/网络入口，权限、日志和系统升级保持一致；FnBox 只读取状态并给出入口提示。',
+      desc: '优先使用 fnOS 自带的安全/网络入口，权限、日志和系统升级保持一致；fnbox 只读取状态并给出入口提示。',
       status: native ? '已识别（由 fnOS 管理）' : '未识别到 fnOS 安全服务',
       pros: ['与飞牛系统同源', '不引入额外守护进程', '升级/备份由系统负责'],
-      cons: ['不同 fnOS 版本入口名称可能不同', 'FnBox 不直接改写原生规则'],
-      usage: ['打开 fnOS 桌面 → 安全中心 / 网络设置 → 防火墙', '在原生界面放行或封禁端口', 'FnBox 的端口列表可用于对照检查'],
-      command: '# 飞牛原生：建议在 fnOS 桌面安全中心操作\n# FnBox 只读识别，不会改动原生规则',
+      cons: ['不同 fnOS 版本入口名称可能不同', 'fnbox 不直接改写原生规则'],
+      usage: ['打开 fnOS 桌面 → 安全中心 / 网络设置 → 防火墙', '在原生界面放行或封禁端口', 'fnbox 的端口列表可用于对照检查'],
+      command: '# 飞牛原生：建议在 fnOS 桌面安全中心操作\n# fnbox 只读识别，不会改动原生规则',
     },
     {
       id: 'ufw', name: 'UFW（Uncomplicated Firewall）', available: has('ufw'), active: /active|Status: active/i.test(ufw.text),

@@ -14,7 +14,7 @@
       const nx = fnos.authAvailable || fnos.configured;
       const authMode = sess.authMode || (nx ? 'fnos' : s.authEnabled ? 'local' : (sess.localAccounts ? 'account' : 'open'));
       const accounts = Number(sess.localAccounts || 0);
-      const who = sess.source === 'nas-sso' ? 'NAS 授权账号 ' + (sess.user || '') : sess.source === 'fnos' ? '飞牛账号 ' + (sess.user || '') : sess.source === 'fnbox-user' ? 'FnBox 账号 ' + (sess.user || '') : sess.source === 'local' ? '本机访问密码' : '本机直连（未设登录）';
+      const who = sess.source === 'nas-sso' ? 'NAS 授权账号 ' + (sess.user || '') : sess.source === 'fnos' ? '飞牛账号 ' + (sess.user || '') : sess.source === 'fnbox-user' ? 'fnbox 账号 ' + (sess.user || '') : sess.source === 'local' ? '本机访问密码' : '本机直连（未设登录）';
 
       host.innerHTML = `
         <div class="card mb10" style="${isAdmin ? 'border-color:rgba(52,211,153,.28)' : 'border-color:rgba(251,191,36,.35)'}">
@@ -34,10 +34,10 @@
 
         <div class="grid g2">
           <div class="card fade-up">
-            <div class="card-head"><div><div class="card-title">访问权限</div><div class="card-sub">${nx ? '已由飞牛原生管理员账户接管' : authMode === 'account' ? 'FnBox 本地账号登录（' + accounts + ' 个）' : s.authEnabled ? '本机密码已启用（兜底）' : '未启用，内网可信时可保持'}</div></div>
-              <div class="spacer"></div>${badge(nx ? '飞牛原生权限' : authMode === 'account' ? 'FnBox 账号' : s.authEnabled ? '已保护' : '免登录', (nx || authMode === 'account' || s.authEnabled) ? 'ok' : 'warn')}</div>
+            <div class="card-head"><div><div class="card-title">访问权限</div><div class="card-sub">${nx ? '已由飞牛原生管理员账户接管' : authMode === 'account' ? 'fnbox 本地账号登录（' + accounts + ' 个）' : s.authEnabled ? '本机密码已启用（兜底）' : '未启用，内网可信时可保持'}</div></div>
+              <div class="spacer"></div>${badge(nx ? '飞牛原生权限' : authMode === 'account' ? 'fnbox 账号' : s.authEnabled ? '已保护' : '免登录', (nx || authMode === 'account' || s.authEnabled) ? 'ok' : 'warn')}</div>
             <div class="card-body">
-              ${nx ? `<div class="hint" style="color:var(--muted);line-height:1.7">登录、写权限和管理员身份全部沿用 fnOS：管理员可写，普通用户只读。本机访问密码已停用，避免绕过飞牛权限。</div>` : authMode === 'account' ? `<div class="hint" style="color:var(--muted);line-height:1.7">已启用 FnBox 本地账号登录；账号在「用户与权限」中创建与管理。${s.authEnabled ? '本机访问密码同时作为兜底。' : '未启用本机访问密码。'}</div>` : `${s.authEnabled ? `<label class="fld"><span>当前密码</span><input type="password" id="pw-cur" autocomplete="current-password" /></label>` : ''}
+              ${nx ? `<div class="hint" style="color:var(--muted);line-height:1.7">登录、写权限和管理员身份全部沿用 fnOS：管理员可写，普通用户只读。本机访问密码已停用，避免绕过飞牛权限。</div>` : authMode === 'account' ? `<div class="hint" style="color:var(--muted);line-height:1.7">已启用 fnbox 本地账号登录；账号在「用户与权限」中创建与管理。${s.authEnabled ? '本机访问密码同时作为兜底。' : '未启用本机访问密码。'}</div>` : `${s.authEnabled ? `<label class="fld"><span>当前密码</span><input type="password" id="pw-cur" autocomplete="current-password" /></label>` : ''}
               <label class="fld"><span>新密码（留空则关闭密码）</span><input type="password" id="pw-new" placeholder="至少 6 位" autocomplete="new-password" /></label>
               <button class="btn primary sm" id="pw-save">${icon('lock', 12)} 保存密码</button>
               <div class="hint dim tiny mt10">scrypt 散列后存于应用私有目录（600 权限），不会上传。</div>
@@ -115,11 +115,13 @@
           </div>
         </div>
 
-        <div class="card mt16 fade-up">
-            <div class="card-head"><div><div class="card-title">运行身份</div><div class="card-sub">应用由 fpk 固定以 root 运行</div></div><div class="spacer"></div><span id="root-badge" class="badge info">读取中</span></div>
+        <div class="card mt16 fade-up" id="root-card">
+            <div class="card-head"><div><div class="card-title">Root 权限</div><div class="card-sub">由你决定是否允许系统级操作</div></div><div class="spacer"></div><span id="root-badge" class="badge info">读取中</span></div>
             <div class="card-body">
+              <label class="switch" style="margin-bottom:10px"><input type="checkbox" id="root-toggle" ${isAdmin ? '' : 'disabled'} /><i></i> 允许 fnbox 使用 root 权限</label>
               <div id="root-state" class="small dim">读取运行身份…</div>
-              <div class="hint dim tiny mt10">1.5.0 起不再写入 /etc/sudoers.d/fnbox，也不再要求或保存 root 密码；所有系统级动作统一经过 server/lib/exec.js 白名单执行器，并写入 uid=0 审计。</div>
+              <div class="hint dim tiny mt10">关闭后立即拒绝新的系统级命令、终端、SMART、systemctl、appcenter-cli、root 目录写入、镜像拉取/变更、备份与更新；只读监控和 Docker 只读查询保留。已启动的任务和子进程不会被自动回收。<br>说明：安装包仍按 <span class="mono">fpk/config/privilege</span> 的身份启动；本开关是应用层闸门。要获得真正非 root 进程，需要使用非 root 安装包。</div>
+              <div class="hint tiny mt8" id="root-msg"></div>
             </div>
         </div>
 
@@ -143,7 +145,7 @@
         <div class="card mt16 fade-up">
           <div class="card-head"><div class="card-title">安装与联动策略</div><div class="spacer"></div><span class="badge info">手动安装</span></div>
           <div class="card-body small dim" style="line-height:1.8">
-            FnBox 初始化、启动和升级时<b>不会自动安装任何项目</b>。应用中心/媒体中心只展示模板，点击安装后才会创建 Compose；安装前会弹出配置框，每个字段都有说明、默认值和“留空使用默认”的规则。FnBox 只管理自己创建的 Compose 与容器；已有 Docker 容器可查看和操作，但不接管 1Panel 等外部实例，也不修改外部 Compose。点击端口即可打开对应 Web。
+            fnbox 初始化、启动和升级时<b>不会自动安装任何项目</b>。应用中心/媒体中心只展示模板，点击安装后才会创建 Compose；安装前会弹出配置框，每个字段都有说明、默认值和“留空使用默认”的规则。fnbox 只管理自己创建的 Compose 与容器；已有 Docker 容器可查看和操作，但不接管 1Panel 等外部实例，也不修改外部 Compose。点击端口即可打开对应 Web。
           </div>
         </div>
 
@@ -153,13 +155,13 @@
             <dl class="kv">
               <dt>版本</dt><dd>v${s.version}</dd>
               <dt>开发者 / 发布者</dt><dd>seven/xinz</dd>
-              <dt>FnBox 仓库</dt><dd><a href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/fnbox</a></dd>
+              <dt>fnbox 仓库</dt><dd><a href="https://github.com/seven-XINZ/fnbox" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/fnbox</a></dd>
               <dt>隐私政策</dt><dd><a href="https://github.com/seven-XINZ/fnbox/blob/main/PRIVACY.md" target="_blank" rel="noopener" style="color:var(--accent)">PRIVACY.md</a></dd>
               <dt>用户许可</dt><dd><a href="https://github.com/seven-XINZ/fnbox/blob/main/EULA.md" target="_blank" rel="noopener" style="color:var(--accent)">EULA.md</a></dd>
               <dt>第三方许可</dt><dd><a href="https://github.com/seven-XINZ/fnbox/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener" style="color:var(--accent)">THIRD_PARTY_NOTICES.md</a></dd>
               <dt>MoviePilot 栈</dt><dd><a href="https://github.com/seven-XINZ/moviepilot-v3-stack" target="_blank" rel="noopener" style="color:var(--accent)">github.com/seven-XINZ/moviepilot-v3-stack</a></dd>
               <dt>数据目录</dt><dd class="mono">${esc(s.dataDir)}</dd>
-              <dt>运行方式</dt><dd>Node 单进程 · 零第三方依赖 · root 运行（单点执行器 + 沙箱 + 审计）</dd>
+              <dt>运行方式</dt><dd>Node 单进程 · 零第三方依赖 · root 进程 · Root 权限由下方开关控制</dd>
               <dt>fnOS 兼容性</dt><dd id="st-compat"><span class="dim tiny">检测中…</span></dd>
             </dl>
             <div class="row wrap mt16">
@@ -170,19 +172,62 @@
         </div>`;
 
 
-      /* ---------- 运行身份（只读） ---------- */
+      /* ---------- Root 权限开关 ---------- */
+      let rootSec = { processRoot: false, enabled: false, uid: null, canEnable: false };
+      const rootBadge = host.querySelector('#root-badge');
+      const rootStateEl = host.querySelector('#root-state');
+      const rootToggle = host.querySelector('#root-toggle');
+      const rootMsg = host.querySelector('#root-msg');
+      function paintRoot() {
+        if (rootBadge) {
+          rootBadge.textContent = !rootSec.processRoot ? '当前非 root' : rootSec.enabled ? '已开启' : '已关闭';
+          rootBadge.className = 'badge ' + (!rootSec.processRoot ? 'warn' : rootSec.enabled ? 'ok' : 'mute');
+        }
+        if (rootStateEl) rootStateEl.textContent = !rootSec.processRoot
+          ? `当前进程 uid ${rootSec.uid ?? '?'}，不是 root；开关仍可控制应用层特权，但实际系统权限受 OS 限制，特权功能会自动降级。`
+          : rootSec.enabled
+            ? `当前以 root 运行（uid ${rootSec.uid}），并允许系统级操作。命令仍经白名单执行器，危险动作仍需确认。`
+            : `当前进程仍是 root（uid ${rootSec.uid}），但应用层已禁止系统级操作；只读监控与 Docker 只读查询保留。`;
+        if (rootToggle) {
+          rootToggle.checked = !!rootSec.enabled;
+          rootToggle.disabled = !isAdmin || !rootSec.canEnable;
+        }
+      }
       async function loadRoot() {
-        const badgeEl = host.querySelector('#root-badge');
-        const stateEl = host.querySelector('#root-state');
         try {
-          const r = await ctx.api('/api/auth/root');
-          if (badgeEl) { badgeEl.textContent = r.configured ? 'root · uid 0' : '非 root'; badgeEl.className = 'badge ' + (r.configured ? 'ok' : 'bad'); }
-          if (stateEl) stateEl.textContent = r.configured
-            ? `当前以 root 运行（uid ${r.uid}）。系统操作走单点执行器，危险动作仍需页面四步确认。`
-            : `当前 uid ${r.uid ?? '?'}，未以 root 运行；请检查 fpk/config/privilege 的 run-as 并重装应用。`;
-        } catch (e) { if (stateEl) stateEl.textContent = '读取运行身份失败：' + e.message; }
+          const r = await ctx.api('/api/settings/security');
+          rootSec = r.security || rootSec;
+          paintRoot();
+        } catch (e) { if (rootStateEl) rootStateEl.textContent = '读取 Root 权限失败：' + e.message; }
       }
       loadRoot();
+      rootToggle?.addEventListener('change', async () => {
+        const want = rootToggle.checked;
+        const ok = await FB.confirm({
+          title: want ? '开启 Root 权限' : '关闭 Root 权限',
+          text: want
+            ? '开启后 fnbox 可调用 Docker 变更、SMART、systemctl、appcenter-cli、终端、root 目录写入、备份和更新。这些操作仍经白名单与审计。'
+            : '关闭后将立即拒绝新的系统级命令，并结束所有终端会话；已启动的任务/子进程不会被自动回收。只读监控和 Docker 只读查询保留。',
+          okText: want ? '确认开启' : '确认关闭',
+        });
+        if (!ok) { rootToggle.checked = !want; return; }
+        rootToggle.disabled = true;
+        try {
+          const r = await ctx.api('/api/settings/security', {
+            method: 'PUT',
+            body: JSON.stringify({ rootEnabled: want, confirm: want ? 'ROOT_ON' : 'ROOT_OFF' }),
+          });
+          rootSec = r.security || rootSec;
+          paintRoot();
+          if (rootMsg) rootMsg.textContent = want ? 'Root 权限已开启。' : `Root 权限已关闭，结束终端 ${r.closedTerminals || 0} 个。`;
+          FB.toast(want ? 'Root 权限已开启' : 'Root 权限已关闭', 'ok');
+        } catch (e) {
+          rootToggle.checked = !want;
+          rootToggle.disabled = !isAdmin || !rootSec.canEnable;
+          if (rootMsg) rootMsg.textContent = '切换失败：' + e.message;
+          FB.toast(e.message, 'err');
+        }
+      });
 
       /* ---------- Docker 配置（可读写） ---------- */
       async function loadDockerConfig() {
@@ -239,7 +284,7 @@
         box.querySelector('#dc-save')?.addEventListener('click', () => save(false));
         box.querySelector('#dc-save-restart')?.addEventListener('click', () => save(true));
         box.querySelector('#dc-rollback')?.addEventListener('click', async () => {
-          const ok = await FB.confirm({ title: '回滚 Docker 配置', text: '将用最近一份 FnBox 备份覆盖 daemon.json；当前文件会再备份一份。', okText: '回滚' });
+          const ok = await FB.confirm({ title: '回滚 Docker 配置', text: '将用最近一份 fnbox 备份覆盖 daemon.json；当前文件会再备份一份。', okText: '回滚' });
           if (!ok) return;
           try {
             const r = await ctx.api('/api/docker/config/rollback', { method: 'POST', body: JSON.stringify({ confirm: 'DOCKER_ROLLBACK' }) });
@@ -265,7 +310,7 @@
       });
       host.querySelector('#up-apply')?.addEventListener('click', async () => {
         if (!upData || !upData.update) return;
-        const ok = await FB.confirm({ title: '更新到 v' + upData.latest, text: '将下载并校验签名、备份配置后安装；FnBox 会自动重启。', okText: '下载并更新' });
+        const ok = await FB.confirm({ title: '更新到 v' + upData.latest, text: '将下载并校验签名、备份配置后安装；fnbox 会自动重启。', okText: '下载并更新' });
         if (!ok) return;
         try {
           const r = await ctx.api('/api/update/apply', { method: 'POST', body: JSON.stringify({ confirm: 'UPDATE_FNBOX' }) });

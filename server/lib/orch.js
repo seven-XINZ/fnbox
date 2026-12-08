@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { start as startCommand, killTree } from './exec.js';
 import { dockerBin, ps as dockerPs } from './dockercli.js';
 
-/** FnBox 自建栈的 compose 文件是唯一真源；只允许操作 data/stacks 下的文件。 */
+/** fnbox 自建栈的 compose 文件是唯一真源；只允许操作 data/stacks 下的文件。 */
 export function stackFile(ctx, id) {
   const raw = String(id || '');
   const safe = raw.replace(/[^a-zA-Z0-9_.-]/g, '');
@@ -14,7 +14,7 @@ export function stackFile(ctx, id) {
   if (!key || key === '.' || key === '..') throw Object.assign(new Error('栈目录无效'), { status: 400, code: 'EPERM' });
   const dir = path.join(ctx.dataDir, 'stacks', key);
   const file = path.join(dir, 'docker-compose.yml');
-  if (!fs.existsSync(file)) throw Object.assign(new Error('不是 FnBox 管理的栈，或 compose 不存在'), { status: 404, code: 'ENOTFOUND' });
+  if (!fs.existsSync(file)) throw Object.assign(new Error('不是 fnbox 管理的栈，或 compose 不存在'), { status: 404, code: 'ENOTFOUND' });
   return { dir, file };
 }
 
@@ -22,7 +22,7 @@ export function stacksRoot(ctx) {
   return path.join(ctx.dataDir, 'stacks');
 }
 
-/** FnBox 可读写编排栈：部署记录 + data/stacks 下手工新建的目录。 */
+/** fnbox 可读写编排栈：部署记录 + data/stacks 下手工新建的目录。 */
 export function managedStacks(ctx) {
   const list = ctx.store.get('deploy') || [];
   const out = [];
@@ -91,7 +91,7 @@ export async function writeStackCompose(ctx, id, composeText) {
   return { text, current, backup, bytes: Buffer.byteLength(text, 'utf8') };
 }
 
-/** 新建 FnBox 管理栈；先写临时文件并用 docker compose config 校验，通过后原子落盘。 */
+/** 新建 fnbox 管理栈；先写临时文件并用 docker compose config 校验，通过后原子落盘。 */
 export async function createStack(ctx, body = {}) {
   const name = validateStackName(body.name);
   const text = validateComposeText(body.compose);
@@ -118,7 +118,7 @@ export async function createStack(ctx, body = {}) {
   return { ok: true, id: name, name, dir, file, verified, verifyError, bytes: Buffer.byteLength(text, 'utf8') };
 }
 
-/** 删除 FnBox 编排：有容器时拒绝；无容器时把整个栈目录移入 .trash，保留可恢复性。 */
+/** 删除 fnbox 编排：有容器时拒绝；无容器时把整个栈目录移入 .trash，保留可恢复性。 */
 export async function removeStack(ctx, id, confirm) {
   if (String(confirm || '') !== 'REMOVE_STACK') throw Object.assign(new Error('删除编排需要确认词 REMOVE_STACK'), { status: 400, code: 'EPERM' });
   const { dir, file } = stackFile(ctx, id);
