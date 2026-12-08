@@ -8,7 +8,7 @@
  *  - 迁移只执行一次，结果写审计。
  */
 import crypto from 'node:crypto';
-import { rolePerms, normalizeRole, isKnownPermission } from '../core/perms.js';
+import { rolePerms, normalizeRole, isKnownPermission } from './role-policy.js';
 
 export const TOKEN_DEFAULT_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 export const TOKEN_AUDIT_PREFIX = 'token';

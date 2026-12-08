@@ -8,6 +8,7 @@
 - 防护名单 RPC 不可达时降级为 `degraded` + `fixHint`；OpenResty 探测识别 Docker 内 openresty/nginx 容器。
 - Procedure 增至 20 类，新增 `apps.fpk.install`；路由提取器支持单行/紧凑路由对象，manifest 从 289 修正为 312 条。
 - 新增 `accept:appsource`（12 项）并纳入 `accept:all`。
+- 角色权限策略下沉到 `server/lib/role-policy.js`，修复 `lib → core` 反向依赖，CI 架构边界恢复通过。
 
 ## 1.20.1（2026-12-08）
 ### 发布契约与运行边界

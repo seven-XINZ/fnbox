@@ -7,6 +7,8 @@
  * - 前端隐藏只是体验，服务端仍逐请求校验。
  */
 
+import { ALL_PERMS, ROLE_LABELS, OPERATOR_READ_DENY, OPERATOR_WRITE_ALLOW, VIEWER_READ_DENY, normalizeRole, rolePerms, isKnownPermission } from '../lib/role-policy.js';
+
 export const PUBLIC_PERM = 'public';
 
 export const PUBLIC_PATHS = [
@@ -81,11 +83,6 @@ const DOMAIN_PERM = {
 
 const DESTRUCTIVE = /(delete|remove|prune|uninstall|restore|clear|trim|rebuild|kick|apply|execute|action)$|(delete|remove|prune|uninstall|restore|clear|trim|rebuild|kick|apply|execute|action)\//i;
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-
-export function normalizeRole(role) {
-  const r = String(role || '').toLowerCase();
-  return r === 'admin' || r === 'operator' || r === 'viewer' ? r : 'viewer';
-}
 
 export function permFor(method, path) {
   if (!path || !path.startsWith('/api/')) return null;
@@ -217,41 +214,7 @@ export function permFor(method, path) {
   return READ_METHODS.has(m) ? `${base}.read` : `${base}.write`;
 }
 
-const ALL_PERMS = Object.freeze([
-  'access.read', 'access.session.kick', 'access.write', 'ai.read', 'ai.write',
-  'alerts.clear', 'alerts.event.ack', 'alerts.read', 'alerts.rule.write',
-  'apps.deploy', 'apps.fpk', 'apps.read', 'apps.remove', 'apps.source.write', 'audit.export', 'audit.read',
-  'backups.read', 'backups.restore', 'backups.run', 'backups.write',
-  'dashboard.read', 'docker.container.destructive', 'docker.container.write',
-  'docker.daemon.write', 'docker.image.destructive', 'docker.image.write',
-  'docker.network.write', 'docker.read', 'docker.volume.write',
-  'files.hard_delete', 'files.read', 'files.write', 'guard.read', 'guard.write',
-  'guide.read', 'jobs.clear', 'jobs.read', 'jobs.write', 'logs.clear', 'logs.read',
-  'map.export', 'map.geo.write', 'map.read', 'mcp.invoke', 'mcp.read', 'media.connect', 'media.deploy',
-  'media.read', 'monitor.process.kill', 'monitor.read', 'monitor.write',
-  'network.firewall.write', 'network.read', 'network.test', 'ops.cert.write',
-  'ops.openresty.adopt', 'ops.read', 'ops.site.write', 'ops.write',
-  'procedures.read', 'settings.read', 'settings.root.write', 'settings.update',
-  'settings.write', 'storage.read', 'storage.trim', 'tasks.read', 'tasks.run',
-  'tasks.write', 'terminal.read', 'terminal.write', 'users.account.write', 'users.read',
-]);
-
-const ROLE_LABELS = { viewer: '只读', operator: '运维', admin: '管理员' };
-
-const OPERATOR_READ_DENY = new Set(['users.read', 'settings.read', 'settings.update', 'mcp.read', 'ai.read', 'terminal.read', 'access.read']);
-const OPERATOR_WRITE_ALLOW = new Set([
-  'jobs.write', 'jobs.run',
-  'tasks.write', 'tasks.run', 'tasks.destructive',
-  'backups.write', 'backups.run',
-  'apps.deploy',
-  'media.deploy', 'media.connect',
-  'medialib.write',
-  'ops.site.write', 'ops.runtime.write', 'ops.db.write',
-  'docker.container.write',
-  'alerts.event.ack',
-  'map.source.write',
-]);
-const VIEWER_READ_DENY = new Set(['users.read', 'guard.read', 'audit.read', 'settings.read', 'settings.update', 'mcp.read', 'ai.read', 'terminal.read', 'access.read']);
+export { normalizeRole, rolePerms, isKnownPermission };
 
 export function can(role, perm, method, path) {
   const r = normalizeRole(role);
@@ -267,21 +230,6 @@ export function can(role, perm, method, path) {
     return OPERATOR_WRITE_ALLOW.has(perm);
   }
   return false;
-}
-
-/** 角色权限快照：Token 创建时固化，之后角色策略变化不会放大旧 Token 的权限。 */
-export function rolePerms(role) {
-  const r = normalizeRole(role);
-  if (r === 'admin') return ['*'];
-  if (r === 'operator') {
-    return ALL_PERMS.filter((perm) => (
-      (perm.endsWith('.read') && !OPERATOR_READ_DENY.has(perm))
-      || OPERATOR_WRITE_ALLOW.has(perm)
-    ));
-  }
-  return ALL_PERMS.filter((perm) => (
-    perm.endsWith('.read') && !VIEWER_READ_DENY.has(perm) && !perm.startsWith('users.')
-  ));
 }
 
 /** 显式角色目录：/api/access/roles 返回这里，而不是空的对象。 */
@@ -302,10 +250,6 @@ export function tokenPermits(session, perm) {
   const perms = session?.perms;
   if (!Array.isArray(perms) || !perms.length) return false;
   return perms.includes('*') || perms.includes(perm);
-}
-
-export function isKnownPermission(perm) {
-  return perm === 'public' || ALL_PERMS.includes(perm);
 }
 
 export const NAV_PAGES = [
