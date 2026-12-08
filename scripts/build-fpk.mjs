@@ -147,7 +147,7 @@ function buildAppTgz(appDir, appVersion) {
   copyDir(path.join(ROOT, 'data'), path.join(appDir, 'data'));
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ ...pkg, version: appVersion }, null, 2) + '\n');
-  for (const extra of ['README.md', 'LICENSE', 'docs', 'release']) {
+  for (const extra of ['README.md', 'LICENSE', 'docs', 'release', 'openapi.json', 'routes-manifest.json']) {
     if (fs.existsSync(path.join(ROOT, extra))) copyDir(path.join(ROOT, extra), path.join(appDir, extra));
   }
   // 桌面入口配置必须在应用目录内（解压后为 target/ui/config）

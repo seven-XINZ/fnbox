@@ -1,5 +1,15 @@
 # FnBox CHANGELOG
 
+## 1.18.3（2026-12-08）
+
+### 修复
+- FPK 的应用载荷补入根目录 `openapi.json` 与 `routes-manifest.json`；安装后 AI 管家读取的契约版本与 `package.json` 一致，不再出现安装目录残留旧 OpenAPI 的问题。
+- 前端静态资源版本统一为 `?v=1.18.3`。
+
+### 验收
+- `check` 189/0；`test` 168/0；`api:check` 63 条 v1 操作；`e2e` 29/0。
+
+
 ## 1.18.2（2026-12-08）
 
 ### 修复
