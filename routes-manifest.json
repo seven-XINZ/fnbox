@@ -1,8 +1,8 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 270,
-  "v1RouteCount": 61,
+  "routeCount": 277,
+  "v1RouteCount": 63,
   "groups": {
     "Docker": [
       {
@@ -1090,6 +1090,62 @@
         "module": "files",
         "group": "Files",
         "method": "POST",
+        "path": "/api/files/delete/preview",
+        "v1Path": "/api/v1/files/delete/preview",
+        "perm": "files.write",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "confirm",
+          "expiresAt",
+          "ok",
+          "planId",
+          "preview"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "planId",
+            "confirm",
+            "expiresAt",
+            "preview"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "POST",
+        "path": "/api/files/delete/apply",
+        "v1Path": "/api/v1/files/delete/apply",
+        "perm": "files.hard_delete",
+        "public": false,
+        "write": true,
+        "params": [],
+        "responseKeys": [
+          "applied",
+          "ok",
+          "path",
+          "trashId",
+          "trashPath"
+        ],
+        "responseVariants": [
+          [
+            "ok",
+            "applied",
+            "path",
+            "trashId",
+            "trashPath"
+          ]
+        ],
+        "responseDynamic": false
+      },
+      {
+        "module": "files",
+        "group": "Files",
+        "method": "POST",
         "path": "/api/files/delete",
         "v1Path": "/api/v1/files/delete",
         "perm": "files.hard_delete",
@@ -1542,6 +1598,10 @@
           [
             "ok",
             "data"
+          ],
+          [
+            "ok",
+            "data"
           ]
         ],
         "responseDynamic": false
@@ -1584,6 +1644,7 @@
     "ECD2DOCKER",
     "ECOMPOSE",
     "ECOMPOSEINVALID",
+    "ECOMPOSE_FAIL",
     "ECONNREFUSED",
     "ECROSSFS",
     "EDISK_OFFLINE",
@@ -1618,7 +1679,9 @@
     "EPATH",
     "EPAUSED",
     "EPERM",
+    "EPLANSTALE",
     "EPORT",
+    "EPROBE_FAIL",
     "EPULL",
     "ERATE",
     "EREBUILD",
@@ -1633,10 +1696,17 @@
     "EUNAUTH",
     "EVERIFY",
     "EWRITE",
+    "GATEWAY_UNKNOWN",
     "GUARD_BAD_KIND",
     "GUARD_BAD_OP",
+    "GUARD_FILE_INVALID",
+    "GUARD_FILE_MISSING",
+    "GUARD_FILE_SCHEMA",
+    "GUARD_FILE_UNREADABLE",
     "GUARD_INVALID",
     "GUARD_LIMIT",
+    "GUARD_PROBE_FAIL",
+    "GUARD_RPC_UNAVAILABLE",
     "LOGIN_DECRYPT",
     "NAS_SSO_OFF",
     "NAS_TOKEN_INVALID",
@@ -1652,7 +1722,9 @@
     "ROOT_EXEC_FAILED",
     "ROOT_INVALID",
     "ROOT_REQUIRED",
+    "SCHEMA_UNKNOWN",
     "SYMLINK",
+    "UNAUTHORIZED",
     "UPDATE_BAD_ARCHIVE",
     "UPDATE_BAD_HOST",
     "UPDATE_BAD_MANIFEST",
@@ -1669,43 +1741,54 @@
       "module": "auth",
       "group": "auth",
       "method": "GET",
-      "path": "/api/session",
-      "v1Path": "/api/v1/session",
+      "path": "/api/session/public",
+      "v1Path": "/api/v1/session/public",
       "perm": "public",
       "public": true,
       "write": false,
       "params": [],
       "responseKeys": [
-        "appName",
-        "authEnabled",
-        "authMode",
-        "base",
+        "loggedIn"
+      ],
+      "responseVariants": [
+        [
+          "loggedIn"
+        ]
+      ],
+      "responseDynamic": true
+    },
+    {
+      "module": "auth",
+      "group": "auth",
+      "method": "GET",
+      "path": "/api/session",
+      "v1Path": "/api/v1/session",
+      "perm": "dashboard.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "code",
         "csrf",
-        "fnosAuthEnabled",
-        "localAccounts",
-        "localAuthEnabled",
+        "error",
         "loggedIn",
-        "nasSession",
-        "nasSso",
+        "message",
         "nav",
         "ok",
         "role",
         "roleLabel",
         "source",
         "ui",
-        "user",
-        "version"
+        "user"
       ],
       "responseVariants": [
         [
           "ok",
-          "authEnabled",
-          "authMode",
-          "localAuthEnabled",
-          "fnosAuthEnabled",
-          "nasSso",
-          "nasSession",
-          "localAccounts",
+          "error",
+          "code",
+          "message"
+        ],
+        [
           "loggedIn",
           "role",
           "roleLabel",
@@ -1713,13 +1796,10 @@
           "user",
           "source",
           "csrf",
-          "appName",
-          "version",
-          "base",
           "ui"
         ]
       ],
-      "responseDynamic": false
+      "responseDynamic": true
     },
     {
       "module": "auth",
@@ -2143,6 +2223,70 @@
       "module": "system",
       "group": "system",
       "method": "GET",
+      "path": "/api/healthz",
+      "v1Path": "/api/v1/healthz",
+      "perm": "public",
+      "public": true,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "alive",
+        "ok",
+        "ts",
+        "uptime",
+        "version"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "alive",
+          "uptime",
+          "version",
+          "ts"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "GET",
+      "path": "/api/readyz",
+      "v1Path": "/api/v1/readyz",
+      "perm": "public",
+      "public": true,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "blocking",
+        "checks",
+        "lastCheckedAt",
+        "ok",
+        "ready",
+        "retryAfterSec",
+        "status",
+        "ts",
+        "unverified"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "status",
+          "ready",
+          "ts",
+          "checks",
+          "blocking",
+          "unverified",
+          "lastCheckedAt",
+          "retryAfterSec"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "system",
+      "group": "system",
+      "method": "GET",
       "path": "/api/compat",
       "v1Path": "/api/v1/compat",
       "perm": "dashboard.read",
@@ -2150,11 +2294,25 @@
       "write": false,
       "params": [],
       "responseKeys": [
-        "startup"
+        "gateway",
+        "lastCheckedAt",
+        "live",
+        "schema",
+        "startup",
+        "status",
+        "unverified",
+        "verified"
       ],
       "responseVariants": [
         [
-          "startup"
+          "startup",
+          "live",
+          "lastCheckedAt",
+          "status",
+          "verified",
+          "unverified",
+          "gateway",
+          "schema"
         ]
       ],
       "responseDynamic": true
@@ -3721,6 +3879,62 @@
       "module": "files",
       "group": "Files",
       "method": "POST",
+      "path": "/api/files/delete/preview",
+      "v1Path": "/api/v1/files/delete/preview",
+      "perm": "files.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "confirm",
+        "expiresAt",
+        "ok",
+        "planId",
+        "preview"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "planId",
+          "confirm",
+          "expiresAt",
+          "preview"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "POST",
+      "path": "/api/files/delete/apply",
+      "v1Path": "/api/v1/files/delete/apply",
+      "perm": "files.hard_delete",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "applied",
+        "ok",
+        "path",
+        "trashId",
+        "trashPath"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "applied",
+          "path",
+          "trashId",
+          "trashPath"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "files",
+      "group": "Files",
+      "method": "POST",
       "path": "/api/files/delete",
       "v1Path": "/api/v1/files/delete",
       "perm": "files.hard_delete",
@@ -4543,8 +4757,13 @@
       "write": false,
       "params": [],
       "responseKeys": [
+        "configured",
+        "defaults",
         "events",
+        "lastEvaluatedAt",
+        "lastHits",
         "ok",
+        "ruleKeys",
         "rules",
         "unread"
       ],
@@ -4552,8 +4771,13 @@
         [
           "ok",
           "rules",
+          "defaults",
+          "configured",
+          "ruleKeys",
           "events",
-          "unread"
+          "unread",
+          "lastEvaluatedAt",
+          "lastHits"
         ]
       ],
       "responseDynamic": false
@@ -4569,13 +4793,69 @@
       "write": true,
       "params": [],
       "responseKeys": [
+        "configured",
         "ok",
         "rules"
       ],
       "responseVariants": [
         [
           "ok",
-          "rules"
+          "rules",
+          "configured"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "POST",
+      "path": "/api/alerts/preview",
+      "v1Path": "/api/v1/alerts/preview",
+      "perm": "alerts.rule.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "dryRun",
+        "ok",
+        "rules",
+        "sampleUsed",
+        "wouldFire"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "dryRun",
+          "wouldFire",
+          "rules",
+          "sampleUsed"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "POST",
+      "path": "/api/alerts/evaluate",
+      "v1Path": "/api/v1/alerts/evaluate",
+      "perm": "alerts.rule.write",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [
+        "at",
+        "fire",
+        "ok",
+        "rules"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "fire",
+          "rules",
+          "at"
         ]
       ],
       "responseDynamic": false
@@ -6720,6 +7000,10 @@
         "ok"
       ],
       "responseVariants": [
+        [
+          "ok",
+          "data"
+        ],
         [
           "ok",
           "data"

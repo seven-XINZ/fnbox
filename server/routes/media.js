@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { start as startCommand } from '../lib/exec.js';
+import { runComposeJob } from '../lib/compose-job.js';
 import * as dockercli from '../lib/dockercli.js';
 import { candidates as pathCandidates, validateInstallPath, sameFs } from '../lib/pathcatalog.js';
 import { libraryLock } from '../lib/mediaops.js';
@@ -114,21 +114,11 @@ function runDeploy(ctx, entry, action = 'up') {
       item.status = status;
       item.output = String(output || '').slice(-3000);
       item.at = Date.now();
+      if (entry.lastJobId) { item.lastJobId = entry.lastJobId; item.lastJobAt = entry.lastJobAt; }
       ctx.store.set('deploy', list);
     }
   };
-  const args = ['compose', '-f', file, action, ...(action === 'up' ? ['-d', '--remove-orphans'] : [])];
-  let child;
-  try { child = startCommand('docker', args, { cwd: entry.dir, env: process.env }); }
-  catch (e) { update('failed', e.message); return; }
-  let out = '';
-  child.stdout.on('data', (d) => (out += d.toString()));
-  child.stderr.on('data', (d) => (out += d.toString()));
-  child.on('error', (e) => update('failed', e.message));
-  child.on('close', (code) => {
-    dockercli.invalidate();
-    update(code === 0 ? (action === 'down' ? 'stopped' : 'running') : 'failed', out || `exit ${code}`);
-  });
+  return runComposeJob(ctx, { entry, file, cwd: entry.dir, action, onDone: update });
 }
 
 function readTextFile(file, max = 200000) {

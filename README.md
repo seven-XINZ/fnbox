@@ -2,13 +2,24 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.17.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.17.1)
+[![Version](https://img.shields.io/badge/version-1.18.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.18.0)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.18.0 更新重点
+
+- **身份通道收紧（P0）**：`/api/session` 不再公开；新增 `/api/session/public` 只返回认证状态，不返回 `csrf/nav/role`。ai-internal 改为每次启动生成的 32 字节令牌（`DATA_DIR/ai-internal.token`，0600），仅 loopback + `GET` + 只读权限可用，无效令牌 403。
+- **health/readiness 分层（P1）**：新增 `/api/healthz`（进程存活）与 `/api/readyz`（依赖可用，失败 503 + `Retry-After`）；`/api/compat` 每 60 秒实时复验，区分 `startup/live` 与未验证项。
+- **guard 解耦（P1）**：ban_list 解析失败返回 `degraded + code + fixHint`，不再 `ok:true` 空列表；能力页增加 guard 探测。
+- **最小告警集（P1）**：新增 swap、网卡 drops 增量、guard deny 增量、镜像数、任务长期未执行规则；支持 dry-run 预演、`resourceKey`、审计与诊断 Job；空态区分“未配置/未触发”。
+- **Job 阶段与增量日志（P2）**：`phase` 进度、`logSince` 游标、`ETag` 304；compose up/down 纳入 Job，按 Pulling/Creating/Starting 推进阶段。
+- **文件回收站 Procedure（P2）**：`delete/preview` + `delete/apply`，确认词 `TRASH`，hash 绑定 path/size/mtime/ino，审计带 `trashId`。
+- **发布门禁（P2）**：`docs/pending.json` 登记 PENDING，`npm run release:gate` 校验 owner/targetVersion/impact/degrade/evidence；`npm run release` 默认 block。
+- **验收**：`check` 184/0、`test` 168/0、`e2e:contract` 22/0、`accept:guard` 5/0、`accept:alerts` 12/0、`accept:jobs:incremental` 4/0。
 
 ## 1.17.1 更新重点
 

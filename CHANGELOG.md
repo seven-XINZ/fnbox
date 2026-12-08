@@ -1,5 +1,27 @@
 # FnBox CHANGELOG
 
+## 1.18.0（2026-12-08）
+
+### 安全
+- `/api/session` 移出公开路径，新增 `/api/session/public`；公开响应不含 `csrf/nav/role/user/source`，无会话访问 `/api/session` 返回 401。
+- ai-internal 取消固定 `ai-steward` 会话：每次启动生成 32 字节随机令牌写入 `DATA_DIR/ai-internal.token`（0600）；仅 loopback + `GET` + `public/*.read` 可用；无效令牌访问非公开路径 403 并写审计。
+- 内部令牌审计记录 `peer/channel/tokenId`，不落明文。
+
+### 可观测性
+- 新增 `/api/healthz`（进程存活）与 `/api/readyz`（gateway/schema/ws/dataDir，失败 503 + `Retry-After: 10`）。
+- `/api/compat` 增加 fnOS 版本、startup/live、`lastCheckedAt`、`verified/unverified`；每 60s 实时复验，`ok:null` 标记未验证。
+- guard 文件与 RPC 解耦：解析失败返回 `degraded + code + fixHint`；能力页新增 guard 探测项。
+- 最小告警规则集扩展到 10 项：swap%、网卡 drops 增量、guard deny 增量、镜像数、任务长期未执行；支持 dry-run、`resourceKey`、审计与诊断 Job；空态区分未配置/未触发。
+
+### 任务与发布
+- Job 增加 `phase`、`logSince`、`logSeq/truncated`；`/api/jobs` 支持 ETag 304；compose up/down 与镜像拉取给出阶段进度。
+- 文件删除新增 preview/apply Procedure（`TRASH` 确认词，hash 绑定，审计 `trashId`）。
+- 新增 `docs/pending.json` 与 `scripts/release-gate.js`；`npm run release` 前置 block 门禁。
+- E2E 扩展为 22 项：公开会话脱敏、未认证 401、内部令牌 200/403、媒体根迁移、文件回收站、审计。
+
+### 验收
+- `npm run check` 184/0；`npm test` 168/0；`e2e:contract` 22/0；`accept:guard` 5/0；`accept:alerts` 12/0；`accept:jobs:incremental` 4/0；`release:gate` PASS。
+
 ## 1.17.1（2026-12-08）
 
 ### 新增

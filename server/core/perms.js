@@ -10,8 +10,10 @@
 export const PUBLIC_PERM = 'public';
 
 export const PUBLIC_PATHS = [
+  '/api/session/public',
   '/api/health',
-  '/api/session',
+  '/api/healthz',
+  '/api/readyz',
   '/api/login',
   '/api/login/key',
   '/api/login/nas/start',
@@ -27,6 +29,9 @@ const DOMAIN_PERM = {
   capabilities: 'dashboard',
   nav: 'dashboard',
   health: 'dashboard',
+  healthz: 'dashboard',
+  readyz: 'dashboard',
+  session: 'dashboard',
   system: 'dashboard',
   history: 'dashboard',
   compat: 'dashboard',
@@ -109,6 +114,7 @@ export function permFor(method, path) {
   if (base === 'settings.update') return 'settings.update';
   if (base === 'files') {
     if (path.endsWith('/download') || path.endsWith('/stream')) return 'files.read';
+    if (path.endsWith('/delete/preview')) return 'files.write';
     if (path.includes('/delete') || path.includes('/trash/')) return 'files.hard_delete';
     return READ_METHODS.has(m) ? 'files.read' : 'files.write';
   }

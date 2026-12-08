@@ -1,4 +1,5 @@
 import { scheduleDiagnostics } from '../lib/alerts-diagnostics.js';
+import { DEFAULT_RULES, RULE_KEYS, evaluate, configuredOf, rulesOf } from '../lib/alerts.js';
 
 export default function routes(ctx) {
   return [
@@ -9,9 +10,14 @@ export default function routes(ctx) {
         const alerts = ctx.store.get('alerts');
         ctx.json(res, {
           ok: true,
-          rules: alerts.rules,
+          rules: rulesOf(ctx),
+          defaults: DEFAULT_RULES,
+          configured: configuredOf(ctx),
+          ruleKeys: RULE_KEYS,
           events: alerts.events || [],
           unread: (alerts.events || []).filter((e) => !e.read).length,
+          lastEvaluatedAt: alerts.lastEvaluatedAt || null,
+          lastHits: alerts.lastHits ?? null,
         });
       },
     },
@@ -22,17 +28,51 @@ export default function routes(ctx) {
         const body = await ctx.readJson(req);
         const alerts = ctx.store.get('alerts');
         const rules = { ...alerts.rules };
-        for (const k of ['cpu', 'mem', 'disk', 'temp', 'load']) {
-          if (body[k] !== undefined) {
-            const v = Number(body[k]);
-            if (!Number.isFinite(v) || v < 0 || v > 200) throw Object.assign(new Error('阈值无效'), { status: 400 });
-            rules[k] = v;
-          }
+        const allowed = RULE_KEYS;
+        for (const k of allowed) {
+          if (body[k] === undefined) continue;
+          const v = Number(body[k]);
+          const max = k === 'taskStaleHours' ? 8760 : k === 'images' ? 10000 : k === 'dropsDelta' || k === 'guardDelta' ? 100000 : 200;
+          if (!Number.isFinite(v) || v < 0 || v > max) throw Object.assign(new Error(`阈值无效：${k}`), { status: 400 });
+          rules[k] = v;
         }
         alerts.rules = rules;
+        alerts.configured = true;
         ctx.store.set('alerts', alerts);
         ctx.audit('更新告警阈值', JSON.stringify(rules));
-        ctx.json(res, { ok: true, rules });
+        ctx.json(res, { ok: true, rules: rulesOf(ctx), configured: true });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/alerts/preview',
+      handler: async (req, res) => {
+        let body = {};
+        try { body = await ctx.readJson(req); } catch { body = {}; }
+        const overrides = {};
+        for (const k of RULE_KEYS) {
+          if (body.rules && body.rules[k] !== undefined) overrides[k] = Number(body.rules[k]);
+        }
+        const alerts = ctx.store.get('alerts');
+        const prev = alerts.rules;
+        if (Object.keys(overrides).length) alerts.rules = { ...prev, ...overrides };
+        try {
+          const result = await evaluate(ctx, { dryRun: true, sample: body.sample, force: true });
+          ctx.json(res, { ok: true, dryRun: true, wouldFire: result.hits, rules: result.rules, sampleUsed: !!body.sample });
+        } finally {
+          alerts.rules = prev;
+          ctx.store.set('alerts', alerts);
+        }
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/alerts/evaluate',
+      handler: async (req, res) => {
+        let body = {};
+        try { body = await ctx.readJson(req); } catch { body = {}; }
+        const result = await evaluate(ctx, { force: !!body.force, sample: body.sample });
+        ctx.json(res, { ok: true, fire: result.hits, rules: result.rules, at: result.at });
       },
     },
     {

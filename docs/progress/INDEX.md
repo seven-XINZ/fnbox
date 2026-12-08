@@ -15,9 +15,16 @@
 
 ## T8 摘要
 
-- 纯 HTTP E2E：登录/Token → 查询 → preview → 确认 → 执行 → 读回 → 审计，11/11。
+- 纯 HTTP E2E：公开会话脱敏/内部令牌负向 + 登录/Token → 查询 → preview → 确认 → 执行 → 读回 → 审计，22/22。
 - 核心四组“仍依赖前端”为 0；契约缺口与 2.0 收口计划写入 `docs/2.0-readiness.md`。
 - `e2e:contract` 已接入 `accept:all` 与 CI。
+
+## 1.18 摘要
+
+- P0：`/api/session/public` 脱敏、`/api/session` 401、ai-internal 一次性令牌（loopback + GET + 只读）。
+- P1：healthz/readyz、compat 60s 复验、guard degraded、10 条最小告警与 dry-run。
+- P2：Job phase/logSince/ETag、compose 纳入 Job、文件回收站 Procedure、release gate、E2E 扩到 22。
+- 验收：check 183/0、test 168/0、e2e 22/0、guard 5/0、alerts 12/0、jobs:incremental 4/0、release:gate PASS。
 
 ## T7 摘要
 

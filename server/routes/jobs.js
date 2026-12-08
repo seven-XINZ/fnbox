@@ -1,4 +1,5 @@
 /** 任务中心：/api/jobs 列表、详情、日志、取消、重试、清历史。 */
+import crypto from 'node:crypto';
 export default function routes(ctx) {
   return [
     {
@@ -10,7 +11,18 @@ export default function routes(ctx) {
           type: qs.get('type') || '',
           limit: qs.get('limit') || 200,
         });
-        ctx.json(res, { ok: true, data: { list, running: ctx.jobs.activeCount(), queued: ctx.jobs.queuedCount() } });
+        const safe = list.map(({ runner, ...j }) => j);
+        const data = { list: safe, running: ctx.jobs.activeCount(), queued: ctx.jobs.queuedCount() };
+        const etag = 'W/"' + crypto.createHash('sha1').update(JSON.stringify(data)).digest('hex').slice(0, 32) + '"';
+        res.setHeader('ETag', etag);
+        res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+        const inm = String(req.headers['if-none-match'] || '').split(',').map((x) => x.trim());
+        if (inm.includes(etag) || inm.includes('*')) {
+          res.statusCode = 304;
+          res.end();
+          return;
+        }
+        ctx.json(res, { ok: true, data });
       },
     },
     {
@@ -79,6 +91,11 @@ export default function routes(ctx) {
       handler: async (req, res, p, { qs }) => {
         const job = ctx.jobs.get(p.id);
         if (!job) throw ctx.fail('ENOTFOUND', '任务不存在', '刷新任务列表');
+        if (qs.get('since') !== null && qs.get('download') !== '1') {
+          const inc = ctx.jobs.logSince(p.id, Math.max(0, Number(qs.get('since') || 0)));
+          ctx.json(res, { ok: true, data: inc });
+          return;
+        }
         const text = ctx.jobs.log(p.id, qs.get('tail') || 200);
         if (qs.get('download') === '1') {
           ctx.text(res, text, 200, 'text/plain; charset=utf-8');

@@ -46,10 +46,62 @@ export default function routes(ctx) {
     },
     {
       method: 'GET',
+      path: '/api/healthz',
+      handler: async (req, res) => {
+        ctx.json(res, { ok: true, alive: true, uptime: Math.floor(process.uptime()), version: ctx.version, ts: Date.now() });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/readyz',
+      handler: async (req, res) => {
+        const data = await probeCompat(ctx, { force: false });
+        const pick = (id) => (data.checks || []).find((c) => c.id === id);
+        const wsProbe = pick('ws') || {};
+        const checks = {
+          gateway: pick('gateway') || data.gateway || { ok: null, status: 'unverified', code: 'GATEWAY_UNKNOWN', detail: '未探测到 fnOS 网关' },
+          schema: pick('schema') || data.schema || { ok: null, status: 'unverified', code: 'SCHEMA_UNKNOWN', detail: 'schema 未探测' },
+          ws: {
+            ok: wsProbe.ok === undefined ? null : wsProbe.ok,
+            status: wsProbe.status || (wsProbe.ok === false ? 'not-ready' : wsProbe.ok === true ? 'ok' : 'unverified'),
+            code: wsProbe.code || (wsProbe.ok === false ? 'FNOS_WS_UNREACHABLE' : ''),
+            detail: wsProbe.message || 'fnOS WebSocket 握手复验',
+          },
+          dataDir: { ok: fs.existsSync(ctx.dataDir), status: fs.existsSync(ctx.dataDir) ? 'ok' : 'not-ready', code: fs.existsSync(ctx.dataDir) ? '' : 'DATA_DIR_MISSING', detail: ctx.dataDir },
+        };
+        const blocking = Object.entries(checks).filter(([k, v]) => ['gateway', 'schema', 'ws', 'dataDir'].includes(k) && v.ok === false);
+        const unverified = Object.entries(checks).filter(([, v]) => v.ok === null).map(([k]) => k);
+        // 只为 fnOS 依赖阻塞返回 503；schema 漂移只降级写操作，不阻断进程探活。
+        const critical = blocking.filter(([k]) => k === 'ws' || k === 'dataDir');
+        const ok = critical.length === 0;
+        const status = !ok ? 'not-ready' : unverified.length ? 'degraded' : 'ready';
+        if (!ok) res.setHeader('Retry-After', '10');
+        ctx.json(res, {
+          ok, status, ready: ok, ts: Date.now(),
+          checks, blocking: blocking.map(([k, v]) => ({ name: k, code: v.code, detail: v.detail })),
+          unverified, lastCheckedAt: data.lastCheckedAt || data.at || data.ts || null,
+          retryAfterSec: ok ? 0 : 10,
+        }, ok ? 200 : 503);
+      },
+    },
+    {
+      method: 'GET',
       path: '/api/compat',
       handler: async (req, res, _p, { qs }) => {
         const data = await probeCompat(ctx, { force: qs.get('force') === '1' });
-        ctx.json(res, { ...data, startup: ctx.store.get('compat.last') || null });
+        const startup = ctx.store.get('compat.last') || null;
+        const live = ctx.store.get('compat.live') || null;
+        ctx.json(res, {
+          ...data,
+          startup,
+          live,
+          lastCheckedAt: data.lastCheckedAt || data.at || null,
+          status: data.healthy ? 'ready' : 'degraded',
+          verified: (data.checks || []).filter((c) => c.ok === true).length,
+          unverified: (data.checks || []).filter((c) => c.ok === null).map((c) => c.id),
+          gateway: data.checks.find((c) => c.id === 'gateway') || null,
+          schema: data.checks.find((c) => c.id === 'schema') || null,
+        });
       },
     },
     {

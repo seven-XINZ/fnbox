@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { sh } from '../lib/util.js';
-import { start as startCommand } from '../lib/exec.js';
 import * as dockercli from '../lib/dockercli.js';
 import { validateImageRef } from '../lib/media.js';
+import { runComposeJob } from '../lib/compose-job.js';
 
 const CATALOG_CACHE = { at: 0, data: [] };
 
@@ -137,28 +137,14 @@ function runDeploy(ctx, entry, action = 'up') {
     const item = list.find((d) => d.id === entry.id);
     if (item) {
       item.status = status;
-      item.output = output.slice(-4000);
+      item.output = String(output || '').slice(-4000);
       item.at = Date.now();
+      if (entry.lastJobId) { item.lastJobId = entry.lastJobId; item.lastJobAt = entry.lastJobAt; }
       ctx.store.set('deploy', list);
       try { ctx.events.publish('change', { scope: 'apps', status, at: Date.now() }); } catch {}
     }
   };
-  let child;
-  try {
-    const args = ['compose', '-f', file, action, ...(action === 'up' ? ['-d', '--remove-orphans'] : [])];
-    child = startCommand('docker', args, { cwd: entry.dir, env: process.env });
-  } catch (e) {
-    done('failed', e.message);
-    return;
-  }
-  let out = '';
-  child.stdout.on('data', (d) => (out += d.toString()));
-  child.stderr.on('data', (d) => (out += d.toString()));
-  child.on('error', (e) => done('failed', String(e.message)));
-  child.on('close', (code) => {
-    dockercli.invalidate();
-    done(code === 0 ? (action === 'down' ? 'stopped' : 'running') : 'failed', out || `exit ${code}`);
-  });
+  return runComposeJob(ctx, { entry, file, cwd: entry.dir, action, onDone: done });
 }
 
 function localInstalledApps() {

@@ -81,7 +81,12 @@ export function create(kind, label = '', extra = {}) {
     state: 'queued',
     status: 'queued',
     progress: { current: 0, total: 0, unit: extra.unit || '' },
+    phase: '',
+    phaseAt: null,
     logTail: [],
+    logAt: [],
+    logSeq: 0,
+    logStart: 0,
     startedAt: null,
     endedAt: null,
     errCode: '',
@@ -121,19 +126,53 @@ export function update(id, patch = {}) {
 export function appendLog(id, line) {
   const job = jobs.get(id);
   if (!job) return;
+  job.logSeq = Number(job.logSeq || 0) + 1;
   job.logTail.push(String(line).slice(0, 2000));
-  if (job.logTail.length > MAX_LOG) job.logTail = job.logTail.slice(-MAX_LOG);
+  job.logAt = Array.isArray(job.logAt) ? job.logAt : [];
+  job.logAt.push(now());
+  if (job.logTail.length > MAX_LOG) {
+    const drop = job.logTail.length - MAX_LOG;
+    job.logTail = job.logTail.slice(-MAX_LOG);
+    job.logAt = job.logAt.slice(-MAX_LOG);
+    job.logStart = Number(job.logStart || 0) + drop;
+  }
   job.updatedAt = now();
   save();
   emitJob(job, 'log');
 }
 
-export function progress(id, current, total, unit = '') {
+export function progress(id, current, total, unit = '', phase = '') {
   const job = jobs.get(id);
   if (!job) return;
   job.progress = { current, total, unit: unit || job.progress.unit };
+  if (phase) { job.phase = String(phase).slice(0, 80); job.phaseAt = now(); }
   job.updatedAt = now();
   emitJob(job, 'progress');
+}
+
+export function setPhase(id, phase) {
+  const job = jobs.get(id);
+  if (!job) return;
+  job.phase = String(phase || '').slice(0, 80);
+  job.phaseAt = now();
+  job.updatedAt = now();
+  emitJob(job, 'progress');
+}
+
+/** since 为日志序号（1 起）。返回新增行，不重复不丢行。 */
+export function logSince(id, since = 0) {
+  const job = jobs.get(id);
+  if (!job) return null;
+  const start = Number(job.logStart || 0);
+  const seq0 = Number(job.logSeq || job.logTail.length);
+  const from = Number(since || 0);
+  const lines = [];
+  for (let i = 0; i < job.logTail.length; i++) {
+    const seq = start + i + 1;
+    if (seq <= from) continue;
+    lines.push({ seq, at: (job.logAt && job.logAt[i]) || job.updatedAt, line: job.logTail[i] });
+  }
+  return { lines, from: start + 1, next: seq0, total: seq0, truncated: start > 0 };
 }
 
 export function get(id) { return jobs.get(id) || null; }
@@ -184,7 +223,7 @@ function runNow(job) {
   Promise.resolve()
     .then(() => {
       if (job.cancelRequested) throw Object.assign(new Error('任务已取消'), { code: 'EJOBCANCELED' });
-      return job.runner({ job, signal: abort.signal, progress: (c, t, u) => progress(job.id, c, t, u), log: (line) => appendLog(job.id, line) });
+      return job.runner({ job, signal: abort.signal, progress: (c, t, u, phase) => progress(job.id, c, t, u, phase), setPhase: (phase) => setPhase(job.id, phase), log: (line) => appendLog(job.id, line) });
     })
     .then((result) => {
       clearTimeout(timer);

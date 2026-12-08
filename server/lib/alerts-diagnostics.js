@@ -38,7 +38,35 @@ async function fill(ctx, alertId, code) {
 }
 
 export function scheduleDiagnostics(ctx, alertId, code = '') {
-  if (!alertId || QUEUE.has(alertId)) return;
+  if (!alertId || QUEUE.has(alertId)) return null;
+  if (ctx.jobs && typeof ctx.jobs.run === 'function') {
+    const job = ctx.jobs.run({
+      type: 'alert.diagnose',
+      title: `告警诊断 · ${String(code || alertId).slice(0, 40)}`,
+      resourceKey: `alert:${alertId}`,
+      args: { alertId, code }, timeoutMs: 10 * 60 * 1000,
+      runner: async ({ progress, log }) => {
+        progress(1, 3, '阶段', '采集地图与审计窗口');
+        log(`alert=${alertId} code=${String(code || '').slice(0, 40)}`);
+        try {
+          progress(2, 3, '阶段', '生成诊断快照');
+          const d = await fill(ctx, alertId, String(code || '').slice(0, 120));
+          progress(3, 3, '阶段', '完成');
+          return { alertId, sites: d.sites.length, topUris: d.topUris.length, geoConfidence: d.geo?.confidence || 'unknown' };
+        } catch (e) {
+          const alerts = ctx.store.get('alerts');
+          const ev = (alerts.events || []).find((x) => x.id === alertId);
+          if (ev) {
+            ev.diagnostics = { status: 'error', at: Date.now(), error: String(e.message || e).slice(0, 160), sites: [], topUris: [], auditRefs: [] };
+            ctx.store.set('alerts', alerts);
+          }
+          throw e;
+        }
+      },
+    });
+    QUEUE.set(alertId, job.id);
+    return job;
+  }
   QUEUE.set(alertId, true);
   const run = () => fill(ctx, alertId, String(code || '').slice(0, 120)).catch((e) => {
     try {
@@ -52,6 +80,7 @@ export function scheduleDiagnostics(ctx, alertId, code = '') {
     QUEUE.delete(alertId);
   });
   if (typeof setImmediate === 'function') setImmediate(run); else setTimeout(run, 0);
+  return null;
 }
 
 export function pendingDiagnostics() {

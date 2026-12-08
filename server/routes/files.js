@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { listDir, resolveInside, statSafe, ensureDir, bytes } from '../lib/util.js';
 import { pipeToFile } from '../lib/http.js';
+import { createPlan, consumePlan, hashInput } from '../lib/procedure/index.js';
 
 const TEXT_EXT = /\.(txt|md|log|json|yml|yaml|conf|ini|env|csv|xml|html|css|js|mjs|sh|py|toml|properties|nfo|srt|ass)$/i;
 const MAX_READ = 1024 * 1024;
@@ -313,6 +314,48 @@ export default function routes(ctx) {
         fs.renameSync(src, dst);
         ctx.audit('移动', `${src} → ${dst}`, { root: true });
         ctx.json(res, { ok: true, path: dst });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/files/delete/preview',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const scope = requestScope(null, body, 'fnos');
+        const roots = requireRoots(ctx, scope);
+        const abs = resolveScoped(body.path, roots, scope);
+        if (abs === '/') throw Object.assign(new Error('不能删除根目录'), { status: 400 });
+        guardWrite(abs, bool(body.override));
+        assertNotSymlink(abs);
+        const st = statSafe(abs);
+        if (!st) throw Object.assign(new Error('目标不存在'), { status: 404 });
+        const hash = hashInput({ path: abs, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino });
+        const plan = createPlan({
+          kind: 'files.trash', target: abs, hash,
+          preview: { path: abs, name: path.basename(abs), dir: st.isDirectory(), size: st.size, sizeText: st.isDirectory() ? '-' : bytes(st.size), scope },
+          confirm: 'TRASH',
+        });
+        ctx.json(res, { ok: true, planId: plan.id, confirm: plan.confirm, expiresAt: plan.expiresAt, preview: plan.preview });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/files/delete/apply',
+      handler: async (req, res) => {
+        const body = await ctx.readJson(req);
+        const scope = requestScope(null, body, 'fnos');
+        const roots = requireRoots(ctx, scope);
+        const abs = resolveScoped(body.path, roots, scope);
+        const st = statSafe(abs);
+        if (!st) throw Object.assign(new Error('目标已变化，请重新预演'), { status: 409, code: 'EPLANSTALE' });
+        consumePlan(String(body.planId || ''), {
+          kind: 'files.trash', target: abs,
+          hash: hashInput({ path: abs, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino }),
+          confirm: String(body.confirm || ''),
+        });
+        const rec = moveIntoTrash(ctx, abs, st, scope);
+        ctx.audit('文件移入回收站', `${abs} · plan ${body.planId}`, { root: true, target: abs, after: { trashId: rec.id, trashPath: rec.trashPath, scope } });
+        ctx.json(res, { ok: true, applied: true, path: abs, trashId: rec.id, trashPath: rec.trashPath });
       },
     },
     {

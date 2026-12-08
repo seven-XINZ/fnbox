@@ -46,8 +46,23 @@ async function main() {
   });
   if (!await wait(`http://127.0.0.1:${port}${BASE}/api/health`)) throw new Error('服务未启动');
   console.log(`[e2e-contract] 端口 ${port}`);
+  // P0 负向：公开会话不携带 csrf/角色/nav；认证开启后 /api/session 必须登录。
+  const pub0 = await call('GET', '/api/session/public');
+  (pub0.status === 200 && !('csrf' in (pub0.data || {})) && !('nav' in (pub0.data || {})) && !('role' in (pub0.data || {})) ? ok : bad)('公开会话不含 csrf/nav/role', 'status=' + pub0.status);
   const created = await call('POST', '/api/auth/accounts', { username: 'e2e-a', password: 'pass1234', role: 'admin' });
   (created.status === 200 ? ok : bad)('创建 admin', 'status=' + created.status);
+  const anonSession = await call('GET', '/api/session');
+  (anonSession.status === 401 ? ok : bad)('未认证 /api/session 返回 401', 'status=' + anonSession.status);
+  const pub1 = await call('GET', '/api/session/public');
+  (pub1.status === 200 && !('csrf' in (pub1.data || {})) && !('role' in (pub1.data || {})) ? ok : bad)('认证开启后公开会话仍不含敏感字段', 'status=' + pub1.status);
+  const tokFile = path.join(dataDir, 'ai-internal.token');
+  const itok = fs.existsSync(tokFile) ? fs.readFileSync(tokFile, 'utf8').trim() : '';
+  const internalOk = await call('GET', '/api/session', null, { 'x-fnbox-internal-token': itok });
+  (internalOk.status === 200 && internalOk.data?.role === 'admin' && internalOk.data?.csrf === '' ? ok : bad)('ai-internal 一次性令牌可只读', 'status=' + internalOk.status);
+  const internalBad = await call('GET', '/api/session', null, { 'x-fnbox-internal-token': 'deadbeef' });
+  (internalBad.status === 403 ? ok : bad)('无效 ai-internal 令牌返回 403', 'status=' + internalBad.status);
+  const internalHealth = await call('GET', '/api/health', null, { 'x-fnbox-internal-token': 'deadbeef' });
+  (internalHealth.status === 200 ? ok : bad)('无效内部令牌不影响公开健康探活', 'status=' + internalHealth.status);
   const login = await call('POST', '/api/login', { kind: 'account', username: 'e2e-a', password: 'pass1234' });
   const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
   const csrf = login.data?.csrf;
@@ -77,12 +92,26 @@ async function main() {
   const readback = await call('GET', '/api/media/roots', null, AH);
   (readback.status === 200 && (readback.data?.data?.roots || []).includes(dst) ? ok : bad)('执行后读回媒体根', JSON.stringify(readback.data?.data?.roots || []));
 
+  // 第二组：文件回收站 Procedure（preview → 错误确认 → 执行 → 读回 → 审计）。
+  const trashFile = path.join(filesDir, 'e2e-trash.txt');
+  fs.writeFileSync(trashFile, 'trash-e2e');
+  const fp = await call('POST', '/api/files/delete/preview', { path: trashFile }, AH);
+  (fp.status === 200 && fp.data?.planId && fp.data?.confirm === 'TRASH' ? ok : bad)('文件删除 preview 返回计划', fp.data?.planId || 'no-plan');
+  const fw = await call('POST', '/api/files/delete/apply', { planId: fp.data?.planId, path: trashFile, confirm: 'WRONG' }, AH);
+  (fw.status === 400 && fs.existsSync(trashFile) ? ok : bad)('文件删除错误确认词拒绝', 'status=' + fw.status);
+  const fa = await call('POST', '/api/files/delete/apply', { planId: fp.data?.planId, path: trashFile, confirm: 'TRASH' }, AH);
+  (fa.status === 200 && fa.data?.applied && !fs.existsSync(trashFile) ? ok : bad)('文件删除正确确认执行', 'status=' + fa.status);
+  const ft = await call('GET', '/api/files/trash', null, AH);
+  (ft.status === 200 && (ft.data?.items || []).some((x) => x.original === trashFile) ? ok : bad)('回收站读回原路径');
+
   const audits = await call('GET', '/api/audit?limit=200', null, AH);
   const list = audits.data?.data?.list || [];
   const biz = list.find((a) => a.action === '迁移媒体库目录' && String(a.detail || '').includes(dst));
   const generic = list.find((a) => a.action === 'POST /api/media/roots/migrate/apply' && a.after?.status === 200);
   (biz ? ok : bad)('审计可核对业务明细（动作 + 目标路径）', biz ? biz.id : 'no-record');
   (generic && String(generic.actor || '').startsWith('token:') ? ok : bad)('审计记录 Token 身份', generic?.actor || 'no-actor');
+  const fileBiz = list.find((a) => a.action === '文件移入回收站' && String(a.detail || '').includes(trashFile) && a.after?.trashId);
+  (fileBiz ? ok : bad)('文件回收站审计带 trashId', fileBiz?.after?.trashId || 'no-record');
 
   console.log(`\n结果：${pass} 通过，${fail} 失败`);
   child.kill('SIGTERM');

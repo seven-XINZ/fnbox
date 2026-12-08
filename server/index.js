@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { sendJson, sendError, sendText, readJson, sseStart } from './core/http.js';
@@ -18,7 +19,7 @@ import * as proc from './lib/proc.js';
 import { FnOSManager } from './lib/fnosmgr.js';
 import { normalizeRoots, autoRoots, which } from './lib/util.js';
 import { listLocalUsers } from './lib/localusers.js';
-import { authEnabled, sessionFrom, createSession, checkLogin, dropSession, setPasswordFile } from './lib/security.js';
+import { authEnabled, sessionFrom } from './lib/security.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -34,6 +35,33 @@ const SOCKETS = (process.env.SS_SOCKETS || '').split(':').filter(Boolean);
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(ETC_DIR, { recursive: true });
+
+/* 一次性 ai-internal 令牌：每次启动轮换，0600 仅 root/应用用户可读。
+ * 该令牌只授予 GET + public/*.read，不能调用写接口。 */
+const INTERNAL_TOKEN_FILE = path.join(DATA_DIR, 'ai-internal.token');
+const internalToken = crypto.randomBytes(32).toString('hex');
+try {
+  fs.writeFileSync(INTERNAL_TOKEN_FILE, internalToken + '\n', { mode: 0o600 });
+  fs.chmodSync(INTERNAL_TOKEN_FILE, 0o600);
+} catch (e) {
+  console.warn('[fnbox] ai-internal token write failed:', e.message);
+}
+function readInternalToken() {
+  try { return fs.readFileSync(INTERNAL_TOKEN_FILE, 'utf8').trim(); } catch { return ''; }
+}
+function tokenMatches(given, expected) {
+  if (!given || !expected) return false;
+  const a = Buffer.from(String(given));
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function internalTokenId(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex').slice(0, 16);
+}
+function isLoopbackPeer(addr) {
+  const a = String(addr || '');
+  return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+}
 
 const store = new Store(DATA_DIR);
 const fnos = new FnOSManager(DATA_DIR);
@@ -111,7 +139,6 @@ const ctx = {
   hostname: os.hostname,
 };
 
-const aiReadSession = createSession({ role: 'admin', user: 'ai-steward', source: 'ai-internal', ai: true });
 ctx.aiRead = async (input) => {
   let u;
   try { u = new URL(String(input || ''), 'http://127.0.0.1'); } catch { throw new Error('只读 API 路径无效'); }
@@ -119,8 +146,10 @@ ctx.aiRead = async (input) => {
   if (/(stream|download|export|raw|archive|events)/i.test(u.pathname)) throw new Error('该路径不是可读取的 JSON API');
   const perm = permFor('GET', u.pathname);
   if (!(perm === 'public' || String(perm || '').endsWith('.read'))) throw new Error('该 API 不允许 AI 只读访问');
+  const current = readInternalToken();
+  if (!current) throw new Error('ai-internal 令牌不可用');
   const res = await fetch(`http://127.0.0.1:${PORT}${BASE}${u.pathname}${u.search}`, {
-    headers: { cookie: `fnbox_sid=${aiReadSession.sid}`, accept: 'application/json' },
+    headers: { 'x-fnbox-internal-token': current, accept: 'application/json' },
     signal: AbortSignal.timeout(15000),
   });
   const ct = String(res.headers.get('content-type') || '');
@@ -132,7 +161,13 @@ ctx.aiRead = async (input) => {
   let data;
   try { data = JSON.parse(text); } catch { throw new Error('该 API 响应不是合法 JSON'); }
   const summary = JSON.stringify(data).slice(0, 600);
-  ctx.audit('AI 只读 API', `${u.pathname}${u.search}`, { who: 'ai-steward', actor: 'ai-steward', after: { path: u.pathname, bytes: text.length, summary } });
+  ctx.audit('AI 只读 API', `${u.pathname}${u.search}`, {
+    who: 'ai-steward', actor: 'ai-steward', target: u.pathname,
+    after: {
+      path: u.pathname, bytes: text.length, summary,
+      peer: '127.0.0.1', channel: 'loopback-token', tokenId: internalTokenId(current),
+    },
+  });
   return data;
 };
 
@@ -264,7 +299,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const PUBLIC = new Set(['/api/health', '/api/session', '/api/login', '/api/login/key', '/api/logout', '/api/auth/accounts/public', '/api/login/nas/start', '/api/login/nas/oauth', '/api/login/nas/token', '/api/media/webhook']);
+const PUBLIC = new Set(['/api/session/public', '/api/health', '/api/healthz', '/api/readyz', '/api/login', '/api/login/key', '/api/logout', '/api/auth/accounts/public', '/api/login/nas/start', '/api/login/nas/oauth', '/api/login/nas/token', '/api/media/webhook']);
 
 function serveStatic(req, res, urlPath) {
   let rel = urlPath;
@@ -347,6 +382,30 @@ async function handle(req, res) {
     // 访问控制：本机密码或 fnOS 管理员账号任一启用，都要求先登录
     const needAuth = (ctx.authEnabled() || ctx.fnos.status().authAvailable || ctx.localAccounts().length > 0) && !PUBLIC.has(urlPath);
     let session = sessionFrom(req);
+    const internalHeader = String(req.headers['x-fnbox-internal-token'] || '');
+    if (internalHeader) {
+      const perm = permFor(req.method, urlPath);
+      const loopback = isLoopbackPeer(req.socket.remoteAddress);
+      const valid = loopback && tokenMatches(internalHeader, readInternalToken());
+      if (valid && req.method === 'GET' && (perm === 'public' || String(perm || '').endsWith('.read'))) {
+        const token = readInternalToken();
+        session = {
+          sid: 'internal', user: 'ai-steward', role: 'admin', csrf: '', token: true,
+          source: 'ai-internal', internal: true, tokenId: internalTokenId(token),
+        };
+      } else if (!PUBLIC.has(urlPath)) {
+        ctx.audit('AI 内部令牌拒绝', `${req.method} ${urlPath}`, {
+          actor: 'ai-steward', target: urlPath,
+          after: {
+            reason: !loopback ? 'peer-not-loopback' : !valid ? 'token-mismatch' : 'method-or-perm',
+            peer: String(req.socket.remoteAddress || ''), channel: 'loopback-token',
+            tokenId: internalTokenId(internalHeader), perm: String(perm || ''),
+          },
+        });
+        ctx.json(res, { ok: false, error: '内部通道校验失败', code: 'EINTERNAL', message: '内部通道校验失败' }, 403);
+        return;
+      }
+    }
     const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!session && bearer) {
       try {
@@ -497,13 +556,17 @@ server.listen(PORT, BIND, () => {
   startTelemetry(ctx);
   startAutoImprove(ctx);
   // 启动自检：不阻塞端口，不改变 fnOS 配置；结果落 compat.last 供设置页展示
-  import('./lib/compat.js').then(({ probe }) => probe(ctx, { force: true })).then((r) => {
-    store.set('compat.last', { at: r.at, healthy: r.healthy, checks: r.checks, host: r.host, port: r.port, node: r.node });
+  import('./lib/compat.js').then(({ probe, startMonitor }) => probe(ctx, { force: true }).then((r) => {
+    const snap = { at: r.at, healthy: r.healthy, checks: r.checks, host: r.host, port: r.port, node: r.node, fnosVersion: r.fnosVersion };
+    store.set('compat.last', snap);
+    store.set('compat.live', snap);
+    startMonitor(ctx, 60000);
     if (!r.healthy) {
       const bad = r.checks.filter((c) => c.ok === false).map((c) => `${c.id}:${c.message}`).join('; ');
       console.warn(`[fnbox] compat degraded: ${bad || 'unknown'}`);
     }
-  }).catch((e) => console.warn('[fnbox] compat probe skipped:', e.message));
+    return r;
+  }).catch((e) => console.warn('[fnbox] compat probe skipped:', e.message)));
 });
 
 /* 指标采样：每 2 秒，供历史曲线 */
@@ -516,9 +579,7 @@ setInterval(() => {
 /* 告警巡检：每 30 秒 */
 import('./lib/alerts.js').then(({ evaluate }) => {
   setInterval(() => {
-    try {
-      evaluate(ctx);
-    } catch {}
+    evaluate(ctx).catch(() => {});
   }, 30000).unref?.();
 });
 

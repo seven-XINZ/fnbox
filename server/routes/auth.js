@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { setPasswordFile, checkLogin, authEnabled, createSession, dropSession } from '../lib/security.js';
+import { setPasswordFile, checkLogin, authEnabled, createSession, dropSession, sessionFrom } from '../lib/security.js';
 import { listLocalUsers, publicLocalUsers, createLocalUser, updateLocalUser, deleteLocalUser, verifyLocalUser } from '../lib/localusers.js';
 import { identityFromToken, nasIdentity, nasTokenPresent } from '../lib/nas-sso.js';
 import { navFor } from '../core/perms.js';
@@ -70,38 +70,60 @@ function loginSession(ctx, res, req, who, source, role) {
   return s;
 }
 
+function publicSession(ctx, req) {
+  const mode = authMode(ctx);
+  const enabled = ctx.authEnabled();
+  const fnosOn = ctx.fnos.status().authAvailable;
+  const accounts = listLocalUsers(ctx.etcDir);
+  return {
+    ok: true,
+    authEnabled: enabled || fnosOn || accounts.length > 0,
+    authMode: mode,
+    localAuthEnabled: enabled && !fnosOn,
+    fnosAuthEnabled: fnosOn,
+    nasSso: fnosOn,
+    nasSession: nasTokenPresent(req),
+    localAccounts: accounts.filter((a) => a.enabled).length,
+    loggedIn: mode === 'open' ? true : !!sessionFrom(req),
+    appName: ctx.displayName,
+    version: ctx.version,
+    base: process.env.SS_BASE || '/app/fnbox',
+  };
+}
+
 export default function routes(ctx) {
   return [
+    {
+      method: 'GET',
+      path: '/api/session/public',
+      handler: async (req, res, _p, { session }) => {
+        if (session) {
+          ctx.json(res, { ...publicSession(ctx, req), loggedIn: true });
+          return;
+        }
+        ctx.json(res, publicSession(ctx, req));
+      },
+    },
     {
       method: 'GET',
       path: '/api/session',
       handler: async (req, res, _p, { session }) => {
         const mode = authMode(ctx);
-        const enabled = ctx.authEnabled();
-        const fnosOn = ctx.fnos.status().authAvailable;
-        const accounts = listLocalUsers(ctx.etcDir);
-        const loggedIn = mode === 'open' ? true : !!session;
-        const role = session ? session.role : mode === 'open' ? 'admin' : '';
+        if (!session && mode !== 'open') {
+          ctx.json(res, { ok: false, error: '未登录', code: 'UNAUTHORIZED', message: '未登录' }, 401);
+          return;
+        }
+        const role = session ? session.role : 'admin';
         const ui = ctx.store.get('settings') || {};
         ctx.json(res, {
-          ok: true,
-          authEnabled: enabled || fnosOn || accounts.length > 0,
-          authMode: mode,
-          localAuthEnabled: enabled && !fnosOn,
-          fnosAuthEnabled: fnosOn,
-          nasSso: fnosOn,
-          nasSession: nasTokenPresent(req),
-          localAccounts: accounts.filter((a) => a.enabled).length,
-          loggedIn,
+          ...publicSession(ctx, req),
+          loggedIn: true,
           role,
           roleLabel: role === 'admin' ? '管理员' : role === 'operator' ? '运维' : role === 'viewer' ? '只读' : '',
           nav: navFor(role || 'viewer'),
           user: session ? session.user || '' : '',
-          source: session ? session.source || '' : '',
+          source: session ? session.source || '' : 'open',
           csrf: session ? session.csrf : '',
-          appName: ctx.displayName,
-          version: ctx.version,
-          base: process.env.SS_BASE || '/app/fnbox',
           ui: { theme: ui.theme || 'dark', accent: ui.accent || '#4f8cff', hasBackground: !!ui.background },
         });
       },

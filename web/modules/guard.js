@@ -60,7 +60,8 @@
               <div style="flex:1;min-width:0">
                 <div style="font-size:18px;font-weight:700">防护名单</div>
                 <div class="dim small mt6">飞牛原生 IP 封禁与允许名单，写操作直接走本机 fnOS 私有接口；不修改 iptables，不改云端账号数据。</div>
-                <div class="row wrap mt10">${badge(diff, 'info')}${badge(enabled ? '自动封禁已开启' : '自动封禁已关闭', enabled ? 'ok' : 'warn')}${badge('deny ' + (s.deny ?? 0), 'mute')}${badge('allow ' + (s.allow ?? 0), 'mute')}</div>
+                <div class="row wrap mt10">${badge(diff, 'info')}${s.status === 'degraded' ? badge('降级 · ' + (s.code || ''), 'bad') : ''}${badge(enabled ? '自动封禁已开启' : '自动封禁已关闭', enabled ? 'ok' : 'warn')}${badge('deny ' + (s.deny ?? 0), 'mute')}${badge('allow ' + (s.allow ?? 0), 'mute')}</div>
+                ${s.status === 'degraded' && s.fixHint ? `<div class="hint" style="color:var(--warn);margin-top:8px">${esc(s.fixHint)}</div>` : ''}
               </div>
               <label class="switch" title="自动封禁"><input type="checkbox" id="gd-enabled" ${enabled ? 'checked' : ''} ${!canWrite ? 'disabled' : ''}/><i></i></label>
             </div>

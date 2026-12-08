@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { sh, which } from './util.js';
+import { probe as probeGuard } from './guard.js';
 
 /**
  * 能力探测：所有功能在缺依赖时优雅降级，不阻塞启动。
@@ -22,6 +23,7 @@ export async function probe() {
     systemctl: !!which('systemctl'),
     journalctl: !!which('journalctl'),
     fnos: false,
+    guard: null,
     procfs: fs.existsSync('/proc/stat'),
     sysfs: fs.existsSync('/sys/class'),
     unixSocket: true,
@@ -54,6 +56,12 @@ export async function probe() {
 
   // fnOS 私有 WebSocket 端口（默认 5666）是否可达 —— 仅本机探测
   caps.fnos = fs.existsSync('/usr/trim') || fs.existsSync('/var/apps') || fs.existsSync('/usr/local/apps');
+  try {
+    const g = probeGuard();
+    caps.guard = { ok: g.ok, status: g.status, code: g.code, fixHint: g.fixHint, deny: g.file?.deny ?? null, source: g.file?.path || '', socket: !!g.socket };
+  } catch (e) {
+    caps.guard = { ok: false, status: 'degraded', code: 'GUARD_PROBE_FAIL', fixHint: String(e.message || e).slice(0, 160), deny: null };
+  }
 
   cache.at = now;
   cache.value = caps;
@@ -73,5 +81,6 @@ export function summary(caps) {
   items.push({ key: 'procfs', label: '/proc', ok: caps.procfs, detail: caps.procfs ? '可用' : '不可用' });
   items.push({ key: 'sysfs', label: '/sys', ok: caps.sysfs, detail: caps.sysfs ? '可用' : '不可用' });
   items.push({ key: 'fnos', label: 'fnOS', ok: caps.fnos, detail: caps.fnos ? '原生环境' : '通用 Linux' });
+  items.push({ key: 'guard', label: 'IP 防护', ok: !!caps.guard && caps.guard.ok, detail: caps.guard ? (caps.guard.ok ? `名单 ${caps.guard.deny} 条` : `${caps.guard.status} · ${caps.guard.code}`) : '未探测' });
   return items;
 }

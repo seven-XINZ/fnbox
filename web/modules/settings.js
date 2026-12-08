@@ -423,10 +423,14 @@
       if (compatEl) {
         ctx.api('/api/compat').then((r) => {
           const bads = (r.checks || []).filter((c) => c.ok === false);
+          const un = (r.unverified || []).length;
           const badgeCls = r.healthy ? 'ok' : 'warn';
           const text = r.healthy ? '核心探测通过' : `${bads.length} 项降级`;
           const startup = r.startup && r.startup.at ? ` · 启动 ${esc(new Date(r.startup.at).toLocaleTimeString())}` : '';
-          compatEl.innerHTML = `<span class="badge ${badgeCls}">${text}</span> <span class="dim tiny">${esc((bads[0] || {}).message || '')}${startup}</span>`;
+          const live = r.lastCheckedAt ? ` · 实时 ${esc(new Date(r.lastCheckedAt).toLocaleTimeString())}` : '';
+          const uv = un ? ` · ${un} 项未验证（不可视为正常）` : '';
+          const ver = r.fnosVersion ? ` · fnOS ${esc(r.fnosVersion)}` : '';
+          compatEl.innerHTML = `<span class="badge ${badgeCls}">${text}</span> <span class="dim tiny">${esc((bads[0] || {}).message || '')}${startup}${live}${uv}${ver}</span>`;
         }).catch((e) => { compatEl.innerHTML = `<span class="badge bad">探测失败</span> <span class="dim tiny">${esc(e.message)}</span>`; });
       }
       const mcpEl = host.querySelector('#st-mcp');

@@ -313,7 +313,9 @@ export default function routes(ctx) {
           timeoutMs: 60 * 60 * 1000,
           runner: async ({ signal, progress, log }) => {
             let lines = 0;
-            const r = await dockercli.pullImage(ref, { signal, onLine: (line) => { lines++; log(line); progress(lines, 0, '行'); } });
+            progress(1, 4, '阶段', '拉取镜像');
+            const r = await dockercli.pullImage(ref, { signal, onLine: (line) => { lines++; log(line); progress(2, 4, '行'); } });
+            if (r && r.ok !== false) progress(4, 4, '阶段', '镜像就绪');
             dockercli.invalidate();
             return r;
           },

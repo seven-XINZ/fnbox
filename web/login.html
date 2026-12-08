@@ -151,7 +151,7 @@
     }).catch(function () { return []; });
   }
 
-  api('/api/session').then(function (r) {
+  api('/api/session/public').then(function (r) {
     if (!r.ok) throw new Error('session');
     session = r.d;
     if (session.loggedIn) { finish(); return; }
