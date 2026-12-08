@@ -1,8 +1,8 @@
 {
   "schema": "fnbox.release-gate.v2",
-  "at": "2026-12-08T12:26:11.428Z",
-  "version": "1.20.1",
-  "commit": "c6739b70d1f838ed2a2c88b7a5e9df949c141137",
+  "at": "2026-12-08T13:19:42.990Z",
+  "version": "1.20.2",
+  "commit": "b6ccc49761084806c378ac0abea23e201bc787cf",
   "mode": "block",
   "pending": [
     {
@@ -30,25 +30,19 @@
   "pass": true,
   "tests": {
     "unit": {
-      "command": "npm run test:unit",
-      "status": "pass",
-      "passed": 9,
-      "failed": 0
+      "command": "npm run check",
+      "status": "pass"
     },
     "integration": {
       "command": "npm test",
-      "status": "pass",
-      "passed": 214,
-      "failed": 0
+      "status": "pass"
     },
     "e2e": {
       "command": "npm run e2e:contract",
-      "status": "pass",
-      "passed": 29,
-      "failed": 0
+      "status": "pass"
     }
   },
-  "appVersion": "1.20.1",
+  "appVersion": "1.20.2",
   "fnosVerifiedVersion": "1.2.1202",
   "compat": {
     "endpoint": "/api/compat",
@@ -62,8 +56,8 @@
     ],
     "verified": null
   },
-  "procedureCount": 19,
-  "procedureHash": "05cf59a25223dac7d655",
+  "procedureCount": 20,
+  "procedureHash": "bd1ce6e0d075fa273c63",
   "procedures": [
     {
       "mode": "plan",
@@ -177,6 +171,22 @@
       ],
       "audit": "删除容器",
       "notes": "remove-preview 列出容器与卷/端口影响；apply 需要确认词，force/volumes 必须显式传入。"
+    },
+    {
+      "mode": "confirm",
+      "previewRequired": false,
+      "previewExemptReason": "FPK 已完成 tar 路径与 manifest 预检并校验 SHA-256，安装前再次展示应用名/版本并要求确认",
+      "kind": "apps.fpk.install",
+      "destructive": true,
+      "confirm": "INSTALL",
+      "preview": "",
+      "apply": "POST /api/apps/fpk/:id/install",
+      "target": "uploaded fpk id",
+      "requires": [
+        "appcenter"
+      ],
+      "audit": "安装本地 FPK",
+      "notes": "只安装本机上传且预检通过的 FPK；执行前复核文件 hash，调用 fnOS appcenter-cli，失败如实返回。"
     },
     {
       "mode": "confirm",
@@ -367,8 +377,8 @@
       "notes": "踢下线指定浏览器会话；Token 需单独吊销。"
     }
   ],
-  "routeCount": 289,
+  "routeCount": 312,
   "v1RouteCount": 64,
   "breakingChanges": [],
-  "summary": "1.20.1 · c6739b7 · pending=2 · procedures=19"
+  "summary": "1.20.2 · b6ccc49 · pending=2 · procedures=20"
 }
