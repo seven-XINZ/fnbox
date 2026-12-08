@@ -1,5 +1,17 @@
 # FnBox CHANGELOG
 
+## 1.18.5（2026-12-08）
+
+### AI 管家
+- 优化清单从“两条模型记录”改为“两次体检批次”：保留最新一次与前一次，每次保留当次全部模型。
+- 「复制最新清单」只复制最新一次体检的全部模型结果；「复制本次」「复制本模型」仍可单独复制。
+- 可清理整次体检（全部模型）或单个模型；新增 `DELETE /api/ai/improvements/batch/:batchId`。
+- 历史数据按 `batchId` 自动裁剪并落盘；`improvements` 响应新增 `batches`、`latestBatchId`、`limitBatches`。
+
+### 验收
+- `check` 189/0；`test` 168/0；`accept:terminal-ai` 41/0；`e2e:contract` 29/0。
+
+
 ## 1.18.4（2026-12-08）
 
 ### AI 管家

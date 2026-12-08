@@ -2,13 +2,20 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.18.4-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.18.4)
+[![Version](https://img.shields.io/badge/version-1.18.5-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.18.5)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.18.5 按体检批次保留
+
+- AI 优化清单改为按“一次体检”分组：保留**最新一次**和**前一次**，每次包含当次全部模型结果。
+- 顶部「复制最新清单」只复制最新一次体检的全部模型清单，不再带上一次。
+- 每次体检和单个模型都可单独清理；清理写入审计。
+- 新增 `DELETE /api/ai/improvements/batch/:batchId`。
 
 ## 1.18.4 AI 清单保留策略
 

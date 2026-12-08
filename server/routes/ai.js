@@ -80,6 +80,14 @@ export default function routes(ctx) {
     },
     {
       method: 'DELETE',
+      path: '/api/ai/improvements/batch/:batchId',
+      perm: 'ai.write',
+      handler: async (req, res, p, { session }) => {
+        ctx.json(res, { ok: true, data: ai.removeImprovementBatch(ctx, p.batchId, session) });
+      },
+    },
+    {
+      method: 'DELETE',
       path: '/api/ai/improvements/:id',
       perm: 'ai.write',
       handler: async (req, res, p, { session }) => {

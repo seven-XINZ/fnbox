@@ -57,7 +57,36 @@
 
       function records() {
         const raw = (improvement && improvement.items) || [];
-        return raw.map((r) => r && Array.isArray(r.items) ? r : { providerName: r.providerName || '历史记录', model: r.model || '', at: r.at || 0, summary: r.summary || '', items: Array.isArray(r.items) ? r.items : [] });
+        return raw.map((r) => r && Array.isArray(r.items) ? r : { id: r.id || '', batchId: r.batchId || '', providerName: r.providerName || '历史记录', model: r.model || '', at: r.at || 0, summary: r.summary || '', items: [] });
+      }
+
+      function batches() {
+        const out = [];
+        const map = new Map();
+        for (const r of records()) {
+          const key = r.batchId || ('legacy:' + (r.id || r.at || ''));
+          if (!map.has(key)) {
+            const g = { batchId: r.batchId || key, at: Number(r.at || 0), items: [] };
+            map.set(key, g);
+            out.push(g);
+          }
+          const g = map.get(key);
+          g.items.push(r);
+          g.at = Math.max(g.at, Number(r.at || 0));
+        }
+        return out;
+      }
+
+      function improveBatchHtml(g, gi) {
+        const count = (g.items || []).reduce((n, r) => n + (r.items || []).length, 0);
+        const label = gi === 0 ? '最新体检' : (gi === 1 ? '前一次体检' : `第 ${gi + 1} 次`);
+        return `<div class="ai-improve-batch" data-batch-index="${gi}">
+          <div class="ai-improve-batch-head">
+            <div class="ai-improve-batch-title"><span class="badge ${gi === 0 ? 'ok' : 'warn'}">${label}</span><b>${g.at ? new Date(g.at).toLocaleString() : '时间未知'}</b><span class="dim tiny">${(g.items || []).length} 个模型 · ${count} 项</span></div>
+            <div class="row"><button type="button" class="btn sm ghost ai-copy-batch" data-batch-index="${gi}">${icon('copy', 11)} 复制本次</button><button type="button" class="btn sm ghost danger-text ai-del-batch" data-batch-index="${gi}" data-batch-id="${esc(g.batchId || '')}">${icon('trash', 11)} 清理本次</button></div>
+          </div>
+          ${(g.items || []).map((r, ri) => `<div class="ai-improve-run" data-run-index="${ri}" data-run-id="${esc(r.id || '')}"><div class="ai-improve-run-head"><b>${esc(r.providerName || '模型')}</b><span class="dim tiny">${esc(r.model || '')}${r.at ? ' · ' + new Date(r.at).toLocaleString() : ''}</span><span class="spacer" style="flex:1"></span><button type="button" class="btn sm ghost ai-copy-run" data-run-id="${esc(r.id || '')}">${icon('copy', 11)} 复制本模型</button>${r.id ? `<button type="button" class="btn sm ghost danger-text ai-del-run" data-run-id="${esc(r.id)}">${icon('trash', 11)} 移除</button>` : ''}</div>${r.summary ? `<div class="ai-improve-summary">${esc(r.summary)}</div>` : ''}<div class="ai-improve-list">${(r.items || []).map((it) => `<div class="ai-improve-item"><span class="ai-prio ${esc((it.priority || 'P1').toLowerCase())}">${esc(it.priority || 'P1')}</span><div><b>${esc(it.title)}</b><div class="dim tiny mt4">${esc(it.problem || '')}</div><div class="small mt6"><span class="dim">改法：</span>${esc(it.change || '')}</div><div class="dim tiny mt4">验收：${esc(it.accept || '—')} · 风险：${esc(it.risk || '—')}</div></div></div>`).join('')}</div></div>`).join('')}
+        </div>`;
       }
 
       function improveRunText(r, index = 0, total = 1) {
@@ -81,9 +110,10 @@
 
       function improveAllText(recs) {
         const count = recs.reduce((n, r) => n + (r.items || []).length, 0);
+        const at = Math.max(...recs.map((r) => Number(r.at || 0)), 0);
         const head = [
           '# FnBox 自动完善优化清单',
-          `> 生成时间：${new Date().toLocaleString()} · ${recs.length} 个模型 · ${count} 项`,
+          `> 生成时间：${new Date(at || Date.now()).toLocaleString()} · ${recs.length} 个模型 · ${count} 项`,
         ];
         return [...head, '', recs.map((r, i) => improveRunText(r, i, recs.length)).join('\n\n')].join('\n');
       }
@@ -105,26 +135,49 @@
       }
 
       function copyImproveAll() {
-        const recs = records();
-        if (!recs.length) { toast('还没有改进清单', 'warn'); return; }
-        copyText(improveAllText(recs), '全部优化清单已复制');
+        const latest = batches()[0];
+        if (!latest || !latest.items.length) { toast('还没有改进清单', 'warn'); return; }
+        copyText(improveAllText(latest.items), '最新体检清单（全部模型）已复制');
       }
 
-      function copyImproveRun(index) {
-        const recs = records();
-        const run = recs[index];
-        if (!run) { toast('找不到该组清单', 'warn'); return; }
-        copyText(improveRunText(run, index, recs.length), '本组优化清单已复制');
+      function copyImproveBatch(index) {
+        const g = batches()[index];
+        if (!g) { toast('找不到该次体检清单', 'warn'); return; }
+        copyText(improveAllText(g.items), '该次体检清单已复制');
       }
 
-      async function removeImproveRun(index, id) {
-        const recs = records();
-        const run = recs[index];
-        if (!run) { toast('找不到该组清单', 'warn'); return; }
-        if (!id) { toast('该组是旧版记录，暂无清理标识；请重新体检后再清理', 'warn'); return; }
+      function copyImproveRunById(id) {
+        const g = batches().find((x) => x.items.some((r) => r.id === id));
+        const run = g?.items.find((r) => r.id === id);
+        if (!run) { toast('找不到该模型清单', 'warn'); return; }
+        copyText(improveRunText(run, g.items.indexOf(run), g.items.length), '本模型清单已复制');
+      }
+
+      async function removeImproveBatch(batchId, index) {
+        const g = batches()[index];
+        if (!g) { toast('找不到该次体检清单', 'warn'); return; }
+        if (!batchId) { toast('该次体检没有清理标识，请重新体检后再清理', 'warn'); return; }
         const ok = await FB.confirm({
-          title: '清理这一组改进清单？',
-          text: `将删除 <b>${esc(run.providerName || '模型')}</b>${run.at ? ' · ' + new Date(run.at).toLocaleString() : ''} 的清单，不影响模型配置与审计记录。`,
+          title: '清理这一次体检清单？',
+          text: `将删除 ${g.at ? new Date(g.at).toLocaleString() + ' ' : ''}这次体检的全部 ${g.items.length} 个模型清单，不影响模型配置与历史审计。`,
+          okText: '清理本次',
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          await ctx.api(`/api/ai/improvements/batch/${encodeURIComponent(batchId)}`, { method: 'DELETE', body: '{}' });
+          await load(); render();
+          toast('已清理该次体检清单', 'ok');
+        } catch (e) { toast(e.message, 'err', 5000); }
+      }
+
+      async function removeImproveRun(id) {
+        const g = batches().find((x) => x.items.some((r) => r.id === id));
+        const run = g?.items.find((r) => r.id === id);
+        if (!run) { toast('找不到该模型清单', 'warn'); return; }
+        const ok = await FB.confirm({
+          title: '清理该模型清单？',
+          text: `将删除 <b>${esc(run.providerName || '模型')}</b> 本次生成的一组清单，同一体检其它模型保留。`,
           okText: '清理',
           danger: true,
         });
@@ -132,7 +185,7 @@
         try {
           await ctx.api(`/api/ai/improvements/${encodeURIComponent(id)}`, { method: 'DELETE', body: '{}' });
           await load(); render();
-          toast('已清理该组改进清单', 'ok');
+          toast('已清理该模型清单', 'ok');
         } catch (e) { toast(e.message, 'err', 5000); }
       }
 
@@ -198,7 +251,9 @@
         const settings = s.settings || {};
         const enabled = providers.filter((p) => p.enabled);
         const recs = records();
-        const improveTotal = recs.reduce((n, r) => n + (r.items || []).length, 0);
+        const groups = batches();
+        const latest = groups[0];
+        const latestTotal = (latest?.items || []).reduce((n, r) => n + (r.items || []).length, 0);
         host.innerHTML = `<div class="ai-page">
           <div class="ai-hero card fade-up">
             <div class="ai-hero-text">
@@ -268,12 +323,11 @@
           </div>
 
           <div class="card mt10 fade-up ai-improve-card">
-            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">全范围只读体检 · 仅保留最近 2 组 · 可清理任意一组 · ${s.coverage?.get || 0}/${s.coverage?.total || 0} 个 GET API 可被模型请求</div></div><div class="spacer"></div><div class="ai-improve-actions">${recs.length ? `<button class="btn sm ghost" id="ai-copy-all" type="button">${icon('copy', 12)} 复制全部</button><span class="badge ok">${improveTotal} 项</span>` : '<span class="badge warn">待体检</span>'}</div></div>
+            <div class="card-head"><div><div class="card-title">自动完善清单</div><div class="card-sub">只保留最新和前一次体检 · 全部复制只取最新一次 · 可清理任意一次或单个模型 · ${s.coverage?.get || 0}/${s.coverage?.total || 0} 个 GET API 可被模型请求</div></div><div class="spacer"></div><div class="ai-improve-actions">${groups.length ? `<button class="btn sm ghost" id="ai-copy-all" type="button">${icon('copy', 12)} 复制最新清单</button><span class="badge ok">最新 ${latestTotal} 项 · ${groups.length} 次体检</span>` : '<span class="badge warn">待体检</span>'}</div></div>
             <div class="card-body">
-              ${recs.length ? recs.map((r, ri) => `<div class="ai-improve-run" data-run-index="${ri}"><div class="ai-improve-run-head"><b>${esc(r.providerName || '模型')}</b><span class="dim tiny">${esc(r.model || '')}${r.at ? ' · ' + new Date(r.at).toLocaleString() : ''}</span><span class="spacer" style="flex:1"></span><button type="button" class="btn sm ghost ai-copy-run" data-run-index="${ri}">${icon('copy', 11)} 复制本组</button><button type="button" class="btn sm ghost danger-text ai-del-run" data-run-index="${ri}" data-run-id="${esc(r.id || '')}">${icon('trash', 11)} 清理本组</button></div>${r.summary ? `<div class="ai-improve-summary">${esc(r.summary)}</div>` : ''}<div class="ai-improve-list">${(r.items || []).map((it) => `<div class="ai-improve-item"><span class="ai-prio ${esc((it.priority || 'P1').toLowerCase())}">${esc(it.priority || 'P1')}</span><div><b>${esc(it.title)}</b><div class="dim tiny mt4">${esc(it.problem || '')}</div><div class="small mt6"><span class="dim">改法：</span>${esc(it.change || '')}</div><div class="dim tiny mt4">验收：${esc(it.accept || '—')} · 风险：${esc(it.risk || '—')}</div></div></div>`).join('')}</div></div>`).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 FnBox」勾选 1 个或多个模型，再点“立即体检”。每个模型会独立生成清单。</div></div>`}
+              ${groups.length ? groups.map(improveBatchHtml).join('') : `<div class="ai-empty">${icon('info', 18)}<div>先在「自动完善优化 FnBox」勾选 1 个或多个模型，再点“立即体检”。每次体检会保留全部模型结果，最多保留最新两次。</div></div>`}
             </div>
           </div>
-
           <div class="card mt10 fade-up">
             <div class="card-body ai-foot">
               <div><b>怎么用</b><div class="dim tiny mt6">到「终端」页右侧的终端 AI 提问；回答里的 <code>bash</code> 代码块可一键插入命令输入框，检查后由你按 Enter 执行。</div></div>
@@ -421,8 +475,10 @@
         host.querySelector('#ai-save')?.addEventListener('click', saveSettings);
         host.querySelector('#ai-improve-now')?.addEventListener('click', runImproveNow);
         host.querySelector('#ai-copy-all')?.addEventListener('click', copyImproveAll);
-        host.querySelectorAll('.ai-copy-run').forEach((b) => b.addEventListener('click', () => copyImproveRun(Number(b.dataset.runIndex))));
-        host.querySelectorAll('.ai-del-run').forEach((b) => b.addEventListener('click', () => removeImproveRun(Number(b.dataset.runIndex), b.dataset.runId)));
+        host.querySelectorAll('.ai-copy-batch').forEach((b) => b.addEventListener('click', () => copyImproveBatch(Number(b.dataset.batchIndex))));
+        host.querySelectorAll('.ai-del-batch').forEach((b) => b.addEventListener('click', () => removeImproveBatch(b.dataset.batchId, Number(b.dataset.batchIndex))));
+        host.querySelectorAll('.ai-copy-run').forEach((b) => b.addEventListener('click', () => copyImproveRunById(b.dataset.runId)));
+        host.querySelectorAll('.ai-del-run').forEach((b) => b.addEventListener('click', () => removeImproveRun(b.dataset.runId)));
         host.querySelector('#ai-chat-send')?.addEventListener('click', sendAiChat);
         host.querySelector('#ai-chat-input')?.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendAiChat(); }

@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const MAX_PROVIDERS = 8;
-const MAX_IMPROVE_RUNS = 2;
+const MAX_IMPROVE_BATCHES = 2;
 const REQ_WINDOW = 60_000;
 const REQ_LIMIT = 12;
 const reqLog = new Map();
@@ -135,14 +135,49 @@ function providerById(ctx, id) {
   return { d, p: hydrate(ctx, p), key: decryptCache(p) };
 }
 
+function improveKey(rec) {
+  return String(rec?.batchId || `legacy:${rec?.id || rec?.at || ''}`);
+}
+
+/** 只保留最近 N 次体检的所有模型结果；一次体检=一个 batchId。 */
+function pruneImprove(all) {
+  const keys = [];
+  for (const rec of all) {
+    const key = improveKey(rec);
+    if (!keys.includes(key)) {
+      if (keys.length >= MAX_IMPROVE_BATCHES) break;
+      keys.push(key);
+    }
+  }
+  return all.filter((rec) => keys.includes(improveKey(rec)));
+}
+
+function groupImprove(all) {
+  const groups = [];
+  const map = new Map();
+  for (const rec of all) {
+    const key = improveKey(rec);
+    if (!map.has(key)) {
+      const g = { batchId: rec?.batchId || key, at: Number(rec?.at || 0), items: [] };
+      map.set(key, g);
+      groups.push(g);
+    }
+    const g = map.get(key);
+    g.items.push(rec);
+    g.at = Math.max(g.at, Number(rec?.at || 0));
+  }
+  return groups;
+}
+
 function loadImprove(ctx) {
   ensureDir(ctx);
   try {
     const d = JSON.parse(fs.readFileSync(improveFile(ctx), 'utf8'));
     const all = Array.isArray(d.items) ? d.items : [];
-    const out = { version: 1, items: all.slice(0, MAX_IMPROVE_RUNS), lastAt: Number(d.lastAt || 0) };
-    // 历史数据超过保留上限时顺手落盘裁剪，避免“界面只显示两组、磁盘仍无限增长”。
-    if (all.length > MAX_IMPROVE_RUNS) {
+    const kept = pruneImprove(all);
+    const out = { version: 1, items: kept, lastAt: Number(d.lastAt || 0) };
+    // 历史数据超过保留上限时顺手落盘裁剪，避免“界面只显示两次、磁盘仍无限增长”。
+    if (kept.length !== all.length) {
       try {
         fs.writeFileSync(improveFile(ctx), JSON.stringify(out, null, 2), { mode: 0o600 });
         fs.chmodSync(improveFile(ctx), 0o600);
@@ -249,8 +284,32 @@ function parsePlan(text) {
 export function improvements(ctx) {
   const d = loadImprove(ctx);
   const st = load(ctx).settings || {};
-  return { lastAt: d.lastAt, autoImprove: !!st.autoImprove, intervalHours: Number(st.improveHours || 24), limit: MAX_IMPROVE_RUNS, items: d.items.slice(0, MAX_IMPROVE_RUNS) };
+  const batches = groupImprove(d.items);
+  return {
+    lastAt: d.lastAt,
+    autoImprove: !!st.autoImprove,
+    intervalHours: Number(st.improveHours || 24),
+    limitBatches: MAX_IMPROVE_BATCHES,
+    latestBatchId: batches[0]?.batchId || '',
+    items: d.items,
+    batches,
+  };
 }
+export function removeImprovementBatch(ctx, batchId, session = {}) {
+  const d = loadImprove(ctx);
+  const target = String(batchId || '');
+  const removed = d.items.filter((x) => String(x?.batchId || '') === target);
+  if (!removed.length) throw Object.assign(new Error('体检清单不存在或已被清理'), { status: 404, code: 'ENOBATCH' });
+  d.items = d.items.filter((x) => String(x?.batchId || '') !== target);
+  saveImprove(ctx, d);
+  ctx.audit?.('清理 AI 体检清单', `${new Date(removed[0]?.at || Date.now()).toLocaleString()} · ${removed.length} 个模型 · ${removed.reduce((n, x) => n + (x.items || []).length, 0)} 项`, {
+    who: session?.user || 'ai-steward',
+    actor: session?.tokenId ? `token:${session.tokenId}` : (session?.user || 'ai-steward'),
+    after: { batchId: target, models: removed.length, remainingBatches: groupImprove(d.items).length },
+  });
+  return { ok: true, removedBatchId: target, removedModels: removed.length, items: d.items, batches: groupImprove(d.items), lastAt: d.lastAt };
+}
+
 export function removeImprovement(ctx, id, session = {}) {
   const d = loadImprove(ctx);
   const target = String(id || '');
@@ -318,7 +377,7 @@ export async function runImprove(ctx, session = {}, trigger = 'manual') {
   const failures = results.map((x, i) => x.status === 'rejected' ? { providerId: ids[i], error: String(x.reason?.message || x.reason).slice(0, 300), code: x.reason?.code || 'EAICALL' } : null).filter(Boolean);
   if (runs.length) {
     const store = loadImprove(ctx);
-    store.items = runs.concat(store.items).slice(0, MAX_IMPROVE_RUNS);
+    store.items = pruneImprove(runs.concat(store.items));
     store.lastAt = Math.max(...runs.map((r) => r.at));
     saveImprove(ctx, store);
     for (const rec of runs) {
