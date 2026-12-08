@@ -9,6 +9,7 @@ import {
   FNOS_CLIENT_ID,
   FNOS_APP_NAME,
   buildAuthorizeUrl,
+  oauthStatus,
   createOAuthState,
   exchangeCode,
   oauthOrigin,
@@ -19,10 +20,11 @@ import {
 
 /**
  * 登录模型：
- * - NAS 一键登录：浏览器已登录 fnOS 时，用 `ost/osrt` 令牌向本机 token 服务换取身份，
+ * - 飞牛桌面会话：浏览器已登录 fnOS 时，用 `ost/osrt` 令牌向本机 token 服务换取身份，
  *   不需要再次输入飞牛密码；授权由 fnOS 原生会话完成。
+ * - NAS 账号密码：直接调用 fnOS 本机账号接口校验，不经过影视 OAuth。
+ * - fnOS 原生 OAuth：仅在部署者配置自有 client_id/secret 时启用；不复用影视客户端凭据。
  * - fnbox 其他账号：仅用于 fnbox 自身，账号在「设置 → 本地账号」创建，不写入 fnOS。
- * - fnOS 账号密码登录：保留给没有桌面会话、但知道管理员密码的场景。
  * - 本机访问密码：未接管 fnOS 时的兼容模式。
  */
 // 登录密码应用层加密：浏览器用 RSA-OAEP(SHA-256) 加密，私钥只存在本进程内存。
@@ -83,6 +85,14 @@ function publicSession(ctx, req) {
     fnosAuthEnabled: fnosOn,
     nasSso: fnosOn,
     nasSession: nasTokenPresent(req),
+    desktopSso: fnosOn,
+    oauthEnabled: oauthStatus().enabled,
+    loginMethods: {
+      nasPassword: fnosOn,
+      desktopSession: fnosOn,
+      oauth: oauthStatus().enabled,
+      localAccount: accounts.some((a) => a.enabled),
+    },
     localAccounts: accounts.filter((a) => a.enabled).length,
     loggedIn: mode === 'open' ? true : !!sessionFrom(req),
     appName: ctx.displayName,
@@ -147,6 +157,9 @@ export default function routes(ctx) {
       method: 'GET',
       path: '/api/login/nas/start',
       handler: async (req, res, _p, { qs }) => {
+        if (!oauthStatus().enabled) {
+          throw Object.assign(new Error('未配置 fnOS OAuth 客户端，请使用 NAS 账号密码或飞牛桌面会话登录'), { status: 501, code: 'OAUTH_NOT_CONFIGURED' });
+        }
         const origin = sanitizeOrigin(qs.get('origin') || '', req) || oauthOrigin(req);
         if (!origin) throw Object.assign(new Error('无法确定 fnbox 访问地址'), { status: 400, code: 'NO_ORIGIN' });
         const base = String(process.env.SS_BASE || '/app/fnbox').replace(/\/+$/, '');
@@ -207,7 +220,7 @@ export default function routes(ctx) {
           }
           if (!who) throw Object.assign(new Error('无法读取飞牛账号身份'), { code: 'OAUTH_NO_USER' });
           const s = loginSession(ctx, res, req, who.user, 'nas-sso', who.admin ? 'admin' : 'viewer');
-          ctx.audit('NAS OAuth 登录', `${who.user} · ${FNOS_APP_NAME}`);
+          ctx.audit('飞牛原生授权登录', `${who.user} · ${FNOS_APP_NAME}`);
           res.writeHead(302, { Location: `${saved.origin}${String(process.env.SS_BASE || '/app/fnbox').replace(/\/+$/, '')}/` });
           res.end();
           void s;
@@ -235,7 +248,7 @@ export default function routes(ctx) {
           const who = await nasIdentity(req);
           if (!who) {
             ctx.audit('登录失败', `未检测到 fnOS 会话 来自 ${ip}`);
-            throw Object.assign(new Error('未检测到飞牛登录状态，请从飞牛桌面重新打开 fnbox'), { status: 401, code: 'NO_NAS_SESSION' });
+            throw Object.assign(new Error('未检测到飞牛桌面登录状态，请输入 NAS 账号密码，或从飞牛桌面重新打开 fnbox'), { status: 401, code: 'NO_NAS_SESSION' });
           }
           const s = loginSession(ctx, res, req, who.user, 'nas-sso', who.admin ? 'admin' : 'viewer');
           ctx.json(res, { ok: true, role: s.role, user: s.user, csrf: s.csrf, authMode: 'fnos' });

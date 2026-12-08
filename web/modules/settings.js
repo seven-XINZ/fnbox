@@ -14,7 +14,15 @@
       const nx = fnos.authAvailable || fnos.configured;
       const authMode = sess.authMode || (nx ? 'fnos' : s.authEnabled ? 'local' : (sess.localAccounts ? 'account' : 'open'));
       const accounts = Number(sess.localAccounts || 0);
-      const who = sess.source === 'nas-sso' ? 'NAS 授权账号 ' + (sess.user || '') : sess.source === 'fnos' ? '飞牛账号 ' + (sess.user || '') : sess.source === 'fnbox-user' ? 'fnbox 账号 ' + (sess.user || '') : sess.source === 'local' ? '本机访问密码' : '本机直连（未设登录）';
+      const sourceLabels = {
+        'nas-token': '飞牛桌面会话',
+        'nas-sso': '飞牛原生授权',
+        'fnos': 'NAS 账号密码',
+        'fnbox-user': 'fnbox 账号',
+        'local': '本机访问密码',
+        'open': '本机直连（未设登录）',
+      };
+      const who = (sourceLabels[sess.source] || '本机直连（未设登录）') + (sess.user ? ' ' + sess.user : '');
 
       host.innerHTML = `
         <div class="card mb10" style="${isAdmin ? 'border-color:rgba(52,211,153,.28)' : 'border-color:rgba(251,191,36,.35)'}">

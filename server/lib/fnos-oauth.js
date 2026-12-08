@@ -8,14 +8,23 @@ import crypto from 'node:crypto';
  *   用户确认授权后，fnOS 将 code 追加到 redirect_uri；
  *   fnbox 服务端用授权码换取 access token，再读取 /oauthapi/userinfo。
  *
- * 说明：fnOS 目前没有公开“第三方应用注册 OAuth client”的入口。
- * 这里复用系统内置的影视客户端（client_id U1G8OGDF3Y），
- * 通过 app_name 把授权弹窗显示为“fnbox”，只申请登录身份，不申请影视数据权限。
- * 可通过 FNBOX_FNOS_CLIENT_ID / FNBOX_FNOS_CLIENT_SECRET / FNBOX_FNOS_CLIENT_APP_NAME 覆盖。
+ * 重要：fnOS 目前没有公开“第三方应用注册 OAuth client”的入口，不能复用飞牛影视的
+ * client_id/secret，否则授权弹窗会显示“飞牛影视”，属于身份冒充且会把他人客户端凭据
+ * 写进仓库。只有部署者显式配置 FNBOX_FNOS_CLIENT_ID 与 FNBOX_FNOS_CLIENT_SECRET 时，
+ * 原生 OAuth 才启用；默认走“飞牛桌面会话令牌”或“NAS 账号密码直连”。
  */
-export const FNOS_CLIENT_ID = process.env.FNBOX_FNOS_CLIENT_ID || 'U1G8OGDF3Y';
-export const FNOS_CLIENT_SECRET = process.env.FNBOX_FNOS_CLIENT_SECRET || '4CEB9LA3WDEDDLUH2WLY';
-export const FNOS_APP_NAME = process.env.FNBOX_FNOS_CLIENT_APP_NAME || 'fnbox';
+export const FNOS_CLIENT_ID = String(process.env.FNBOX_FNOS_CLIENT_ID || '').trim();
+export const FNOS_CLIENT_SECRET = String(process.env.FNBOX_FNOS_CLIENT_SECRET || '').trim();
+export const FNOS_APP_NAME = String(process.env.FNBOX_FNOS_CLIENT_APP_NAME || 'fnbox').trim() || 'fnbox';
+export const FNOS_OAUTH_ENABLED = !!(FNOS_CLIENT_ID && FNOS_CLIENT_SECRET);
+
+export function oauthStatus() {
+  return {
+    enabled: FNOS_OAUTH_ENABLED,
+    appName: FNOS_APP_NAME,
+    clientIdHint: FNOS_CLIENT_ID ? `${FNOS_CLIENT_ID.slice(0, 4)}…` : '',
+  };
+}
 
 const STATE_TTL = 10 * 60 * 1000;
 const states = new Map();
@@ -54,6 +63,9 @@ export function oauthOrigin(req) {
 }
 
 export function buildAuthorizeUrl({ origin, redirectUri, state }) {
+  if (!FNOS_OAUTH_ENABLED) {
+    throw Object.assign(new Error('未配置 fnOS OAuth 客户端，原生授权登录不可用'), { status: 501, code: 'OAUTH_NOT_CONFIGURED' });
+  }
   const qs = new URLSearchParams({
     client_id: FNOS_CLIENT_ID,
     redirect_uri: redirectUri,
@@ -92,6 +104,9 @@ async function postForm(url, body, headers = {}) {
  * /oauthapi/third-part/token 两种；按兼容顺序尝试，只有明确成功才返回。
  */
 export async function exchangeCode({ code, redirectUri, clientId = FNOS_CLIENT_ID, clientSecret = FNOS_CLIENT_SECRET }) {
+  if (!FNOS_OAUTH_ENABLED) {
+    throw Object.assign(new Error('未配置 fnOS OAuth 客户端，不能换取授权码'), { status: 501, code: 'OAUTH_NOT_CONFIGURED' });
+  }
   if (!code) throw Object.assign(new Error('授权码为空'), { status: 400, code: 'OAUTH_NO_CODE' });
   const base = 'http://127.0.0.1:5666';
   const attempts = [];

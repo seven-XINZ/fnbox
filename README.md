@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.19.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
+[![Version](https://img.shields.io/badge/version-1.19.2-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。核心功能在本机运行；天气、AI、测速、镜像拉取、更新检查、Webhook 等可选功能会在启用后访问外部服务，逐项说明见 [`PRIVACY.md`](PRIVACY.md)。
 
@@ -12,12 +12,22 @@
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
 
+## 1.19.2 登录方式完善
+
+- 登录页新增飞牛桌面会话自动进入：从 fnOS 桌面打开 fnbox 时，自动校验 `ost/osrt` 会话并登录；失败回退到 NAS 账号密码，不再卡在授权页。
+- 新增“从飞牛桌面一键登录”手动重试按钮，以及明确的会话过期提示。
+- **移除复用飞牛影视 OAuth 客户端凭据**：不再内置影视 `client_id/secret`，未配置自有客户端时隐藏原生授权入口，`/api/login/nas/start` 返回 501 `OAUTH_NOT_CONFIGURED`，不会再弹出“飞牛影视 正在请求你的 NAS 账号登录”。
+- 保留三种可用方式：飞牛桌面会话、NAS 账号密码、fnbox 本地账号；设置页登录来源标签同步区分“飞牛桌面会话 / NAS 账号密码 / 飞牛原生授权 / fnbox 账号”。
+- 回归：`npm run check` 194/0，`npm test` 200/0。
+
 ## 1.19.1 应用名与 Root 权限开关
+
+- 应用名统一为 `fnbox`：桌面标题、登录页、AI 提示词与 manifest 同步修改，不再使用“飞牛管家”作为产品名。
 
 - 应用名统一为 `fnbox`：桌面标题、登录页、OAuth 弹窗、AI 提示词与 manifest 同步修改，不再使用“飞牛管家”作为产品名。
 - 设置新增「Root 权限」开关：由管理员决定是否允许系统级操作；关闭后立即拒绝新的系统级命令、终端、SMART、systemctl、appcenter-cli、root 目录写入、镜像拉取/变更、备份与更新，只保留只读监控和 Docker 只读查询；开启需二次确认。
 - 安装包仍按 `fpk/config/privilege` 的身份启动，该开关是应用层闸门；真正非 root 进程需要非 root 安装包。
-- x86/ARM 1.19.1 已用当前开发者证书签名，产物在 `dist/signed/`，包含 `META-INF`，结构校验通过。
+- x86/ARM 1.19.2 已用当前开发者证书签名，产物在 `dist/signed-1.19.2/`，包含 `META-INF`，结构校验通过。
 
 ## 1.19.0 导航重构与仪表盘天气
 

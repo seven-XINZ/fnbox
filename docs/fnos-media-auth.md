@@ -1,8 +1,10 @@
 # 飞牛影视（trim.media）登录与鉴权逻辑
 
-整理日期：2026-12-06（2026-12-07 纠错）
+整理日期：2026-12-06（2026-12-07 纠错；2026-12-08 更新代码状态）
 
 > **实测纠错（本机 `192.168.3.20`）**：按本文授权码流程拿到 `/signin` 的 `code` 后，影视 `/v/api/v1/auth` 及 `/oauthapi/token`、`/oauthapi/third-part/token` 均返回 `11002 authentication failed` 或 `11001 invalid request`；`/oauthapi/userinfo` 实际只接受 POST，GET 返回 404；原生影视配置里的 `nas_oauth.url` 为无效的 `://`。因此 FnBox **不再把 OAuth 扫码/授权码作为主登录入口**，改为「NAS 账号 + NAS 密码」走 fnOS 本机账号校验（`POST /api/login {kind:'fnos'}`），成功后签发 FnBox 自己的 HttpOnly 会话。本文保留仅作协议资料，不能据此宣称“一键扫码登录可用”。
+>
+> **2026-12-08 代码更正**：已移除代码中复用影视 `client_id/secret` 的默认值。此前 `/signin` 弹窗会显示“飞牛影视 正在请求…”，属于身份冒充。现在只有部署者显式配置 `FNBOX_FNOS_CLIENT_ID` 与 `FNBOX_FNOS_CLIENT_SECRET` 时才启用原生 OAuth，否则返回 `OAUTH_NOT_CONFIGURED`；默认使用飞牛桌面会话令牌或 NAS 账号密码。
 适用范围：fnOS 自带「影视」应用，Web 地址为 `http://<NAS>:5666/v`，API 前缀 `/v/api/v1`。
 
 > 说明：影视服务端闭源，本文的协议来自官方帮助文档 + 两个公开第三方客户端（FNTV、FlyNarwhal）的实际实现与抓包结论。字段名按现有实现记录，官方升级后可能变化，接入前先按第 8 节自测。
@@ -242,7 +244,8 @@ def authx(path: str, body=None, query: dict | None = None) -> str:
 
 - 影视的 `app_id` 与 `redirect_uri` 绑定，借不来。
 - fnOS 没有公开“注册第三方 OAuth 客户端”的入口；`/oauthapi/authorize` 是 fnOS 页面内部调用，不属于稳定公开 API。
-- 若未来 fnOS 开放应用注册，再改成标准授权码流程；当前用“粘贴 token”最稳。
+- 1.19.2 已移除硬编码的影视 `client_id/secret`，未配置自有客户端时 `/api/login/nas/start` 返回 501 `OAUTH_NOT_CONFIGURED`。
+- 若未来 fnOS 开放应用注册，再配置 `FNBOX_FNOS_CLIENT_ID` / `FNBOX_FNOS_CLIENT_SECRET` 改用标准授权码流程。
 
 ---
 

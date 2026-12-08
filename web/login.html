@@ -26,6 +26,15 @@
         <button class="btn primary login-btn" type="submit" id="nas-btn">使用 NAS 账号登录</button>
       </form>
       <div class="nas-note" id="nas-note">账号密码只在本次请求中交给本机 fnOS 校验；fnbox 只保存会话，不落盘密码。</div>
+      <div class="desktop-sso" id="desktop-sso" style="display:none">
+        <button class="btn ghost login-btn" type="button" id="desktop-sso-btn">从飞牛桌面一键登录</button>
+        <div class="nas-note">已检测到飞牛桌面会话。若会话过期，请使用上方账号密码登录。</div>
+      </div>
+    </div>
+
+    <div class="oauth-box" id="oauth-box" style="display:none">
+      <button class="btn ghost login-btn" type="button" id="oauth-btn">飞牛原生授权登录</button>
+      <div class="nas-note">由部署者配置的 fnOS OAuth 客户端完成授权；未配置时不显示此入口。</div>
     </div>
 
     <div class="login-or"><span>或</span></div>
@@ -70,12 +79,14 @@
   var accountForm = $('account-form'), fnosForm = $('fnos-form');
   var sel = $('account-select'), accountPwd = $('account-pwd'), accountBtn = $('account-btn');
   var fnosUser = $('fnos-user'), fnosPwd = $('fnos-pwd'), nasBtn = $('nas-btn');
+  var desktopSso = $('desktop-sso'), desktopSsoBtn = $('desktop-sso-btn');
+  var oauthBox = $('oauth-box'), oauthBtn = $('oauth-btn');
   var err = $('login-error'), sub = $('login-sub');
   var session = null;
 
   function msg(t) { err.textContent = t || ''; }
   function busy(b) {
-    [nasBtn, accountBtn, otherBtn].forEach(function (x) { if (x) x.disabled = !!b; });
+    [nasBtn, accountBtn, otherBtn, desktopSsoBtn, oauthBtn].forEach(function (x) { if (x) x.disabled = !!b; });
   }
   function showPanel(name) {
     nasBox.style.display = name === 'nas' ? '' : 'none';
@@ -85,6 +96,32 @@
     msg('');
   }
   function finish() { location.href = base() + '/'; }
+  function desktopLogin(manual) {
+    busy(true);
+    msg(manual ? '正在校验飞牛桌面会话…' : '检测到飞牛桌面登录，正在进入…');
+    return api('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'nas-sso' })
+    }).then(function (r) {
+      if (r.ok && r.d.ok) { finish(); return true; }
+      busy(false);
+      showPanel('nas');
+      msg((r.d && r.d.error) || '飞牛桌面会话不可用，请输入 NAS 账号密码');
+      return false;
+    }).catch(function (e) {
+      busy(false);
+      showPanel('nas');
+      msg((e && e.message) || '网络异常，请重试');
+      return false;
+    });
+  }
+  function oauthLogin() {
+    api('/api/login/nas/start?origin=' + encodeURIComponent(location.origin)).then(function (r) {
+      if (r.ok && r.d && r.d.url) { location.href = r.d.url; return; }
+      msg((r.d && r.d.error) || '未配置飞牛原生授权登录');
+    }).catch(function (e) { msg((e && e.message) || '网络异常，请重试'); });
+  }
   function oauthError() {
     try {
       var e = new URLSearchParams(location.search).get('oauth_error');
@@ -159,6 +196,11 @@
     if (session.fnosAuthEnabled) {
       showPanel('nas');
       sub.textContent = session.serverName ? session.serverName + ' · fnbox' : 'fnbox · fnOS 全范围管理助手';
+      if (session.nasSession) {
+        desktopSso.style.display = '';
+        desktopLogin(false);
+      }
+      if (session.oauthEnabled) oauthBox.style.display = '';
     } else {
       nasBox.style.display = 'none';
       otherBtn.style.display = 'none';
@@ -179,6 +221,8 @@
     otherBtn.style.display = 'none';
     if (!sel.value) loadAccounts();
   });
+  desktopSsoBtn.addEventListener('click', function () { desktopLogin(true); });
+  oauthBtn.addEventListener('click', oauthLogin);
   $('back-nas').addEventListener('click', function () {
     showPanel('nas'); otherBtn.style.display = '';
   });
@@ -192,8 +236,8 @@
 })();
 </script>
 <style>
-.login-body { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; }
-.login-wrap { width: 100%; padding: 22px; display: grid; place-items: center; }
+.login-body { display: flex; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; }
+.login-wrap { width: 100%; max-width: 436px; padding: 22px; }
 .login-card { width: min(392px, 100%); padding: 32px 30px 24px; border-radius: 20px;
   background: linear-gradient(180deg, rgba(22,32,51,.94), rgba(14,20,32,.98));
   border: 1px solid var(--line-strong); box-shadow: 0 26px 70px rgba(0,0,0,.55); animation: fadeUp .4s ease both; }
@@ -213,7 +257,7 @@
 .login-foot { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--line); font-size: 11px; color: var(--dim); text-align: center; line-height: 1.7; }
 .login-foot a { color: var(--dim); word-break: break-all; }
 .login-foot a:hover { color: var(--accent); }
-@media (max-width: 420px) { .login-wrap { padding: 14px; } .login-card { padding: 26px 20px 20px; } #account-select { width: 100%; } }
+@media (max-width: 420px) { .login-wrap { padding: 14px; } .login-card { padding: 26px 20px 20px; width: 100%; } #account-select { width: 100%; } }
 </style>
 </body>
 </html>

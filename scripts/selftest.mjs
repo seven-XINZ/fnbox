@@ -107,6 +107,14 @@ async function main() {
   if (sess0.data.authMode === 'open' && sess0.data.role === 'admin') ok('初始为 open 模式，角色 admin');
   else bad('初始会话字段异常', JSON.stringify(sess0.data).slice(0, 140));
 
+  /* 登录方式：未显式配置 fnOS OAuth 客户端时，不得伪造影视授权入口 */
+  const nasStart = await call('GET', '/api/login/nas/start');
+  (nasStart.status === 501 && nasStart.data.code === 'OAUTH_NOT_CONFIGURED'
+    ? ok : bad)('未配置 OAuth 客户端时拒绝伪造飞牛授权登录', JSON.stringify(nasStart.data).slice(0, 140));
+  const sessPub = await call('GET', '/api/session/public');
+  (sessPub.status === 200 && sessPub.data.oauthEnabled === false && sessPub.data.loginMethods && sessPub.data.loginMethods.oauth === false
+    ? ok : bad)('公开会话如实报告 OAuth 未启用', JSON.stringify(sessPub.data).slice(0, 180));
+
   /* 读接口 */
   console.log('\n[只读接口]');
   const gets = [
