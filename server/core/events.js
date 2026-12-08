@@ -12,6 +12,7 @@ import path from 'node:path';
 const RING = 500;
 const RETENTION_DAYS = 7;
 const MAX_PER_SEC = 20;
+const MAX_CLIENTS = 64;
 
 let seq = 0;
 let dataDir = '';
@@ -98,6 +99,8 @@ function sendTo(client, ev) {
   }
 }
 
+export function canSubscribe() { return clients.size < MAX_CLIENTS; }
+
 export function subscribe(sse, meta = {}) {
   const client = {
     id: ++seq,
@@ -138,7 +141,7 @@ export function since(lastId, topics = []) {
 }
 
 export function count() { return clients.size; }
-export function stats() { return { clients: clients.size, seq, ring: ring.length }; }
+export function stats() { return { clients: clients.size, seq, ring: ring.length, maxClients: MAX_CLIENTS, pressure: clients.size >= MAX_CLIENTS }; }
 
 export function heartbeat() {
   for (const c of clients) {

@@ -2,6 +2,7 @@ import os from 'node:os';
 import * as proc from '../lib/proc.js';
 import * as dockercli from '../lib/dockercli.js';
 import * as capsLib from '../lib/caps.js';
+import * as netview from '../lib/netview.js';
 
 /** 单一仪表盘数据源：HTTP 与 SSE 共用，避免两套口径。 */
 export async function buildDashboard(ctx, session = null) {
@@ -14,6 +15,8 @@ export async function buildDashboard(ctx, session = null) {
   }
   let docker = { available: false };
   try { docker = await dockercli.summary(); } catch {}
+  const netAll = metrics.net || [];
+  const netVisible = netview.visible(netAll);
   const alerts = ctx.store.get('alerts') || { events: [] };
   const tasks = ctx.store.get('tasks') || [];
   const next = tasks.filter((t) => t.enabled && t.nextAt).sort((a, b) => a.nextAt - b.nextAt)[0] || null;
@@ -21,10 +24,14 @@ export async function buildDashboard(ctx, session = null) {
   return {
     ok: true,
     metrics,
+    network: { ...netview.summarize(netAll, netVisible), ifaces: netVisible.map((i) => ({ name: i.name, kind: i.kind, rxRate: i.rxRate, txRate: i.txRate, drops: i.drops, children: i.children })) },
     volumes,
     docker,
     alerts: {
-      unread: (alerts.events || []).filter((e) => !e.read).length,
+      unread: (alerts.events || []).filter((e) => !e.read && e.state !== 'resolved').length,
+      unreadAll: (alerts.events || []).filter((e) => !e.read).length,
+      open: (alerts.events || []).filter((e) => e.state !== 'resolved').length,
+      resolved: (alerts.events || []).filter((e) => e.state === 'resolved').length,
       total: (alerts.events || []).length,
       last: (alerts.events || [])[0] || null,
     },

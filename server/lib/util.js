@@ -188,9 +188,15 @@ export function readJson(file, fallback = null) {
 
 export function writeJson(file, obj) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
-  fs.renameSync(tmp, file);
+  // 每进程独立临时文件：多实例误启时避免同名 tmp 被对方 rename 后 ENOENT。
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
+    fs.renameSync(tmp, file);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch {}
+    throw e;
+  }
 }
 
 export function tailFile(file, lines = 200) {

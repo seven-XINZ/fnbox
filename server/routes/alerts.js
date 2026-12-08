@@ -2,22 +2,45 @@ import { scheduleDiagnostics } from '../lib/alerts-diagnostics.js';
 import { DEFAULT_RULES, RULE_KEYS, evaluate, configuredOf, rulesOf } from '../lib/alerts.js';
 
 export default function routes(ctx) {
+  const acknowledge = async (ctx, req, res) => {
+    let body = {};
+    try { body = await ctx.readJson(req); } catch { body = {}; }
+    const alerts = ctx.store.get('alerts');
+    const events = alerts.events || [];
+    const ids = Array.isArray(body.ids) ? body.ids.map(String).filter(Boolean) : body.id ? [String(body.id)] : [];
+    if (!ids.length && body.all !== true) throw Object.assign(new Error('需提供 id、ids 或 all:true'), { status: 400, code: 'EBADACK' });
+    let changed = 0;
+    for (const e of events) {
+      if (!e.read && (ids.length ? ids.includes(e.id) : true)) { e.read = true; changed++; }
+    }
+    ctx.store.set('alerts', alerts);
+    if (changed) ctx.audit('告警已读', ids.length ? ids.slice(0, 20).join(',') : `全部 ${changed} 条`, { count: changed, root: false });
+    ctx.json(res, { ok: true, read: true, changed, unread: events.filter((e) => !e.read && e.state !== 'resolved').length, unreadAll: events.filter((e) => !e.read).length });
+  };
   return [
     {
       method: 'GET',
       path: '/api/alerts',
-      handler: async (req, res) => {
+      handler: async (req, res, _p, { qs }) => {
         const alerts = ctx.store.get('alerts');
+        const all = alerts.events || [];
+        const state = String(qs.get('state') || '').trim();
+        const events = state === 'open' ? all.filter((e) => e.state !== 'resolved') : state === 'resolved' ? all.filter((e) => e.state === 'resolved') : all;
         ctx.json(res, {
           ok: true,
           rules: rulesOf(ctx),
           defaults: DEFAULT_RULES,
           configured: configuredOf(ctx),
           ruleKeys: RULE_KEYS,
-          events: alerts.events || [],
-          unread: (alerts.events || []).filter((e) => !e.read).length,
+          events,
+          total: all.length,
+          open: all.filter((e) => e.state !== 'resolved').length,
+          resolved: all.filter((e) => e.state === 'resolved').length,
+          unread: all.filter((e) => !e.read && e.state !== 'resolved').length,
+          unreadAll: all.filter((e) => !e.read).length,
           lastEvaluatedAt: alerts.lastEvaluatedAt || null,
           lastHits: alerts.lastHits ?? null,
+          lastResolvedAt: alerts.lastResolvedAt || null,
         });
       },
     },
@@ -72,25 +95,18 @@ export default function routes(ctx) {
         let body = {};
         try { body = await ctx.readJson(req); } catch { body = {}; }
         const result = await evaluate(ctx, { force: !!body.force, sample: body.sample });
-        ctx.json(res, { ok: true, fire: result.hits, rules: result.rules, at: result.at });
+        ctx.json(res, { ok: true, fire: result.hits, resolved: result.resolved, rules: result.rules, at: result.at });
       },
     },
     {
       method: 'POST',
       path: '/api/alerts/read',
-      handler: async (req, res) => {
-        const body = await ctx.readJson(req);
-        const alerts = ctx.store.get('alerts');
-        const events = alerts.events || [];
-        if (body.id) {
-          const e = events.find((x) => x.id === body.id);
-          if (e) e.read = true;
-        } else {
-          for (const e of events) e.read = true;
-        }
-        ctx.store.set('alerts', alerts);
-        ctx.json(res, { ok: true });
-      },
+      handler: (req, res) => acknowledge(ctx, req, res),
+    },
+    {
+      method: 'POST',
+      path: '/api/alerts/ack',
+      handler: (req, res) => acknowledge(ctx, req, res),
     },
     {
       method: 'POST',
@@ -114,7 +130,11 @@ export default function routes(ctx) {
         const ev = {
           id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
           key: 'test',
+          family: 'test',
           level: 'info',
+          state: 'open',
+          openedAt: Date.now(),
+          windowSec: 600,
           message: '这是一条测试告警，用于验证通知链路',
           at: Date.now(),
           read: false,

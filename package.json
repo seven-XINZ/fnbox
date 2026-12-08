@@ -1,6 +1,6 @@
 {
   "name": "fnbox",
-  "version": "1.18.0",
+  "version": "1.18.1",
   "private": true,
   "description": "飞牛全范围管理助手 —— 原生 .fpk，零第三方依赖",
   "type": "module",
@@ -30,12 +30,14 @@
     "accept:sse": "node scripts/sse-accept.mjs",
     "sbom": "node scripts/sbom.mjs",
     "mcp": "node scripts/mcp-accept.mjs",
-    "accept:all": "npm run nav && npm run rbac && npm run accept:token && npm run api:check && npm run accept:procedure && npm run accept:jobs && npm run accept:sse && npm run mcp && npm run e2e:contract && npm run accept:manage && npm run accept:terminal-ai && npm run accept:docker && npm run accept:guard && npm run accept:jobs:incremental && npm run accept:alerts",
+    "accept:all": "npm run nav && npm run nav:caps && npm run rbac && npm run accept:token && npm run api:check && npm run procedure:registry && npm run accept:procedure && npm run accept:jobs && npm run accept:sse && npm run mcp && npm run e2e:contract && npm run accept:manage && npm run accept:terminal-ai && npm run accept:docker && npm run accept:guard && npm run accept:jobs:incremental && npm run accept:alerts",
     "accept:terminal-ai": "node scripts/terminal-ai-accept.mjs",
     "release:gate": "node scripts/release-gate.js --block",
     "accept:guard": "node scripts/accept-guard.js",
     "accept:alerts": "node scripts/accept-alerts.js",
-    "accept:jobs:incremental": "node scripts/accept-jobs-incremental.js"
+    "accept:jobs:incremental": "node scripts/accept-jobs-incremental.js",
+    "nav:caps": "node scripts/nav-caps-check.mjs",
+    "procedure:registry": "node scripts/procedure-registry-check.mjs"
   },
   "dependencies": {},
   "devDependencies": {},

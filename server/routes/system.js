@@ -71,15 +71,20 @@ export default function routes(ctx) {
         };
         const blocking = Object.entries(checks).filter(([k, v]) => ['gateway', 'schema', 'ws', 'dataDir'].includes(k) && v.ok === false);
         const unverified = Object.entries(checks).filter(([, v]) => v.ok === null).map(([k]) => k);
+        const streamStats = typeof ctx.events.stats === 'function' ? ctx.events.stats() : { clients: 0, maxClients: 0, pressure: false };
+        const warnings = streamStats.pressure ? ['SSE_SUBSCRIBERS_AT_CAPACITY'] : [];
         // 只为 fnOS 依赖阻塞返回 503；schema 漂移只降级写操作，不阻断进程探活。
         const critical = blocking.filter(([k]) => k === 'ws' || k === 'dataDir');
         const ok = critical.length === 0;
-        const status = !ok ? 'not-ready' : unverified.length ? 'degraded' : 'ready';
+        const status = !ok ? 'not-ready' : unverified.length || warnings.length ? 'degraded' : 'ready';
         if (!ok) res.setHeader('Retry-After', '10');
+        // readyz 是公开探活面：只暴露状态码，不回传 dataDir 绝对路径、主机名或探测细节。
+        const publicChecks = Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, { ok: v.ok, status: v.status, code: v.code }]));
         ctx.json(res, {
           ok, status, ready: ok, ts: Date.now(),
-          checks, blocking: blocking.map(([k, v]) => ({ name: k, code: v.code, detail: v.detail })),
-          unverified, lastCheckedAt: data.lastCheckedAt || data.at || data.ts || null,
+          checks: publicChecks, blocking: blocking.map(([k, v]) => ({ name: k, code: v.code })),
+          unverified, warnings, streams: { ok: !streamStats.pressure, clients: streamStats.clients, max: streamStats.maxClients },
+          lastCheckedAt: data.lastCheckedAt || data.at || data.ts || null,
           retryAfterSec: ok ? 0 : 10,
         }, ok ? 200 : 503);
       },

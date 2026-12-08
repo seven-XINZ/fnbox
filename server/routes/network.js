@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import * as proc from '../lib/proc.js';
+import * as netview from '../lib/netview.js';
 import { sh, which, bytes } from '../lib/util.js';
 
 let prev = { at: 0, map: new Map() };
@@ -184,13 +185,15 @@ export default function routes(ctx) {
     {
       method: 'GET',
       path: '/api/network',
-      handler: async (req, res) => {
+      handler: async (req, res, _p, { qs }) => {
         const addr = proc.ifaceAddresses();
-        const ifaces = rates().map((i) => ({ ...i, addresses: addr[i.name] || [] }));
+        const all = rates().map((i) => ({ ...i, addresses: addr[i.name] || [] }));
+        const ifaces = netview.visible(all, qs.get('all') === '1');
         ctx.json(res, {
           ok: true,
           hostname: os.hostname(),
           ifaces,
+          summary: netview.summarize(all, ifaces),
           routes: routesTable(),
           dns: dns(),
           listeners: listeners(),
@@ -200,8 +203,10 @@ export default function routes(ctx) {
     {
       method: 'GET',
       path: '/api/network/traffic',
-      handler: async (req, res) => {
-        ctx.json(res, { ok: true, ifaces: rates() });
+      handler: async (req, res, _p, { qs }) => {
+        const all = rates();
+        const ifaces = netview.visible(all, qs.get('all') === '1');
+        ctx.json(res, { ok: true, ifaces, summary: netview.summarize(all, ifaces) });
       },
     },
     {

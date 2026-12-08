@@ -113,6 +113,20 @@ async function main() {
   const exec = await call('POST', '/api/docker/fake/rebuild', { dryRun: false }, { Authorization: 'Bearer ' + r3tok.token });
   (exec.status === 403 && exec.data?.code === 'READONLY' ? ok('R3 执行被 403 READONLY 拒绝') : bad('R3 执行未被拒绝', `status=${exec.status} code=${exec.data?.code}`));
 
+  // R5 高危只读矩阵：只读 Token 对 terminal/files/docker/settings 写操作一律 403。
+  const matrix = [
+    ['terminal.write', 'POST', '/api/terminal', {}],
+    ['files.hard_delete', 'POST', '/api/files/delete/apply', { planId: 'x', path: '/tmp/x', confirm: 'TRASH' }],
+    ['docker.container.destructive', 'POST', '/api/docker/fake/remove', { confirm: 'REMOVE_CONTAINER' }],
+    ['settings.root.write', 'POST', '/api/settings/roots', { roots: [] }],
+  ];
+  for (const [perm, method, route, body] of matrix) {
+    const readPerm = perm.split('.')[0] + '.read';
+    const tok = await issue(H, { name: 'r5-' + perm, role: 'viewer', permissions: [readPerm] });
+    const r = await call(method, route, body, { Authorization: 'Bearer ' + tok.token });
+    (r.status === 403 && r.data?.code === 'READONLY' ? ok(`R5 只读 Token 拒绝 ${route}`, `perm=${readPerm}`) : bad(`R5 只读矩阵 ${route}`, `status=${r.status} code=${r.data?.code}`));
+  }
+
   // R4 MCP：显式开启后调用只读工具，审计落 token 标识
   const en = await call('POST', '/api/mcp/config', { enabled: true }, H);
   (en.status === 200 && en.data?.enabled === true ? ok('开启 MCP 只读模式') : bad('开启 MCP', `status=${en.status}`));

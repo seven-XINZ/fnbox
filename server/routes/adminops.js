@@ -267,6 +267,24 @@ export default function routes(ctx) {
       },
     },
     {
+      method: 'POST',
+      path: '/api/access/tokens/:id/rotate',
+      handler: async (req, res, p) => {
+        const a = access(ctx);
+        const rec = (a.tokens || []).find((t) => t.id === p.id);
+        if (!rec) throw fail('Token 不存在', 404);
+        const raw = 'fbx_' + crypto.randomBytes(24).toString('hex');
+        rec.prefix = raw.slice(0, 12);
+        rec.hash = crypto.createHash('sha256').update(raw).digest('hex');
+        rec.createdAt = Date.now();
+        rec.rotatedAt = Date.now();
+        rec.lastAt = 0;
+        saveAccess(ctx, a);
+        ctx.audit('轮换 API Token', `${rec.name} · ${rec.prefix}`, { root: true });
+        ctx.json(res, { ok: true, data: { id: rec.id, token: raw, name: rec.name, role: rec.role, permissions: rec.perms, expiresAt: rec.expiresAt || null, rotatedAt: rec.rotatedAt, note: '旧 Token 已立即失效，明文仅本次显示' } });
+      },
+    },
+    {
       method: 'DELETE',
       path: '/api/access/tokens/:id',
       handler: async (req, res, p) => {

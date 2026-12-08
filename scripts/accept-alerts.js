@@ -49,9 +49,28 @@ const alerts = store.get('alerts');
 const events = alerts.events || [];
 (events.length === dry.hits.length ? ok : bad)('执行后事件数等于命中数', `${events.length}/${dry.hits.length}`);
 (events.every((e) => e.resourceKey && e.diagJobId) ? ok : bad)('事件均带 resourceKey 与 diagJobId');
+(events.every((e) => e.state === 'open' && e.threshold !== undefined && e.peak !== undefined) ? ok : bad)('事件带 open 状态、阈值与峰值');
 (audits.some((a) => a.action === '告警触发') ? ok : bad)('告警写入审计');
 (jobs.every((j) => j.type === 'alert.diagnose' && j.resourceKey.startsWith('alert:')) ? ok : bad)('告警生成诊断 Job');
 (alerts.configured !== true ? ok : bad)('默认规则不冒充已配置', `configured=${alerts.configured}`);
+
+const low = {
+  metrics: { cpu: { pct: 1 }, mem: { pct: 2, used: 1, swapPct: 1, swapUsed: 0, swapTotal: 2 }, load: { one: 0.1 }, net: [{ name: 'eth0', drops: 0 }] },
+  netDrops: { eth0: 0 }, guardDeny: 0, images: 0,
+  tasks: [{ id: 't1', name: '备份任务', enabled: true, lastStatus: 'success', lastRun: Date.now() - 3600000 }],
+};
+const resolvedRun = await evaluate(ctx, { force: true, sample: low });
+const after = store.get('alerts');
+(after.events.every((e) => e.state === 'resolved' && e.resolvedAt) ? ok : bad)('低于回差阈值自动恢复', `resolved=${resolvedRun.resolved.length}`);
+(resolvedRun.resolved.length === events.length ? ok : bad)('恢复数量与未恢复事件一致', `${resolvedRun.resolved.length}/${events.length}`);
+
+// 从未执行过的任务不能被当成“资源消失”在同一轮恢复。
+const never = { ...low, tasks: [{ id: 't2', name: '从未执行', enabled: true, lastStatus: 'success' }] };
+await evaluate(ctx, { force: true, sample: never });
+const neverOpen = (store.get('alerts').events || []).find((e) => e.key === 'task:t2');
+await evaluate(ctx, { force: true, sample: never });
+const neverAgain = (store.get('alerts').events || []).find((e) => e.key === 'task:t2');
+(neverOpen?.state === 'open' && neverAgain?.state === 'open' ? ok : bad)('从未执行任务保持 open 而非误恢复', `state=${neverAgain?.state}`);
 
 console.log(`\n[accept-alerts] ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

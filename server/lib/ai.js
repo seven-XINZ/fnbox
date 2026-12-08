@@ -164,6 +164,22 @@ function routeCatalog(ctx) {
 async function improveContext(ctx) {
   const parts = ['FnBox 版本：' + ctx.version];
   try {
+    const root = ctx.root || process.cwd();
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'routes-manifest.json'), 'utf8'));
+    const openapi = JSON.parse(fs.readFileSync(path.join(root, 'openapi.json'), 'utf8'));
+    const gate = JSON.parse(fs.readFileSync(path.join(root, 'docs/release-gate-latest.json'), 'utf8'));
+    const groups = Object.fromEntries(Object.entries(openapi.info || {}).filter(([k]) => k.startsWith('x-')));
+    parts.push('契约元数据：\n' + JSON.stringify({
+      version: openapi.info?.version,
+      openapiPaths: Object.keys(openapi.paths || {}).length,
+      coreRoutes: openapi['x-core-route-count'],
+      manifestRoutes: manifest.routeCount,
+      manifestV1: manifest.v1RouteCount,
+      contract: groups,
+      releaseGate: { pass: gate.pass, pending: (gate.pending || []).map((x) => x.id), missingFields: gate.missingFields, at: gate.at },
+    }).slice(0, 1200));
+  } catch (e) { parts.push('契约元数据不可用：' + e.message); }
+  try {
     const d = await ctx.dashboard(null);
     const slim = { metrics: d.metrics, volumes: d.volumes, docker: d.docker, alerts: d.alerts, tasks: d.tasks, fnos: d.fnos, system: d.system, caps: d.capsSummary };
     parts.push('仪表盘快照（截断）：\n' + JSON.stringify(slim).slice(0, 4200));

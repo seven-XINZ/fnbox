@@ -23,7 +23,7 @@
         try {
           const d = await ctx.api('/api/alerts');
           const rules = d.rules || {};
-          host.querySelector('#al-sub').textContent = `${d.events.length} 条 · ${d.unread} 条未读`;
+          host.querySelector('#al-sub').textContent = `${d.open ?? d.events.length} 条未恢复 · ${d.resolved ?? 0} 条已恢复 · ${d.unread} 条未读${d.unreadAll > d.unread ? `（另 ${d.unreadAll - d.unread} 条已恢复未读）` : ''}`;
           host.querySelector('#al-rules').innerHTML = `
             ${[['cpu','CPU 使用率','%'],['mem','内存使用率','%'],['swapPct','Swap 使用率','%'],['disk','存储使用率','%'],['temp','温度','°C'],['load','1 分钟负载（0 关闭）',''],['dropsDelta','网卡丢包增量/巡检',''],['guardDelta','封禁数增量/巡检',''],['images','Docker 镜像数量',''],['taskStaleHours','任务未执行时长','h']].map(([k, label, unit]) => `
               <label class="fld"><span>${label}${unit ? '（' + unit + '）' : ''}</span>
@@ -32,7 +32,7 @@
               <button class="btn sm ghost" id="al-preview">预演命中</button>
               <button class="btn sm ghost" id="al-run">立即巡检</button>
               <button class="btn sm ghost" id="al-test">发送测试告警</button></div>
-            <div class="hint dim tiny mt10">每 30 秒巡检；同类 10 分钟去重。阈值 0 表示关闭（load 除外）。告警会落审计并生成诊断 Job。通知 Webhook 在「设置 → 通知」中配置。</div>`;
+            <div class="hint dim tiny mt10">每 30 秒巡检；同类 10 分钟去重。阈值 0 表示关闭该规则（全部规则一致）。告警会落审计并生成诊断 Job。通知 Webhook 在「设置 → 通知」中配置。</div>`;
 
           const ev = d.events || [];
           host.querySelector('#al-events').innerHTML = ev.length
@@ -41,8 +41,8 @@
                 <div class="grow"><div class="row" style="gap:8px">
                   <span class="small" ${e.read ? 'style="color:var(--muted)"' : ''}>${esc(e.message)}</span>
                   <div class="spacer" style="flex:1"></div>
-                  ${badge(e.read ? '已读' : '未读', e.read ? 'mute' : 'info')}</div>
-                  <div class="s dim tiny">${FB.dateTime(e.at)} · ${FB.ago(e.at)}</div>
+                  ${e.state === 'resolved' ? badge('已恢复', 'ok') : badge(e.read ? '已读' : '未读', e.read ? 'mute' : 'info')}</div>
+                  <div class="s dim tiny">${FB.dateTime(e.at)} · ${FB.ago(e.at)}${e.threshold !== undefined ? ` · 阈值 ${e.threshold}${e.unit || ''}` : ''}${e.peak !== undefined ? ` · 峰值 ${e.peak}${e.unit || ''}` : ''}${e.resolvedAt ? ` · 恢复于 ${FB.dateTime(e.resolvedAt)}` : ''}</div>
                   ${e.diagnostics === 'pending' ? '<div class="s tiny" style="color:var(--muted)">诊断快照生成中…</div>' : e.diagnostics?.status === 'ready' ? `<div class="s tiny" style="color:var(--muted)">诊断：${e.diagnostics.sites.length} 站点 · ${e.diagnostics.topUris.length} URI · ${e.diagnostics.auditRefs.length} 审计 · <a class="dim" href="#/audit">查看审计</a></div>` : ''}</div></div>`).join('')}</div>`
             : FB.empty('shield', d.configured ? '规则已配置，最近未触发' : '尚未配置告警规则', d.configured ? `已启用 ${Object.keys(rules).length} 项阈值；未触发不代表系统健康，最近巡检 ${d.lastEvaluatedAt ? FB.dateTime(d.lastEvaluatedAt) : '尚未执行'}` : '空态只表示没有规则，不代表系统健康；请设置阈值并预演命中');
 
@@ -67,7 +67,7 @@
             try { await ctx.api('/api/alerts/test', { method: 'POST', body: '{}' }); load(); setTimeout(load, 1500); } catch (e) { FB.toast(e.message, 'err'); }
           });
           host.querySelector('#al-read').addEventListener('click', async () => {
-            try { await ctx.api('/api/alerts/read', { method: 'POST', body: '{}' }); load(); } catch (e) { FB.toast(e.message, 'err'); }
+            try { const r = await ctx.api('/api/alerts/ack', { method: 'POST', body: JSON.stringify({ all: true }) }); FB.toast(`已标记 ${r.changed} 条已读`); load(); } catch (e) { FB.toast(e.message, 'err'); }
           });
           host.querySelector('#al-clear').addEventListener('click', async () => {
             const ok = await FB.confirm({ title: '清空告警', text: '所有告警记录将被删除。', okText: '清空' });

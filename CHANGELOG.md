@@ -1,5 +1,21 @@
 # FnBox CHANGELOG
 
+## 1.18.1（2026-12-08）
+
+### 清单加固
+- `readyz` 公开面脱敏，仅返回 `{ok,status,code}`；增加 SSE 水位与 `warnings`。
+- 告警事件增加 `state/threshold/peak/lastValue` 与 90% 滞回自动恢复；`/api/alerts` 支持 `state=open|resolved`；`/api/alerts/ack` 支持单条/批量已读并写审计。
+- 新增 Procedure registry 与 `GET /api/procedures`，登记四类预览/确认/应用契约。
+- 能力项补齐 `bash/ip/ss/smartctl`，`nav:caps` 静态校验；网络默认聚合 veth/空网桥，`?all=1` 查看全部；SSE 订阅上限 64。
+- OpenAPI 声明文件下载二进制响应；E2E 增加二进制下载、Token 轮换与旧 Token 失效。
+- Token 增加 `rotate`；高危只读 Token 矩阵覆盖 terminal/files/docker/settings。
+- 发布门禁扫描全部进度文档，支持 `--force-with-reason`，自动导出挂起项并附 OpenAPI/路由清单到 Release。
+- AI 自动完善上下文注入 OpenAPI、路由与发布门禁摘要。
+
+### 验收
+- `check` 189/0；`test` 168/0；`api:check` 63 条 v1 操作；`nav:caps` 22 页；`token` 16/0；`e2e` 29/0；`alerts` 16/0；`sse` 6/0；`procedure:registry` 4 kind。
+
+
 ## 1.18.0（2026-12-08）
 
 ### 安全

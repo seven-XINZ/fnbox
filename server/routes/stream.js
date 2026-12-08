@@ -6,6 +6,7 @@ import os from 'node:os';
  */
 function handler(ctx) {
   return async (req, res, _p, { qs }) => {
+    if (!ctx.events.canSubscribe()) throw Object.assign(new Error('SSE 订阅已达上限，请关闭旧页面后重试'), { status: 429, code: 'ESTREAMCAP' });
     res.setHeader('X-Accel-Buffering', 'no');
     const sse = ctx.sse(res);
     const topics = String(qs.get('topics') || '').split(',').filter(Boolean);

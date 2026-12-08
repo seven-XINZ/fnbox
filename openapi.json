@@ -2,11 +2,11 @@
   "openapi": "3.0.3",
   "info": {
     "title": "FnBox Core API v1（全量四组）",
-    "version": "1.18.0",
+    "version": "1.18.1",
     "x-contract-version": "1.16.0",
     "x-frozen-fields": true,
     "x-generated-from": "routes-manifest.json",
-    "x-manifest-sha256": "f62961b0f2a0065d2ba6d6ae37ddbf5007366bf138b7b518290f90c61445f4fa",
+    "x-manifest-sha256": "f334dfe5792387aa5fb74d45a3f4ab35074dfa8da02e0a7d8741733584c76ae9",
     "x-generated-by": "scripts/build-openapi.js",
     "description": "Docker / 文件 / 存储 / Job 四组全量 /api/v1 别名。字段冻结由 scripts/api-check.js 对照 routes-manifest.json 的 responseKeys 校验；错误码枚举由源码扫描收敛。高危写操作先 preview 再确认执行。"
   },
@@ -5857,15 +5857,39 @@
             "bearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "成功响应（data 为自由对象）",
+            "description": "二进制文件流（非 JSON）；Content-Disposition 带 UTF-8 文件名，支持 Range 由反向代理处理",
             "content": {
-              "application/json": {
+              "application/octet-stream": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope"
+                  "type": "string",
+                  "format": "binary"
                 }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "attachment; filename*=UTF-8''<name>"
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "文件字节数"
               }
             }
           },
@@ -7128,6 +7152,7 @@
           "EAIDISABLED",
           "EAILIMIT",
           "EBACKUPINVALID",
+          "EBADACK",
           "EBUSY",
           "ECAPMISS",
           "ECD2DOCKER",
@@ -7176,6 +7201,7 @@
           "EREBUILD",
           "ERESTART",
           "ERUNNING",
+          "ESTREAMCAP",
           "ETERM",
           "ETERMDEAD",
           "ETERMLIMIT",

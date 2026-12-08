@@ -6,7 +6,7 @@
 
 | 层 | 命令 | 覆盖 | 当前结果 |
 | --- | --- | --- | --- |
-| 静态 | `npm run check` | 语法、零依赖、前端自包含、fpk 结构、图标 | 184 / 0 |
+| 静态 | `npm run check` | 语法、零依赖、前端自包含、fpk 结构、图标 | 189 / 0 |
 | 架构 | `npm run arch` | core/lib/routes/web 依赖方向、页面模块注册、横向依赖白名单 | 4 / 0 |
 | 实跑 | `npm test` | 临时实例启动、读接口、媒体模板、站点、文件、任务、登录/角色、地图、Job、审计、`/api/v1` 四组 envelope | 168 / 0 |
 | 管理验收 | `npm run accept:manage` | settings/alerts/tasks/backups/files/map/media/docker config/jobs 写读回 | 36 / 0 |
@@ -53,3 +53,15 @@
 - 能力缺失时 500 或未捕获异常 → 验收失败。
 - fake 验收不能替代真机证据；Release 说明必须区分两者。
 - 真机破坏性测试只允许一次性资源；生产资源只做只读 + 可回滚操作。
+
+## 1.18.1 增量验收
+
+| 类型 | 命令 | 覆盖 | 结果 |
+|---|---|---|---|
+| 契约 | `npm run api:check` | 四组 63 条 v1 操作、25 条冻结字段、二进制下载 | 通过 |
+| 导航/能力 | `npm run nav:caps` | 22 个导航页 cap 与 capabilities 项一致 | 22/22 |
+| Procedure | `npm run procedure:registry` | 4 个 kind 的 preview/apply 均在 manifest | 4/4 |
+| Token | `npm run accept:token` | 权限子集、过期、只读高危矩阵、MCP 审计 | 16/0 |
+| E2E | `npm run e2e:contract` | 公开会话、内部令牌、Token 轮换、二进制下载、媒体/文件 Procedure | 29/0 |
+| 告警 | `npm run accept:alerts` | 状态/阈值/峰值、滞回恢复、审计与 Job | 16/0 |
+| SSE | `npm run accept:sse` | hello/dashboard、Last-Event-ID、旧入口 | 6/0 |

@@ -1,7 +1,7 @@
 {
   "generator": "scripts/extract-routes.js",
   "source": "server/index.js route imports",
-  "routeCount": 277,
+  "routeCount": 280,
   "v1RouteCount": 63,
   "groups": {
     "Docker": [
@@ -1639,6 +1639,7 @@
     "EAIDISABLED",
     "EAILIMIT",
     "EBACKUPINVALID",
+    "EBADACK",
     "EBUSY",
     "ECAPMISS",
     "ECD2DOCKER",
@@ -1687,6 +1688,7 @@
     "EREBUILD",
     "ERESTART",
     "ERUNNING",
+    "ESTREAMCAP",
     "ETERM",
     "ETERMDEAD",
     "ETERMLIMIT",
@@ -2265,8 +2267,10 @@
         "ready",
         "retryAfterSec",
         "status",
+        "streams",
         "ts",
-        "unverified"
+        "unverified",
+        "warnings"
       ],
       "responseVariants": [
         [
@@ -2277,6 +2281,8 @@
           "checks",
           "blocking",
           "unverified",
+          "warnings",
+          "streams",
           "lastCheckedAt",
           "retryAfterSec"
         ]
@@ -4259,13 +4265,15 @@
         "ifaces",
         "listeners",
         "ok",
-        "routes"
+        "routes",
+        "summary"
       ],
       "responseVariants": [
         [
           "ok",
           "hostname",
           "ifaces",
+          "summary",
           "routes",
           "dns",
           "listeners"
@@ -4285,12 +4293,14 @@
       "params": [],
       "responseKeys": [
         "ifaces",
-        "ok"
+        "ok",
+        "summary"
       ],
       "responseVariants": [
         [
           "ok",
-          "ifaces"
+          "ifaces",
+          "summary"
         ]
       ],
       "responseDynamic": false
@@ -4762,10 +4772,15 @@
         "events",
         "lastEvaluatedAt",
         "lastHits",
+        "lastResolvedAt",
         "ok",
+        "open",
+        "resolved",
         "ruleKeys",
         "rules",
-        "unread"
+        "total",
+        "unread",
+        "unreadAll"
       ],
       "responseVariants": [
         [
@@ -4775,9 +4790,14 @@
           "configured",
           "ruleKeys",
           "events",
+          "total",
+          "open",
+          "resolved",
           "unread",
+          "unreadAll",
           "lastEvaluatedAt",
-          "lastHits"
+          "lastHits",
+          "lastResolvedAt"
         ]
       ],
       "responseDynamic": false
@@ -4848,12 +4868,14 @@
         "at",
         "fire",
         "ok",
+        "resolved",
         "rules"
       ],
       "responseVariants": [
         [
           "ok",
           "fire",
+          "resolved",
           "rules",
           "at"
         ]
@@ -4866,19 +4888,27 @@
       "method": "POST",
       "path": "/api/alerts/read",
       "v1Path": "/api/v1/alerts/read",
-      "perm": "alerts.rule.write",
+      "perm": "alerts.event.ack",
       "public": false,
       "write": true,
       "params": [],
-      "responseKeys": [
-        "ok"
-      ],
-      "responseVariants": [
-        [
-          "ok"
-        ]
-      ],
-      "responseDynamic": false
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
+    },
+    {
+      "module": "alerts",
+      "group": "alerts",
+      "method": "POST",
+      "path": "/api/alerts/ack",
+      "v1Path": "/api/v1/alerts/ack",
+      "perm": "alerts.event.ack",
+      "public": false,
+      "write": true,
+      "params": [],
+      "responseKeys": [],
+      "responseVariants": [],
+      "responseDynamic": true
     },
     {
       "module": "alerts",
@@ -7966,6 +7996,30 @@
     {
       "module": "adminops",
       "group": "adminops",
+      "method": "POST",
+      "path": "/api/access/tokens/:id/rotate",
+      "v1Path": "/api/v1/access/tokens/{id}/rotate",
+      "perm": "users.token.write",
+      "public": false,
+      "write": true,
+      "params": [
+        "id"
+      ],
+      "responseKeys": [
+        "data",
+        "ok"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "data"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "adminops",
+      "group": "adminops",
       "method": "DELETE",
       "path": "/api/access/tokens/:id",
       "v1Path": "/api/v1/access/tokens/{id}",
@@ -8241,6 +8295,30 @@
           "at",
           "items",
           "caps"
+        ]
+      ],
+      "responseDynamic": false
+    },
+    {
+      "module": "meta",
+      "group": "meta",
+      "method": "GET",
+      "path": "/api/procedures",
+      "v1Path": "/api/v1/procedures",
+      "perm": "procedures.read",
+      "public": false,
+      "write": false,
+      "params": [],
+      "responseKeys": [
+        "count",
+        "ok",
+        "procedures"
+      ],
+      "responseVariants": [
+        [
+          "ok",
+          "count",
+          "procedures"
         ]
       ],
       "responseDynamic": false

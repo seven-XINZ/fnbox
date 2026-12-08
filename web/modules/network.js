@@ -17,7 +17,7 @@
         <div class="grid g4" id="nw-stats"></div>
 
         <div class="card mt16 fade-up">
-          <div class="card-head"><div><div class="card-title">网卡</div><div class="card-sub">${esc(d.hostname)} · ${ifaces.length} 个接口</div></div></div>
+          <div class="card-head"><div><div class="card-title">网卡</div><div class="card-sub">${esc(d.hostname)} · 展示 ${d.summary?.visible ?? ifaces.length}/${d.summary?.total ?? ifaces.length} 个接口${d.summary ? `（已聚合 ${d.summary.veth} 个 veth、${d.summary.bridges} 个网桥）` : ''}</div></div><div class="spacer"></div><span class="dim tiny">接口后加 ?all=1 查看全部</span></div>
           <div class="card-body" id="nw-ifaces"></div>
         </div>
 
@@ -81,7 +81,7 @@
       const renderIfaces = () => {
         host.querySelector('#nw-ifaces').innerHTML = ifaces.map((i) => `
           <div class="card" style="box-shadow:none;margin-bottom:12px"><div class="card-body" style="padding:14px 16px">
-            <div class="row"><span class="led ok"></span><b>${esc(i.name)}</b>
+            <div class="row"><span class="led ok"></span><b>${esc(i.name)}</b>${i.kind ? badge(i.kind, 'mute') : ''}${i.children ? `<span class="dim tiny">${i.children} 个子接口</span>` : ''}
               <div class="spacer" style="flex:1"></div>
               <span class="dim tiny">↓ ${rate(i.rxRate)} · ↑ ${rate(i.txRate)}</span></div>
             <div class="row wrap mt6">${(i.addresses || []).filter((a) => a.family === 'IPv4' || a.family === 'IPv6').map((a) => badge(a.address, a.family === 'IPv4' ? 'info' : 'mute')).join('')}

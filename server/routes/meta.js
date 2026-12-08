@@ -1,5 +1,6 @@
 import { navFor, navMeta } from '../core/perms.js';
 import { summary } from '../lib/caps.js';
+import { listProcedures } from '../lib/procedure/registry.js';
 
 export default function routes(ctx) {
   return [
@@ -10,11 +11,16 @@ export default function routes(ctx) {
       handler: async (req, res) => {
         const caps = await ctx.caps();
         const items = summary(caps);
-        items.push({ key: 'compose', label: 'Docker Compose', ok: !!caps.dockerCompose, detail: caps.dockerCompose ? '可用' : '未检测到' });
-        items.push({ key: 'root', label: 'root', ok: !!caps.root, detail: caps.root ? '已以 root 运行' : '非 root 运行' });
-        items.push({ key: 'mapGeo', label: '归属地库', ok: null, detail: '按地图页按需探测' });
-        items.push({ key: 'openresty', label: 'OpenResty', ok: null, detail: '按站点页按需探测' });
         ctx.json(res, { ok: true, at: Date.now(), items, caps });
+      },
+    },
+    {
+      method: 'GET',
+      path: '/api/procedures',
+      perm: 'dashboard.read',
+      handler: async (req, res) => {
+        const procedures = listProcedures();
+        ctx.json(res, { ok: true, count: procedures.length, procedures });
       },
     },
     {

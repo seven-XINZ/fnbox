@@ -7,6 +7,7 @@ import { probe as compatProbe } from '../lib/compat.js';
 import { ecosystemList } from '../lib/media-ecosystem.js';
 import { navFor } from '../core/perms.js';
 import { listPlans } from '../lib/procedure.js';
+import { listProcedures } from '../lib/procedure/registry.js';
 
 function fail(message, status, code) {
   return Object.assign(new Error(message), { status, code });
@@ -50,7 +51,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'fnbox_procedure_list', description: '只读：Procedure 计划元数据（不含执行）',
+    name: 'fnbox_procedure_list', description: '只读：Procedure 注册表与活动计划元数据（不含执行）',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ];
@@ -71,7 +72,7 @@ async function callTool(ctx, name, args = {}) {
   if (name === 'fnbox_audit_list') return { list: (ctx.auditList(Math.min(100, Number(args.limit) || 30)) || []) };
   if (name === 'fnbox_compat') return await compatProbe(ctx, { force: args.force === true });
   if (name === 'fnbox_media_ecosystem') return { list: ecosystemList() };
-  if (name === 'fnbox_procedure_list') return { list: listPlans() };
+  if (name === 'fnbox_procedure_list') return { active: listPlans(), registry: listProcedures() };
   throw fail('未知 MCP 工具', 404, 'ENOTFOUND');
 }
 

@@ -19,6 +19,7 @@ const manifestSha = crypto.createHash('sha256').update(manifestRaw).digest('hex'
 const CORE = ['Docker', 'Files', 'Storage', 'Jobs'];
 const errors = [...new Set([...manifest.errorCodes, 'UNAUTHORIZED', 'NOT_FOUND', 'CSRF'])].sort();
 const queryParams = {
+  '/api/v1/files/download': [{ name: 'path', in: 'query', required: true, schema: { type: 'string' } }],
   '/api/v1/docker': [{ name: 'all', in: 'query', schema: { type: 'string', enum: ['0', '1'] } }],
   '/api/v1/files': ['path', 'page', 'pageSize'].map((name) => ({ name, in: 'query', schema: { type: 'string' } })),
   '/api/v1/files/stat': [{ name: 'path', in: 'query', required: true, schema: { type: 'string' } }],
@@ -37,6 +38,20 @@ for (const route of manifest.routes.filter((r) => CORE.includes(r.group))) {
   const params = route.params.map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } }));
   if (queryParams[route.v1Path]) params.push(...queryParams[route.v1Path]);
   if (route.write) params.push({ $ref: '#/components/parameters/Csrf' });
+  const binary = route.path === '/api/files/download';
+  const success = binary
+    ? {
+        description: '二进制文件流（非 JSON）；Content-Disposition 带 UTF-8 文件名，支持 Range 由反向代理处理',
+        content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
+        headers: {
+          'Content-Disposition': { schema: { type: 'string' }, description: "attachment; filename*=UTF-8''<name>" },
+          'Content-Length': { schema: { type: 'integer' }, description: '文件字节数' },
+        },
+      }
+    : {
+        description: contract ? '字段冻结的成功响应' : '成功响应（data 为自由对象）',
+        content: { 'application/json': { schema: contract ? contract.schema : { $ref: '#/components/schemas/Envelope' } } },
+      };
   const operation = {
     tags: [route.group],
     summary,
@@ -45,10 +60,7 @@ for (const route of manifest.routes.filter((r) => CORE.includes(r.group))) {
     security: route.public ? [] : [{ cookieAuth: [] }, { bearerAuth: [] }],
     parameters: params,
     responses: {
-      200: {
-        description: contract ? '字段冻结的成功响应' : '成功响应（data 为自由对象）',
-        content: { 'application/json': { schema: contract ? contract.schema : { $ref: '#/components/schemas/Envelope' } } },
-      },
+      200: success,
       400: errRef('参数/确认词错误'),
       401: errRef('未登录或 Token 无效'),
       403: errRef('角色权限或 CSRF 拒绝'),

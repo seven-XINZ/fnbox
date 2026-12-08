@@ -39,6 +39,7 @@ const DOMAIN_PERM = {
   guide: 'guide',
   checkup: 'guide',
   alerts: 'alerts',
+  procedures: 'dashboard',
   map: 'map',
   monitor: 'monitor',
   processes: 'monitor',
@@ -181,12 +182,13 @@ export function permFor(method, path) {
   }
   if (base === 'alerts') {
     if (path.includes('/clear')) return 'alerts.clear';
-    if (path.includes('/ack') || path.includes('/test')) return READ_METHODS.has(m) ? 'alerts.read' : 'alerts.event.ack';
+    if (path.includes('/ack') || path.includes('/read') || path.includes('/test')) return READ_METHODS.has(m) ? 'alerts.read' : 'alerts.event.ack';
     return READ_METHODS.has(m) ? 'alerts.read' : 'alerts.rule.write';
   }
   if (base === 'fnos') return READ_METHODS.has(m) ? 'settings.read' : 'settings.write';
   if (base === 'notify') return READ_METHODS.has(m) ? 'settings.read' : 'settings.write';
   if (base === 'guide') return READ_METHODS.has(m) ? 'guide.read' : 'guide.check';
+  if (path === '/api/procedures') return 'procedures.read';
   if (base === 'dashboard') return READ_METHODS.has(m) ? 'dashboard.read' : 'dashboard.write';
   if (base === 'mcp') return READ_METHODS.has(m) ? 'mcp.read' : 'mcp.invoke';
   if (base === 'terminal') return READ_METHODS.has(m) ? 'terminal.read' : 'terminal.write';

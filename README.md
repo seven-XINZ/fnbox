@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.18.0-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.18.0)
+[![Version](https://img.shields.io/badge/version-1.18.1-4f8cff)](https://github.com/seven-XINZ/fnbox/releases/tag/v1.18.1)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。
 
@@ -10,7 +10,9 @@
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
 
-## 1.18.0 更新重点
+## 1.18.1 更新重点
+
+- 按 33 项清单继续加固：readyz 脱敏与 SSE 水位、告警状态/滞回恢复/已读审计、Procedure registry、能力键一致性、网络聚合、OpenAPI 二进制下载、Token 轮换与高危只读矩阵、发布门禁全文档扫描。
 
 - **身份通道收紧（P0）**：`/api/session` 不再公开；新增 `/api/session/public` 只返回认证状态，不返回 `csrf/nav/role`。ai-internal 改为每次启动生成的 32 字节令牌（`DATA_DIR/ai-internal.token`，0600），仅 loopback + `GET` + 只读权限可用，无效令牌 403。
 - **health/readiness 分层（P1）**：新增 `/api/healthz`（进程存活）与 `/api/readyz`（依赖可用，失败 503 + `Retry-After`）；`/api/compat` 每 60 秒实时复验，区分 `startup/live` 与未验证项。

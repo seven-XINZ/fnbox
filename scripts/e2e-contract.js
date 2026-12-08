@@ -61,6 +61,11 @@ async function main() {
   (internalOk.status === 200 && internalOk.data?.role === 'admin' && internalOk.data?.csrf === '' ? ok : bad)('ai-internal 一次性令牌可只读', 'status=' + internalOk.status);
   const internalBad = await call('GET', '/api/session', null, { 'x-fnbox-internal-token': 'deadbeef' });
   (internalBad.status === 403 ? ok : bad)('无效 ai-internal 令牌返回 403', 'status=' + internalBad.status);
+  const internalWrite = await call('POST', '/api/alerts/test', {}, { 'x-fnbox-internal-token': itok });
+  (internalWrite.status === 403 && internalWrite.data?.code === 'EINTERNAL' ? ok : bad)('ai-internal 令牌不能执行写操作', `status=${internalWrite.status} code=${internalWrite.data?.code}`);
+  const ready = await call('GET', '/api/readyz');
+  const readyText = JSON.stringify(ready.data);
+  (ready.status === 200 && !readyText.includes(dataDir) && !readyText.includes(os.hostname()) && !('detail' in (ready.data?.checks?.ws || {})) ? ok : bad)('readyz 公开面已脱敏', `status=${ready.status}`);
   const internalHealth = await call('GET', '/api/health', null, { 'x-fnbox-internal-token': 'deadbeef' });
   (internalHealth.status === 200 ? ok : bad)('无效内部令牌不影响公开健康探活', 'status=' + internalHealth.status);
   const login = await call('POST', '/api/login', { kind: 'account', username: 'e2e-a', password: 'pass1234' });
@@ -71,9 +76,30 @@ async function main() {
   const token = tokenRes.data?.data?.token;
   (tokenRes.status === 200 && token ? ok : bad)('签发 API Token', token ? token.slice(0, 12) + '…' : 'no-token');
   const AH = { Authorization: 'Bearer ' + token };
+  const tokenId = tokenRes.data?.data?.id;
+  const rotated = await call('POST', `/api/access/tokens/${tokenId}/rotate`, {}, AH);
+  const newToken = rotated.data?.data?.token;
+  (rotated.status === 200 && newToken && newToken !== token ? ok : bad)('Token 轮换返回新明文', rotated.status + ' ' + (newToken ? 'ok' : 'no-token'));
+  const oldAfterRotate = await call('GET', '/api/session', null, AH);
+  (oldAfterRotate.status === 401 ? ok : bad)('旧 Token 轮换后立即失效', 'status=' + oldAfterRotate.status);
+  AH.Authorization = 'Bearer ' + (newToken || token);
+
+  await call('POST', '/api/alerts/test', {}, AH);
+  const alertList = await call('GET', '/api/alerts', null, AH);
+  const alertId = alertList.data?.events?.[0]?.id;
+  const emptyAck = await call('POST', '/api/alerts/ack', {}, AH);
+  (emptyAck.status === 400 ? ok : bad)('告警已读必须显式 id/ids/all', 'status=' + emptyAck.status);
+  const acked = await call('POST', '/api/alerts/ack', { ids: [alertId] }, AH);
+  const alertAfter = await call('GET', '/api/alerts?state=open', null, AH);
+  (alertList.status === 200 && alertId && acked.status === 200 && acked.data?.changed >= 1 && alertAfter.data?.events?.find((e) => e.id === alertId)?.read === true ? ok : bad)('告警单条已读与状态筛选', `changed=${acked.data?.changed}`);
 
   const dockers = await call('GET', '/api/docker?all=1', null, AH);
   (dockers.status === 200 && JSON.stringify(dockers.data || {}).includes('e2e-web') ? ok : bad)('Token 查询 Docker 容器', 'status=' + dockers.status);
+
+  const dlFile = path.join(filesDir, 'e2e-download.bin');
+  fs.writeFileSync(dlFile, 'binary-e2e');
+  const dl = await call('GET', '/api/v1/files/download?path=' + encodeURIComponent(dlFile), null, AH);
+  (dl.status === 200 && String(dl.headers.get('content-type') || '').startsWith('application/octet-stream') && dl.data === 'binary-e2e' ? ok : bad)('v1 二进制下载契约', `status=${dl.status} type=${dl.headers.get('content-type')}`);
 
   const src = path.join(filesDir, 'e2e-src');
   const dst = path.join(filesDir, 'e2e-dst');

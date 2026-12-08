@@ -5,7 +5,7 @@
     {
       "id": "PENDING-HW",
       "owner": "seven",
-      "targetVersion": "1.18.0",
+      "targetVersion": "1.18.1",
       "scope": "T1 磁盘故障 E2：真实 loop/只读挂载与物理拔盘",
       "impact": "仅影响物理故障演练的完整证明，不阻塞 1.18 发布",
       "degrade": "接口在无权限时返回 507 EDISK_READONLY 或显式 PENDING-HW，不伪造 PASS",
@@ -14,7 +14,7 @@
     {
       "id": "PENDING-CLIENT",
       "owner": "seven",
-      "targetVersion": "1.18.0",
+      "targetVersion": "1.18.1",
       "scope": "T7 MCP 真实桌面客户端 initialize / tools/list / call",
       "impact": "HTTP JSON-RPC 已 18/18；桌面客户端互操作仍未实测",
       "degrade": "文档标 PENDING-CLIENT，不宣称桌面互操作已通过",

@@ -20,6 +20,7 @@ export async function probe() {
     sensors: null,
     ip: !!which('ip'),
     ss: !!which('ss'),
+    bash: !!which('bash'),
     systemctl: !!which('systemctl'),
     journalctl: !!which('journalctl'),
     fnos: false,
@@ -78,9 +79,17 @@ export function summary(caps) {
   items.push({ key: 'docker', label: 'Docker', ok: !!caps.docker && !!caps.docker.version, detail: caps.docker?.version || '未检测到' });
   items.push({ key: 'smart', label: 'SMART', ok: !!caps.smartctl, detail: caps.smartctl?.version || '未安装 smartctl' });
   items.push({ key: 'rsync', label: 'rsync', ok: !!caps.rsync, detail: caps.rsync?.version || '未安装' });
+  items.push({ key: 'bash', label: 'bash', ok: !!caps.bash, detail: caps.bash ? '可用' : '未安装' });
+  items.push({ key: 'ip', label: 'iproute2', ok: !!caps.ip, detail: caps.ip ? '可用' : '未安装' });
+  items.push({ key: 'ss', label: 'ss', ok: !!caps.ss, detail: caps.ss ? '可用' : '未安装' });
+  items.push({ key: 'smartctl', label: 'SMART（smartctl）', ok: !!caps.smartctl, detail: caps.smartctl?.version || '未安装 smartctl' });
   items.push({ key: 'procfs', label: '/proc', ok: caps.procfs, detail: caps.procfs ? '可用' : '不可用' });
   items.push({ key: 'sysfs', label: '/sys', ok: caps.sysfs, detail: caps.sysfs ? '可用' : '不可用' });
   items.push({ key: 'fnos', label: 'fnOS', ok: caps.fnos, detail: caps.fnos ? '原生环境' : '通用 Linux' });
   items.push({ key: 'guard', label: 'IP 防护', ok: !!caps.guard && caps.guard.ok, detail: caps.guard ? (caps.guard.ok ? `名单 ${caps.guard.deny} 条` : `${caps.guard.status} · ${caps.guard.code}`) : '未探测' });
+  items.push({ key: 'compose', label: 'Docker Compose', ok: !!caps.dockerCompose, detail: caps.dockerCompose ? '可用' : '未检测到' });
+  items.push({ key: 'root', label: 'root', ok: !!caps.root, detail: caps.root ? '已以 root 运行' : '非 root 运行' });
+  items.push({ key: 'mapGeo', label: '归属地库', ok: null, detail: '按地图页按需探测' });
+  items.push({ key: 'openresty', label: 'OpenResty', ok: null, detail: '按站点页按需探测' });
   return items;
 }

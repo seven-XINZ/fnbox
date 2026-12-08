@@ -12,10 +12,11 @@
 | T6 归属地溯源 | DONE | `docs/geoip-provenance.md`、`docs/geoip-sample-report.json` |
 | T7 MCP 桌面互操作验收 | PENDING-CLIENT | `docs/mcp-interop-checklist.md`；HTTP 18/18 PASS |
 | T8 2.0 可替代性检查 | DONE | `docs/2.0-readiness.md`、`scripts/e2e-contract.js` |
+| H1 1.18.1 清单加固 | DONE | `docs/1.18.1-hardening.md`；readyz 脱敏、告警状态、Procedure registry、网络聚合、Token rotate |
 
 ## T8 摘要
 
-- 纯 HTTP E2E：公开会话脱敏/内部令牌负向 + 登录/Token → 查询 → preview → 确认 → 执行 → 读回 → 审计，22/22。
+- 纯 HTTP E2E：公开会话脱敏/内部令牌负向 + 登录/Token → 查询 → preview → 确认 → 执行 → 读回 → 审计，25/25。
 - 核心四组“仍依赖前端”为 0；契约缺口与 2.0 收口计划写入 `docs/2.0-readiness.md`。
 - `e2e:contract` 已接入 `accept:all` 与 CI。
 
