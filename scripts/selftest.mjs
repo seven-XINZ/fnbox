@@ -109,11 +109,13 @@ async function main() {
 
   /* 登录方式：未显式配置 fnOS OAuth 客户端时，不得伪造影视授权入口 */
   const nasStart = await call('GET', '/api/login/nas/start');
-  (nasStart.status === 501 && nasStart.data.code === 'OAUTH_NOT_CONFIGURED'
-    ? ok : bad)('未配置 OAuth 客户端时拒绝伪造飞牛授权登录', JSON.stringify(nasStart.data).slice(0, 140));
+  (nasStart.status === 501 && ['FNOS_UNAVAILABLE', 'OAUTH_NOT_CONFIGURED'].includes(nasStart.data.code)
+    ? ok : bad)('未检测到 fnOS 时拒绝伪造 NAS 登录入口', JSON.stringify(nasStart.data).slice(0, 140));
   const sessPub = await call('GET', '/api/session/public');
   (sessPub.status === 200 && sessPub.data.oauthEnabled === false && sessPub.data.loginMethods && sessPub.data.loginMethods.oauth === false
     ? ok : bad)('公开会话如实报告 OAuth 未启用', JSON.stringify(sessPub.data).slice(0, 180));
+  (sessPub.status === 200 && sessPub.data.nasBrowserEnabled === false
+    ? ok : bad)('无 fnOS 时不报告原生登录页可用', `nasBrowserEnabled=${sessPub.data.nasBrowserEnabled}`);
 
   /* 读接口 */
   console.log('\n[只读接口]');

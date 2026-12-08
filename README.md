@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/repo-seven--XINZ/fnbox-181717?logo=github)](https://github.com/seven-XINZ/fnbox)
-[![Version](https://img.shields.io/badge/version-1.19.3-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
+[![Version](https://img.shields.io/badge/version-1.19.4-4f8cff)](https://github.com/seven-XINZ/fnbox/releases)
 
 飞牛 fnOS 的**全范围管理助手**：原生 `.fpk` 应用，Node 单进程后端 + 原生 ES Module 前端，零第三方依赖。经 fnOS 桌面网关（unix socket / `127.0.0.1:8621`）嵌入系统界面，不引入 CDN、数据库或外部运行时。核心功能在本机运行；天气、AI、测速、镜像拉取、更新检查、Webhook 等可选功能会在启用后访问外部服务，逐项说明见 [`PRIVACY.md`](PRIVACY.md)。
 
@@ -11,6 +11,14 @@
 > 独立实现。fpk 规范参考社区项目 `shuaishuai-nas`，fnOS 私有 WebSocket 协议参考 `fnos-nas-mcp`；代码、界面与数据模型均为重写。
 >
 > 路线图与“不做”边界见 [`ROADMAP.md`](ROADMAP.md)；测试门禁见 [`docs/testing-matrix.md`](docs/testing-matrix.md)；API v1 见 [`docs/api-v1-contract.md`](docs/api-v1-contract.md)；MCP 见 [`docs/mcp.md`](docs/mcp.md)；终端与 AI 管家见 [`docs/terminal-ai.md`](docs/terminal-ai.md)；目标机真机验收见 [`docs/真机验收-1.15.1.md`](docs/真机验收-1.15.1.md)；权限声明见 [`docs/privilege.md`](docs/privilege.md)；废弃策略见 [`docs/deprecation.md`](docs/deprecation.md)。
+
+## 1.19.4 飞牛原生登录链路
+
+- 「使用 NAS 账号登录」改为飞牛影视同源的认证顺序：先复用 fnOS 桌面会话；没有会话时打开 fnOS 自己的登录页，由 NAS 完成账号、2FA 与访问码校验，登录成功后 fnbox 通过同主机 Cookie 自动进入，不再默认在 fnbox 内输入 NAS 密码。
+- 配置 fnbox 自己的 `FNBOX_FNOS_CLIENT_ID` 后启用原生授权弹窗：`/signin?client_id=...&response_type=code&code_challenge=...`，用户确认后回调一次性 `code`，服务端用 PKCE 调 `/oauthapi/third-part/token` 换 token，再 `POST /oauthapi/userinfo` 取身份。授权页显示 `fnbox`，不再显示飞牛影视或 trim-cli。
+- `FNBOX_FNOS_CLIENT_SECRET` 改为可选，仅兼容机密客户端；未配置 `client_id` 时不伪造授权弹窗，直接走 fnOS 原生登录页。NAS 账号密码保留为登录页不可达时的降级入口。
+- 修复登录页 `hidden` 被 `display:flex/block` 覆盖导致遮罩和隐藏按钮仍然占位的问题。
+- 回归：`npm run check` 194/0，`npm test` 201/0，`npm run nav` 17/0，`npm run rbac` 18/0。
 
 ## 1.19.3 影院式登录与精简介绍
 
@@ -32,7 +40,7 @@
 - 应用名统一为 `fnbox`：桌面标题、登录页、OAuth 弹窗、AI 提示词与 manifest 同步修改，不再使用“飞牛管家”作为产品名。
 - 设置新增「Root 权限」开关：由管理员决定是否允许系统级操作；关闭后立即拒绝新的系统级命令、终端、SMART、systemctl、appcenter-cli、root 目录写入、镜像拉取/变更、备份与更新，只保留只读监控和 Docker 只读查询；开启需二次确认。
 - 安装包仍按 `fpk/config/privilege` 的身份启动，该开关是应用层闸门；真正非 root 进程需要非 root 安装包。
-- x86/ARM 1.19.2 已用当前开发者证书签名；1.19.3 登录改版包将重新签名。
+- x86/ARM 1.19.2 已用当前开发者证书签名；1.19.4 登录改版包已重新签名。
 
 ## 1.19.0 导航重构与仪表盘天气
 

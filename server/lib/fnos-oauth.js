@@ -1,22 +1,22 @@
 import crypto from 'node:crypto';
 
 /**
- * 飞牛 fnOS 原生 OAuth 登录。
+ * 飞牛 fnOS 原生 OAuth 登录（与飞牛影视同一条链路）。
  *
- * 与飞牛影视 /signin 的登录方式保持一致：
- *   GET  /signin?client_id=...&redirect_uri=...&app_name=...
- *   用户确认授权后，fnOS 将 code 追加到 redirect_uri；
- *   fnbox 服务端用授权码换取 access token，再读取 /oauthapi/userinfo。
+ * 授权页：GET /signin?client_id=...&redirect_uri=...&response_type=code
+ *          &code_challenge=...&code_challenge_method=S256&state=...
+ * 用户确认后 fnOS 把一次性 code 追加到 redirect_uri；
+ * fnbox 服务端用 code + code_verifier 调 /oauthapi/third-part/token 换 token。
  *
- * 重要：fnOS 目前没有公开“第三方应用注册 OAuth client”的入口，不能复用飞牛影视的
- * client_id/secret，否则授权弹窗会显示“飞牛影视”，属于身份冒充且会把他人客户端凭据
- * 写进仓库。只有部署者显式配置 FNBOX_FNOS_CLIENT_ID 与 FNBOX_FNOS_CLIENT_SECRET 时，
- * 原生 OAuth 才启用；默认走“飞牛桌面会话令牌”或“NAS 账号密码直连”。
+ * fnOS 的第三方客户端是公共客户端（PKCE，不强制 client_secret），因此只要求
+ * FNBOX_FNOS_CLIENT_ID；client_secret 可选，仅用于兼容部分版本的机密客户端。
+ * 严禁复用飞牛影视或 trim-cli 的 client_id：授权弹窗会显示别人的应用名，属于身份冒充。
+ * 没有自己的 client_id 时，不伪造原生授权弹窗，改用 fnOS 原生登录页 + 共享会话。
  */
 export const FNOS_CLIENT_ID = String(process.env.FNBOX_FNOS_CLIENT_ID || '').trim();
 export const FNOS_CLIENT_SECRET = String(process.env.FNBOX_FNOS_CLIENT_SECRET || '').trim();
 export const FNOS_APP_NAME = String(process.env.FNBOX_FNOS_CLIENT_APP_NAME || 'fnbox').trim() || 'fnbox';
-export const FNOS_OAUTH_ENABLED = !!(FNOS_CLIENT_ID && FNOS_CLIENT_SECRET);
+export const FNOS_OAUTH_ENABLED = !!FNOS_CLIENT_ID;
 
 export function oauthStatus() {
   return {
@@ -34,11 +34,18 @@ function pruneStates() {
   for (const [k, v] of states) if (now - v.at > STATE_TTL) states.delete(k);
 }
 
+function pkcePair() {
+  const verifier = crypto.randomBytes(48).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  return { verifier, challenge };
+}
+
 export function createOAuthState(origin, redirectUri) {
   pruneStates();
   const state = crypto.randomBytes(24).toString('hex');
-  states.set(state, { at: Date.now(), origin, redirectUri });
-  return state;
+  const { verifier, challenge } = pkcePair();
+  states.set(state, { at: Date.now(), origin, redirectUri, verifier });
+  return { state, challenge };
 }
 
 export function takeOAuthState(state) {
@@ -62,13 +69,16 @@ export function oauthOrigin(req) {
   return '';
 }
 
-export function buildAuthorizeUrl({ origin, redirectUri, state }) {
+export function buildAuthorizeUrl({ origin, redirectUri, state, challenge }) {
   if (!FNOS_OAUTH_ENABLED) {
     throw Object.assign(new Error('未配置 fnOS OAuth 客户端，原生授权登录不可用'), { status: 501, code: 'OAUTH_NOT_CONFIGURED' });
   }
   const qs = new URLSearchParams({
     client_id: FNOS_CLIENT_ID,
     redirect_uri: redirectUri,
+    response_type: 'code',
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
     app_name: FNOS_APP_NAME,
   });
   if (state) qs.set('state', state);
@@ -86,7 +96,7 @@ async function postJson(url, body, headers = {}) {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(8000),
   });
-  return { status: r.status, data: await json(r), text: '' };
+  return { status: r.status, data: await json(r) };
 }
 
 async function postForm(url, body, headers = {}) {
@@ -96,21 +106,30 @@ async function postForm(url, body, headers = {}) {
     body: new URLSearchParams(body).toString(),
     signal: AbortSignal.timeout(8000),
   });
-  return { status: r.status, data: await json(r), text: '' };
+  return { status: r.status, data: await json(r) };
 }
 
 /**
- * 授权码换 token。fnOS 的 token 端点在不同版本有 /oauthapi/token 与
- * /oauthapi/third-part/token 两种；按兼容顺序尝试，只有明确成功才返回。
+ * 授权码换 token。第三方公共客户端优先走 /oauthapi/third-part/token（PKCE），
+ * 再兼容 /oauthapi/token；只有明确拿到 access_token 才算成功。
  */
-export async function exchangeCode({ code, redirectUri, clientId = FNOS_CLIENT_ID, clientSecret = FNOS_CLIENT_SECRET }) {
+export async function exchangeCode({ code, redirectUri, codeVerifier, clientId = FNOS_CLIENT_ID, clientSecret = FNOS_CLIENT_SECRET }) {
   if (!FNOS_OAUTH_ENABLED) {
     throw Object.assign(new Error('未配置 fnOS OAuth 客户端，不能换取授权码'), { status: 501, code: 'OAUTH_NOT_CONFIGURED' });
   }
   if (!code) throw Object.assign(new Error('授权码为空'), { status: 400, code: 'OAUTH_NO_CODE' });
+  if (!codeVerifier) throw Object.assign(new Error('缺少 PKCE 校验串，请重新发起授权'), { status: 400, code: 'OAUTH_NO_VERIFIER' });
+
   const base = 'http://127.0.0.1:5666';
   const attempts = [];
-  const common = { client_id: clientId, client_secret: clientSecret, code, redirect_uri: redirectUri };
+  const third = {
+    grant_type: 'authorization_code',
+    client_id: clientId,
+    code,
+    redirect_uri: redirectUri,
+    code_verifier: codeVerifier,
+  };
+  if (clientSecret) third.client_secret = clientSecret;
 
   const tryOne = async (name, fn) => {
     try {
@@ -126,17 +145,18 @@ export async function exchangeCode({ code, redirectUri, clientId = FNOS_CLIENT_I
     }
   };
 
-  let hit = await tryOne('token-json', () =>
-    postJson(`${base}/oauthapi/token`, { grant_type: 'authorization_code', ...common })
-  );
+  let hit = await tryOne('third-part-json', () => postJson(`${base}/oauthapi/third-part/token`, third));
   if (hit) return { ...hit, attempts };
 
-  hit = await tryOne('token-form', () =>
-    postForm(`${base}/oauthapi/token`, { grant_type: 'authorization_code', ...common })
-  );
+  hit = await tryOne('third-part-form', () => postForm(`${base}/oauthapi/third-part/token`, third));
   if (hit) return { ...hit, attempts };
 
-  hit = await tryOne('third-part-json', () => postJson(`${base}/oauthapi/third-part/token`, common));
+  const legacy = { ...third };
+  delete legacy.code_verifier;
+  hit = await tryOne('token-json', () => postJson(`${base}/oauthapi/token`, legacy));
+  if (hit) return { ...hit, attempts };
+
+  hit = await tryOne('token-form', () => postForm(`${base}/oauthapi/token`, legacy));
   if (hit) return { ...hit, attempts };
 
   throw Object.assign(new Error('fnOS 授权码换取登录令牌失败'), {
@@ -148,8 +168,11 @@ export async function exchangeCode({ code, redirectUri, clientId = FNOS_CLIENT_I
 
 export async function userInfo(token) {
   if (!token) return null;
+  // fnOS 的 userinfo 只接受 POST（GET 会 404），同时带上 Bearer 与 X-Token 兼容不同版本。
   const r = await fetch('http://127.0.0.1:5666/oauthapi/userinfo', {
-    headers: { Authorization: `Bearer ${token}`, 'X-Token': token },
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'X-Token': token, 'Content-Type': 'application/json' },
+    body: '{}',
     signal: AbortSignal.timeout(6000),
   });
   const d = await json(r);
@@ -185,4 +208,36 @@ export function sanitizeOrigin(value, req) {
     }
   } catch {}
   return '';
+}
+
+/**
+ * 无自有 OAuth client 时的合法降级：打开 fnOS 自己的登录页。
+ * 浏览器在 fnOS 登录成功后，同一主机（Cookie 不区分端口）会带上 fnos-token，
+ * fnbox 轮询 /api/session/public 即可自动完成登录。不伪造授权弹窗、不收集密码。
+ */
+export function fnosWebOrigin(req, fnosStatus) {
+  const explicit = String(process.env.FNBOX_FNOS_WEB_URL || '').trim();
+  if (explicit) {
+    try {
+      const u = new URL(explicit);
+      if (['http:', 'https:'].includes(u.protocol) && u.hostname && !u.username && !u.password) {
+        return u.origin;
+      }
+    } catch {}
+  }
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  let browserHost = '';
+  try { browserHost = new URL(`http://${hostHeader}`).hostname; } catch {}
+  const loopback = (h) => !h || /^(127\.|localhost$|\[::1\]|::1$)/i.test(h);
+  const fnosHost = fnosStatus?.host && !loopback(fnosStatus.host) ? fnosStatus.host : browserHost;
+  if (!fnosHost) return '';
+  const scheme = String(process.env.FNBOX_FNOS_WEB_SCHEME || 'http').trim() === 'https' ? 'https' : 'http';
+  const port = Number(process.env.FNBOX_FNOS_WEB_PORT || fnosStatus?.port || 5666) || 5666;
+  const portPart = (scheme === 'http' && port === 80) || (scheme === 'https' && port === 443) ? '' : `:${port}`;
+  return `${scheme}://${fnosHost}${portPart}`;
+}
+
+export function fnosBrowserLoginUrl(req, fnosStatus) {
+  const origin = fnosWebOrigin(req, fnosStatus);
+  return origin ? `${origin}/` : '';
 }

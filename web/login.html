@@ -34,26 +34,39 @@
     <div class="sheet-error" id="sheet-error" role="alert"></div>
 
     <div class="sheet-panel" id="panel-nas">
-      <h2 id="sheet-title">NAS 账号登录</h2>
-      <p class="sheet-sub">使用飞牛 fnOS 本机账号，密码只用于本次校验。</p>
-      <form id="fnos-form">
-        <label class="fld">
-          <span>NAS 账号</span>
-          <input type="text" id="fnos-user" placeholder="飞牛本地账号" autocomplete="username" autocapitalize="none" spellcheck="false" />
-        </label>
-        <label class="fld">
-          <span>NAS 密码</span>
-          <input type="password" id="fnos-pwd" placeholder="请输入 NAS 密码" autocomplete="current-password" />
-        </label>
-        <button class="btn-login primary sheet-btn" type="submit" id="nas-btn">登录</button>
-      </form>
-      <div class="desktop-sso" id="desktop-sso" hidden>
-        <button class="sheet-link" type="button" id="desktop-sso-btn">从飞牛桌面一键登录</button>
+      <h2 id="sheet-title">使用 NAS 账号登录</h2>
+      <div class="nas-native" id="nas-native">
+        <p class="sheet-sub" id="nas-sub">将打开飞牛 fnOS 自己的登录页，登录成功后自动返回 fnbox。fnbox 不接触也不保存你的 NAS 密码。</p>
+        <div class="nas-native-card">
+          <span class="nas-native-badge">fnOS</span>
+          <div>
+            <b>飞牛原生认证</b>
+            <small>由 NAS 完成账号与二次验证，fnbox 只接收登录结果</small>
+          </div>
+        </div>
+        <button class="btn-login primary sheet-btn" type="button" id="nas-native-btn">打开飞牛登录</button>
+        <div class="desktop-sso" id="desktop-sso" hidden>
+          <button class="sheet-link" type="button" id="desktop-sso-btn">重新检测飞牛桌面会话</button>
+        </div>
       </div>
-      <div class="oauth-box" id="oauth-box" hidden>
-        <button class="sheet-link" type="button" id="oauth-btn">使用飞牛原生授权登录</button>
+      <div class="nas-fallback" id="nas-fallback" hidden>
+        <p class="sheet-sub">飞牛登录页无法打开时，可改用 NAS 账号密码直接校验。</p>
+        <form id="fnos-form">
+          <label class="fld">
+            <span>NAS 账号</span>
+            <input type="text" id="fnos-user" placeholder="飞牛本地账号" autocomplete="username" autocapitalize="none" spellcheck="false" />
+          </label>
+          <label class="fld">
+            <span>NAS 密码</span>
+            <input type="password" id="fnos-pwd" placeholder="请输入 NAS 密码" autocomplete="current-password" />
+          </label>
+          <button class="btn-login primary sheet-btn" type="submit" id="nas-btn">登录</button>
+        </form>
       </div>
-      <p class="sheet-note">账号密码由本机 fnOS 校验，fnbox 不保存密码。</p>
+      <div class="nas-fallback-toggle" id="nas-fallback-toggle">
+        <button class="sheet-link" type="button" id="nas-password-toggle">改用 NAS 账号密码</button>
+      </div>
+      <p class="sheet-note">推荐使用飞牛原生登录；账号密码仅用于本机 fnOS 校验，不落盘。</p>
     </div>
 
     <div class="sheet-panel" id="panel-account" hidden>
@@ -95,7 +108,8 @@
   var sel = $('account-select'), accountPwd = $('account-pwd'), accountBtn = $('account-btn');
   var fnosUser = $('fnos-user'), fnosPwd = $('fnos-pwd'), nasBtn = $('nas-btn');
   var desktopSso = $('desktop-sso'), desktopSsoBtn = $('desktop-sso-btn');
-  var oauthBox = $('oauth-box'), oauthBtn = $('oauth-btn');
+  var nasNative = $('nas-native'), nasFallback = $('nas-fallback');
+  var nasNativeBtn = $('nas-native-btn'), nasPasswordToggle = $('nas-password-toggle');
   var err = $('login-error'), sheetErr = $('sheet-error'), serverEl = $('login-server'), statusEl = $('login-status');
   var session = null, lastFocus = null;
 
@@ -109,7 +123,7 @@
     }
   }
   function busy(b) {
-    [nasBtn, accountBtn, nasOpen, otherOpen, desktopSsoBtn, oauthBtn].forEach(function (x) { if (x) x.disabled = !!b; });
+    [nasBtn, accountBtn, nasOpen, otherOpen, desktopSsoBtn, nasNativeBtn].forEach(function (x) { if (x) x.disabled = !!b; });
     document.body.classList.toggle('is-busy', !!b);
   }
   function openSheet(name) {
@@ -119,11 +133,16 @@
     lastFocus = document.activeElement;
     requestAnimationFrame(function () { mask.classList.add('show'); });
     setTimeout(function () {
-      if (name === 'nas') fnosUser.focus();
+      if (name === 'nas') (nasNative.hidden ? fnosUser : nasNativeBtn).focus();
       else accountPwd.focus();
     }, 220);
   }
   function closeSheet() {
+    if (!panelNas.hidden) {
+      stopNasPoll();
+      closeNasWindow();
+      busy(false);
+    }
     mask.classList.remove('show');
     setTimeout(function () { mask.hidden = true; }, 220);
     if (lastFocus && lastFocus.focus) lastFocus.focus();
@@ -139,8 +158,8 @@
     }).then(function (r) {
       if (r.ok && r.d.ok) { finish(); return true; }
       busy(false);
-      msg((r.d && r.d.error) || '飞牛桌面会话不可用，请使用 NAS 账号登录');
-      if (!mask.hidden) openSheet('nas');
+      msg((r.d && r.d.error) || '飞牛桌面会话不可用，请打开飞牛登录页');
+      if (mask.hidden) openSheet('nas');
       return false;
     }).catch(function (e) {
       busy(false);
@@ -148,11 +167,105 @@
       return false;
     });
   }
-  function oauthLogin() {
+  var nasPollTimer = null, nasWindow = null;
+  function stopNasPoll() {
+    if (nasPollTimer) { clearInterval(nasPollTimer); nasPollTimer = null; }
+  }
+  function closeNasWindow() {
+    try { if (nasWindow && !nasWindow.closed) nasWindow.close(); } catch (_) {}
+    nasWindow = null;
+  }
+  function showNasFallback(text) {
+    stopNasPoll();
+    closeNasWindow();
+    busy(false);
+    msg(text || '');
+    if (mask.hidden) openSheet('nas');
+    nasNative.hidden = true;
+    nasFallback.hidden = false;
+    $('nas-fallback-toggle').hidden = true;
+    fnosUser.focus();
+  }
+  function nasLoginDone() {
+    stopNasPoll();
+    closeNasWindow();
+    finish();
+  }
+  function pollNasSession() {
+    var started = Date.now();
+    var attempts = 0;
+    return setInterval(function () {
+      attempts++;
+      if (Date.now() - started > 150000) {
+        stopNasPoll();
+        busy(false);
+        msg('等待飞牛登录超时，请重试或改用 NAS 账号密码');
+        return;
+      }
+      if (nasWindow && nasWindow.closed && attempts > 2) {
+        stopNasPoll();
+        busy(false);
+        msg('飞牛登录窗口已关闭；如已完成登录，请点“重新检测飞牛桌面会话”');
+        return;
+      }
+      api('/api/session/public').then(function (r) {
+        if (!r.ok || !r.d || !r.d.nasSession) return;
+        stopNasPoll();
+        msg('检测到飞牛登录，正在进入…', 'info');
+        return api('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: 'nas-sso' })
+        }).then(function (r2) {
+          if (r2.ok && r2.d.ok) nasLoginDone();
+          else { busy(false); msg((r2.d && r2.d.error) || '飞牛登录状态校验失败'); }
+        });
+      }).catch(function () {});
+    }, 1200);
+  }
+  function startNas() {
+    stopNasPoll();
+    busy(true);
+    msg('正在打开飞牛 fnOS 登录页…', 'info');
+    // 必须在点击的同步阶段预开窗口，否则移动端/浏览器会把异步 window.open 当成弹窗拦截。
+    var pre = (!session || !session.oauthEnabled)
+      ? window.open('about:blank', 'fnos-login', 'width=430,height=760,menubar=no,toolbar=no')
+      : null;
     api('/api/login/nas/start?origin=' + encodeURIComponent(location.origin)).then(function (r) {
-      if (r.ok && r.d && r.d.url) { location.href = r.d.url; return; }
-      msg((r.d && r.d.error) || '未配置飞牛原生授权登录');
-    }).catch(function (e) { msg((e && e.message) || '网络异常，请重试'); });
+      if (!r.ok || !r.d || !r.d.url) {
+        try { pre && pre.close(); } catch (_) {}
+        busy(false);
+        showNasFallback((r.d && r.d.error) || '无法打开飞牛登录页');
+        return;
+      }
+      if (r.d.mode === 'oauth') {
+        try { pre && pre.close(); } catch (_) {}
+        location.href = r.d.url;
+        return;
+      }
+      if (pre && !pre.closed) {
+        nasWindow = pre;
+        try { pre.location.href = r.d.url; } catch (_) { pre.location = r.d.url; }
+      } else {
+        nasWindow = window.open(r.d.url, 'fnos-login', 'width=430,height=760,menubar=no,toolbar=no');
+      }
+      if (!nasWindow) {
+        busy(false);
+        showNasFallback('浏览器拦截了登录窗口，请允许弹窗后重试，或改用 NAS 账号密码');
+        return;
+      }
+      if (mask.hidden) openSheet('nas');
+      nasNative.hidden = false;
+      nasFallback.hidden = true;
+      $('nas-fallback-toggle').hidden = false;
+      busy(false);
+      msg('请在飞牛登录页完成登录，成功后会自动返回 fnbox', 'info');
+      nasPollTimer = pollNasSession();
+    }).catch(function (e) {
+      try { pre && pre.close(); } catch (_) {}
+      busy(false);
+      showNasFallback((e && e.message) || '网络异常，请重试');
+    });
   }
   function oauthError() {
     try {
@@ -232,7 +345,6 @@
     if (session.fnosAuthEnabled) {
       nasOpen.textContent = '使用 NAS 账号登录';
       otherOpen.hidden = false;
-      if (session.oauthEnabled) oauthBox.hidden = false;
       if (session.nasSession) {
         desktopSso.hidden = false;
         desktopLogin(false);
@@ -253,7 +365,7 @@
   nasOpen.addEventListener('click', function () {
     if (session && session.fnosAuthEnabled) {
       if (session.nasSession) desktopLogin(true);
-      else openSheet('nas');
+      else startNas();
       return;
     }
     openSheet('account');
@@ -272,8 +384,14 @@
     login({ kind: 'fnos', username: u, password: fnosPwd.value });
   });
   desktopSsoBtn.addEventListener('click', function () { desktopLogin(true); });
-  oauthBtn.addEventListener('click', oauthLogin);
-  $('back-nas').addEventListener('click', function () { openSheet('nas'); });
+  nasNativeBtn.addEventListener('click', startNas);
+  nasPasswordToggle.addEventListener('click', function () { showNasFallback(''); });
+  $('back-nas').addEventListener('click', function () {
+    nasNative.hidden = false;
+    nasFallback.hidden = true;
+    $('nas-fallback-toggle').hidden = false;
+    openSheet('nas');
+  });
   accountForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var u = sel.value;
@@ -284,6 +402,8 @@
 })();
 </script>
 <style>
+/* hidden 属性必须压过 .btn-login/.sheet-mask 等 display 规则，否则隐藏按钮仍会占位。 */
+[hidden] { display: none !important; }
 .login-body { margin: 0; background: #02050b; color: #f2f6ff; }
 .login-page { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; }
 .login-bg { position: fixed; inset: 0; z-index: -2; background: #02050b url("assets/login-hero.jpg") center center / cover no-repeat; transform: scale(1.02); }
@@ -341,6 +461,14 @@
 .sheet-error.info { color: rgba(214,228,248,.76); background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.08); }
 .sheet-panel h2 { margin: 2px 0 6px; font-size: 20px; letter-spacing: -.01em; }
 .sheet-sub { margin: 0 0 18px; color: rgba(190,205,226,.56); font-size: 12.5px; line-height: 1.6; }
+.nas-native-card { display: flex; align-items: center; gap: 12px; margin: 4px 0 18px; padding: 14px;
+  border-radius: 14px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.07); }
+.nas-native-badge { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #dce9ff;
+  background: linear-gradient(145deg, rgba(76,148,255,.32), rgba(31,108,255,.12)); border: 1px solid rgba(110,168,255,.28); }
+.nas-native-card b { display: block; font-size: 13.5px; font-weight: 600; color: rgba(238,245,255,.92); }
+.nas-native-card small { display: block; margin-top: 4px; font-size: 11px; line-height: 1.5; color: rgba(190,205,226,.5); }
+.nas-fallback-toggle { text-align: center; margin-top: 4px; }
 .fld { display: block; margin-bottom: 13px; }
 .fld span { display: block; margin-bottom: 7px; font-size: 12px; color: rgba(204,217,236,.72); }
 .fld input, #account-select { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; outline: none;
