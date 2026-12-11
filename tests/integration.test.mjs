@@ -224,3 +224,73 @@ test('任务 C：ipdb 状态、聚合、设置校验与损坏导入', async () =
   });
   assert.equal(missingCsrf.r.status, 403);
 });
+
+test('任务 B：restic 状态、仓库密文、路径预演、高危确认与 backrest 只读', async () => {
+  const status = await req('/api/v1/restic/status');
+  assert.equal(status.r.status, 200, JSON.stringify(status.j));
+  assert.ok(['docker', 'unavailable'].includes(status.j.data.runtime.mode));
+  assert.ok(Array.isArray(status.j.data.repos));
+  assert.ok(Array.isArray(status.j.data.jobs));
+
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const sourceDir = path.join(tmp, 'restic-source');
+  fs.mkdirSync(sourceDir, { recursive: true });
+  fs.writeFileSync(path.join(sourceDir, 'a.txt'), 'integration');
+  const repoDir = path.join(tmp, 'restic-repo');
+
+  const rootRejected = await req('/api/v1/restic/repos', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'root 拒绝', type: 'local', location: '/root/restic', password: 'password123' }),
+  }, csrf);
+  assert.equal(rootRejected.r.status, 400);
+
+  const created = await req('/api/v1/restic/repos', {
+    method: 'POST',
+    body: JSON.stringify({ name: '集成仓库', type: 'local', location: repoDir, password: 'password123' }),
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  const repoId = created.j.data.repo.id;
+  assert.equal(created.j.data.repo.hasPassword, true);
+  assert.equal('passwordSealed' in created.j.data.repo, false);
+
+  const list = await req('/api/v1/restic/repos');
+  assert.equal(list.j.data.repos[0].id, repoId);
+  assert.ok(!JSON.stringify(list.j).includes('password123'));
+
+  const badJob = await req('/api/v1/restic/jobs', {
+    method: 'POST',
+    body: JSON.stringify({ repoId, name: 'root 路径任务', paths: ['/etc'], keepDaily: 1 }),
+  }, csrf);
+  assert.equal(badJob.r.status, 400);
+
+  const job = await req('/api/v1/restic/jobs', {
+    method: 'POST',
+    body: JSON.stringify({ repoId, name: '集成任务', paths: [sourceDir], excludes: ['*.tmp'], keepDaily: 1, keepWeekly: 0, keepMonthly: 0, compression: 'auto' }),
+  }, csrf);
+  assert.equal(job.r.status, 200, JSON.stringify(job.j));
+  assert.equal(job.j.data.job.paths[0], sourceDir);
+
+  const missingCsrf = await req('/api/v1/restic/repos', {
+    method: 'POST',
+    body: JSON.stringify({ name: '无 CSRF', type: 'local', location: path.join(tmp, 'no-csrf'), password: 'password123' }),
+  });
+  assert.equal(missingCsrf.r.status, 403);
+
+  const badDelete = await req(`/api/v1/restic/repos/${repoId}/snapshots/abc123def456789`, {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm: 'YES' }),
+  }, csrf);
+  assert.equal(badDelete.r.status, 412);
+
+  const badRestore = await req('/api/v1/restic/restore', {
+    method: 'POST',
+    body: JSON.stringify({ repoId, snapshotId: 'abc123def456789', mode: 'original', targetPath: sourceDir }),
+  }, csrf);
+  assert.equal(badRestore.r.status, 412);
+
+  const backrest = await req('/api/v1/restic/backrest');
+  assert.equal(backrest.r.status, 200);
+  assert.equal(backrest.j.data.readOnly, true);
+  assert.ok(backrest.j.data.note.includes('不会写入'));
+});

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import Modal from '../components/Modal.vue';
+import ResticBackupPanel from './backups/ResticBackupPanel.vue';
 import { useUiStore } from '../stores/ui';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
 import {
@@ -23,6 +24,7 @@ const props = withDefaults(defineProps<{ initialTab?: 'tasks' | 'backups' }>(), 
 const ui = useUiStore();
 
 const tab = ref<'tasks' | 'backups'>(props.initialTab);
+const backupView = ref<'json' | 'restic'>('json');
 watch(() => props.initialTab, (next) => { tab.value = next; });
 const loading = ref(false);
 const error = ref('');
@@ -96,6 +98,10 @@ async function load(silent = false): Promise<void> {
 
 function switchTab(next: 'tasks' | 'backups'): void {
   tab.value = next;
+}
+
+function switchBackupView(next: 'json' | 'restic'): void {
+  backupView.value = next;
 }
 
 function openCreateTask(): void {
@@ -289,6 +295,13 @@ onMounted(() => void load());
     </template>
 
     <template v-else>
+      <div class="card view-switch backup-subswitch">
+        <button class="switch-btn" :class="{ active: backupView === 'json' }" @click="switchBackupView('json')">配置备份</button>
+        <button class="switch-btn" :class="{ active: backupView === 'restic' }" @click="switchBackupView('restic')">restic 快照备份</button>
+      </div>
+
+      <ResticBackupPanel v-if="backupView === 'restic'" />
+      <template v-else>
       <section class="card table-card">
         <div class="table-scroll desktop-table">
           <table class="data-table">
@@ -334,6 +347,7 @@ onMounted(() => void load());
         </div>
         <p v-if="latestVerification" class="muted small">最近一次：{{ latestVerification.detail }}</p>
       </section>
+      </template>
     </template>
 
     <Modal :open="taskModalOpen" :title="editingTask ? '编辑计划任务' : '新建计划任务'" width="560px" @close="taskModalOpen = false">

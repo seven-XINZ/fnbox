@@ -1,0 +1,789 @@
+
+> fnbox@1.3.0 test
+> npm run build && node scripts/ui-audit.mjs && node --test tests/*.test.mjs tests/unit/*.test.mjs
+
+
+> fnbox@1.3.0 build
+> tsc -p tsconfig.json && node scripts/bundle-server.mjs && npm run build:web
+
+
+  app/server/dist/index.bundle.mjs  1.8mb ⚠️
+
+⚡ Done in 433ms
+[bundle] app/server/dist/index.js 已内联运行时依赖
+[bundle] 已复制离线 GeoIP 数据到 app/server/data/geoip-country
+
+> fnbox@1.3.0 build:web
+> vite build --config web/vite.config.ts
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 192 modules transformed.
+rendering chunks...
+computing gzip size...
+app/server/public/index.html                           1.03 kB │ gzip:   0.58 kB
+app/server/public/assets/Modal-CQ1Qm05U.css            1.51 kB │ gzip:   0.64 kB
+app/server/public/assets/xterm-kHJ-D0s7.css            2.85 kB │ gzip:   0.77 kB
+app/server/public/assets/DatabasesPage-DEmaQX4f.css    3.00 kB │ gzip:   0.90 kB
+app/server/public/assets/GuardPage-dhKkpGgB.css        3.43 kB │ gzip:   1.00 kB
+app/server/public/assets/LogsPage-Bf5hBSAN.css         3.95 kB │ gzip:   1.03 kB
+app/server/public/assets/AlertsPage-BVCr7-ub.css       4.27 kB │ gzip:   1.10 kB
+app/server/public/assets/FilesPage-CEKS0KrB.css        4.69 kB │ gzip:   1.20 kB
+app/server/public/assets/TerminalPage-5d4cFetE.css     5.36 kB │ gzip:   1.48 kB
+app/server/public/assets/MonitorPage-DOWZwo7W.css      5.38 kB │ gzip:   1.40 kB
+app/server/public/assets/TasksPage-5f989oe4.css        5.51 kB │ gzip:   1.33 kB
+app/server/public/assets/CertsPage-D-_3TI7x.css        5.75 kB │ gzip:   1.35 kB
+app/server/public/assets/AppStorePage-BDTe9MDk.css     7.70 kB │ gzip:   1.70 kB
+app/server/public/assets/GuidePage-CFfFsOmo.css        8.81 kB │ gzip:   2.00 kB
+app/server/public/assets/DynamicPage-CoeYTNc6.css      9.96 kB │ gzip:   2.18 kB
+app/server/public/assets/SitesPage-fD2AEAol.css       10.32 kB │ gzip:   1.95 kB
+app/server/public/assets/DashboardPage-BL-ddudq.css   15.14 kB │ gzip:   3.25 kB
+app/server/public/assets/FirewallPage-CxZtbfcL.css    16.92 kB │ gzip:   2.86 kB
+app/server/public/assets/AccessMapTab-DrrQNnYT.css    17.09 kB │ gzip:   3.53 kB
+app/server/public/assets/DockerPage-Bun5mz7i.css      18.57 kB │ gzip:   3.55 kB
+app/server/public/assets/index-Dw8Oqxez.css           28.15 kB │ gzip:   6.43 kB
+app/server/public/assets/useAutoRefresh-E_ODsynm.js    0.48 kB │ gzip:   0.33 kB
+app/server/public/assets/ssh-BTCtcy-N.js               0.49 kB │ gzip:   0.23 kB
+app/server/public/assets/Modal-IUu4AiCd.js             1.14 kB │ gzip:   0.72 kB
+app/server/public/assets/docker-Cgy6JkII.js            2.30 kB │ gzip:   0.75 kB
+app/server/public/assets/sites-DEVudz5C.js             2.53 kB │ gzip:   0.98 kB
+app/server/public/assets/SettingsPage-CvUheTJI.js      5.79 kB │ gzip:   2.47 kB
+app/server/public/assets/LogsPage-DIjBdTD7.js          6.18 kB │ gzip:   2.96 kB
+app/server/public/assets/DatabasesPage-BpE7em1S.js     8.68 kB │ gzip:   3.55 kB
+app/server/public/assets/GuardPage-DQ1X8Mgo.js         9.56 kB │ gzip:   3.67 kB
+app/server/public/assets/MonitorPage-B3nc5x6y.js      11.97 kB │ gzip:   4.49 kB
+app/server/public/assets/DashboardPage-EC9qPpIH.js    14.05 kB │ gzip:   5.22 kB
+app/server/public/assets/GuidePage-D9EGscT0.js        14.55 kB │ gzip:   5.12 kB
+app/server/public/assets/AlertsPage-DMpuTiaL.js       15.72 kB │ gzip:   5.07 kB
+app/server/public/assets/DynamicPage-D0CPwavr.js      17.67 kB │ gzip:   6.62 kB
+app/server/public/assets/TerminalPage-iwC4Lek0.js     17.80 kB │ gzip:   7.04 kB
+app/server/public/assets/FilesPage-bRhKZEmU.js        19.40 kB │ gzip:   6.08 kB
+app/server/public/assets/AppStorePage-8BnxjBIf.js     24.54 kB │ gzip:   7.97 kB
+app/server/public/assets/CertsPage-DlvVs1uv.js        29.32 kB │ gzip:   8.97 kB
+app/server/public/assets/TasksPage-2zKPidi8.js        41.92 kB │ gzip:  11.33 kB
+app/server/public/assets/FirewallPage-CmCoRM_i.js     46.92 kB │ gzip:  13.70 kB
+app/server/public/assets/SitesPage-rgCrXrfL.js        50.32 kB │ gzip:  14.52 kB
+app/server/public/assets/DockerPage-BCeYgyOO.js       82.74 kB │ gzip:  23.36 kB
+app/server/public/assets/index-Blenf4dW.js           138.08 kB │ gzip:  52.58 kB
+app/server/public/assets/AccessMapTab-chsewMWC.js    283.56 kB │ gzip: 114.95 kB
+app/server/public/assets/xterm-CQjNDkla.js           291.46 kB │ gzip:  69.19 kB
+
+✓ built in 1.99s
+
+=== fnbox UI 基础体检（NAS 管理面板裁剪版） ===
+综合得分：100 / 100 | FAIL: 0 | WARN: 0
+
+[PASS] U01 移动端 viewport-fit=cover 已配置
+[PASS] U02 使用 100dvh 动态视口高度
+[PASS] U03 CSS 未使用脆弱的 100vh
+[PASS] U04 已接入安全区变量
+[PASS] U05 已移除移动端点击高亮块
+[PASS] U06 交互元素触控底座完整
+[PASS] U07 已锁定滚动穿透
+[PASS] U08 移动端输入框字号至少 16px
+[PASS] U09 具备减少动态效果降级
+[PASS] U10 监控数字使用等宽数字
+[PASS] U11 移动端触控热区基线为 44px
+[PASS] U12 交互元素具备按压缩放反馈
+[PASS] U13 未阻塞首屏加载 Google Fonts
+[PASS] U14 未使用删除线表达完成状态
+[PASS] U15 UI 未使用 Emoji 作为图标
+[PASS] U16 Modal 支持 Esc、aria-modal、焦点管理与确认框优先级
+[PASS] U17 Toast 支持手动关闭和状态语义
+[PASS] U18 反馈组件具备全局基础样式
+[PASS] U19 全局确认框支持 Esc 取消
+[PASS] U20 指标数字统一等宽对齐
+[PASS] U21 页面空态样式已收敛到全局基础类
+[PASS] U22 Docker 与防火墙状态胶囊语义已收敛
+[PASS] U23 系统与告警页面状态胶囊语义已收敛
+[PASS] U24 status-pill 别名语义已收敛到全局状态胶囊
+[PASS] U25 移动卡片与弹窗操作栏基础布局已收敛
+[PASS] U26 未保留未使用的 Naive UI 运行时
+[PASS] U27 表格、小按钮与表单字段基础样式已收敛
+[PASS] U28 行操作、小字与弱化文本工具类已收敛
+[PASS] U29 移动端卡片结构基础样式已收敛
+
+✅ UI 基础体检通过；仍需真实浏览器、手机视口和性能验收。
+TAP version 13
+# Subtest: 35 页、8 组且 id 唯一
+ok 1 - 35 页、8 组且 id 唯一
+  ---
+  duration_ms: 1.680177
+  type: 'test'
+  ...
+# Subtest: 10 域 46 项体检
+ok 2 - 10 域 46 项体检
+  ---
+  duration_ms: 0.276922
+  type: 'test'
+  ...
+# Subtest: 应用包默认不声明 root，硬编码卷路径仅限显式 SSH 桥
+ok 3 - 应用包默认不声明 root，硬编码卷路径仅限显式 SSH 桥
+  ---
+  duration_ms: 87.794346
+  type: 'test'
+  ...
+# Subtest: manifest 声明 micro_app 与 package 运行
+ok 4 - manifest 声明 micro_app 与 package 运行
+  ---
+  duration_ms: 2.130217
+  type: 'test'
+  ...
+# Subtest: fnpack 外部源接口进入 OpenAPI 与服务端路由
+ok 5 - fnpack 外部源接口进入 OpenAPI 与服务端路由
+  ---
+  duration_ms: 12.869933
+  type: 'test'
+  ...
+# Subtest: 任务 C：ip2region 离线库与城市聚合进入 OpenAPI、服务端和前端
+ok 6 - 任务 C：ip2region 离线库与城市聚合进入 OpenAPI、服务端和前端
+  ---
+  duration_ms: 12.98968
+  type: 'test'
+  ...
+# Subtest: 任务 B：restic/backrest 接口、OpenAPI 与备份页子视图进入契约
+ok 7 - 任务 B：restic/backrest 接口、OpenAPI 与备份页子视图进入契约
+  ---
+  duration_ms: 16.848477
+  type: 'test'
+  ...
+# Subtest: 健康接口与安全头
+ok 8 - 健康接口与安全头
+  ---
+  duration_ms: 238.794122
+  type: 'test'
+  ...
+# Subtest: 未认证请求被拒绝
+ok 9 - 未认证请求被拒绝
+  ---
+  duration_ms: 6.717146
+  type: 'test'
+  ...
+# Subtest: 35 页导航与每页可渲染
+ok 10 - 35 页导航与每页可渲染
+  ---
+  duration_ms: 2035.022375
+  type: 'test'
+  ...
+# Subtest: 体检 46 项与评分口径
+ok 11 - 体检 46 项与评分口径
+  ---
+  duration_ms: 63.35348
+  type: 'test'
+  ...
+# Subtest: plan 创建、乐观锁与执行
+ok 12 - plan 创建、乐观锁与执行
+  ---
+  duration_ms: 42.422065
+  type: 'test'
+  ...
+# Subtest: T4 实验能力显式开关与页面降级
+ok 13 - T4 实验能力显式开关与页面降级
+  ---
+  duration_ms: 19.811922
+  type: 'test'
+  ...
+# Subtest: AI 主模型失败自动切换备用模型
+ok 14 - AI 主模型失败自动切换备用模型
+  ---
+  duration_ms: 28.667978
+  type: 'test'
+  ...
+# Subtest: Idempotency-Key 复用同一计划
+ok 15 - Idempotency-Key 复用同一计划
+  ---
+  duration_ms: 8.12611
+  type: 'test'
+  ...
+# Subtest: CSRF 缺失时写操作被拒绝
+ok 16 - CSRF 缺失时写操作被拒绝
+  ---
+  duration_ms: 3.073258
+  type: 'test'
+  ...
+# Subtest: fnpack 源 CRUD、同步、缓存与安装预览路由
+ok 17 - fnpack 源 CRUD、同步、缓存与安装预览路由
+  ---
+  duration_ms: 27.057413
+  type: 'test'
+  ...
+# Subtest: 任务 C：ipdb 状态、聚合、设置校验与损坏导入
+ok 18 - 任务 C：ipdb 状态、聚合、设置校验与损坏导入
+  ---
+  duration_ms: 38.684929
+  type: 'test'
+  ...
+# Subtest: 任务 B：restic 状态、仓库密文、路径预演、高危确认与 backrest 只读
+ok 19 - 任务 B：restic 状态、仓库密文、路径预演、高危确认与 backrest 只读
+  ---
+  duration_ms: 61.36188
+  type: 'test'
+  ...
+# 10 万条记录聚合耗时 257.8ms
+# Subtest: 10 万条记录城市聚合低于 1 秒并保留未知桶
+ok 20 - 10 万条记录城市聚合低于 1 秒并保留未知桶
+  ---
+  duration_ms: 1170.22942
+  type: 'test'
+  ...
+# Subtest: 24h/7d/30d 范围过滤与城市下钻分页
+ok 21 - 24h/7d/30d 范围过滤与城市下钻分页
+  ---
+  duration_ms: 1.955097
+  type: 'test'
+  ...
+# Subtest: 访问日志解析器提取时间、IP 与拦截线索
+ok 22 - 访问日志解析器提取时间、IP 与拦截线索
+  ---
+  duration_ms: 9.080089
+  type: 'test'
+  ...
+# Subtest: 离线 IP 地图具备缩放、拖拽、定位和位置详情，不引入在线瓦片
+ok 23 - 离线 IP 地图具备缩放、拖拽、定位和位置详情，不引入在线瓦片
+  ---
+  duration_ms: 3.239706
+  type: 'test'
+  ...
+# Subtest: 告警中心接入飞牛事件日志只读视图和后端路由
+ok 24 - 告警中心接入飞牛事件日志只读视图和后端路由
+  ---
+  duration_ms: 7.810881
+  type: 'test'
+  ...
+# Subtest: 访问地图从日志文本提取并去重 IPv4/IPv6
+ok 25 - 访问地图从日志文本提取并去重 IPv4/IPv6
+  ---
+  duration_ms: 8.272157
+  type: 'test'
+  ...
+# Subtest: 访问地图提取器忽略空文本和非 IP 令牌
+ok 26 - 访问地图提取器忽略空文本和非 IP 令牌
+  ---
+  duration_ms: 1.683452
+  type: 'test'
+  ...
+# Subtest: 宿主日志来源优先使用特权 SSH，避免重复展示未覆盖卡片
+ok 27 - 宿主日志来源优先使用特权 SSH，避免重复展示未覆盖卡片
+  ---
+  duration_ms: 0.246256
+  type: 'test'
+  ...
+# Subtest: 特权 SSH 宿主日志按 base64 文件块分段并提取 IP
+ok 28 - 特权 SSH 宿主日志按 base64 文件块分段并提取 IP
+  ---
+  duration_ms: 0.606572
+  type: 'test'
+  ...
+# Subtest: ACME CA 与邮箱规范化
+ok 29 - ACME CA 与邮箱规范化
+  ---
+  duration_ms: 59.72072
+  type: 'test'
+  ...
+# Subtest: 应用商店统计按物理应用去重已安装与可更新数量
+ok 30 - 应用商店统计按物理应用去重已安装与可更新数量
+  ---
+  duration_ms: 1.896349
+  type: 'test'
+  ...
+# Subtest: GitHub 一仓库多应用：按 fpk 拆分并按应用聚合版本
+ok 31 - GitHub 一仓库多应用：按 fpk 拆分并按应用聚合版本
+  ---
+  duration_ms: 7.926143
+  type: 'test'
+  ...
+# Subtest: GitHub 单应用多版本：x86/arm 资产合并，一个版本只留一个包
+ok 32 - GitHub 单应用多版本：x86/arm 资产合并，一个版本只留一个包
+  ---
+  duration_ms: 1.046356
+  type: 'test'
+  ...
+# Subtest: 新版界面不再暴露手动局部刷新入口和说明
+ok 33 - 新版界面不再暴露手动局部刷新入口和说明
+  ---
+  duration_ms: 2.393648
+  type: 'test'
+  ...
+# Subtest: 主要数据页接入静默自动刷新组合式函数
+ok 34 - 主要数据页接入静默自动刷新组合式函数
+  ---
+  duration_ms: 18.90871
+  type: 'test'
+  ...
+# Subtest: 自动刷新组合式函数兼容历史三参数调用
+ok 35 - 自动刷新组合式函数兼容历史三参数调用
+  ---
+  duration_ms: 0.94844
+  type: 'test'
+  ...
+# Subtest: 监控和日志保留内置定时轮询且不再提供手动开关
+ok 36 - 监控和日志保留内置定时轮询且不再提供手动开关
+  ---
+  duration_ms: 2.197817
+  type: 'test'
+  ...
+# Subtest: 未知异常收敛为 AppError
+ok 37 - 未知异常收敛为 AppError
+  ---
+  duration_ms: 1.230079
+  type: 'test'
+  ...
+# Subtest: AppError 带 hint 与可重试位
+ok 38 - AppError 带 hint 与可重试位
+  ---
+  duration_ms: 0.197253
+  type: 'test'
+  ...
+# Subtest: 仪表盘只展示运行数据，不承载主题选择
+ok 39 - 仪表盘只展示运行数据，不承载主题选择
+  ---
+  duration_ms: 3.625359
+  type: 'test'
+  ...
+# Subtest: 仪表盘原生渲染后端数据区块
+ok 40 - 仪表盘原生渲染后端数据区块
+  ---
+  duration_ms: 0.359535
+  type: 'test'
+  ...
+# Subtest: 仪表盘容量区块过滤 Docker overlay 与伪文件系统挂载
+ok 41 - 仪表盘容量区块过滤 Docker overlay 与伪文件系统挂载
+  ---
+  duration_ms: 0.217513
+  type: 'test'
+  ...
+# Subtest: 问候语和天气由独立开关控制
+ok 42 - 问候语和天气由独立开关控制
+  ---
+  duration_ms: 6.103093
+  type: 'test'
+  ...
+# Subtest: 数据库查询命令按引擎构造并识别写操作
+ok 43 - 数据库查询命令按引擎构造并识别写操作
+  ---
+  duration_ms: 1.575142
+  type: 'test'
+  ...
+# Subtest: 防火墙规则解析覆盖 UFW、iptables、nftables 与 firewalld
+ok 44 - 防火墙规则解析覆盖 UFW、iptables、nftables 与 firewalld
+  ---
+  duration_ms: 1.359782
+  type: 'test'
+  ...
+# Subtest: 防火墙新增命令包含后端差异与 SSH 防锁死
+ok 45 - 防火墙新增命令包含后端差异与 SSH 防锁死
+  ---
+  duration_ms: 7.65511
+  type: 'test'
+  ...
+# Subtest: 防火墙删除命令按规则标识生成
+ok 46 - 防火墙删除命令按规则标识生成
+  ---
+  duration_ms: 0.47089
+  type: 'test'
+  ...
+# Subtest: Compose 路径与 YAML 校验
+ok 47 - Compose 路径与 YAML 校验
+  ---
+  duration_ms: 378.275047
+  type: 'test'
+  ...
+# Subtest: 一次性容器命令参数规范化
+ok 48 - 一次性容器命令参数规范化
+  ---
+  duration_ms: 76.080061
+  type: 'test'
+  ...
+# Subtest: Docker 概览归一化引擎、计数、Compose 项目与磁盘占用
+ok 49 - Docker 概览归一化引擎、计数、Compose 项目与磁盘占用
+  ---
+  duration_ms: 2.954071
+  type: 'test'
+  ...
+# Subtest: Docker 概览在空数据时不伪造引擎信息
+ok 50 - Docker 概览在空数据时不伪造引擎信息
+  ---
+  duration_ms: 0.197133
+  type: 'test'
+  ...
+# Subtest: 黑名单批量 IP 校验支持 IPv4/IPv6/CIDR 并去重
+ok 51 - 黑名单批量 IP 校验支持 IPv4/IPv6/CIDR 并去重
+  ---
+  duration_ms: 8.545714
+  type: 'test'
+  ...
+# Subtest: 黑名单批量 IP 校验拒绝空数组、非法地址和超量输入
+ok 52 - 黑名单批量 IP 校验拒绝空数组、非法地址和超量输入
+  ---
+  duration_ms: 2.560897
+  type: 'test'
+  ...
+# Subtest: 飞牛封禁时长使用官方 0-4 枚举而不是秒数
+ok 53 - 飞牛封禁时长使用官方 0-4 枚举而不是秒数
+  ---
+  duration_ms: 0.536428
+  type: 'test'
+  ...
+# Subtest: 自动封禁统计分钟和失败次数限制在官方 1-99
+ok 54 - 自动封禁统计分钟和失败次数限制在官方 1-99
+  ---
+  duration_ms: 0.274498
+  type: 'test'
+  ...
+# Subtest: 特权 SSH 探测脚本只做固定只读检查并可解析分段
+ok 55 - 特权 SSH 探测脚本只做固定只读检查并可解析分段
+  ---
+  duration_ms: 0.515536
+  type: 'test'
+  ...
+# Subtest: SSH 特权命令按 root 直连、sudo 密码和免密 sudo 构造
+ok 56 - SSH 特权命令按 root 直连、sudo 密码和免密 sudo 构造
+  ---
+  duration_ms: 0.275079
+  type: 'test'
+  ...
+# Subtest: IP 防护特权写命令使用 base64 脚本、备份、原子写和服务回读
+ok 57 - IP 防护特权写命令使用 base64 脚本、备份、原子写和服务回读
+  ---
+  duration_ms: 0.446514
+  type: 'test'
+  ...
+# Subtest: 原生防火墙特权写命令保留 fw.conf 权限、备份并重启 security_service
+ok 58 - 原生防火墙特权写命令保留 fw.conf 权限、备份并重启 security_service
+  ---
+  duration_ms: 0.264233
+  type: 'test'
+  ...
+# Subtest: 飞牛事件日志归一化保留中文内容、级别、模块和时间
+ok 59 - 飞牛事件日志归一化保留中文内容、级别、模块和时间
+  ---
+  duration_ms: 2.263555
+  type: 'test'
+  ...
+# Subtest: 飞牛模块列表缺失时使用内置模块，异常行不伪造内容
+ok 60 - 飞牛模块列表缺失时使用内置模块，异常行不伪造内容
+  ---
+  duration_ms: 1.098773
+  type: 'test'
+  ...
+# Subtest: 缺失查询参数使用默认值，避免 Number(null) 被当成 0
+ok 61 - 缺失查询参数使用默认值，避免 Number(null) 被当成 0
+  ---
+  duration_ms: 0.216061
+  type: 'test'
+  ...
+# Subtest: fnpack V2 索引解析：对象 apps、版本、架构、摘要与相对 URL
+ok 62 - fnpack V2 索引解析：对象 apps、版本、架构、摘要与相对 URL
+  ---
+  duration_ms: 2.08537
+  type: 'test'
+  ...
+# Subtest: fnpack 数组索引：坏条目跳过，合法条目保留
+ok 63 - fnpack 数组索引：坏条目跳过，合法条目保留
+  ---
+  duration_ms: 0.573713
+  type: 'test'
+  ...
+# Subtest: fnpack 空列表、缺字段与非法版本均跳过且不整源失败
+ok 64 - fnpack 空列表、缺字段与非法版本均跳过且不整源失败
+  ---
+  duration_ms: 0.526533
+  type: 'test'
+  ...
+# Subtest: fnpack 端口占位符与带协议后缀的端口被归一化
+ok 65 - fnpack 端口占位符与带协议后缀的端口被归一化
+  ---
+  duration_ms: 0.584028
+  type: 'test'
+  ...
+# Subtest: fnpack 架构不匹配时保留条目并标记不可安装
+ok 66 - fnpack 架构不匹配时保留条目并标记不可安装
+  ---
+  duration_ms: 0.59242
+  type: 'test'
+  ...
+# Subtest: fnpack URL 安全策略默认拒绝内网，显式放行后允许本机源
+ok 67 - fnpack URL 安全策略默认拒绝内网，显式放行后允许本机源
+  ---
+  duration_ms: 1.518828
+  type: 'test'
+  ...
+# Subtest: fnpack 源 CRUD、同步、304 缓存、安装状态与删除
+ok 68 - fnpack 源 CRUD、同步、304 缓存、安装状态与删除
+  ---
+  duration_ms: 537.527583
+  type: 'test'
+  ...
+# Subtest: fnpack 安装预览与 APPLY 安装链路：摘要校验、下载、CLI、读回
+ok 69 - fnpack 安装预览与 APPLY 安装链路：摘要校验、下载、CLI、读回
+  ---
+  duration_ms: 62.122391
+  type: 'test'
+  ...
+# Subtest: ip2region 缺失、损坏与正常加载均不崩溃
+ok 70 - ip2region 缺失、损坏与正常加载均不崩溃
+  ---
+  duration_ms: 129.871569
+  type: 'test'
+  ...
+# Subtest: 5 个固定 IP 断言覆盖 IPv6、内网、未知与环回
+ok 71 - 5 个固定 IP 断言覆盖 IPv6、内网、未知与环回
+  ---
+  duration_ms: 25.069449
+  type: 'test'
+  ...
+# Subtest: 导入损坏 xdb 时保留旧库
+ok 72 - 导入损坏 xdb 时保留旧库
+  ---
+  duration_ms: 0.993387
+  type: 'test'
+  ...
+# Subtest: 剥离 stdout/stderr 帧头并保留两路输出
+ok 73 - 剥离 stdout/stderr 帧头并保留两路输出
+  ---
+  duration_ms: 1.165002
+  type: 'test'
+  ...
+# Subtest: TTY 原始日志原样返回
+ok 74 - TTY 原始日志原样返回
+  ---
+  duration_ms: 0.139817
+  type: 'test'
+  ...
+# Subtest: 截断帧不误吞后续文本
+ok 75 - 截断帧不误吞后续文本
+  ---
+  duration_ms: 0.179527
+  type: 'test'
+  ...
+# Subtest: 35 个一级导航全部进入 Vue 外壳和路由
+ok 76 - 35 个一级导航全部进入 Vue 外壳和路由
+  ---
+  duration_ms: 2.042576
+  type: 'test'
+  ...
+# Subtest: 旧版 iframe 与 /legacy 兼容路由已移除
+ok 77 - 旧版 iframe 与 /legacy 兼容路由已移除
+  ---
+  duration_ms: 0.811076
+  type: 'test'
+  ...
+# Subtest: 新版前端不使用整页刷新或整页跳转
+ok 78 - 新版前端不使用整页刷新或整页跳转
+  ---
+  duration_ms: 136.96924
+  type: 'test'
+  ...
+# Subtest: 端口转发解析器提取 DNAT 与 REDIRECT 规则
+ok 79 - 端口转发解析器提取 DNAT 与 REDIRECT 规则
+  ---
+  duration_ms: 1.607089
+  type: 'test'
+  ...
+# Subtest: 端口转发解析器忽略非转发链规则
+ok 80 - 端口转发解析器忽略非转发链规则
+  ---
+  duration_ms: 0.804326
+  type: 'test'
+  ...
+# Subtest: 非 root 本地仓库、密文密码、root 路径预演拒绝
+ok 81 - 非 root 本地仓库、密文密码、root 路径预演拒绝
+  ---
+  duration_ms: 7.946603
+  type: 'test'
+  ...
+# Subtest: 备份任务预演、真实备份、保留策略与快照列表
+ok 82 - 备份任务预演、真实备份、保留策略与快照列表
+  ---
+  duration_ms: 8.49553
+  type: 'test'
+  ...
+# Subtest: 中断锁后可清锁并重跑成功
+ok 83 - 中断锁后可清锁并重跑成功
+  ---
+  duration_ms: 3.798417
+  type: 'test'
+  ...
+# Subtest: 临时目录恢复并按 1% 抽样 SHA-256 校验
+ok 84 - 临时目录恢复并按 1% 抽样 SHA-256 校验
+  ---
+  duration_ms: 3.22232
+  type: 'test'
+  ...
+# Subtest: 恢复原路径默认禁止，必须 RESTORE 与覆盖确认
+ok 85 - 恢复原路径默认禁止，必须 RESTORE 与覆盖确认
+  ---
+  duration_ms: 1.072254
+  type: 'test'
+  ...
+# Subtest: 删除快照必须输入 DELETE，删除后列表与审计更新
+ok 86 - 删除快照必须输入 DELETE，删除后列表与审计更新
+  ---
+  duration_ms: 3.816334
+  type: 'test'
+  ...
+# Subtest: backrest 只读检测、配置脱敏与本地快照读取
+ok 87 - backrest 只读检测、配置脱敏与本地快照读取
+  ---
+  duration_ms: 1.864733
+  type: 'test'
+  ...
+# Subtest: 共享监控归一化 SMB 配置、会话、NFS 导出与监听
+ok 88 - 共享监控归一化 SMB 配置、会话、NFS 导出与监听
+  ---
+  duration_ms: 3.306155
+  type: 'test'
+  ...
+# Subtest: 共享监控在空输出时不伪造会话和导出
+ok 89 - 共享监控在空输出时不伪造会话和导出
+  ---
+  duration_ms: 0.271233
+  type: 'test'
+  ...
+# Subtest: 侧边栏收纳重复、占位和高级入口，但不删除路由与导航契约
+ok 90 - 侧边栏收纳重复、占位和高级入口，但不删除路由与导航契约
+  ---
+  duration_ms: 3.716926
+  type: 'test'
+  ...
+# Subtest: AppShell 只渲染可见分组，命令面板继续搜索全部页面
+ok 91 - AppShell 只渲染可见分组，命令面板继续搜索全部页面
+  ---
+  duration_ms: 0.424681
+  type: 'test'
+  ...
+# Subtest: 明确收纳的菜单均有可访问的兼容路由
+ok 92 - 明确收纳的菜单均有可访问的兼容路由
+  ---
+  duration_ms: 2.446828
+  type: 'test'
+  ...
+# Subtest: OpenResty 站点解析：域名、端口、TLS、上游与证书
+ok 93 - OpenResty 站点解析：域名、端口、TLS、上游与证书
+  ---
+  duration_ms: 2.079211
+  type: 'test'
+  ...
+# Subtest: OpenResty 站点解析：一个文件多个 server 块分别成行
+ok 94 - OpenResty 站点解析：一个文件多个 server 块分别成行
+  ---
+  duration_ms: 1.047187
+  type: 'test'
+  ...
+# Subtest: OpenResty 站点解析：无 server_name 时回退文件名，纯 upstream 块被跳过
+ok 95 - OpenResty 站点解析：无 server_name 时回退文件名，纯 upstream 块被跳过
+  ---
+  duration_ms: 0.395368
+  type: 'test'
+  ...
+# Subtest: OpenResty 站点解析：00-* 标记为全局配置，不计入业务站点
+ok 96 - OpenResty 站点解析：00-* 标记为全局配置，不计入业务站点
+  ---
+  duration_ms: 0.385614
+  type: 'test'
+  ...
+# Subtest: OpenResty 站点解析：.conf.disabled 标记为停用，域名回退时去掉后缀
+ok 97 - OpenResty 站点解析：.conf.disabled 标记为停用，域名回退时去掉后缀
+  ---
+  duration_ms: 0.18114
+  type: 'test'
+  ...
+# Subtest: SSH 主机凭据加密存储、校验与更新删除
+ok 98 - SSH 主机凭据加密存储、校验与更新删除
+  ---
+  duration_ms: 52.308631
+  type: 'test'
+  ...
+# Subtest: SSH 认证失败给出可执行诊断和测试入口
+ok 99 - SSH 认证失败给出可执行诊断和测试入口
+  ---
+  duration_ms: 6.694913
+  type: 'test'
+  ...
+# Subtest: 存储监控归一化磁盘、SMART、RAID、LVM 与只读电源记录
+ok 100 - 存储监控归一化磁盘、SMART、RAID、LVM 与只读电源记录
+  ---
+  duration_ms: 3.446814
+  type: 'test'
+  ...
+# Subtest: 存储监控在缺少 SMART 时保留只读覆盖状态而不是伪造健康
+ok 101 - 存储监控在缺少 SMART 时保留只读覆盖状态而不是伪造健康
+  ---
+  duration_ms: 0.417771
+  type: 'test'
+  ...
+# Subtest: 主题 JSON 只保留白名单字段并规范化
+ok 102 - 主题 JSON 只保留白名单字段并规范化
+  ---
+  duration_ms: 2.015537
+  type: 'test'
+  ...
+# Subtest: 主题非法枚举、颜色和圆角被拒绝
+ok 103 - 主题非法枚举、颜色和圆角被拒绝
+  ---
+  duration_ms: 0.653612
+  type: 'test'
+  ...
+# Subtest: fnbox UI 基础体检脚本通过
+ok 104 - fnbox UI 基础体检脚本通过
+  ---
+  duration_ms: 273.595515
+  type: 'test'
+  ...
+# Subtest: UI 规范明确 NAS 管理面板边界
+ok 105 - UI 规范明确 NAS 管理面板边界
+  ---
+  duration_ms: 2.598402
+  type: 'test'
+  ...
+# Subtest: 前端入口加载 UI 基础样式
+ok 106 - 前端入口加载 UI 基础样式
+  ---
+  duration_ms: 3.796975
+  type: 'test'
+  ...
+# Subtest: Modal 具备 Esc 关闭与焦点管理
+ok 107 - Modal 具备 Esc 关闭与焦点管理
+  ---
+  duration_ms: 1.347182
+  type: 'test'
+  ...
+# Subtest: Toast 与全局确认框具备键盘和关闭契约
+ok 108 - Toast 与全局确认框具备键盘和关闭契约
+  ---
+  duration_ms: 1.254245
+  type: 'test'
+  ...
+# Subtest: 移动卡片、弹窗操作栏与表单表格基础样式具备全局定义
+ok 109 - 移动卡片、弹窗操作栏与表单表格基础样式具备全局定义
+  ---
+  duration_ms: 2.727755
+  type: 'test'
+  ...
+# Subtest: 前端使用自研组件外壳，不保留未使用 Naive UI 依赖
+ok 110 - 前端使用自研组件外壳，不保留未使用 Naive UI 依赖
+  ---
+  duration_ms: 2.564833
+  type: 'test'
+  ...
+# Subtest: 用户监控归一化账号、组、会话、SMB 用户与特权组
+ok 111 - 用户监控归一化账号、组、会话、SMB 用户与特权组
+  ---
+  duration_ms: 2.87221
+  type: 'test'
+  ...
+# Subtest: 用户监控空输出不伪造登录会话
+ok 112 - 用户监控空输出不伪造登录会话
+  ---
+  duration_ms: 0.290441
+  type: 'test'
+  ...
+1..112
+# tests 112
+# suites 0
+# pass 112
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12303.409572

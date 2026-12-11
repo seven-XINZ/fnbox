@@ -1,0 +1,74 @@
+
+> fnbox@1.3.0 fpk
+> npm run build && node scripts/build-fpk.mjs --platform both
+
+
+> fnbox@1.3.0 build
+> tsc -p tsconfig.json && node scripts/bundle-server.mjs && npm run build:web
+
+
+  app/server/dist/index.bundle.mjs  1.8mb ⚠️
+
+⚡ Done in 433ms
+[bundle] app/server/dist/index.js 已内联运行时依赖
+[bundle] 已复制离线 GeoIP 数据到 app/server/data/geoip-country
+
+> fnbox@1.3.0 build:web
+> vite build --config web/vite.config.ts
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 192 modules transformed.
+rendering chunks...
+computing gzip size...
+app/server/public/index.html                           1.03 kB │ gzip:   0.58 kB
+app/server/public/assets/Modal-CQ1Qm05U.css            1.51 kB │ gzip:   0.64 kB
+app/server/public/assets/xterm-kHJ-D0s7.css            2.85 kB │ gzip:   0.77 kB
+app/server/public/assets/DatabasesPage-DEmaQX4f.css    3.00 kB │ gzip:   0.90 kB
+app/server/public/assets/GuardPage-dhKkpGgB.css        3.43 kB │ gzip:   1.00 kB
+app/server/public/assets/LogsPage-Bf5hBSAN.css         3.95 kB │ gzip:   1.03 kB
+app/server/public/assets/AlertsPage-BVCr7-ub.css       4.27 kB │ gzip:   1.10 kB
+app/server/public/assets/FilesPage-CEKS0KrB.css        4.69 kB │ gzip:   1.20 kB
+app/server/public/assets/TerminalPage-5d4cFetE.css     5.36 kB │ gzip:   1.48 kB
+app/server/public/assets/MonitorPage-DOWZwo7W.css      5.38 kB │ gzip:   1.40 kB
+app/server/public/assets/TasksPage-5f989oe4.css        5.51 kB │ gzip:   1.33 kB
+app/server/public/assets/CertsPage-D-_3TI7x.css        5.75 kB │ gzip:   1.35 kB
+app/server/public/assets/AppStorePage-BDTe9MDk.css     7.70 kB │ gzip:   1.70 kB
+app/server/public/assets/GuidePage-CFfFsOmo.css        8.81 kB │ gzip:   2.00 kB
+app/server/public/assets/DynamicPage-CoeYTNc6.css      9.96 kB │ gzip:   2.18 kB
+app/server/public/assets/SitesPage-fD2AEAol.css       10.32 kB │ gzip:   1.95 kB
+app/server/public/assets/DashboardPage-BL-ddudq.css   15.14 kB │ gzip:   3.25 kB
+app/server/public/assets/FirewallPage-CxZtbfcL.css    16.92 kB │ gzip:   2.86 kB
+app/server/public/assets/AccessMapTab-DrrQNnYT.css    17.09 kB │ gzip:   3.53 kB
+app/server/public/assets/DockerPage-Bun5mz7i.css      18.57 kB │ gzip:   3.55 kB
+app/server/public/assets/index-Dw8Oqxez.css           28.15 kB │ gzip:   6.43 kB
+app/server/public/assets/useAutoRefresh-E_ODsynm.js    0.48 kB │ gzip:   0.33 kB
+app/server/public/assets/ssh-BTCtcy-N.js               0.49 kB │ gzip:   0.23 kB
+app/server/public/assets/Modal-IUu4AiCd.js             1.14 kB │ gzip:   0.72 kB
+app/server/public/assets/docker-Cgy6JkII.js            2.30 kB │ gzip:   0.75 kB
+app/server/public/assets/sites-DEVudz5C.js             2.53 kB │ gzip:   0.98 kB
+app/server/public/assets/SettingsPage-CvUheTJI.js      5.79 kB │ gzip:   2.47 kB
+app/server/public/assets/LogsPage-DIjBdTD7.js          6.18 kB │ gzip:   2.96 kB
+app/server/public/assets/DatabasesPage-BpE7em1S.js     8.68 kB │ gzip:   3.55 kB
+app/server/public/assets/GuardPage-DQ1X8Mgo.js         9.56 kB │ gzip:   3.67 kB
+app/server/public/assets/MonitorPage-B3nc5x6y.js      11.97 kB │ gzip:   4.49 kB
+app/server/public/assets/DashboardPage-EC9qPpIH.js    14.05 kB │ gzip:   5.22 kB
+app/server/public/assets/GuidePage-D9EGscT0.js        14.55 kB │ gzip:   5.12 kB
+app/server/public/assets/AlertsPage-DMpuTiaL.js       15.72 kB │ gzip:   5.07 kB
+app/server/public/assets/DynamicPage-D0CPwavr.js      17.67 kB │ gzip:   6.62 kB
+app/server/public/assets/TerminalPage-iwC4Lek0.js     17.80 kB │ gzip:   7.04 kB
+app/server/public/assets/FilesPage-bRhKZEmU.js        19.40 kB │ gzip:   6.08 kB
+app/server/public/assets/AppStorePage-8BnxjBIf.js     24.54 kB │ gzip:   7.97 kB
+app/server/public/assets/CertsPage-DlvVs1uv.js        29.32 kB │ gzip:   8.97 kB
+app/server/public/assets/TasksPage-2zKPidi8.js        41.92 kB │ gzip:  11.33 kB
+app/server/public/assets/FirewallPage-CmCoRM_i.js     46.92 kB │ gzip:  13.70 kB
+app/server/public/assets/SitesPage-rgCrXrfL.js        50.32 kB │ gzip:  14.52 kB
+app/server/public/assets/DockerPage-BCeYgyOO.js       82.74 kB │ gzip:  23.36 kB
+app/server/public/assets/index-Blenf4dW.js           138.08 kB │ gzip:  52.58 kB
+app/server/public/assets/AccessMapTab-chsewMWC.js    283.56 kB │ gzip: 114.95 kB
+app/server/public/assets/xterm-CQjNDkla.js           291.46 kB │ gzip:  69.19 kB
+
+✓ built in 1.98s
+[fpk] fnbox_1.3.0_x86.fpk 7.64MB md5(app.tgz)=0755b59cd18f251430af2d709fe20bc2 sha256=0e92e4d1ea666b20d74ce542b0c4425b06491a94fffafa08aad14a8c7f4cde84
+[fpk] fnbox_1.3.0_arm.fpk 7.50MB md5(app.tgz)=1f79a64298a0a6ab344209b5c7ac0b82 sha256=0c577bcd5f5d3340cd54fecf6c542157fd24325bda74b7933e53ad5369cb4362
+完成：dist/

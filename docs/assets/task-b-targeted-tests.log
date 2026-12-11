@@ -1,0 +1,166 @@
+TAP version 13
+# Subtest: 35 页、8 组且 id 唯一
+ok 1 - 35 页、8 组且 id 唯一
+  ---
+  duration_ms: 1.613288
+  type: 'test'
+  ...
+# Subtest: 10 域 46 项体检
+ok 2 - 10 域 46 项体检
+  ---
+  duration_ms: 0.257694
+  type: 'test'
+  ...
+# Subtest: 应用包默认不声明 root，硬编码卷路径仅限显式 SSH 桥
+ok 3 - 应用包默认不声明 root，硬编码卷路径仅限显式 SSH 桥
+  ---
+  duration_ms: 89.079796
+  type: 'test'
+  ...
+# Subtest: manifest 声明 micro_app 与 package 运行
+ok 4 - manifest 声明 micro_app 与 package 运行
+  ---
+  duration_ms: 2.216164
+  type: 'test'
+  ...
+# Subtest: fnpack 外部源接口进入 OpenAPI 与服务端路由
+ok 5 - fnpack 外部源接口进入 OpenAPI 与服务端路由
+  ---
+  duration_ms: 11.883015
+  type: 'test'
+  ...
+# Subtest: 任务 C：ip2region 离线库与城市聚合进入 OpenAPI、服务端和前端
+ok 6 - 任务 C：ip2region 离线库与城市聚合进入 OpenAPI、服务端和前端
+  ---
+  duration_ms: 13.636322
+  type: 'test'
+  ...
+# Subtest: 任务 B：restic/backrest 接口、OpenAPI 与备份页子视图进入契约
+ok 7 - 任务 B：restic/backrest 接口、OpenAPI 与备份页子视图进入契约
+  ---
+  duration_ms: 17.590941
+  type: 'test'
+  ...
+# Subtest: 健康接口与安全头
+ok 8 - 健康接口与安全头
+  ---
+  duration_ms: 235.672109
+  type: 'test'
+  ...
+# Subtest: 未认证请求被拒绝
+ok 9 - 未认证请求被拒绝
+  ---
+  duration_ms: 4.66133
+  type: 'test'
+  ...
+# Subtest: 35 页导航与每页可渲染
+ok 10 - 35 页导航与每页可渲染
+  ---
+  duration_ms: 2030.476138
+  type: 'test'
+  ...
+# Subtest: 体检 46 项与评分口径
+ok 11 - 体检 46 项与评分口径
+  ---
+  duration_ms: 47.446344
+  type: 'test'
+  ...
+# Subtest: plan 创建、乐观锁与执行
+ok 12 - plan 创建、乐观锁与执行
+  ---
+  duration_ms: 36.038965
+  type: 'test'
+  ...
+# Subtest: T4 实验能力显式开关与页面降级
+ok 13 - T4 实验能力显式开关与页面降级
+  ---
+  duration_ms: 35.518482
+  type: 'test'
+  ...
+# Subtest: AI 主模型失败自动切换备用模型
+ok 14 - AI 主模型失败自动切换备用模型
+  ---
+  duration_ms: 30.040909
+  type: 'test'
+  ...
+# Subtest: Idempotency-Key 复用同一计划
+ok 15 - Idempotency-Key 复用同一计划
+  ---
+  duration_ms: 7.850951
+  type: 'test'
+  ...
+# Subtest: CSRF 缺失时写操作被拒绝
+ok 16 - CSRF 缺失时写操作被拒绝
+  ---
+  duration_ms: 2.911699
+  type: 'test'
+  ...
+# Subtest: fnpack 源 CRUD、同步、缓存与安装预览路由
+ok 17 - fnpack 源 CRUD、同步、缓存与安装预览路由
+  ---
+  duration_ms: 26.813441
+  type: 'test'
+  ...
+# Subtest: 任务 C：ipdb 状态、聚合、设置校验与损坏导入
+ok 18 - 任务 C：ipdb 状态、聚合、设置校验与损坏导入
+  ---
+  duration_ms: 37.819923
+  type: 'test'
+  ...
+# Subtest: 任务 B：restic 状态、仓库密文、路径预演、高危确认与 backrest 只读
+ok 19 - 任务 B：restic 状态、仓库密文、路径预演、高危确认与 backrest 只读
+  ---
+  duration_ms: 53.886057
+  type: 'test'
+  ...
+# Subtest: 非 root 本地仓库、密文密码、root 路径预演拒绝
+ok 20 - 非 root 本地仓库、密文密码、root 路径预演拒绝
+  ---
+  duration_ms: 8.264346
+  type: 'test'
+  ...
+# Subtest: 备份任务预演、真实备份、保留策略与快照列表
+ok 21 - 备份任务预演、真实备份、保留策略与快照列表
+  ---
+  duration_ms: 7.52688
+  type: 'test'
+  ...
+# Subtest: 中断锁后可清锁并重跑成功
+ok 22 - 中断锁后可清锁并重跑成功
+  ---
+  duration_ms: 3.742023
+  type: 'test'
+  ...
+# Subtest: 临时目录恢复并按 1% 抽样 SHA-256 校验
+ok 23 - 临时目录恢复并按 1% 抽样 SHA-256 校验
+  ---
+  duration_ms: 3.200478
+  type: 'test'
+  ...
+# Subtest: 恢复原路径默认禁止，必须 RESTORE 与覆盖确认
+ok 24 - 恢复原路径默认禁止，必须 RESTORE 与覆盖确认
+  ---
+  duration_ms: 0.992576
+  type: 'test'
+  ...
+# Subtest: 删除快照必须输入 DELETE，删除后列表与审计更新
+ok 25 - 删除快照必须输入 DELETE，删除后列表与审计更新
+  ---
+  duration_ms: 3.483749
+  type: 'test'
+  ...
+# Subtest: backrest 只读检测、配置脱敏与本地快照读取
+ok 26 - backrest 只读检测、配置脱敏与本地快照读取
+  ---
+  duration_ms: 1.911352
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3626.149642

@@ -43,6 +43,8 @@ fnbox 是运行在飞牛 fnOS 应用中心沙箱内的 NAS 管理面板，面向
 
 - 授权目录浏览、在线文本编辑、上传、下载、复制、移动和删除预演。
 - 计划任务、配置备份、备份恢复和执行历史。
+- restic 快照备份支持本地/SFTP/WebDAV/S3 仓库、AES-256-GCM 密码密文、备份预演、保留策略、快照文件树、临时目录恢复与抽样 SHA-256 校验；原路径恢复和快照删除均需显式确认。
+- backrest 仅只读检测进程、配置与本地仓库快照，不写入其数据库、配置或调度计划。
 - 文件路径经过 realpath 与授权根校验，避免越权访问。
 
 ### 网络、安全与远程终端
@@ -146,6 +148,10 @@ wizard_ai_enabled=false
 wizard_ai_provider=none
 wizard_admin_password=<至少 8 位>
 ```
+
+### 从 1.2.0 升级到 1.3.0
+
+1.3.0 在备份页新增 restic 快照备份子视图，旧 JSON 配置备份保持不变。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.3.0 FPK；`restic-repos.json`、`restic-jobs.json`、运行记录和临时恢复目录位于数据目录，升级不会删除。restic 能力依赖 Docker 与 `restic/restic:0.18.1` 镜像；无 Docker 时页面会降级为未启用，不影响旧配置备份。
 
 ### 从 1.0.0 升级到 1.1.0
 

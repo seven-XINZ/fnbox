@@ -24,6 +24,12 @@ import { ask, AiMessage } from './ai/provider.js';
 import { startTaskScheduler, createTask, updateTask, deleteTask, runTask } from './domain/tasks.js';
 import { listTasks, listRuns } from './domain/tasks-store.js';
 import { listBackups, createBackup, verifyBackup } from './domain/backups.js';
+import {
+  getResticRuntime, listResticRepos, createResticRepo, updateResticRepo, deleteResticRepo,
+  initResticRepo, testResticRepo, listResticJobs, createResticJob, updateResticJob, deleteResticJob,
+  dryRunResticBackup, runResticBackup, unlockResticRepo, listResticSnapshots, listResticSnapshotTree,
+  deleteResticSnapshot, restoreResticSnapshot, listResticRuns, listResticRestores, detectBackrest,
+} from './domain/restic-backup.js';
 import { AI_TOOLS } from './ai/tools.js';
 import { startAuthorization, finishAuthorization, status as t5Status, revoke as t5Revoke, systemInfo as t5SystemInfo } from './adapters/t5.js';
 import { status as nativeStatus, readDomain, listActions, execute as nativeExecute, DOMAINS as NATIVE_DOMAINS } from './adapters/native.js';
@@ -932,6 +938,84 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (backupVerify && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p);
     ok(res, verifyBackup(decodeURIComponent(backupVerify[1]!), p.username)); return;
+  }
+
+  if (pathname.startsWith('/api/v1/restic/')) {
+    requireAdmin(p);
+    if (pathname === '/api/v1/restic/status' && method === 'GET') {
+      ok(res, { runtime: await getResticRuntime(), repos: listResticRepos(), jobs: listResticJobs(), runs: listResticRuns(), restores: listResticRestores() }); return;
+    }
+    if (pathname === '/api/v1/restic/repos' && method === 'GET') { ok(res, { repos: listResticRepos() }); return; }
+    if (pathname === '/api/v1/restic/repos' && method === 'POST') {
+      verifyCsrf(req, p); const b = await body(req);
+      ok(res, { repo: createResticRepo(b as unknown as Parameters<typeof createResticRepo>[0], p.username) }); return;
+    }
+    const resticRepoMatch = pathname.match(/^\/api\/v1\/restic\/repos\/([^/]+)(?:\/(init|test|unlock))?$/);
+    if (resticRepoMatch) {
+      const id = decodeURIComponent(resticRepoMatch[1]!);
+      const action = resticRepoMatch[2];
+      if (method === 'PATCH' && !action) {
+        verifyCsrf(req, p); const b = await body(req);
+        ok(res, { repo: updateResticRepo(id, b as unknown as Parameters<typeof updateResticRepo>[1], p.username) }); return;
+      }
+      if (method === 'DELETE' && !action) {
+        verifyCsrf(req, p);
+        ok(res, deleteResticRepo(id, p.username)); return;
+      }
+      if (method === 'POST' && action === 'init') {
+        verifyCsrf(req, p); ok(res, { repo: await initResticRepo(id, p.username) }); return;
+      }
+      if (method === 'POST' && action === 'test') {
+        verifyCsrf(req, p); ok(res, { repo: await testResticRepo(id, p.username) }); return;
+      }
+      if (method === 'POST' && action === 'unlock') {
+        verifyCsrf(req, p); ok(res, await unlockResticRepo(id, p.username)); return;
+      }
+    }
+    if (pathname === '/api/v1/restic/jobs' && method === 'GET') { ok(res, { jobs: listResticJobs() }); return; }
+    if (pathname === '/api/v1/restic/jobs' && method === 'POST') {
+      verifyCsrf(req, p); const b = await body(req);
+      ok(res, { job: createResticJob(b as unknown as Parameters<typeof createResticJob>[0], p.username) }); return;
+    }
+    const resticJobMatch = pathname.match(/^\/api\/v1\/restic\/jobs\/([^/]+)(?:\/(dry-run|run))?$/);
+    if (resticJobMatch) {
+      const id = decodeURIComponent(resticJobMatch[1]!);
+      const action = resticJobMatch[2];
+      if (method === 'PATCH' && !action) {
+        verifyCsrf(req, p); const b = await body(req);
+        ok(res, { job: updateResticJob(id, b as unknown as Parameters<typeof updateResticJob>[1], p.username) }); return;
+      }
+      if (method === 'DELETE' && !action) {
+        verifyCsrf(req, p); ok(res, deleteResticJob(id, p.username)); return;
+      }
+      if (method === 'POST' && action === 'dry-run') {
+        verifyCsrf(req, p); ok(res, await dryRunResticBackup(id, p.username)); return;
+      }
+      if (method === 'POST' && action === 'run') {
+        verifyCsrf(req, p); ok(res, await runResticBackup(id, p.username)); return;
+      }
+    }
+    const resticSnapshotsMatch = pathname.match(/^\/api\/v1\/restic\/repos\/([^/]+)\/snapshots$/);
+    if (resticSnapshotsMatch && method === 'GET') {
+      ok(res, { snapshots: await listResticSnapshots(decodeURIComponent(resticSnapshotsMatch[1]!)) }); return;
+    }
+    const resticTreeMatch = pathname.match(/^\/api\/v1\/restic\/repos\/([^/]+)\/snapshots\/([^/]+)\/tree$/);
+    if (resticTreeMatch && method === 'GET') {
+      const subPath = url.searchParams.get('path') ?? '';
+      ok(res, { nodes: await listResticSnapshotTree(decodeURIComponent(resticTreeMatch[1]!), decodeURIComponent(resticTreeMatch[2]!), subPath) }); return;
+    }
+    const resticSnapshotDeleteMatch = pathname.match(/^\/api\/v1\/restic\/repos\/([^/]+)\/snapshots\/([^/]+)$/);
+    if (resticSnapshotDeleteMatch && method === 'DELETE') {
+      verifyCsrf(req, p); const b = await body(req).catch(() => ({} as Record<string, unknown>));
+      ok(res, await deleteResticSnapshot(decodeURIComponent(resticSnapshotDeleteMatch[1]!), decodeURIComponent(resticSnapshotDeleteMatch[2]!), String(b.confirm ?? ''), p.username)); return;
+    }
+    if (pathname === '/api/v1/restic/restore' && method === 'POST') {
+      verifyCsrf(req, p); const b = await body(req);
+      ok(res, await restoreResticSnapshot(b as unknown as Parameters<typeof restoreResticSnapshot>[0], p.username)); return;
+    }
+    if (pathname === '/api/v1/restic/runs' && method === 'GET') { ok(res, { runs: listResticRuns() }); return; }
+    if (pathname === '/api/v1/restic/restores' && method === 'GET') { ok(res, { restores: listResticRestores() }); return; }
+    if (pathname === '/api/v1/restic/backrest' && method === 'GET') { ok(res, await detectBackrest()); return; }
   }
 
   if (pathname === '/api/v1/dashboard/live' && method === 'GET') { ok(res, await getDashboardLive()); return; }

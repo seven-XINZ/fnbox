@@ -519,6 +519,134 @@
           "geoSource",
           "degraded"
         ]
+      },
+
+      "ResticRuntime": {
+        "type": "object",
+        "required": ["available", "mode", "image", "reason"],
+        "properties": {
+          "available": { "type": "boolean" },
+          "mode": { "type": "string", "enum": ["docker", "unavailable"] },
+          "image": { "type": "string" },
+          "reason": { "type": "string" },
+          "dockerVersion": { "type": "string" }
+        }
+      },
+      "ResticRepo": {
+        "type": "object",
+        "required": ["id", "name", "type", "location", "hasPassword", "passwordMasked", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["local", "sftp", "webdav", "s3"] },
+          "location": { "type": "string" },
+          "username": { "type": "string" },
+          "accessKeyId": { "type": "string" },
+          "hasPassword": { "type": "boolean" },
+          "passwordMasked": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "lastTestAt": { "type": ["string", "null"], "format": "date-time" },
+          "lastTestStatus": { "type": ["string", "null"], "enum": ["success", "failed", null] },
+          "lastTestError": { "type": "string" }
+        }
+      },
+      "ResticJob": {
+        "type": "object",
+        "required": ["id", "repoId", "name", "paths", "excludes", "keepDaily", "keepWeekly", "keepMonthly", "compression", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "repoId": { "type": "string" },
+          "name": { "type": "string" },
+          "paths": { "type": "array", "items": { "type": "string" } },
+          "excludes": { "type": "array", "items": { "type": "string" } },
+          "keepDaily": { "type": "integer", "minimum": 0, "maximum": 3650 },
+          "keepWeekly": { "type": "integer", "minimum": 0, "maximum": 3650 },
+          "keepMonthly": { "type": "integer", "minimum": 0, "maximum": 3650 },
+          "compression": { "type": "string", "enum": ["auto", "off", "max"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "lastRunAt": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "ResticSnapshot": {
+        "type": "object",
+        "required": ["id", "shortId", "time", "hostname", "paths", "tags"],
+        "properties": {
+          "id": { "type": "string" },
+          "shortId": { "type": "string" },
+          "time": { "type": "string", "format": "date-time" },
+          "hostname": { "type": "string" },
+          "paths": { "type": "array", "items": { "type": "string" } },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "size": { "type": ["integer", "null"] },
+          "files": { "type": ["integer", "null"] }
+        }
+      },
+      "ResticDryRun": {
+        "type": "object",
+        "required": ["repoId", "paths", "excludes", "fileCount", "totalBytes", "durationMs", "command", "output", "sourceWalkFallback"],
+        "properties": {
+          "repoId": { "type": "string" },
+          "jobId": { "type": "string" },
+          "paths": { "type": "array", "items": { "type": "string" } },
+          "excludes": { "type": "array", "items": { "type": "string" } },
+          "fileCount": { "type": "integer" },
+          "totalBytes": { "type": "integer" },
+          "durationMs": { "type": "integer" },
+          "command": { "type": "array", "items": { "type": "string" } },
+          "output": { "type": "string" },
+          "sourceWalkFallback": { "type": "boolean" }
+        }
+      },
+      "ResticBackupResult": {
+        "type": "object",
+        "required": ["repoId", "jobId", "snapshotId", "shortId", "filesNew", "filesChanged", "totalBytesProcessed", "durationMs", "output"],
+        "properties": {
+          "repoId": { "type": "string" },
+          "jobId": { "type": "string" },
+          "snapshotId": { "type": "string" },
+          "shortId": { "type": "string" },
+          "filesNew": { "type": "integer" },
+          "filesChanged": { "type": "integer" },
+          "totalBytesProcessed": { "type": "integer" },
+          "durationMs": { "type": "integer" },
+          "retention": { "type": "object" },
+          "output": { "type": "string" }
+        }
+      },
+      "ResticRestoreResult": {
+        "type": "object",
+        "required": ["repoId", "snapshotId", "mode", "restoreDir", "fileCount", "totalBytes", "sampled", "matched", "mismatches", "durationMs", "verified", "output"],
+        "properties": {
+          "repoId": { "type": "string" },
+          "snapshotId": { "type": "string" },
+          "mode": { "type": "string", "enum": ["temp", "original"] },
+          "restoreDir": { "type": "string" },
+          "fileCount": { "type": "integer" },
+          "totalBytes": { "type": "integer" },
+          "sampled": { "type": "integer" },
+          "matched": { "type": "integer" },
+          "mismatches": { "type": "array", "items": { "type": "string" } },
+          "durationMs": { "type": "integer" },
+          "verified": { "type": "boolean" },
+          "reason": { "type": "string" },
+          "output": { "type": "string" }
+        }
+      },
+      "BackrestStatus": {
+        "type": "object",
+        "required": ["running", "detectedAt", "processes", "repos", "readOnly", "note"],
+        "properties": {
+          "running": { "type": "boolean" },
+          "detectedAt": { "type": "string", "format": "date-time" },
+          "processes": { "type": "array", "items": { "type": "string" } },
+          "configPath": { "type": "string" },
+          "config": { "type": "object" },
+          "repos": { "type": "array", "items": { "type": "object" } },
+          "readOnly": { "type": "boolean", "enum": [true] },
+          "note": { "type": "string" }
+        }
       }
     },
     "responses": {
@@ -533,6 +661,315 @@
     }
   },
   "paths": {
+    "/api/v1/restic/status": {
+      "get": {
+        "tags": ["restic"],
+        "summary": "restic 运行时、仓库、任务与最近记录",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/repos": {
+      "get": {
+        "tags": ["restic"],
+        "summary": "restic 仓库列表",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "post": {
+        "tags": ["restic"],
+        "summary": "创建 restic 仓库配置",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/repos/{id}": {
+      "patch": {
+        "tags": ["restic"],
+        "summary": "更新 restic 仓库配置",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "delete": {
+        "tags": ["restic"],
+        "summary": "删除 restic 仓库配置",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/repos/{id}/init": {
+      "post": {
+        "tags": ["restic"],
+        "summary": "初始化 restic 仓库",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/repos/{id}/test": {
+      "post": {
+        "tags": ["restic"],
+        "summary": "检测 restic 仓库连接",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/repos/{id}/unlock": {
+      "post": {
+        "tags": ["restic"],
+        "summary": "清理 restic 残留锁",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/jobs": {
+      "get": {
+        "tags": ["restic"],
+        "summary": "restic 备份任务列表",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "post": {
+        "tags": ["restic"],
+        "summary": "创建 restic 备份任务",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/jobs/{id}": {
+      "patch": {
+        "tags": ["restic"],
+        "summary": "更新 restic 备份任务",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "delete": {
+        "tags": ["restic"],
+        "summary": "删除 restic 备份任务",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/jobs/{id}/dry-run": {
+      "post": {
+        "tags": ["restic"],
+        "summary": "restic 备份预演",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/jobs/{id}/run": {
+      "post": {
+        "tags": ["restic"],
+        "summary": "立即执行 restic 备份",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/repos/{id}/snapshots": {
+      "get": {
+        "tags": ["restic"],
+        "summary": "restic 快照列表",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/repos/{id}/snapshots/{sid}/tree": {
+      "get": {
+        "tags": ["restic"],
+        "summary": "restic 快照只读文件树",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/repos/{id}/snapshots/{sid}": {
+      "delete": {
+        "tags": ["restic"],
+        "summary": "删除 restic 快照",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/restore": {
+      "post": {
+        "tags": ["restic"],
+        "summary": "恢复 restic 快照到临时目录或原路径",
+        "security": [{ "gateway": [] }],
+          "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/restic/backrest": {
+      "get": {
+        "tags": ["restic"],
+        "summary": "backrest 只读状态",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
     "/api/v1/session": {
       "get": {
         "operationId": "session",

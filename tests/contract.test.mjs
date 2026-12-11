@@ -96,3 +96,53 @@ test('任务 C：ip2region 离线库与城市聚合进入 OpenAPI、服务端和
     assert.ok(api.includes(fn), `前端 API 缺少 ${fn}`);
   }
 });
+
+test('任务 B：restic/backrest 接口、OpenAPI 与备份页子视图进入契约', () => {
+  const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
+  const expected = [
+    ['/api/v1/restic/status', ['get']],
+    ['/api/v1/restic/repos', ['get', 'post']],
+    ['/api/v1/restic/repos/{id}', ['patch', 'delete']],
+    ['/api/v1/restic/repos/{id}/init', ['post']],
+    ['/api/v1/restic/repos/{id}/test', ['post']],
+    ['/api/v1/restic/repos/{id}/unlock', ['post']],
+    ['/api/v1/restic/jobs', ['get', 'post']],
+    ['/api/v1/restic/jobs/{id}', ['patch', 'delete']],
+    ['/api/v1/restic/jobs/{id}/dry-run', ['post']],
+    ['/api/v1/restic/jobs/{id}/run', ['post']],
+    ['/api/v1/restic/repos/{id}/snapshots', ['get']],
+    ['/api/v1/restic/repos/{id}/snapshots/{sid}/tree', ['get']],
+    ['/api/v1/restic/repos/{id}/snapshots/{sid}', ['delete']],
+    ['/api/v1/restic/restore', ['post']],
+    ['/api/v1/restic/backrest', ['get']],
+  ];
+  for (const [path, methods] of expected) {
+    assert.ok(spec.paths[path], `缺少 OpenAPI 路径 ${path}`);
+    for (const method of methods) assert.ok(spec.paths[path][method], `缺少 ${method} ${path}`);
+  }
+  for (const schema of ['ResticRepo', 'ResticJob', 'ResticSnapshot', 'ResticRestoreResult', 'BackrestStatus']) {
+    assert.ok(spec.components.schemas[schema], `缺少 schema ${schema}`);
+  }
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const route of [
+    '/api/v1/restic/status',
+    '/api/v1/restic/repos',
+    '/api/v1/restic/jobs',
+    'resticSnapshotsMatch',
+    '/api/v1/restic/restore',
+    '/api/v1/restic/backrest',
+  ]) assert.ok(server.includes(route), `服务端缺少路由 ${route}`);
+  const tasksPage = fs.readFileSync('web/src/pages/TasksPage.vue', 'utf8');
+  for (const token of ['ResticBackupPanel', 'restic 快照备份', 'backupView']) {
+    assert.ok(tasksPage.includes(token), `备份页缺少 ${token}`);
+  }
+  const panel = fs.readFileSync('web/src/pages/backups/ResticBackupPanel.vue', 'utf8');
+  for (const token of ['restic 备份未启用', '新建仓库', '预演', '恢复演练', 'DELETE', 'RESTORE', 'backrest 只读状态', 'AES-256-GCM']) {
+    assert.ok(panel.includes(token), `restic 面板缺少 ${token}`);
+  }
+  assert.ok(!panel.includes('/vol1/'), 'restic 面板不应硬编码 /vol1 示例路径');
+  const api = fs.readFileSync('web/src/api/restic-backup.ts', 'utf8');
+  for (const fn of ['fetchResticStatus', 'createResticRepo', 'dryRunResticJob', 'runResticJob', 'restoreResticSnapshot', 'deleteResticSnapshot', 'fetchBackrestStatus']) {
+    assert.ok(api.includes(fn), `前端 API 缺少 ${fn}`);
+  }
+});

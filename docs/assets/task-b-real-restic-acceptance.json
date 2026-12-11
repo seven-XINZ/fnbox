@@ -1,0 +1,251 @@
+{
+  "session": {
+    "status": 200,
+    "csrf": true
+  },
+  "status": {
+    "runtime": {
+      "available": true,
+      "mode": "docker",
+      "image": "restic/restic:0.18.1",
+      "dockerVersion": "27.0.0-fake",
+      "reason": ""
+    },
+    "repos": [],
+    "jobs": [],
+    "runs": [],
+    "restores": []
+  },
+  "repoCreate": {
+    "status": 200,
+    "repo": {
+      "id": "repo_8260fee0ade18eb2",
+      "name": "验收本地仓库",
+      "type": "local",
+      "location": "/tmp/fnbox-task-b-accept/repo",
+      "createdAt": "2026-12-11T17:30:18.314Z",
+      "updatedAt": "2026-12-11T17:30:18.314Z",
+      "lastTestAt": null,
+      "lastTestStatus": null,
+      "hasPassword": true,
+      "passwordMasked": "••••••••"
+    }
+  },
+  "repoInit": {
+    "status": 200,
+    "repo": {
+      "id": "repo_8260fee0ade18eb2",
+      "name": "验收本地仓库",
+      "type": "local",
+      "location": "/tmp/fnbox-task-b-accept/repo",
+      "createdAt": "2026-12-11T17:30:18.314Z",
+      "updatedAt": "2026-12-11T17:30:21.272Z",
+      "lastTestAt": "2026-12-11T17:30:21.272Z",
+      "lastTestStatus": "success",
+      "lastTestError": "",
+      "hasPassword": true,
+      "passwordMasked": "••••••••"
+    }
+  },
+  "rootPathRejected": {
+    "status": 400,
+    "error": {
+      "code": "FNBOX_BAD_REQUEST",
+      "message": "预演拒绝 root 专属路径：/root",
+      "hint": "fnbox 以 package 非 root 身份运行；请选择已授权可读目录，避免 /root、/etc、/usr、/var/lib 等系统路径",
+      "retriable": false
+    }
+  },
+  "jobCreate": {
+    "status": 200,
+    "job": {
+      "id": "job_32ef176d14913bfe",
+      "repoId": "repo_8260fee0ade18eb2",
+      "name": "验收备份任务",
+      "paths": [
+        "/tmp/fnbox-task-b-accept/source"
+      ],
+      "excludes": [
+        "*.tmp"
+      ],
+      "keepDaily": 7,
+      "keepWeekly": 4,
+      "keepMonthly": 6,
+      "compression": "max",
+      "createdAt": "2026-12-11T17:30:21.281Z",
+      "updatedAt": "2026-12-11T17:30:21.281Z",
+      "lastRunAt": null
+    }
+  },
+  "dryRun": {
+    "repoId": "repo_8260fee0ade18eb2",
+    "jobId": "job_32ef176d14913bfe",
+    "paths": [
+      "/tmp/fnbox-task-b-accept/source"
+    ],
+    "excludes": [
+      "*.tmp"
+    ],
+    "fileCount": 2,
+    "totalBytes": 49,
+    "durationMs": 845,
+    "command": [
+      "docker",
+      "run",
+      "restic/restic:0.18.1",
+      "backup",
+      "/tmp/fnbox-task-b-accept/source",
+      "--json",
+      "--tag",
+      "fnbox",
+      "--tag",
+      "job:job_32ef176d14913bfe",
+      "--dry-run",
+      "--compression",
+      "max",
+      "--exclude",
+      "*.tmp"
+    ],
+    "output": "{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"total_bytes\":49,\"bytes_done\":49,\"current_files\":[\"/tmp/fnbox-task-b-accept/source/sub/b.txt\"]}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"summary\",\"files_new\":2,\"files_changed\":0,\"files_unmodified\":0,\"dirs_new\":4,\"dirs_changed\":0,\"dirs_unmodified\":0,\"data_blobs\":2,\"tree_blobs\":5,\"data_added\":2260,\"data_added_packed\":1770,\"total_files_processed\":2,\"total_bytes_processed\":49,\"total_duration\":0.682029318,\"backup_start\":\"2026-12-12T01:30:21.405086164+08:00\",\"backup_end\":\"2026-12-12T01:30:22.087115222+08:00\",\"snapshot_id\":\"24b5f3baa961416f298504f87c9f085e65399e597c5bf9c4a571f70bbc45f1f2\",\"dry_run\":true}\n",
+    "sourceWalkFallback": false
+  },
+  "backup": {
+    "repoId": "repo_8260fee0ade18eb2",
+    "jobId": "job_32ef176d14913bfe",
+    "snapshotId": "38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039",
+    "shortId": "38d1f831",
+    "filesNew": 2,
+    "filesChanged": 0,
+    "totalBytesProcessed": 49,
+    "durationMs": 1958,
+    "retention": {
+      "output": "[{\"tags\":null,\"host\":\"vefaas-dms23hn6-u44leo3b3u-dce27p8222tr7cg0pd0g-sandbox\",\"paths\":[\"/tmp/fnbox-task-b-accept/source\"],\"keep\":[{\"time\":\"2026-12-12T01:30:22.259467682+08:00\",\"tree\":\"47afd307c89c12ae39afcb1c6ff0133ef9cd614f6ea1d5e933398a7b7d57551e\",\"paths\":[\"/tmp/fnbox-task-b-accept/source\"],\"hostname\":\"vefaas-dms23hn6-u44leo3b3u-dce27p8222tr7cg0pd0g-sandbox\",\"username\":\"user\",\"uid\":1234,\"gid\":1234,\"excludes\":[\"*.tmp\"],\"tags\":[\"fnbox\",\"job:job_32ef176d14913bfe\"],\"program_version\":\"restic 0.18.1\",\"summary\":{\"backup_start\":\"2026-12-12T01:30:22.259467682+08:00\",\"backup_end\":\"2026-12-12T01:30:23.151763584+08:00\",\"files_new\":2,\"files_changed\":0,\"files_unmodified\":0,\"dirs_new\":4,\"dirs_changed\":0,\"dirs_unmodified\":0,\"data_blobs\":2,\"tree_blobs\":5,\"data_added\":2260,\"data_added_packed\":1770,\"total_files_processed\":2,\"total_bytes_processed\":49},\"id\":\"38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039\",\"short_id\":\"38d1f831\"}],\"remove\":null,\"reasons\":[{\"snapshot\":{\"time\":\"2026-12-12T01:30:22.259467682+08:00\",\"tree\":\"47afd307c89c12ae39afcb1c6ff0133ef9cd614f6ea1d5e933398a7b7d57551e\",\"paths\":[\"/tmp/fnbox-task-b-accept/source\"],\"hostname\":\"vefaas-dms23hn6-u44leo3b3u-dce27p8222tr7cg0pd0g-sandbox\",\"username\":\"user\",\"uid\":1234,\"gid\":1234,\"excludes\":[\"*.tmp\"],\"tags\":[\"fnbox\",\"job:job_32ef176d14913bfe\"],\"program_version\":\"restic 0.18.1\",\"summary\":{\"backup_start\":\"2026-12-12T01:30:22.259467682+08:00\",\"backup_end\":\"2026-12-12T01:30:23.151763584+08:00\",\"files_new\":2,\"files_changed\":0,\"files_unmodified\":0,\"dirs_new\":4,\"dirs_changed\":0,\"dirs_unmodified\":0,\"data_blobs\":2,\"tree_blobs\":5,\"data_added\":2260,\"data_added_packed\":1770,\"total_files_processed\":2,\"total_bytes_processed\":49},\"id\":\"38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039\",\"short_id\":\"38d1f831\"},\"matches\":[\"daily snapshot\",\"weekly snapshot\",\"monthly snapshot\"]}]}]\n"
+    },
+    "output": "{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"summary\",\"files_new\":2,\"files_changed\":0,\"files_unmodified\":0,\"dirs_new\":4,\"dirs_changed\":0,\"dirs_unmodified\":0,\"data_blobs\":2,\"tree_blobs\":5,\"data_added\":2260,\"data_added_packed\":1770,\"total_files_processed\":2,\"total_bytes_processed\":49,\"total_duration\":0.892295701,\"backup_start\":\"2026-12-12T01:30:22.259467682+08:00\",\"backup_end\":\"2026-12-12T01:30:23.151763584+08:00\",\"snapshot_id\":\"38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039\"}\n"
+  },
+  "snapshotsAfterBackup": [
+    {
+      "id": "38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039",
+      "shortId": "38d1f831",
+      "time": "2026-12-12T01:30:22.259467682+08:00",
+      "hostname": "vefaas-dms23hn6-u44leo3b3u-dce27p8222tr7cg0pd0g-sandbox",
+      "paths": [
+        "/tmp/fnbox-task-b-accept/source"
+      ],
+      "tags": [
+        "fnbox",
+        "job:job_32ef176d14913bfe"
+      ],
+      "size": 49,
+      "files": 6
+    }
+  ],
+  "restore": {
+    "repoId": "repo_8260fee0ade18eb2",
+    "snapshotId": "38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039",
+    "mode": "temp",
+    "restoreDir": "/tmp/fnbox-task-b-accept/var/restic/restore/38d1f831-1797010225516",
+    "fileCount": 2,
+    "totalBytes": 49,
+    "sampled": 1,
+    "matched": 1,
+    "mismatches": [],
+    "durationMs": 923,
+    "verified": true,
+    "output": "{\"message_type\":\"summary\",\"total_files\":6,\"files_restored\":6,\"total_bytes\":49,\"bytes_restored\":49}\n"
+  },
+  "restoreIndependentCompare": [
+    {
+      "restored": "tmp/fnbox-task-b-accept/source/a.txt",
+      "source": "a.txt",
+      "exists": true,
+      "sha256Match": true
+    },
+    {
+      "restored": "tmp/fnbox-task-b-accept/source/sub/b.txt",
+      "source": "sub/b.txt",
+      "exists": true,
+      "sha256Match": true
+    }
+  ],
+  "interruptedLock": {
+    "lockFiles": [
+      "7d27487212c4db1d73dd8b81ad34e568efbe3130e68edf644e081e5d7029c7b5"
+    ],
+    "locksAfterKill": [
+      "7d27487212c4db1d73dd8b81ad34e568efbe3130e68edf644e081e5d7029c7b5"
+    ]
+  },
+  "unlock": {
+    "repoId": "repo_8260fee0ade18eb2",
+    "output": "successfully removed 1 locks\n",
+    "durationMs": 686
+  },
+  "locksAfterUnlock": [],
+  "rerunAfterUnlock": {
+    "repoId": "repo_8260fee0ade18eb2",
+    "jobId": "job_32ef176d14913bfe",
+    "snapshotId": "129c8eb2876d8a99f0d77cc32d57004c40805dfcbeffbba7e15f1d73c2ee4fe9",
+    "shortId": "129c8eb2",
+    "filesNew": 0,
+    "filesChanged": 0,
+    "totalBytesProcessed": 49,
+    "durationMs": 2130,
+    "retention": {
+      "output": "d\":\"38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039\",\"short_id\":\"38d1f831\"}],\"remove\":null,\"reasons\":[{\"snapshot\":{\"time\":\"2026-12-12T01:30:27.890325416+08:00\",\"parent\":\"38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039\",\"tree\":\"b31bf7fa913d885649d50caabdf056957e3676c60034b3bdec88734da6b94804\",\"paths\":[\"/tmp/fnbox-task-b-accept/source\"],\"hostname\":\"vefaas-dms23hn6-u44leo3b3u-dce27p8222tr7cg0pd0g-sandbox\",\"username\":\"user\",\"uid\":1234,\"gid\":1234,\"excludes\":[\"*.tmp\"],\"tags\":[\"fnbox\",\"job:job_32ef176d14913bfe\"],\"program_version\":\"restic 0.18.1\",\"summary\":{\"backup_start\":\"2026-12-12T01:30:27.890325416+08:00\",\"backup_end\":\"2026-12-12T01:30:28.763222039+08:00\",\"files_new\":0,\"files_changed\":0,\"files_unmodified\":2,\"dirs_new\":0,\"dirs_changed\":3,\"dirs_unmodified\":1,\"data_blobs\":0,\"tree_blobs\":3,\"data_added\":1112,\"data_added_packed\":885,\"total_files_processed\":2,\"total_bytes_processed\":49},\"id\":\"129c8eb2876d8a99f0d77cc32d57004c40805dfcbeffbba7e15f1d73c2ee4fe9\",\"short_id\":\"129c8eb2\"},\"matches\":[\"daily snapshot\",\"weekly snapshot\",\"monthly snapshot\"]},{\"snapshot\":{\"time\":\"2026-12-12T01:30:22.259467682+08:00\",\"tree\":\"47afd307c89c12ae39afcb1c6ff0133ef9cd614f6ea1d5e933398a7b7d57551e\",\"paths\":[\"/tmp/fnbox-task-b-accept/source\"],\"hostname\":\"vefaas-dms23hn6-u44leo3b3u-dce27p8222tr7cg0pd0g-sandbox\",\"username\":\"user\",\"uid\":1234,\"gid\":1234,\"excludes\":[\"*.tmp\"],\"tags\":[\"fnbox\",\"job:job_32ef176d14913bfe\"],\"program_version\":\"restic 0.18.1\",\"summary\":{\"backup_start\":\"2026-12-12T01:30:22.259467682+08:00\",\"backup_end\":\"2026-12-12T01:30:23.151763584+08:00\",\"files_new\":2,\"files_changed\":0,\"files_unmodified\":0,\"dirs_new\":4,\"dirs_changed\":0,\"dirs_unmodified\":0,\"data_blobs\":2,\"tree_blobs\":5,\"data_added\":2260,\"data_added_packed\":1770,\"total_files_processed\":2,\"total_bytes_processed\":49},\"id\":\"38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039\",\"short_id\":\"38d1f831\"},\"matches\":[\"oldest daily snapshot\",\"oldest weekly snapshot\",\"oldest monthly snapshot\"]}]}]\n"
+    },
+    "output": "{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"status\",\"percent_done\":1,\"total_files\":2,\"files_done\":2,\"total_bytes\":49,\"bytes_done\":49}\n{\"message_type\":\"summary\",\"files_new\":0,\"files_changed\":0,\"files_unmodified\":2,\"dirs_new\":0,\"dirs_changed\":3,\"dirs_unmodified\":1,\"data_blobs\":0,\"tree_blobs\":3,\"data_added\":1112,\"data_added_packed\":885,\"total_files_processed\":2,\"total_bytes_processed\":49,\"total_duration\":0.872896433,\"backup_start\":\"2026-12-12T01:30:27.890325416+08:00\",\"backup_end\":\"2026-12-12T01:30:28.763222039+08:00\",\"snapshot_id\":\"129c8eb2876d8a99f0d77cc32d57004c40805dfcbeffbba7e15f1d73c2ee4fe9\"}\n"
+  },
+  "deleteWrongConfirm": {
+    "status": 412,
+    "error": {
+      "code": "FNBOX_PRECONDITION",
+      "message": "删除快照必须输入确认词 DELETE",
+      "hint": "",
+      "retriable": false
+    }
+  },
+  "deleteSnapshot": {
+    "deleted": "129c8eb2876d8a99f0d77cc32d57004c40805dfcbeffbba7e15f1d73c2ee4fe9",
+    "snapshots": [
+      {
+        "id": "38d1f8312fcff18e1935386e391c6d08f93d398cea6ddab6437b9e2ae2a99039",
+        "shortId": "38d1f831",
+        "time": "2026-12-12T01:30:22.259467682+08:00",
+        "hostname": "vefaas-dms23hn6-u44leo3b3u-dce27p8222tr7cg0pd0g-sandbox",
+        "paths": [
+          "/tmp/fnbox-task-b-accept/source"
+        ],
+        "tags": [
+          "fnbox",
+          "job:job_32ef176d14913bfe"
+        ],
+        "size": 49,
+        "files": 6
+      }
+    ],
+    "repoBytes": 3492
+  },
+  "backrest": {
+    "running": false,
+    "detectedAt": "2026-12-11T17:30:34.077Z",
+    "processes": [],
+    "repos": [],
+    "readOnly": true,
+    "note": "fnbox 仅只读检测 backrest 进程、配置与本地仓库快照；不会写入 backrest 数据库、配置或调度计划。"
+  },
+  "passwordStorage": {
+    "sealed": "v1:Ch7sUnJY0N9FJnnk:GoebMBV6-dRNDTb_yBIFYg:WWCOMarjteL8RWUr",
+    "containsPlaintext": false,
+    "hasPasswordField": false
+  },
+  "auditActions": [
+    "restic.repo.create",
+    "restic.repo.init",
+    "restic.backup.dry-run",
+    "restic.backup",
+    "restic.restore",
+    "restic.repo.unlock",
+    "restic.snapshot.delete"
+  ]
+}
