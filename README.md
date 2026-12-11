@@ -149,6 +149,10 @@ wizard_ai_provider=none
 wizard_admin_password=<至少 8 位>
 ```
 
+### 从 1.3.0 升级到 1.3.1
+
+1.3.1 修复 Node 22 下 fnpack 外部源域名同步的 DNS lookup 回调兼容问题。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.3.1 FPK；`fnpack-sources.json`、`sources/` 缓存和 restic 数据均位于数据目录，升级不会删除。
+
 ### 从 1.2.0 升级到 1.3.0
 
 1.3.0 在备份页新增 restic 快照备份子视图，旧 JSON 配置备份保持不变。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.3.0 FPK；`restic-repos.json`、`restic-jobs.json`、运行记录和临时恢复目录位于数据目录，升级不会删除。restic 能力依赖 Docker 与 `restic/restic:0.18.1` 镜像；无 Docker 时页面会降级为未启用，不影响旧配置备份。

@@ -18,7 +18,7 @@ function packagedVersion(): string {
     } catch { /* keep walking up */ }
     dir = path.dirname(dir);
   }
-  return '1.3.0';
+  return '1.3.1';
 }
 export const APP_VERSION = packagedVersion();
 export const APP_DEST = env('TRIM_APPDEST', process.cwd());

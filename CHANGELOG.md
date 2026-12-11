@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1 — 2026-12-12
+
+### fnpack 外部源同步热修
+
+- 修复 Node 22 自定义 DNS lookup 在 `options.all=true` 时仍按单地址回调导致的 `Invalid IP address: undefined`；现在按 Node 契约返回地址数组，非 all 模式保持单地址回调。
+- 新增 `createSafeLookup` all/单地址双模式单元测试；全量 113/113、UI 体检 100/100。
+
 ## 1.3.0 — 2026-12-12
 
 ### restic/backrest 备份同步
