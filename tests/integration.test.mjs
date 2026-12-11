@@ -18,7 +18,7 @@ function cookieFrom(res) {
 async function req(p, opt = {}, csrf = '') {
   const headers = { 'x-trim-userid': '1000', 'x-trim-username': 'seven', 'x-trim-isadmin': '1', ...(cookie ? { cookie } : {}), ...(opt.headers ?? {}) };
   if (csrf) headers['x-fnbox-csrf'] = csrf;
-  if (opt.body) headers['content-type'] = 'application/json';
+  if (opt.body && !opt.headers?.['content-type']) headers['content-type'] = 'application/json';
   const r = await fetch(`${base}${p}`, { ...opt, headers });
   const sc = r.headers.get('set-cookie'); if (sc) cookie = cookieFrom(r);
   return { r, j: await r.json() };
@@ -177,4 +177,50 @@ test('fnpack 源 CRUD、同步、缓存与安装预览路由', async () => {
   } finally {
     await new Promise((resolve) => mock.close(resolve));
   }
+});
+
+test('任务 C：ipdb 状态、聚合、设置校验与损坏导入', async () => {
+  const status = await req('/api/v1/access-map/ipdb/status');
+  assert.equal(status.r.status, 200);
+  assert.ok(['ip2region', 'country-fallback', 'unavailable'].includes(status.j.data.mode));
+  assert.ok(Array.isArray(status.j.data.files));
+
+  const aggregates = await req('/api/v1/access-map/aggregates?range=24h&decision=all&page=1&pageSize=20');
+  assert.equal(aggregates.r.status, 200, JSON.stringify(aggregates.j));
+  assert.equal(aggregates.j.data.range, '24h');
+  assert.ok(Array.isArray(aggregates.j.data.cities));
+  assert.equal(typeof aggregates.j.data.totalRecords, 'number');
+
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const badSettings = await req('/api/v1/access-map/ipdb/settings', {
+    method: 'PATCH',
+    body: JSON.stringify({ v4Url: 'ftp://example.com/xdb', v4Sha256: 'abc' }),
+  }, csrf);
+  assert.equal(badSettings.r.status, 400);
+
+  const validSettings = await req('/api/v1/access-map/ipdb/settings', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      v4Url: 'http://127.0.0.1:1/ip2region_v4.xdb',
+      v4Sha256: 'a'.repeat(64),
+      v6Url: '',
+      v6Sha256: '',
+    }),
+  }, csrf);
+  assert.equal(validSettings.r.status, 200, JSON.stringify(validSettings.j));
+  assert.equal(validSettings.j.data.settings.v4Sha256, 'a'.repeat(64));
+
+  const badImport = await req('/api/v1/access-map/ipdb/import?version=4', {
+    method: 'POST',
+    body: Buffer.from('not-an-xdb'),
+    headers: { 'content-type': 'application/octet-stream' },
+  }, csrf);
+  assert.equal(badImport.r.status, 400);
+
+  const missingCsrf = await req('/api/v1/access-map/ipdb/settings', {
+    method: 'PATCH',
+    body: JSON.stringify({ v4Url: '', v4Sha256: '' }),
+  });
+  assert.equal(missingCsrf.r.status, 403);
 });

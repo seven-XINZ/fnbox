@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "data": {
+    "dir": "/home/user/Doubao/chats/90371666548994/.fnbox-c-ui-tmp/test-data-corrupt/ipdb",
+    "mode": "country-fallback",
+    "degraded": true,
+    "checkedAt": "2026-12-11T16:46:39.922Z",
+    "files": [
+      {
+        "name": "ip2region_v4.xdb",
+        "path": "/home/user/Doubao/chats/90371666548994/.fnbox-c-ui-tmp/test-data-corrupt/ipdb/ip2region_v4.xdb",
+        "ipVersion": null,
+        "structureVersion": null,
+        "createdAt": null,
+        "bytes": 19,
+        "sha256": null,
+        "loaded": false,
+        "error": "xdb 头读取不完整"
+      }
+    ],
+    "settings": {
+      "v4Url": "",
+      "v4Sha256": "",
+      "v6Url": "",
+      "v6Sha256": "",
+      "updatedAt": null
+    }
+  }
+}

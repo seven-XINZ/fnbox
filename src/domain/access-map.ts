@@ -5,7 +5,9 @@ import net from 'node:net';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { promisify } from 'node:util';
 import { getFnosFlowAudit, getFnosIpBlockerSnapshot, type FnosIpBlockerSnapshot } from './fnos-firewall.js';
-import { isPrivateOrLoopback, lookupGeoIp, type GeoIpInfo } from './geoip.js';
+import { isPrivateOrLoopback } from './geoip.js';
+import { lookupIpGeo, getIpdbStatus } from '../core/ip2region.js';
+import { parseAccessLogLine, parseAccessLogText } from './access-log-parser.js';
 import { execOnPrivilegedSshHost } from './ssh-exec.js';
 
 const execFileAsync = promisify(execFile);
@@ -43,6 +45,11 @@ export interface AccessIpRecord {
   country?: string | undefined;
   countryName?: string | undefined;
   region?: string | undefined;
+  province?: string | undefined;
+  city?: string | undefined;
+  isp?: string | undefined;
+  countryCode?: string | undefined;
+  degraded?: boolean | undefined;
   lat?: number | null | undefined;
   lon?: number | null | undefined;
   geoSource?: string | undefined;
@@ -71,6 +78,12 @@ export interface AccessMapSnapshot {
     history: boolean;
     geo: string;
     animation: boolean;
+    ipdb?: {
+      mode: string;
+      degraded: boolean;
+      checkedAt: string;
+      files: Array<{ name: string; ipVersion: number | null; loaded: boolean; error: string }>;
+    };
     home: { lat: number; lon: number; label: string };
   };
 }
@@ -286,11 +299,16 @@ async function enrichBlocker(map: Map<string, AccessIpRecord>, uid: string, now:
 async function enrichGeo(map: Map<string, AccessIpRecord>): Promise<void> {
   const publicRecords = [...map.values()].filter((r) => r.scope === 'public' && !r.country).slice(0, 500);
   await Promise.all(publicRecords.map(async (record) => {
-    const geo = await lookupGeoIp(record.ip);
+    const geo = await lookupIpGeo(record.ip);
     if (geo) {
       record.country = geo.country;
       record.countryName = geo.countryName;
-      record.region = geo.region;
+      record.region = geo.province ?? geo.countryName;
+      record.province = geo.province;
+      record.city = geo.city;
+      record.isp = geo.isp;
+      record.countryCode = geo.countryCode;
+      record.degraded = geo.degraded;
       record.lat = geo.lat;
       record.lon = geo.lon;
       record.geoSource = geo.source;
@@ -363,15 +381,33 @@ async function collectHostLogSources(map: Map<string, AccessIpRecord>, now: stri
   for (const item of HOST_LOG_FILES) {
     try {
       const text = readTail(item.path);
-      const ips = extractIps(text, 500);
-      for (const ip of ips) {
-        const record = ensureRecord(map, ip, now);
-        if (!record.sources.includes('host-log')) record.sources.push('host-log');
-        record.eventCount += 1;
-        record.lastSeen = now;
-        addEvent(record, { at: now, source: 'host-log', action: 'access-log', detail: item.label });
+      const entries = parseAccessLogText(text, item.label, 500);
+      if (entries.length) {
+        for (const entry of entries) {
+          const record = ensureRecord(map, entry.ip, now);
+          if (!record.sources.includes('host-log')) record.sources.push('host-log');
+          record.eventCount += 1;
+          const eventAt = entry.ts ?? now;
+          record.lastSeen = eventAt > record.lastSeen ? eventAt : record.lastSeen;
+          addEvent(record, {
+            at: eventAt,
+            source: 'host-log',
+            action: entry.decision === 'unknown' ? 'access-log' : entry.decision,
+            detail: `${item.label}${entry.decision === 'unknown' ? '' : ` · ${entry.decision}`}`,
+          });
+        }
+        readable.push(`${item.label} ${entries.length}`);
+      } else {
+        const ips = extractIps(text, 500);
+        for (const ip of ips) {
+          const record = ensureRecord(map, ip, now);
+          if (!record.sources.includes('host-log')) record.sources.push('host-log');
+          record.eventCount += 1;
+          record.lastSeen = now;
+          addEvent(record, { at: now, source: 'host-log', action: 'access-log', detail: item.label });
+        }
+        readable.push(`${item.label} ${ips.length}`);
       }
-      readable.push(`${item.label} ${ips.length}`);
     } catch (error) {
       unavailable.push(`${item.label}(${error instanceof Error && 'code' in error ? String((error as NodeJS.ErrnoException).code) : '不可读'})`);
     }
@@ -556,7 +592,7 @@ async function enrichFnosFlow(map: Map<string, AccessIpRecord>, uid: string, now
   }
 }
 
-export async function getAccessMap(uid: string, query: URLSearchParams): Promise<AccessMapSnapshot> {
+export async function collectAccessMapRecords(uid: string): Promise<{ records: AccessIpRecord[]; sourceCoverage: AccessSourceCoverage[]; now: string }> {
   const now = new Date().toISOString();
   const map = new Map<string, AccessIpRecord>();
   const procCount = await collectProcConnections(map, now);
@@ -582,12 +618,16 @@ export async function getAccessMap(uid: string, query: URLSearchParams): Promise
     hostLogCoverage
   ];
   for (const record of map.values()) record.sourceCoverage = sourceCoverage;
+  return { records: [...map.values()], sourceCoverage, now };
+}
 
+export async function getAccessMap(uid: string, query: URLSearchParams): Promise<AccessMapSnapshot> {
+  const { records: allRecords, sourceCoverage, now } = await collectAccessMapRecords(uid);
   const source = query.get('source') ?? '';
   const status = query.get('status') ?? '';
   const q = query.get('q')?.trim().toLowerCase() ?? '';
   const includeOutbound = query.get('includeOutbound') === '1';
-  let records = [...map.values()];
+  let records = [...allRecords];
   if (!includeOutbound) records = records.filter((r) => !r.directions.length || !r.directions.every((d) => d === 'outbound'));
   if (source) records = records.filter((r) => r.sources.includes(source));
   if (status === 'blocked') records = records.filter((r) => r.blocked);
@@ -598,17 +638,24 @@ export async function getAccessMap(uid: string, query: URLSearchParams): Promise
   records.sort((a, b) => b.activeConnections - a.activeConnections || b.eventCount - a.eventCount || b.lastSeen.localeCompare(a.lastSeen));
   records = records.slice(0, 1000);
 
+  const ipdb = await getIpdbStatus();
   return {
     at: now,
-    total: map.size,
+    total: allRecords.length,
     filtered: records.length,
     records,
     sources: sourceCoverage,
     meta: {
       range: query.get('range') ?? 'live',
       history: false,
-      geo: 'offline-geoip-country',
+      geo: ipdb.mode === 'ip2region' ? 'ip2region' : 'offline-geoip-country',
       animation: true,
+      ipdb: {
+        mode: ipdb.mode,
+        degraded: ipdb.degraded,
+        checkedAt: ipdb.checkedAt,
+        files: ipdb.files.map((file) => ({ name: file.name, ipVersion: file.ipVersion, loaded: file.loaded, error: file.error })),
+      },
       home: {
         lat: Number.isFinite(Number(process.env.FNBOX_MAP_HOME_LAT)) ? Number(process.env.FNBOX_MAP_HOME_LAT) : 30.5728,
         lon: Number.isFinite(Number(process.env.FNBOX_MAP_HOME_LON)) ? Number(process.env.FNBOX_MAP_HOME_LON) : 104.0668,

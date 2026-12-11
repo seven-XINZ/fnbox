@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "data": {
+    "dir": "/home/user/Doubao/chats/90371666548994/.fnbox-c-ui-tmp/test-data/ipdb",
+    "mode": "ip2region",
+    "degraded": false,
+    "checkedAt": "2026-12-11T16:44:37.015Z",
+    "files": [
+      {
+        "name": "ip2region_v4.xdb",
+        "path": "/home/user/Doubao/chats/90371666548994/.fnbox-c-ui-tmp/test-data/ipdb/ip2region_v4.xdb",
+        "ipVersion": 4,
+        "structureVersion": 3,
+        "createdAt": "2026-11-24T06:15:17.000Z",
+        "bytes": 11123858,
+        "sha256": "a29fb3e8b204dfdf45b9bc082e12845b5eaac18cd467849d2888baa9fde383c8",
+        "loaded": true,
+        "error": ""
+      },
+      {
+        "name": "ip2region_v6.xdb",
+        "path": "/home/user/Doubao/chats/90371666548994/.fnbox-c-ui-tmp/test-data/ipdb/ip2region_v6.xdb",
+        "ipVersion": 6,
+        "structureVersion": 3,
+        "createdAt": "2026-11-12T02:18:23.000Z",
+        "bytes": 37283761,
+        "sha256": "1f0be1ffbbc3e4eeef10f354e01355f22f57ec649a496a17fd602539f3d384c1",
+        "loaded": true,
+        "error": ""
+      }
+    ],
+    "settings": {
+      "v4Url": "",
+      "v4Sha256": "",
+      "v6Url": "",
+      "v6Sha256": "",
+      "updatedAt": null
+    }
+  }
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "ip": "114.114.114.114",
+    "family": "ipv4",
+    "scope": "public",
+    "country": "中国",
+    "countryName": "中国",
+    "lat": null,
+    "lon": null,
+    "source": "ip2region-v4",
+    "degraded": false,
+    "province": "江苏省",
+    "city": "南京市",
+    "isp": "南京新锋信息",
+    "countryCode": "CN"
+  },
+  {
+    "ip": "240e:3b7:3272:d8d0:db09:c067:8d59:539e",
+    "family": "ipv6",
+    "scope": "public",
+    "country": "中国",
+    "countryName": "中国",
+    "lat": null,
+    "lon": null,
+    "source": "ip2region-v6",
+    "degraded": false,
+    "province": "广东省",
+    "city": "深圳市",
+    "isp": "电信",
+    "countryCode": "CN"
+  },
+  {
+    "ip": "192.168.3.20",
+    "family": "ipv4",
+    "scope": "lan",
+    "country": "内网",
+    "countryName": "内网/本机",
+    "lat": null,
+    "lon": null,
+    "source": "local",
+    "degraded": false
+  },
+  {
+    "ip": "203.0.113.250",
+    "family": "ipv4",
+    "scope": "unknown",
+    "country": "未知",
+    "countryName": "未知",
+    "lat": null,
+    "lon": null,
+    "source": "unknown",
+    "degraded": true
+  },
+  {
+    "ip": "127.0.0.1",
+    "family": "ipv4",
+    "scope": "loopback",
+    "country": "内网",
+    "countryName": "内网/本机",
+    "lat": null,
+    "lon": null,
+    "source": "local",
+    "degraded": false
+  }
+]

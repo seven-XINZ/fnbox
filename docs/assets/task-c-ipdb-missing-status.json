@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "data": {
+    "dir": "/home/user/Doubao/chats/90371666548994/.fnbox-c-ui-tmp/test-data-missing/ipdb",
+    "mode": "country-fallback",
+    "degraded": true,
+    "checkedAt": "2026-12-11T16:45:44.717Z",
+    "files": [],
+    "settings": {
+      "v4Url": "",
+      "v4Sha256": "",
+      "v6Url": "",
+      "v6Sha256": "",
+      "updatedAt": null
+    }
+  }
+}

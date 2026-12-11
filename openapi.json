@@ -201,6 +201,324 @@
           "confirm": { "type": "string", "enum": ["APPLY"] },
           "adminPassword": { "type": "string", "format": "password" }
         }
+      },
+      "IpdbStatus": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ip2region",
+              "country-fallback",
+              "unavailable"
+            ]
+          },
+          "degraded": {
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IpdbFileStatus"
+            }
+          },
+          "settings": {
+            "$ref": "#/components/schemas/IpdbSettings"
+          }
+        },
+        "required": [
+          "dir",
+          "mode",
+          "degraded",
+          "checkedAt",
+          "files",
+          "settings"
+        ]
+      },
+      "IpdbFileStatus": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "ipVersion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              4,
+              6,
+              null
+            ]
+          },
+          "structureVersion": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "loaded": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "ipVersion",
+          "structureVersion",
+          "createdAt",
+          "bytes",
+          "sha256",
+          "loaded",
+          "error"
+        ]
+      },
+      "IpdbSettings": {
+        "type": "object",
+        "properties": {
+          "v4Url": {
+            "type": "string"
+          },
+          "v4Sha256": {
+            "type": "string"
+          },
+          "v6Url": {
+            "type": "string"
+          },
+          "v6Sha256": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "v4Url",
+          "v4Sha256",
+          "v6Url",
+          "v6Sha256",
+          "updatedAt"
+        ]
+      },
+      "AccessAggregateResult": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": [
+              "24h",
+              "7d",
+              "30d"
+            ]
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalRecords": {
+            "type": "integer"
+          },
+          "matchedRecords": {
+            "type": "integer"
+          },
+          "unknownCount": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "totalCities": {
+            "type": "integer"
+          },
+          "cities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessCityAggregate"
+            }
+          },
+          "cityKey": {
+            "type": "string"
+          },
+          "city": {
+            "$ref": "#/components/schemas/AccessCityAggregate"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessIpDetail"
+            }
+          }
+        },
+        "required": [
+          "range",
+          "generatedAt",
+          "totalRecords",
+          "matchedRecords",
+          "unknownCount",
+          "page",
+          "pageSize",
+          "totalCities",
+          "cities"
+        ]
+      },
+      "AccessCityAggregate": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "province": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "isp": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "allow": {
+            "type": "integer"
+          },
+          "deny": {
+            "type": "integer"
+          },
+          "unknown": {
+            "type": "integer"
+          },
+          "ips": {
+            "type": "integer"
+          },
+          "lastSeen": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "country",
+          "province",
+          "city",
+          "isp",
+          "total",
+          "allow",
+          "deny",
+          "unknown",
+          "ips",
+          "lastSeen"
+        ]
+      },
+      "AccessIpDetail": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "countryName": {
+            "type": "string"
+          },
+          "province": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "isp": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "deny",
+              "unknown"
+            ]
+          },
+          "eventCount": {
+            "type": "integer"
+          },
+          "lastSeen": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "geoSource": {
+            "type": "string"
+          },
+          "degraded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ip",
+          "country",
+          "countryName",
+          "decision",
+          "eventCount",
+          "lastSeen",
+          "sources",
+          "ports",
+          "geoSource",
+          "degraded"
+        ]
       }
     },
     "responses": {
@@ -13980,6 +14298,422 @@
           "404": { "$ref": "#/components/responses/ErrorResponse" },
           "409": { "$ref": "#/components/responses/ErrorResponse" },
           "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/access-map/ipdb/status": {
+      "get": {
+        "tags": [
+          "access"
+        ],
+        "summary": "读取 ip2region 离线库状态",
+        "security": [
+          {
+            "gateway": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IpdbStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "503": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/api/v1/access-map/ipdb/import": {
+      "post": {
+        "tags": [
+          "access"
+        ],
+        "summary": "导入 ip2region xdb 文件",
+        "security": [
+          {
+            "gateway": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                4,
+                6
+              ]
+            }
+          },
+          {
+            "name": "X-Fnbox-Csrf",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "$ref": "#/components/schemas/IpdbStatus"
+                        },
+                        "bytes": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "503": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/api/v1/access-map/ipdb/settings": {
+      "patch": {
+        "tags": [
+          "access"
+        ],
+        "summary": "保存 ip2region URL 与 SHA256 更新配置",
+        "security": [
+          {
+            "gateway": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Fnbox-Csrf",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IpdbSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "settings": {
+                          "$ref": "#/components/schemas/IpdbSettings"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "503": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/api/v1/access-map/ipdb/update": {
+      "post": {
+        "tags": [
+          "access"
+        ],
+        "summary": "按配置下载并校验更新 ip2region 库",
+        "security": [
+          {
+            "gateway": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Fnbox-Csrf",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      4,
+                      6
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "503": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/api/v1/access-map/aggregates": {
+      "get": {
+        "tags": [
+          "access"
+        ],
+        "summary": "访问记录城市聚合与 IP 下钻",
+        "security": [
+          {
+            "gateway": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d"
+              ]
+            }
+          },
+          {
+            "name": "decision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "allow",
+                "deny",
+                "unknown"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AccessAggregateResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "409": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "503": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
         }
       }
     }

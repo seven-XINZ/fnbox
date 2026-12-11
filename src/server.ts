@@ -44,7 +44,9 @@ import { getDockerOverview } from './domain/docker-overview.js';
 import { listDatabaseInstances, executeDatabaseQuery } from './domain/databases.js';
 import { detectFirewall, addFirewallRule, deleteFirewallRule } from './domain/firewall.js';
 import { getFnosFirewallSnapshot, getFnosIpBlockerSnapshot, deleteFnosDenyIps, deleteFnosAllowIps, addFnosDenyIps, addFnosAllowIps, saveFnosAutoBlockRule, validateIpList, setFnosFirewallEnabled, addFnosFirewallRule, probeFnosSecurityViaSsh } from './domain/fnos-firewall.js';
-import { getAccessMap, trackAppRequest } from './domain/access-map.js';
+import { getAccessMap, trackAppRequest, collectAccessMapRecords } from './domain/access-map.js';
+import { aggregateAccessRecords } from './domain/access-aggregation.js';
+import { getIpdbStatus, importIpdbFile, saveIpdbSettings, updateIpdbFromSettings, initIpdb } from './core/ip2region.js';
 import { getFnosNotifications } from './domain/fnos-notifications.js';
 import { getPortForwardSnapshot } from './domain/port-forwards.js';
 
@@ -522,6 +524,64 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (pathname === '/api/v1/access-map' && method === 'GET') {
     requireAdmin(p);
     ok(res, await getAccessMap(p.uid, url.searchParams)); return;
+  }
+  if (pathname === '/api/v1/access-map/ipdb/status' && method === 'GET') {
+    requireAdmin(p);
+    ok(res, await getIpdbStatus()); return;
+  }
+  if (pathname === '/api/v1/access-map/ipdb/import' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const requestedVersion = Number(url.searchParams.get('version') ?? '0');
+    const expectedVersion = requestedVersion === 4 || requestedVersion === 6 ? requestedVersion : undefined;
+    const ipdbDir = path.join(DATA_DIR, 'ipdb');
+    fs.mkdirSync(ipdbDir, { recursive: true, mode: 0o700 });
+    const uploadPath = path.join(ipdbDir, `upload-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.xdb`);
+    const bytes = await rawToFile(req, uploadPath);
+    if (bytes < 256) throw new AppError('FNBOX_BAD_REQUEST', 'xdb 文件过小', '选择有效的 ip2region xdb 文件');
+    try {
+      const buffer = fs.readFileSync(uploadPath);
+      const status = await importIpdbFile(buffer, expectedVersion);
+      const loaded = status.files.filter((file) => file.loaded);
+      audit(p.username, 'access.ipdb.import', 'ipdb', { bytes, version: expectedVersion ?? 'auto', loaded: loaded.map((file) => file.name), mode: status.mode });
+      ok(res, { status, bytes });
+    } finally {
+      try { fs.unlinkSync(uploadPath); } catch { /* 上传临时文件已清理 */ }
+    }
+    return;
+  }
+  if (pathname === '/api/v1/access-map/ipdb/settings' && method === 'PATCH') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const settings = saveIpdbSettings({
+      v4Url: String(b.v4Url ?? ''),
+      v4Sha256: String(b.v4Sha256 ?? ''),
+      v6Url: String(b.v6Url ?? ''),
+      v6Sha256: String(b.v6Sha256 ?? ''),
+    });
+    audit(p.username, 'access.ipdb.settings', 'ipdb', { v4Url: settings.v4Url, v6Url: settings.v6Url, updatedAt: settings.updatedAt });
+    ok(res, { settings }); return;
+  }
+  if (pathname === '/api/v1/access-map/ipdb/update' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const requestedVersion = Number(b.version ?? 0);
+    const version = requestedVersion === 4 || requestedVersion === 6 ? requestedVersion : undefined;
+    const results = await updateIpdbFromSettings(version);
+    audit(p.username, 'access.ipdb.update', 'ipdb', { results: results.map((item) => ({ version: item.version, bytes: item.bytes, sha256: item.sha256 })) });
+    ok(res, { results }); return;
+  }
+  if (pathname === '/api/v1/access-map/aggregates' && method === 'GET') {
+    requireAdmin(p);
+    const rangeValue = url.searchParams.get('range') ?? '24h';
+    const range = (['24h', '7d', '30d'].includes(rangeValue) ? rangeValue : '24h') as '24h' | '7d' | '30d';
+    const decisionValue = url.searchParams.get('decision') ?? 'all';
+    const decision = (['all', 'allow', 'deny', 'unknown'].includes(decisionValue) ? decisionValue : 'all') as 'all' | 'allow' | 'deny' | 'unknown';
+    const page = Number(url.searchParams.get('page') ?? '1');
+    const pageSize = Number(url.searchParams.get('pageSize') ?? '20');
+    const cityKey = url.searchParams.get('city') ?? undefined;
+    const collected = await collectAccessMapRecords(p.uid);
+    const result = await aggregateAccessRecords(collected.records, { range, decision, page, pageSize, cityKey });
+    ok(res, result); return;
   }
   if (pathname === '/api/v1/firewall/port-forwards' && method === 'GET') {
     requireAdmin(p);
@@ -1030,6 +1090,7 @@ function attachWebSocket(server: http.Server, prefix: string): void {
 
 function start(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  void initIpdb();
   startCollector(METRICS_INTERVAL_MS);
   startTaskScheduler();
   const soc = SOCKET_PATHS.map((sock) => {

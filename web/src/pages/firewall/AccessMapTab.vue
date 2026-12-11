@@ -1,8 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import OfflineAccessMap from '../../components/OfflineAccessMap.vue';
+import AccessCityAggregation from './AccessCityAggregation.vue';
+import IpdbManager from './IpdbManager.vue';
 import { fetchAccessMap, type AccessMapSnapshot } from '../../api/access-map';
 import { useAutoRefresh } from '../../composables/useAutoRefresh';
+
+type AccessMapView = 'live' | 'cities' | 'ipdb';
+const view = ref<AccessMapView>('live');
+const viewTabs: Array<{ id: AccessMapView; label: string }> = [
+  { id: 'live', label: '实时地图' },
+  { id: 'cities', label: '城市聚合' },
+  { id: 'ipdb', label: '离线库管理' },
+];
 
 const snapshot = ref<AccessMapSnapshot | null>(null);
 const loading = ref(false);
@@ -49,11 +59,24 @@ useAutoRefresh(() => load(true), 12_000, { immediate: true });
 <template>
   <div class="access-tab">
     <section class="card map-filter-card">
-      <div>
-        <h2>IP 访问地图</h2>
-        <p>聚合当前宿主连接、fnbox API 请求与飞牛 IP 防护名单；地图和归属地库均在本地运行，不加载在线瓦片。</p>
+      <div class="map-title-row">
+        <div>
+          <h2>IP 访问地图</h2>
+          <p>聚合当前宿主连接、fnbox API 请求与飞牛 IP 防护名单；地图和归属地库均在本地运行，不加载在线瓦片。</p>
+        </div>
+        <div class="view-tabs" role="tablist" aria-label="访问地图视图">
+          <button
+            v-for="tab in viewTabs"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            :aria-selected="view === tab.id"
+            :class="{ active: view === tab.id }"
+            @click="view = tab.id"
+          >{{ tab.label }}</button>
+        </div>
       </div>
-      <div class="filter-grid">
+      <div v-show="view === 'live'" class="filter-grid">
         <input v-model="q" class="input" placeholder="搜索 IP / 国家 / 端口" @keyup.enter="load()" />
         <select v-model="source" class="select" @change="load()">
           <option value="">全部来源</option>
@@ -70,26 +93,35 @@ useAutoRefresh(() => load(true), 12_000, { immediate: true });
       </div>
     </section>
 
-    <section class="source-grid">
-      <button v-for="item in snapshot?.sources ?? []" :key="item.source" type="button" class="card source-card" :class="{ ok: item.ok, active: source === item.source }" @click="toggleSource(item.source)">
-        <div class="source-head">
-          <b>{{ item.label }}</b>
-          <span class="state-pill" :class="item.ok ? 'ok' : 'muted'">{{ item.ok ? '已覆盖' : '未覆盖' }}</span>
-        </div>
-        <p>{{ item.detail }}</p>
-      </button>
-    </section>
+    <template v-if="view === 'live'">
+      <section class="source-grid">
+        <button v-for="item in snapshot?.sources ?? []" :key="item.source" type="button" class="card source-card" :class="{ ok: item.ok, active: source === item.source }" @click="toggleSource(item.source)">
+          <div class="source-head">
+            <b>{{ item.label }}</b>
+            <span class="state-pill" :class="item.ok ? 'ok' : 'muted'">{{ item.ok ? '已覆盖' : '未覆盖' }}</span>
+          </div>
+          <p>{{ item.detail }}</p>
+        </button>
+      </section>
 
-    <div v-if="error" class="card error-card"><b>访问地图读取失败</b><p>{{ error }}</p></div>
-    <OfflineAccessMap :records="records" :loading="loading" :error="error" :home="snapshot?.meta.home" />
+      <div v-if="error" class="card error-card"><b>访问地图读取失败</b><p>{{ error }}</p></div>
+      <OfflineAccessMap :records="records" :loading="loading" :error="error" :home="snapshot?.meta.home" />
+    </template>
+
+    <AccessCityAggregation v-else-if="view === 'cities'" />
+    <IpdbManager v-else />
   </div>
 </template>
 
 <style scoped>
 .access-tab { display: grid; gap: 16px; }
 .map-filter-card { padding: 16px; display: grid; gap: 14px; }
+.map-title-row { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .map-filter-card h2 { margin: 0 0 5px; font-size: 18px; }
 .map-filter-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.view-tabs { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); flex-wrap: wrap; }
+.view-tabs button { border: 0; background: transparent; color: var(--muted); padding: 8px 13px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 12px; white-space: nowrap; }
+.view-tabs button.active { background: var(--accent); color: #fff; }
 .filter-grid { display: grid; grid-template-columns: minmax(220px, 1.4fr) repeat(2, minmax(150px, .7fr)) auto; gap: 10px; align-items: center; }
 .input, .select { min-height: 38px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); color: var(--text); padding: 0 12px; box-sizing: border-box; }
 .check-field { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; white-space: nowrap; }

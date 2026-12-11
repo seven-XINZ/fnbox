@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "data": {
+    "range": "24h",
+    "generatedAt": "2026-12-11T16:48:14.737Z",
+    "totalRecords": 4,
+    "matchedRecords": 4,
+    "unknownCount": 2,
+    "page": 1,
+    "pageSize": 20,
+    "totalCities": 2,
+    "cities": [
+      {
+        "key": "内网|未知|未知|未知",
+        "country": "内网",
+        "province": "未知",
+        "city": "未知",
+        "isp": "未知",
+        "total": 2,
+        "allow": 0,
+        "deny": 0,
+        "unknown": 2,
+        "ips": 2,
+        "lastSeen": "2026-12-11T16:48:14.714Z"
+      },
+      {
+        "key": "未知|未知|未知|未知",
+        "country": "未知",
+        "province": "未知",
+        "city": "未知",
+        "isp": "未知",
+        "total": 2,
+        "allow": 0,
+        "deny": 0,
+        "unknown": 2,
+        "ips": 2,
+        "lastSeen": "2026-12-11T16:48:14.714Z"
+      }
+    ]
+  }
+}

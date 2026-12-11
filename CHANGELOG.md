@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-12
+
+### IP 访问地图离线化与城市聚合
+
+- 新增 `src/core/ip2region.ts`：内置 xdb 头解析、内存搜索器、IPv4/IPv6 查询、私网/环回识别、缺失与损坏降级、手动导入、URL + SHA256 更新和审计。
+- 离线库数据目录固定为 `/vol1/@appdata/fnbox/ipdb/`，支持 `ip2region_v4.xdb`、`ip2region_v6.xdb` 与兼容旧文件名；不把大体积 xdb 提交进 Git。
+- 新增 `src/domain/access-log-parser.ts` 与 `src/domain/access-aggregation.ts`：从现有宿主日志文本提取时间、IP 和放行/拦截线索，按国家/省/市/运营商聚合，支持 24h/7d/30d、决策过滤、城市下钻和 IP 明细分页。
+- `/map` 页面在不新增路由、不改变 35 个一级页面契约的前提下，增加“实时地图 / 城市聚合 / 离线库管理”三个子视图。
+- OpenAPI 新增 ipdb status/import/settings/update 与 aggregates 五个路径及六个 schema；新增固定 IP、损坏导入、10 万条聚合性能、集成和契约测试。
+
+## 1.1.0 — 2026-12-12
 
 ### 应用中心 fnpack 外部源
 

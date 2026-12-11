@@ -62,3 +62,37 @@ test('fnpack 外部源接口进入 OpenAPI 与服务端路由', () => {
     '/api/v1/appstore/fnpack-install/apply',
   ]) assert.ok(server.includes(route), `服务端缺少路由 ${route}`);
 });
+
+test('任务 C：ip2region 离线库与城市聚合进入 OpenAPI、服务端和前端', () => {
+  const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
+  const expected = [
+    ['/api/v1/access-map/ipdb/status', ['get']],
+    ['/api/v1/access-map/ipdb/import', ['post']],
+    ['/api/v1/access-map/ipdb/settings', ['patch']],
+    ['/api/v1/access-map/ipdb/update', ['post']],
+    ['/api/v1/access-map/aggregates', ['get']],
+  ];
+  for (const [path, methods] of expected) {
+    assert.ok(spec.paths[path], `缺少 OpenAPI 路径 ${path}`);
+    for (const method of methods) assert.ok(spec.paths[path][method], `缺少 ${method} ${path}`);
+  }
+  for (const schema of ['IpdbStatus', 'IpdbFileStatus', 'IpdbSettings', 'AccessAggregateResult', 'AccessCityAggregate', 'AccessIpDetail']) {
+    assert.ok(spec.components.schemas[schema], `缺少 schema ${schema}`);
+  }
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const route of [
+    '/api/v1/access-map/ipdb/status',
+    '/api/v1/access-map/ipdb/import',
+    '/api/v1/access-map/ipdb/settings',
+    '/api/v1/access-map/ipdb/update',
+    '/api/v1/access-map/aggregates',
+  ]) assert.ok(server.includes(route), `服务端缺少路由 ${route}`);
+  const tab = fs.readFileSync('web/src/pages/firewall/AccessMapTab.vue', 'utf8');
+  for (const token of ['实时地图', '城市聚合', '离线库管理', 'AccessCityAggregation', 'IpdbManager']) {
+    assert.ok(tab.includes(token), `访问地图页缺少 ${token}`);
+  }
+  const api = fs.readFileSync('web/src/api/access-map.ts', 'utf8');
+  for (const fn of ['fetchIpdbStatus', 'importIpdbFile', 'saveIpdbSettings', 'updateIpdb', 'fetchAccessAggregates']) {
+    assert.ok(api.includes(fn), `前端 API 缺少 ${fn}`);
+  }
+});
