@@ -1,0 +1,361 @@
+import crypto from 'node:crypto';
+import { PLAN_TTL_MS } from '../config.js';
+import { AppError } from '../core/errors.js';
+import { dataPath, readJson, writeJson, audit, change } from '../core/store.js';
+import { probe, clearCapabilityCache } from '../core/capabilities.js';
+import { docker } from '../adapters/t3.js';
+import { getSettings, saveSettings, publicSettings, Settings } from '../core/settings.js';
+import { hashPassword, verifyPassword } from '../core/password.js';
+import { t1 } from '../adapters/t1.js';
+import { safePath, movePath, copyPath } from '../core/fs-safe.js';
+import { createTask, updateTask, deleteTask, runTask } from './tasks.js';
+import { listTasks } from './tasks-store.js';
+import { createBackup, verifyBackup, listBackups } from './backups.js';
+import { moveToTrash, restoreTrash, purgeTrash, listTrash } from './files.js';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export interface Plan {
+  id: string; kind: string; target: string; params: Record<string, unknown>;
+  risk: Risk; summary: string; diff: unknown; impacts: string[]; etaSec: number;
+  rollback: string; actor: string; createdAt: string; expiresAt: string; resourceVersion: string; mobile?: boolean;
+  state: 'planned' | 'applied' | 'failed'; result?: unknown;
+}
+const FILE = dataPath('plans.json');
+let plans: Plan[] = readJson<Plan[]>(FILE, []);
+const IDEM_FILE = dataPath('idem.json');
+const idem = new Map<string, string>(Object.entries(readJson<Record<string, string>>(IDEM_FILE, {})));
+function persistIdem(): void {
+  const entries = [...idem.entries()].slice(-200);
+  writeJson(IDEM_FILE, Object.fromEntries(entries));
+}
+
+function persist(): void {
+  plans = plans.slice(-500);
+  writeJson(FILE, plans);
+}
+
+export type Risk = 'green' | 'yellow' | 'red' | 'black';
+interface RiskDef { risk: Risk; implemented: boolean }
+const risk = (r: Risk, implemented = false): RiskDef => ({ risk: r, implemented });
+const RISK: Record<string, RiskDef> = {
+  // legacy 2.x actions, still implemented
+  'docker.container.start': risk('yellow', true), 'docker.container.stop': risk('red', true), 'docker.container.restart': risk('red', true),
+  'alerts.ack': risk('green', true), 'alerts.close': risk('green', true), 'settings.update': risk('yellow', true),
+  'guard.add': risk('yellow', true), 'guard.remove': risk('green', true), 'files.deleteShared': risk('red', true), 'task.run': risk('green', true),
+  'alerts.rule.create': risk('yellow', true), 'alerts.rule.update': risk('yellow', true), 'alerts.rule.delete': risk('red', true),
+  'files.copy': risk('yellow', true), 'files.move': risk('yellow', true), 'files.delete': risk('red', true),
+  'docker.prune': risk('black', true), 'task.create': risk('yellow', true), 'task.update': risk('yellow', true), 'task.delete': risk('red', true),
+  'backup.create': risk('yellow', true), 'backup.verify': risk('green', true),
+  'files.restore': risk('yellow', true), 'files.purge': risk('red', true),
+  // container
+  'container.start': risk('yellow'), 'container.stop': risk('red'), 'container.restart': risk('yellow'),
+  'container.kill': risk('red'), 'container.rm': risk('red'), 'container.create': risk('red'),
+  'container.update': risk('red'), 'container.image.pull': risk('yellow'), 'container.image.remove': risk('red'),
+  'container.image.load': risk('yellow'), 'container.image.save': risk('yellow'), 'container.image.upgrade': risk('red'),
+  'container.image.cancel': risk('yellow'), 'container.prune': risk('black'),
+  // file
+  'file.mkdir': risk('yellow'), 'file.cp': risk('yellow'), 'file.mv': risk('yellow'), 'file.rename': risk('yellow'),
+  'file.rm': risk('red'), 'file.rm.dir': risk('red'), 'file.trash.restore': risk('yellow'), 'file.trash.clear': risk('black'),
+  'file.upload': risk('yellow'), 'file.download': risk('green'), 'file.share.add': risk('yellow'), 'file.share.del': risk('red'),
+  'file.fav.add': risk('green'), 'file.fav.del': risk('green'), 'file.acl.simulate': risk('green'),
+  // appcenter
+  'app.install': risk('red'), 'app.install-fpk': risk('black'), 'app.update': risk('red'), 'app.start': risk('yellow'),
+  'app.stop': risk('yellow'), 'app.restart': risk('yellow'), 'app.uninstall': risk('black'), 'app.config.set': risk('red'),
+  'app.auto-update': risk('yellow'),
+  // storage
+  'storage.pool.create': risk('black'), 'storage.pool.extend': risk('black'), 'storage.pool.resize': risk('black'),
+  'storage.pool.stop': risk('black'), 'storage.pool.umount': risk('black'), 'storage.pool.mount': risk('red'),
+  'storage.disk.add': risk('black'), 'storage.disk.remove': risk('black'), 'storage.disk.replace': risk('black'),
+  'storage.disk.format': risk('black'), 'storage.disk.eject': risk('red'), 'storage.disk.mount': risk('red'),
+  'storage.disk.umount': risk('red'),
+  // logs / network / power
+  'log.export': risk('green'), 'log.archive.get': risk('green'), 'log.archive.set': risk('yellow'), 'log.clear': risk('black'),
+  'ssh.enable': risk('black'), 'ssh.disable': risk('red'),
+  'power.reboot': risk('black'), 'power.poweroff': risk('black'),
+  // other
+  'backup.create/verify': risk('yellow'), 'guard.add/remove': risk('yellow'),
+};
+const KINDS = new Set(Object.keys(RISK));
+
+async function resourceVersion(kind: string, target: string): Promise<string> {
+  if (kind.startsWith('docker.')) {
+    const info = await docker.inspect(target);
+    return String(info.Id ?? '');
+  }
+  if (kind.startsWith('settings.')) return getSettings().updatedAt;
+  if (kind === 'alerts.rule.update' || kind === 'alerts.rule.delete') {
+    const rules = readJson<Array<Record<string, unknown>>>(dataPath('alert-rules.json'), []);
+    return String(rules.find((r) => String(r.id) === target)?.updatedAt ?? 'missing');
+  }
+  if (kind.startsWith('files.')) {
+    try { const st = fs.statSync(safePath(target)); return `${st.size}:${st.mtimeMs}`; } catch { return 'missing'; }
+  }
+  if (kind === 'docker.prune') return 'system';
+  if (kind === 'task.create') return 'new';
+  if (kind === 'task.update' || kind === 'task.delete' || kind === 'task.run') return String(listTasks().find((t) => t.id === target)?.updatedAt ?? 'missing');
+  if (kind === 'backup.create') return 'new';
+  if (kind === 'backup.verify') return String(listBackups().find((b) => b.id === target)?.at ?? 'missing');
+  if (kind === 'files.restore' || kind === 'files.purge') return String(listTrash().find((t) => t.id === target)?.at ?? 'missing');
+  return crypto.createHash('sha256').update(target).digest('hex').slice(0, 16);
+}
+
+export async function createPlan(input: { kind: string; target: string; params?: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean }): Promise<Plan> {
+  if (!KINDS.has(input.kind)) throw new AppError('FNBOX_BAD_REQUEST', `未知计划类型：${input.kind}`, '使用 /api/v1/plans/kinds 查看允许动作');
+  const caps = await probe();
+  if (input.kind.startsWith('docker.') && !caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 能力不可用', caps.t3.reason);
+  if (input.kind.startsWith('files.') && input.kind !== 'files.delete' && !caps.t1.ok) throw new AppError('FNBOX_CAPABILITY', '文件授权能力不可用', caps.t1.reason);
+  const idemId = input.idempotencyKey ? idem.get(input.idempotencyKey) : undefined;
+  if (idemId) {
+    const old = plans.find((p) => p.id === idemId);
+    if (old) return old;
+  }
+  const def = RISK[input.kind]!;
+  if (def.risk === 'black' && (!getSettings().experimental.black || input.mobile)) {
+    throw new AppError('FNBOX_FORBIDDEN', '黑级操作默认关闭', '在桌面端设置页显式开启实验能力后再执行；移动端永久禁用');
+  }
+  if (!def.implemented) throw new AppError('FNBOX_NOT_IMPLEMENTED', '该动作尚未接通', '3.0 的 T5 写能力落地后再开放');
+  const risk = def.risk;
+  const rv = await resourceVersion(input.kind, input.target);
+  const now = new Date();
+  const p: Plan = {
+    id: `PL-${now.toISOString().slice(0,10).replace(/-/g,'')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+    kind: input.kind, target: input.target, params: input.params ?? {}, risk,
+    summary: summaryOf(input.kind, input.target), diff: { target: input.target, params: input.params ?? {} },
+    impacts: impactsOf(input.kind, input.target), etaSec: input.kind.includes('restart') ? 15 : 5,
+    rollback: rollbackOf(input.kind, input.target), actor: input.actor,
+    createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + PLAN_TTL_MS).toISOString(),
+    resourceVersion: rv, state: 'planned', mobile: input.mobile === true,
+  };
+  plans.push(p);
+  persist();
+  if (input.idempotencyKey) { idem.set(input.idempotencyKey, p.id); persistIdem(); }
+  audit(input.actor, 'plan.create', p.target, { planId: p.id, kind: p.kind, risk: p.risk });
+  return p;
+}
+
+function helperT5(raw: Record<string, unknown>, patch: Partial<Settings>): void {
+  const cur = getSettings().t5;
+  const endpoint = typeof raw.t5Endpoint === 'string' ? raw.t5Endpoint.trim().slice(0, 300) : cur.endpoint;
+  const tierN = Number(raw.t5Tier ?? cur.tier);
+  patch.t5 = { endpoint, tier: [1, 2, 3].includes(tierN) ? tierN : 2 };
+}
+
+function summaryOf(kind: string, target: string): string {
+  const map: Record<string,string> = {
+    'docker.container.start': `启动容器 ${target}`, 'docker.container.stop': `停止容器 ${target}`,
+    'docker.container.restart': `重启容器 ${target}`, 'alerts.ack': `认领告警 ${target}`,
+    'alerts.close': `关闭告警 ${target}`, 'settings.update': '更新本地设置',
+    'guard.add': `加入防护名单 ${target}`, 'guard.remove': `移出防护名单 ${target}`,
+    'files.deleteShared': `删除共享授权 ${target}`, 'task.run': `立即运行任务 ${target}`,
+    'alerts.rule.create': '创建告警规则', 'alerts.rule.update': `更新告警规则 ${target}`, 'alerts.rule.delete': `删除告警规则 ${target}`,
+    'files.copy': `复制 ${target}`, 'files.move': `移动 ${target}`, 'files.delete': `删除 ${target}`,
+    'docker.prune': '清理悬空镜像与构建缓存', 'task.create': '创建计划任务', 'task.update': `更新任务 ${target}`,
+    'task.delete': `删除任务 ${target}`, 'backup.create': '创建配置备份', 'backup.verify': `验证备份 ${target}`,
+    'files.restore': `恢复 ${target}`, 'files.purge': `彻底删除 ${target}`,
+  };
+  return map[kind] ?? `${kind} ${target}`;
+}
+function impactsOf(kind: string, target: string): string[] {
+  if (kind === 'docker.container.stop') return [`容器 ${target} 的服务会中断`, '依赖该容器的站点/媒体链路会短暂不可用'];
+  if (kind === 'docker.container.restart') return [`容器 ${target} 会短暂重启`, '健康检查可能短暂失败'];
+  if (kind.startsWith('files.')) return [`目标路径 ${target} 将发生变更`, '仅限应用目录或已授权目录，越界会被拒绝'];
+  if (kind === 'files.delete') return [`${target} 将从磁盘删除`, '删除后无法从应用内恢复（除非有快照/备份）'];
+  if (kind.startsWith('alerts.rule.')) return ['后续告警评估会使用新规则'];
+  if (kind === 'docker.prune') return ['会删除未被容器使用的悬空镜像与构建缓存', '不会删除运行中容器的镜像层；释放空间以 Docker 返回为准'];
+  if (kind.startsWith('task.')) return ['任务由应用内串行执行器运行', '只支持体检、报告、能力探测与配置备份四类动作'];
+  if (kind === 'backup.create') return ['会在应用数据目录写入配置快照', '不包含媒体文件与宿主机系统数据'];
+  if (kind === 'backup.verify') return ['只做可读性与 JSON 抽样校验'];
+  if (kind === 'files.restore') return ['会把回收站条目移回原路径', '原路径已存在时会拒绝'];
+  return [`目标：${target}`];
+}
+function rollbackOf(kind: string, target: string): string {
+  if (kind === 'docker.container.stop') return `可再次启动 ${target}`;
+  if (kind === 'docker.container.restart') return '重启失败时检查容器日志与依赖';
+  if (kind === 'settings.update') return '旧设置会写入审计，可再次提交旧值';
+  if (kind === 'files.delete') return '无自动回滚；需从快照或备份恢复';
+  if (kind === 'docker.prune') return '清理不可恢复；需要镜像时可重新拉取';
+  if (kind === 'task.create') return '可在任务页删除该任务';
+  if (kind === 'task.delete') return '需重新创建任务';
+  if (kind === 'backup.create') return '备份快照保留在应用数据目录，可手动删除';
+  if (kind === 'files.purge') return '彻底删除后不可恢复';
+  if (kind === 'files.copy' || kind === 'files.move') return '反向复制/移动可恢复原位置';
+  return '无自动回滚点；结果会写变更账本';
+}
+
+export function getPlan(id: string): Plan {
+  const p = plans.find((x) => x.id === id);
+  if (!p) throw new AppError('FNBOX_NOT_FOUND', '计划不存在或已清理', '重新生成计划');
+  return p;
+}
+
+export async function applyPlan(id: string, input: { actor: string; expectedVersion: string; confirm?: string; adminPassword?: string }): Promise<Plan> {
+  const p = getPlan(id);
+  if (p.state === 'applied') return p;
+  if (Date.now() > Date.parse(p.expiresAt)) throw new AppError('FNBOX_CONFLICT', '计划已过期', '重新生成计划');
+  if (input.expectedVersion !== p.resourceVersion) throw new AppError('FNBOX_PRECONDITION', '资源版本已变化', '重新读取对象并生成新计划');
+  const def = RISK[p.kind];
+  if (!def) throw new AppError('FNBOX_PRECONDITION', '风险表已变更', '重新生成计划');
+  if (def.risk === 'black' && (p.mobile || !getSettings().experimental.black)) throw new AppError('FNBOX_FORBIDDEN', '黑级操作默认关闭', '仅桌面端且显式开启实验能力后可执行');
+  if (!def.implemented) throw new AppError('FNBOX_NOT_IMPLEMENTED', '该动作尚未接通', 'T5 写能力落地后再开放');
+  const caps = await probe();
+  if (p.kind.startsWith('docker.') && !caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 能力不可用', caps.t3.reason);
+  // 文件动作的边界由 safePath 校验：应用目录始终允许，授权目录仅在 T1 可用时存在。
+  if (p.risk === 'red') {
+    if ((input.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '高危动作需要确认词 APPLY', '确认影响清单后传入 confirm=APPLY');
+    // 管理员会话 + 确认词即可执行；不再依赖额外的应用口令。
+  }
+  let result: unknown = null;
+  let before: unknown = null;
+  if (p.kind === 'docker.container.start') result = await docker.start(p.target);
+  else if (p.kind === 'docker.container.stop') result = await docker.stop(p.target);
+  else if (p.kind === 'docker.container.restart') result = await docker.restart(p.target);
+  else if (p.kind === 'alerts.ack' || p.kind === 'alerts.close') {
+    const alerts = readJson<Array<Record<string, unknown>>>(dataPath('alerts.json'), []);
+    const found = alerts.find((a) => String(a.id) === p.target) ?? null;
+    before = found;
+    if (found) found.status = p.kind === 'alerts.ack' ? 'ack' : 'closed';
+    writeJson(dataPath('alerts.json'), alerts);
+    result = { updated: Boolean(before) };
+  } else if (p.kind === 'settings.update') {
+    before = publicSettings();
+    const raw = p.params as Record<string, unknown>;
+    const patch: Partial<Settings> = {};
+    if (raw.theme === 'auto' || raw.theme === 'light' || raw.theme === 'dark') patch.theme = raw.theme;
+    if (raw.density === 'comfortable' || raw.density === 'compact') patch.density = raw.density;
+    if (raw.accessMode === 'gateway' || raw.accessMode === 'port') patch.accessMode = raw.accessMode;
+    if (typeof raw.port === 'number' && raw.port >= 1024 && raw.port <= 65535) patch.port = raw.port;
+    const curAi = getSettings().ai;
+    const ai: Settings['ai'] = { ...curAi, fallback: { ...curAi.fallback } };
+    if (typeof raw.aiProvider === 'string' && ['none','local','openai-compatible'].includes(raw.aiProvider)) ai.provider = raw.aiProvider as typeof ai.provider;
+    if (typeof raw.aiName === 'string') ai.name = raw.aiName.trim().slice(0, 80);
+    if (typeof raw.aiBaseUrl === 'string') ai.baseUrl = raw.aiBaseUrl.trim().slice(0, 500);
+    if (typeof raw.aiModel === 'string') ai.model = raw.aiModel.trim().slice(0, 120);
+    if (typeof raw.aiApiKey === 'string' && raw.aiApiKey && !raw.aiApiKey.includes('•')) ai.apiKey = raw.aiApiKey.trim().slice(0, 500);
+    if (raw.aiEnabled !== undefined) ai.enabled = raw.aiEnabled === true || raw.aiEnabled === 'true' || raw.aiEnabled === 'on';
+    const fb = ai.fallback;
+    if (raw.fallbackEnabled !== undefined) fb.enabled = raw.fallbackEnabled === true || raw.fallbackEnabled === 'true' || raw.fallbackEnabled === 'on';
+    if (typeof raw.fallbackName === 'string') fb.name = raw.fallbackName.trim().slice(0, 80);
+    if (typeof raw.fallbackBaseUrl === 'string') fb.baseUrl = raw.fallbackBaseUrl.trim().slice(0, 500);
+    if (typeof raw.fallbackModel === 'string') fb.model = raw.fallbackModel.trim().slice(0, 120);
+    if (typeof raw.fallbackApiKey === 'string' && raw.fallbackApiKey && !raw.fallbackApiKey.includes('•')) fb.apiKey = raw.fallbackApiKey.trim().slice(0, 500);
+    patch.ai = ai;
+    if (raw.metricsDays !== undefined) patch.retention = { ...getSettings().retention, metricsDays: Math.max(1, Math.min(365, Number(raw.metricsDays) || 7)) };
+    if (raw.auditDays !== undefined) patch.retention = { ...getSettings().retention, auditDays: Math.max(1, Math.min(3650, Number(raw.auditDays) || 30)) };
+    const notify = { ...getSettings().notify };
+    if (raw.notifyEnabled !== undefined) notify.enabled = raw.notifyEnabled === true || raw.notifyEnabled === 'true' || raw.notifyEnabled === 'on';
+    if (typeof raw.webhookUrl === 'string') notify.webhookUrl = raw.webhookUrl.trim().slice(0, 1000);
+    patch.notify = notify;
+    const backup = { ...getSettings().backup };
+    if (raw.backupEnabled !== undefined) backup.enabled = raw.backupEnabled === true || raw.backupEnabled === 'true' || raw.backupEnabled === 'on';
+    if (typeof raw.backupPath === 'string') backup.path = raw.backupPath.trim().slice(0, 200);
+    if (raw.backupRetentionDays !== undefined) backup.retentionDays = Math.max(1, Math.min(3650, Number(raw.backupRetentionDays) || 30));
+    patch.backup = backup;
+    if (typeof raw.dockerDataRoot === 'string') {
+      const dir = raw.dockerDataRoot.trim().replace(/\/+$/, '');
+      if (!path.isAbsolute(dir) || dir.includes('..') || dir.includes('\0') || dir.length > 300) throw new AppError('FNBOX_BAD_REQUEST', '容器默认目录不合法', '只接受绝对路径，且不能包含 ..');
+      patch.dockerDataRoot = dir;
+    }
+    if (raw.experimentalT4 !== undefined) patch.experimental = { ...getSettings().experimental, t4: raw.experimentalT4 === true || raw.experimentalT4 === 'true' || raw.experimentalT4 === 'on' };
+    if (raw.experimentalBlack !== undefined) patch.experimental = { ...(patch.experimental ?? getSettings().experimental), black: raw.experimentalBlack === true || raw.experimentalBlack === 'true' || raw.experimentalBlack === 'on' };
+    if (typeof raw.t5Endpoint === 'string' || raw.t5Tier !== undefined) helperT5(raw, patch);
+    result = publicSettings();
+    saveSettings(patch);
+    clearCapabilityCache();
+    result = publicSettings();
+  } else if (p.kind.startsWith('alerts.rule.')) {
+    const file = dataPath('alert-rules.json');
+    const rules = readJson<Array<Record<string, unknown>>>(file, []);
+    before = rules.slice();
+    if (p.kind === 'alerts.rule.create') {
+      const id = `R-${Date.now().toString(36)}`;
+      rules.push({ id, ...p.params, enabled: p.params.enabled !== false, updatedAt: new Date().toISOString() });
+      result = { id };
+    } else {
+      const idx = rules.findIndex((r) => String(r.id) === p.target);
+      if (idx < 0) throw new AppError('FNBOX_NOT_FOUND', '告警规则不存在', '刷新后重试');
+      if (p.kind === 'alerts.rule.delete') rules.splice(idx, 1);
+      else rules[idx] = { ...rules[idx], ...p.params, id: p.target, updatedAt: new Date().toISOString() };
+      result = { id: p.target };
+    }
+    writeJson(file, rules);
+  } else if (p.kind === 'docker.prune') {
+    result = await docker.prune();
+  } else if (p.kind === 'task.create') {
+    result = createTask(p.params);
+  } else if (p.kind === 'task.update') {
+    result = updateTask(p.target, p.params);
+  } else if (p.kind === 'task.delete') {
+    deleteTask(p.target); result = { deleted: p.target };
+  } else if (p.kind === 'backup.create') {
+    result = createBackup(String(p.params.name ?? '配置备份'), input.actor);
+  } else if (p.kind === 'backup.verify') {
+    result = verifyBackup(p.target, input.actor);
+  } else if (p.kind.startsWith('files.')) {
+    const src = safePath(p.target);
+    const destRaw = String(p.params.dest ?? '');
+    const dest = destRaw ? safePath(destRaw, false) : '';
+    before = { path: src };
+    if (p.kind === 'files.copy') {
+      if (!dest) throw new AppError('FNBOX_BAD_REQUEST', '缺少目标路径', '传入 params.dest');
+      copyPath(src, dest);
+      result = { from: src, to: dest };
+    } else if (p.kind === 'files.move') {
+      if (!dest) throw new AppError('FNBOX_BAD_REQUEST', '缺少目标路径', '传入 params.dest');
+      movePath(src, dest);
+      result = { from: src, to: dest };
+    } else if (p.kind === 'files.delete') {
+      result = moveToTrash(src, input.actor);
+    }
+  } else if (p.kind === 'files.restore' || p.kind === 'files.purge') {
+    result = p.kind === 'files.restore' ? restoreTrash(p.target, input.actor) : purgeTrash(p.target, input.actor);
+  } else if (p.kind === 'guard.add' || p.kind === 'guard.remove') {
+    const file = dataPath('guard.json');
+    const list = readJson<Array<Record<string, unknown>>>(file, []);
+    before = list.slice();
+    const now = new Date().toISOString();
+    let next: Array<Record<string, unknown>>;
+    let recordType = 'IP';
+    let recordReason = '';
+    if (p.kind === 'guard.add') {
+      const entry = {
+        value: p.target,
+        type: String(p.params.type ?? 'IP').slice(0, 20),
+        reason: String(p.params.reason ?? '').slice(0, 200),
+        expiresAt: String(p.params.expiresAt ?? '').slice(0, 40),
+        ts: now
+      };
+      const idx = list.findIndex((x) => String(x.value) === p.target);
+      next = idx >= 0 ? list.slice() : [...list];
+      if (idx >= 0) next[idx] = { ...list[idx], ...entry };
+      else next.push(entry);
+      recordType = entry.type;
+      recordReason = entry.reason;
+    } else {
+      const removed = list.find((x) => String(x.value) === p.target);
+      recordType = String(p.params.type ?? removed?.type ?? 'IP');
+      recordReason = String(p.params.reason ?? removed?.reason ?? '');
+      next = list.filter((x) => String(x.value) !== p.target);
+    }
+    writeJson(file, next);
+    const recordFile = dataPath('guard-records.json');
+    const records = readJson<Array<Record<string, unknown>>>(recordFile, []);
+    records.push({ at: now, action: p.kind, type: recordType, value: p.target, actor: input.actor, reason: recordReason });
+    writeJson(recordFile, records.slice(-200));
+    result = { count: next.length };
+  } else if (p.kind === 'files.deleteShared') {
+    result = await t1.deleteShared(p.target);
+  } else if (p.kind === 'task.run') {
+    const task = listTasks().find((t) => t.id === p.target);
+    if (!task) throw new AppError('FNBOX_NOT_FOUND', '任务不存在', '刷新后重试');
+    result = await runTask(task, input.actor);
+  }
+  p.state = 'applied'; p.result = result;
+  persist();
+  change(input.actor, p.target, before, result, p.id);
+  audit(input.actor, 'plan.apply', p.target, { planId: p.id, kind: p.kind, risk: p.risk });
+  return p;
+}
+
+export function listPlans(): Plan[] { return plans.slice(-100).reverse(); }
+export function planKinds(): Array<{ kind: string; risk: Risk; implemented: boolean }> { return [...KINDS].map((kind) => ({ kind, risk: RISK[kind]!.risk, implemented: RISK[kind]!.implemented })); }

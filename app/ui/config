@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "fnbox.main": {
+      "title": "fnbox",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/fnbox",
+      "gatewaySocket": "app.sock",
+      "url": "/app/fnbox",
+      "allUsers": true,
+      "feature": { "app": { "navigationStyle": "default", "backgroundColor": "F6F7F9", "pageOrientation": "auto" } }
+    }
+  }
+}

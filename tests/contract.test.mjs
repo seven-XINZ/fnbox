@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { PAGE_DEFS, PAGE_GROUPS } from '../app/server/dist/domain/pages.js';
+import { CHECK_DEFS } from '../app/server/dist/domain/checks.js';
+
+test('35 页、8 组且 id 唯一', () => {
+  assert.equal(PAGE_DEFS.length, 35);
+  assert.equal(PAGE_GROUPS.length, 8);
+  assert.equal(new Set(PAGE_DEFS.map((p) => p.id)).size, 35);
+  const expected = ['dashboard','alerts','guide','assistant','insight','reports','automate','governance','appstore','apps','openapi','native','docker','databases','sites','tasks','backups','media','medialib','files','storage','shares','network','monitor','map','logs','users','security','guard','firewall','audit','access','terminal','hardware','settings'];
+  assert.deepEqual(PAGE_DEFS.map((p) => p.id).sort(), expected.sort());
+});
+test('10 域 46 项体检', () => {
+  assert.equal(CHECK_DEFS.length, 46);
+  assert.equal(new Set(CHECK_DEFS.map((c) => c.domain)).size, 10);
+  assert.ok(CHECK_DEFS.every((c) => c.id && c.title && c.why));
+});
+test('应用包默认不声明 root，硬编码卷路径仅限显式 SSH 桥', () => {
+  const files = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = `${d}/${e.name}`; if (e.isDirectory()) walk(f); else if (/\.(ts|sh|mjs)$/.test(e.name) || e.name === 'main') files.push(f); } };
+  walk('src'); walk('cmd'); walk('config'); walk('scripts');
+  const allowedVolumePaths = new Set(['src/domain/fnos-firewall.ts']);
+  for (const f of files) {
+    const s = fs.readFileSync(f, 'utf8');
+    assert.ok(!/run-as\s*[:=]\s*["']?root/.test(s), f);
+    assert.ok(!/(^|[;&|\n])\s*sudo\s+/.test(s), f);
+    if (!allowedVolumePaths.has(f)) assert.ok(!/\/vol[0-9]+\//.test(s), f);
+  }
+});
+test('manifest 声明 micro_app 与 package 运行', () => {
+  const m = fs.readFileSync('manifest', 'utf8');
+  assert.match(m, /^micro_app\s*=\s*true$/m);
+  assert.match(m, /^service_port\s*=\s*8621$/m);
+  const p = JSON.parse(fs.readFileSync('config/privilege', 'utf8'));
+  assert.equal(p.defaults['run-as'], 'package');
+});

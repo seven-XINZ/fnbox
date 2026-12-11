@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/common.sh"
+if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then echo "fnbox is running (pid $(cat "$PID_FILE"))"; exit 0; fi
+echo "fnbox is not running"; exit 3

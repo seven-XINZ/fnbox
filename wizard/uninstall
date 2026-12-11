@@ -1,0 +1,6 @@
+[
+  { "stepTitle": "数据处置", "items": [
+    { "type": "radio", "field": "wizard_keep_data", "label": "数据处理方式", "initValue": "keep", "options": [ { "label": "保留数据（推荐）", "value": "keep" }, { "label": "彻底删除应用数据", "value": "delete" } ] },
+    { "type": "tips", "helpText": "彻底删除只移除 fnbox 自己的 var 目录，不删除共享文件、Docker 容器或其他应用数据。" }
+  ] }
+]

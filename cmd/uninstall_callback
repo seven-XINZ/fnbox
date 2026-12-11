@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/common.sh"
+if [ "${wizard_keep_data:-keep}" = delete ]; then
+  case "$DATA_DIR" in */var) rm -rf "$DATA_DIR" ;; *) log "refuse delete outside var: $DATA_DIR" ;; esac
+fi
+log "uninstall_callback"
+exit 0

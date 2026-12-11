@@ -1,0 +1,1017 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import Modal from '../components/Modal.vue';
+import SiteExtrasTab from './sites/SiteExtrasTab.vue';
+import { useSitesStore } from '../stores/sites';
+import { useUiStore } from '../stores/ui';
+import { useAutoRefresh } from '../composables/useAutoRefresh';
+import {
+  backupSite,
+  clearSiteAccess,
+  fetchDefaultPages,
+  fetchDefaultSite,
+  fetchSiteAccess,
+  fetchSiteConfig,
+  fetchSiteLogs,
+  installOpenResty,
+  runSiteAction,
+  runSiteBatch,
+  saveDefaultPages as saveDefaultPagesApi,
+  saveSiteAccess,
+  setDefaultSite,
+  type DefaultPagesStatus,
+  type DefaultSiteStatus,
+  type SiteAccessStatus,
+  type SiteInfo,
+  type SiteLogsResponse
+} from '../api/sites';
+import { parseSiteConfigSummary } from '../utils/siteConfig';
+
+const store = useSitesStore();
+const ui = useUiStore();
+
+const tab = ref<'sites' | 'globals' | 'extras'>('sites');
+const query = ref('');
+const statusFilter = ref<'all' | 'enabled' | 'disabled'>('all');
+const typeFilter = ref('all');
+const selected = ref<Set<string>>(new Set());
+const pending = ref('');
+
+const configOpen = ref(false);
+const configLoading = ref(false);
+const configSaving = ref(false);
+const configFile = ref('');
+const configContent = ref('');
+const configEnabled = ref(true);
+const configTab = ref<'basic' | 'file' | 'logs'>('basic');
+const siteLogs = ref<SiteLogsResponse | null>(null);
+const siteLogsLoading = ref(false);
+const siteLogsError = ref('');
+
+const metaOpen = ref(false);
+const metaSaving = ref(false);
+const metaRow = ref<SiteInfo | null>(null);
+const metaGroup = ref('');
+const metaNote = ref('');
+
+const menuOpen = ref(false);
+const menuRow = ref<SiteInfo | null>(null);
+
+const createOpen = ref(false);
+const createSaving = ref(false);
+const createType = ref<'proxy' | 'static'>('proxy');
+const createDomain = ref('');
+const createPort = ref('80');
+const createUpstream = ref('http://127.0.0.1:8096');
+const createRoot = ref('/www/sites/new-site');
+const createTemplateConfig = ref('');
+
+const accessOpen = ref(false);
+const accessLoading = ref(false);
+const accessSaving = ref(false);
+const accessRow = ref<SiteInfo | null>(null);
+const accessStatus = ref<SiteAccessStatus | null>(null);
+const accessUsername = ref('admin');
+const accessPassword = ref('');
+
+const defaultOpen = ref(false);
+const defaultLoading = ref(false);
+const defaultSaving = ref(false);
+const defaultStatus = ref<DefaultSiteStatus | null>(null);
+const defaultFile = ref('');
+
+const pagesOpen = ref(false);
+const pagesLoading = ref(false);
+const pagesSaving = ref(false);
+const pagesStatus = ref<DefaultPagesStatus | null>(null);
+const pagesIndex = ref('');
+const pagesNotFound = ref('');
+
+const currentRows = computed<SiteInfo[]>(() => tab.value === 'sites' ? store.sites : store.globals);
+const typeOptions = computed(() => [...new Set(currentRows.value.map((row) => row.type))]);
+const configSummary = computed(() => parseSiteConfigSummary(configContent.value));
+
+const filtered = computed(() => {
+  const keyword = query.value.trim().toLowerCase();
+  return currentRows.value.filter((row) => {
+    if (statusFilter.value === 'enabled' && !row.enabled) return false;
+    if (statusFilter.value === 'disabled' && row.enabled) return false;
+    if (typeFilter.value !== 'all' && row.type !== typeFilter.value) return false;
+    if (!keyword) return true;
+    return `${row.domain} ${row.file} ${row.upstream} ${row.root} ${row.note} ${row.group} ${row.listen}`.toLowerCase().includes(keyword);
+  });
+});
+
+const allSelected = computed(() => filtered.value.length > 0 && filtered.value.every((row) => selected.value.has(row.file)));
+const enabledCount = computed(() => store.sites.filter((row) => row.enabled).length);
+const defaultSiteOptions = computed(() => {
+  const files = new Set<string>();
+  for (const site of store.sites) {
+    if (site.enabled && site.file.endsWith('.conf')) files.add(site.file);
+  }
+  for (const file of defaultStatus.value?.files ?? []) files.add(file);
+  return [...files].sort();
+});
+
+function switchTab(next: 'sites' | 'globals' | 'extras'): void {
+  tab.value = next;
+  selected.value.clear();
+  typeFilter.value = 'all';
+}
+
+function toggleSelected(file: string): void {
+  const next = new Set(selected.value);
+  if (next.has(file)) next.delete(file);
+  else next.add(file);
+  selected.value = next;
+}
+
+function toggleAll(): void {
+  if (allSelected.value) {
+    const next = new Set(selected.value);
+    for (const row of filtered.value) next.delete(row.file);
+    selected.value = next;
+  } else {
+    selected.value = new Set(filtered.value.map((row) => row.file));
+  }
+}
+
+async function refresh(): Promise<void> {
+  await store.load({ soft: true, refresh: true });
+}
+
+async function installEngine(): Promise<void> {
+  const ok = await ui.confirmAction({
+    title: '一键安装 OpenResty？',
+    detail: '将拉取官方 openresty/openresty:alpine 镜像，创建 fnbox-openresty 容器，开放 18080/18443，并把站点配置、证书、日志和网站目录放入 fnbox 数据目录。',
+    tone: 'warn',
+    confirmLabel: '确认安装'
+  });
+  if (!ok) return;
+  pending.value = 'install';
+  try {
+    await installOpenResty();
+    ui.toast('OpenResty 安装任务已提交', 'ok');
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '安装失败', 'bad');
+  } finally {
+    pending.value = '';
+  }
+}
+
+async function engineAction(action: 'test' | 'reload' | 'restart' | 'stop', label: string, risk: 'yellow' | 'red', confirmWord?: 'YES' | 'APPLY'): Promise<void> {
+  if (pending.value) return;
+  const ok = await ui.confirmAction({
+    title: `确认${label}？`,
+    detail: action === 'test' ? '只执行 nginx -t 语法检查，不会中断服务。' : '该操作会影响所有站点，执行前会先做配置检查；失败时后端自动回滚。',
+    tone: risk === 'red' ? 'danger' : 'warn',
+    confirmLabel: risk === 'red' ? '确认执行' : '确认'
+  });
+  if (!ok) return;
+  pending.value = `engine:${action}`;
+  try {
+    await runSiteAction(action, confirmWord ? { confirm: confirmWord } : {});
+    ui.toast(`${label}完成`, 'ok');
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : `${label}失败`, 'bad');
+  } finally {
+    pending.value = '';
+  }
+}
+
+async function toggleSite(row: SiteInfo): Promise<void> {
+  if (pending.value) return;
+  if (!row.enabled) {
+    pending.value = `enable:${row.file}`;
+    try {
+      await runSiteAction('enable', { file: row.file });
+      ui.toast(`已启用 ${row.domain}`, 'ok');
+      await store.load({ soft: true, refresh: true });
+    } catch (error) {
+      ui.toast(error instanceof Error ? error.message : '启用失败', 'bad');
+    } finally {
+      pending.value = '';
+    }
+    return;
+  }
+  const ok = await ui.confirmAction({
+    title: `确认停用「${row.domain}」？`,
+    detail: '停用后配置文件会改为 .conf.disabled，引擎会执行语法检查并重载；可随时重新启用。',
+    tone: 'warn',
+    confirmLabel: '确认停用'
+  });
+  if (!ok) return;
+  pending.value = `disable:${row.file}`;
+  try {
+    await runSiteAction('disable', { file: row.file });
+    ui.toast(`已停用 ${row.domain}`, 'ok');
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '停用失败', 'bad');
+  } finally {
+    pending.value = '';
+  }
+}
+
+async function deleteSite(row: SiteInfo): Promise<void> {
+  if (pending.value) return;
+  const ok = await ui.confirmAction({
+    title: `确认删除「${row.domain}」？`,
+    detail: '配置会移动到容器内 .trash 目录，删除前执行语法检查；不会自动删除网站目录和证书。',
+    tone: 'danger',
+    confirmLabel: '确认删除'
+  });
+  if (!ok) return;
+  pending.value = `delete:${row.file}`;
+  try {
+    await runSiteAction('delete', { file: row.file, confirm: 'DELETE' });
+    ui.toast('站点已删除', 'ok');
+    selected.value.delete(row.file);
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '删除失败', 'bad');
+  } finally {
+    pending.value = '';
+  }
+}
+
+async function runBatch(action: 'enable' | 'disable' | 'delete', label: string): Promise<void> {
+  const files = [...selected.value];
+  if (!files.length || pending.value) return;
+  const ok = await ui.confirmAction({
+    title: `确认批量${label} ${files.length} 个配置？`,
+    detail: action === 'delete' ? '批量删除会移动到 .trash，不会删除网站目录和证书。' : '批量操作会统一执行语法检查和重载，失败时自动回滚。',
+    tone: action === 'delete' ? 'danger' : 'warn',
+    confirmLabel: action === 'delete' ? '确认删除' : '确认执行'
+  });
+  if (!ok) return;
+  pending.value = `batch:${action}`;
+  try {
+    await runSiteBatch(action, files);
+    ui.toast(`批量${label}完成`, 'ok');
+    selected.value.clear();
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : `批量${label}失败`, 'bad');
+  } finally {
+    pending.value = '';
+  }
+}
+
+async function openConfig(row: SiteInfo): Promise<void> {
+  configOpen.value = true;
+  configLoading.value = true;
+  configTab.value = 'basic';
+  configFile.value = row.file;
+  configContent.value = '';
+  configEnabled.value = row.enabled;
+  siteLogs.value = null;
+  siteLogsError.value = '';
+  try {
+    const config = await fetchSiteConfig(row.file);
+    configFile.value = config.file;
+    configContent.value = config.content;
+    configEnabled.value = config.enabled;
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '配置读取失败', 'bad');
+  } finally {
+    configLoading.value = false;
+  }
+}
+
+async function loadSiteLogs(silent = false): Promise<void> {
+  if (!configFile.value) return;
+  if (!silent) siteLogsLoading.value = true;
+  siteLogsError.value = '';
+  try {
+    siteLogs.value = await fetchSiteLogs(configFile.value, 300);
+  } catch (error) {
+    siteLogsError.value = error instanceof Error ? error.message : '站点日志读取失败';
+  } finally {
+    siteLogsLoading.value = false;
+  }
+}
+
+function switchConfigTab(next: 'basic' | 'file' | 'logs'): void {
+  configTab.value = next;
+  if (next === 'logs' && !siteLogs.value && !siteLogsLoading.value) void loadSiteLogs();
+}
+
+useAutoRefresh(() => {
+  if (configOpen.value && configTab.value === 'logs') void loadSiteLogs(true);
+}, 10_000, { immediate: false });
+
+async function saveConfig(): Promise<void> {
+  if (!configFile.value || !configContent.value.trim()) {
+    ui.toast('配置内容不能为空', 'bad');
+    return;
+  }
+  configSaving.value = true;
+  try {
+    await runSiteAction('save', { file: configFile.value, content: configContent.value, enabled: configEnabled.value });
+    ui.toast('配置已保存并重载', 'ok');
+    configOpen.value = false;
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '保存失败，已回滚', 'bad');
+  } finally {
+    configSaving.value = false;
+  }
+}
+
+function openMeta(row: SiteInfo): void {
+  metaRow.value = row;
+  metaGroup.value = row.group;
+  metaNote.value = row.note;
+  metaOpen.value = true;
+}
+
+async function saveMeta(): Promise<void> {
+  if (!metaRow.value) return;
+  metaSaving.value = true;
+  try {
+    await runSiteAction('meta', { file: metaRow.value.file, group: metaGroup.value.trim(), note: metaNote.value.trim() });
+    ui.toast('备注已保存', 'ok');
+    metaOpen.value = false;
+    await store.load({ soft: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '备注保存失败', 'bad');
+  } finally {
+    metaSaving.value = false;
+  }
+}
+
+async function backup(row: SiteInfo): Promise<void> {
+  if (pending.value) return;
+  pending.value = `backup:${row.file}`;
+  try {
+    const result = await backupSite(row.file);
+    ui.toast(`已备份 ${String(result.backup ?? row.file)}`, 'ok');
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '备份失败', 'bad');
+  } finally {
+    pending.value = '';
+  }
+}
+
+function openMenu(row: SiteInfo): void {
+  menuRow.value = row;
+  menuOpen.value = true;
+}
+
+function openCreate(): void {
+  createOpen.value = true;
+  createType.value = 'proxy';
+  createDomain.value = '';
+  createPort.value = '80';
+  createUpstream.value = 'http://127.0.0.1:8096';
+  createRoot.value = '/www/sites/new-site';
+  createTemplateConfig.value = '';
+}
+
+function applyTemplate(config: string): void {
+  openCreate();
+  createTemplateConfig.value = config;
+}
+
+function buildConfig(): { file: string; content: string } {
+  const domain = createDomain.value.trim().toLowerCase();
+  const base = domain.replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '') || 'site';
+  const port = Number(createPort.value) || 80;
+  if (createType.value === 'proxy') {
+    let upstream = createUpstream.value.trim();
+    if (!/^https?:\/\//i.test(upstream)) upstream = `http://${upstream}`;
+    return {
+      file: `${base}.conf`,
+      content: `server {
+    listen ${port};
+    server_name ${domain};
+
+    location / {
+        proxy_pass ${upstream};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+`
+    };
+  }
+  const root = createRoot.value.trim() || `/www/sites/${base}`;
+  return {
+    file: `${base}.conf`,
+    content: `server {
+    listen ${port};
+    server_name ${domain};
+    root ${root};
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+`
+  };
+}
+
+async function createSite(): Promise<void> {
+  const domain = createDomain.value.trim().toLowerCase();
+  if (!/^[a-z0-9](?:[a-z0-9.-]{0,251})$/.test(domain) || !domain.includes('.')) {
+    ui.toast('请输入合法域名，例如 app.example.com', 'bad');
+    return;
+  }
+  const base = domain.replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '') || 'site';
+  const generated = createTemplateConfig.value.trim()
+    ? { file: `${base}.conf`, content: createTemplateConfig.value.trim() }
+    : buildConfig();
+  const exists = [...store.sites, ...store.globals].some((row) => row.file === generated.file);
+  if (exists) {
+    ui.toast(`配置 ${generated.file} 已存在，请直接编辑现有站点`, 'bad');
+    return;
+  }
+  createSaving.value = true;
+  try {
+    await runSiteAction('save', { file: generated.file, content: generated.content, enabled: true });
+    ui.toast('站点已创建并通过语法检查', 'ok');
+    createOpen.value = false;
+    tab.value = 'sites';
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '创建失败，配置已回滚', 'bad');
+  } finally {
+    createSaving.value = false;
+  }
+}
+
+async function openAccess(row: SiteInfo): Promise<void> {
+  if (!row.enabled) {
+    ui.toast('请先启用站点，再设置访问控制', 'bad');
+    return;
+  }
+  accessRow.value = row;
+  accessOpen.value = true;
+  accessLoading.value = true;
+  accessStatus.value = null;
+  accessPassword.value = '';
+  try {
+    const status = await fetchSiteAccess(row.file);
+    accessStatus.value = status;
+    accessUsername.value = status.users[0] || 'admin';
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '访问控制读取失败', 'bad');
+  } finally {
+    accessLoading.value = false;
+  }
+}
+
+async function saveAccess(): Promise<void> {
+  if (!accessRow.value) return;
+  const username = accessUsername.value.trim();
+  const password = accessPassword.value;
+  if (!/^[A-Za-z0-9_.-]{1,32}$/.test(username)) {
+    ui.toast('用户名只能包含字母、数字、点、下划线、短横线', 'bad');
+    return;
+  }
+  if (!password || password.length > 128 || password.includes('\n')) {
+    ui.toast('请输入 1-128 位密码，且不能包含换行', 'bad');
+    return;
+  }
+  const ok = await ui.confirmAction({
+    title: `确认更新「${accessRow.value.domain}」访问控制？`,
+    detail: '将写入 Basic Auth 配置并执行语法检查与 reload；密码不会回显，审计只记录用户名。',
+    tone: 'danger',
+    confirmLabel: '确认保存'
+  });
+  if (!ok) return;
+  accessSaving.value = true;
+  try {
+    await saveSiteAccess(accessRow.value.file, username, password);
+    ui.toast('访问控制已生效', 'ok');
+    accessOpen.value = false;
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '访问控制保存失败', 'bad');
+  } finally {
+    accessSaving.value = false;
+  }
+}
+
+async function clearAccess(): Promise<void> {
+  if (!accessRow.value) return;
+  const ok = await ui.confirmAction({
+    title: `确认关闭「${accessRow.value.domain}」访问控制？`,
+    detail: '会移除 Basic Auth 引用和密码文件，执行语法检查与 reload；站点配置本身不会删除。',
+    tone: 'danger',
+    confirmLabel: '确认关闭'
+  });
+  if (!ok) return;
+  accessSaving.value = true;
+  try {
+    await clearSiteAccess(accessRow.value.file);
+    ui.toast('访问控制已关闭', 'ok');
+    accessOpen.value = false;
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '关闭访问控制失败', 'bad');
+  } finally {
+    accessSaving.value = false;
+  }
+}
+
+async function openDefaultSite(preselect = ''): Promise<void> {
+  defaultOpen.value = true;
+  defaultLoading.value = true;
+  defaultStatus.value = null;
+  defaultFile.value = preselect;
+  try {
+    const status = await fetchDefaultSite();
+    defaultStatus.value = status;
+    defaultFile.value = status.defaultFile || preselect;
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '默认站点读取失败', 'bad');
+  } finally {
+    defaultLoading.value = false;
+  }
+}
+
+async function saveDefaultSite(): Promise<void> {
+  if (!defaultFile.value) {
+    ui.toast('请选择默认站点配置', 'bad');
+    return;
+  }
+  const ok = await ui.confirmAction({
+    title: '确认设置默认站点？',
+    detail: '会先清除所有配置中的 default_server，再给所选站点添加默认监听；语法检查失败会自动回滚。',
+    tone: 'danger',
+    confirmLabel: '确认设置'
+  });
+  if (!ok) return;
+  defaultSaving.value = true;
+  try {
+    await setDefaultSite(defaultFile.value);
+    ui.toast('默认站点已更新', 'ok');
+    defaultOpen.value = false;
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '默认站点设置失败', 'bad');
+  } finally {
+    defaultSaving.value = false;
+  }
+}
+
+async function clearDefaultSite(): Promise<void> {
+  const ok = await ui.confirmAction({
+    title: '确认清除默认站点？',
+    detail: '会移除所有 server 块上的 default_server 标记；未匹配域名将由引擎内置默认行为处理。',
+    tone: 'warn',
+    confirmLabel: '确认清除'
+  });
+  if (!ok) return;
+  defaultSaving.value = true;
+  try {
+    await setDefaultSite('');
+    ui.toast('默认站点标记已清除', 'ok');
+    defaultOpen.value = false;
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '清除默认站点失败', 'bad');
+  } finally {
+    defaultSaving.value = false;
+  }
+}
+
+async function openDefaultPages(): Promise<void> {
+  pagesOpen.value = true;
+  pagesLoading.value = true;
+  pagesStatus.value = null;
+  pagesIndex.value = '';
+  pagesNotFound.value = '';
+  try {
+    const status = await fetchDefaultPages();
+    pagesStatus.value = status;
+    pagesIndex.value = status.indexHtml;
+    pagesNotFound.value = status.notFoundHtml;
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '默认页面读取失败', 'bad');
+  } finally {
+    pagesLoading.value = false;
+  }
+}
+
+async function saveDefaultPages(): Promise<void> {
+  if (pagesIndex.value.trim().length < 20 || pagesNotFound.value.trim().length < 20) {
+    ui.toast('首页和 404 页面 HTML 至少 20 个字符', 'bad');
+    return;
+  }
+  const ok = await ui.confirmAction({
+    title: '确认保存默认页面？',
+    detail: '会更新容器内 /www/fnbox-default-pages，并写入全局 404/5xx 错误页配置后 reload。',
+    tone: 'warn',
+    confirmLabel: '确认保存'
+  });
+  if (!ok) return;
+  pagesSaving.value = true;
+  try {
+    const status = await saveDefaultPagesApi(pagesIndex.value, pagesNotFound.value);
+    pagesStatus.value = status;
+    ui.toast('默认页面已保存', 'ok');
+    pagesOpen.value = false;
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '默认页面保存失败', 'bad');
+  } finally {
+    pagesSaving.value = false;
+  }
+}
+
+useAutoRefresh(() => store.load({ soft: true }), 15_000, { immediate: false });
+onMounted(() => void store.load());
+</script>
+
+<template>
+  <section class="sites-page">
+    <div class="card page-toolbar">
+      <div>
+        <h1>站点管理</h1>
+        <p>直接接管 OpenResty/Nginx 配置；写操作保留二次确认与审计。</p>
+      </div>
+      <div class="toolbar-actions">
+        <span v-if="store.lastUpdated" class="muted">更新 {{ store.lastUpdated }}</span>
+        <button class="btn" :disabled="!!pending" @click="engineAction('test', '测试配置', 'yellow')">测试</button>
+        <button class="btn" :disabled="!!pending" @click="engineAction('reload', '重载引擎', 'yellow', 'YES')">重载</button>
+        <button class="btn" :disabled="!!pending" @click="engineAction('restart', '重启引擎', 'red', 'APPLY')">重启</button>
+        <button class="btn danger" :disabled="!!pending" @click="engineAction('stop', '停止引擎', 'red', 'APPLY')">停止</button>
+      </div>
+    </div>
+
+    <div v-if="store.error" class="card error-card">
+      <b>站点数据不可用</b>
+      <p>{{ store.error }}</p>
+      <button class="btn primary" @click="refresh">重新探测</button>
+    </div>
+
+    <template v-else>
+      <SiteExtrasTab v-if="tab === 'extras'" @apply-template="applyTemplate" />
+      <template v-else>
+      <div v-if="!store.snapshot?.container" class="card engine-card">
+        <div>
+          <h2>未发现 OpenResty / Nginx 引擎</h2>
+          <p>fnbox 可一键创建独立 OpenResty 容器，配置、证书、日志和网站目录均保存在 fnbox 数据目录。</p>
+        </div>
+        <button class="btn primary" :disabled="pending === 'install'" @click="installEngine">{{ pending === 'install' ? '安装中…' : '一键安装 OpenResty' }}</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-tile"><span>站点引擎</span><b>{{ store.snapshot?.provider === 'openresty' ? 'OpenResty' : store.snapshot?.provider === 'nginx' ? 'Nginx' : '未安装' }}</b><small>{{ store.snapshot?.version || store.snapshot?.container?.image || '等待探测' }}</small></div>
+        <div class="stat-tile"><span>引擎状态</span><b :class="store.running ? 'ok' : 'warn'">{{ store.snapshot?.container?.state || '—' }}</b><small>{{ store.snapshot?.container?.name || '无容器' }}</small></div>
+        <div class="stat-tile"><span>业务站点</span><b>{{ store.sites.length }}</b><small>{{ enabledCount }} 个启用</small></div>
+        <div class="stat-tile"><span>HTTPS 配置</span><b class="ok">{{ store.httpsCount }}</b><small>含全局配置</small></div>
+        <div class="stat-tile"><span>全局配置</span><b>{{ store.globals.length }}</b><small>00-* 公共入口</small></div>
+        <div class="stat-tile"><span>配置目录</span><b :class="store.snapshot?.container?.confDir ? 'ok' : 'warn'">{{ store.snapshot?.container?.confDir ? '已挂载' : '未挂载' }}</b><small>{{ store.snapshot?.container?.confDir || '未找到 conf.d' }}</small></div>
+      </div>
+
+      <div class="card filter-bar">
+        <div class="view-tabs">
+          <button class="view-tab" :class="{ active: tab === 'sites' }" @click="switchTab('sites')">网站（{{ store.sites.length }}）</button>
+          <button class="view-tab" :class="{ active: tab === 'globals' }" @click="switchTab('globals')">全局配置（{{ store.globals.length }}）</button>
+          <button class="view-tab" :class="{ active: tab === 'extras' }" @click="switchTab('extras')">模板 / 运行环境</button>
+        </div>
+        <input v-model="query" class="search-input" placeholder="搜索域名、文件、上游、目录或备注" />
+        <select v-model="statusFilter">
+          <option value="all">全部状态</option>
+          <option value="enabled">已启用</option>
+          <option value="disabled">已停用</option>
+        </select>
+        <select v-model="typeFilter">
+          <option value="all">全部类型</option>
+          <option v-for="type in typeOptions" :key="type" :value="type">{{ type }}</option>
+        </select>
+        <button class="btn" @click="openDefaultSite">默认站点</button>
+        <button class="btn" @click="openDefaultPages">默认页面</button>
+        <button class="btn primary" @click="openCreate">新建站点</button>
+      </div>
+
+      <div v-if="selected.size" class="card batch-bar">
+        <b>已选 {{ selected.size }} 个配置</b>
+        <div class="button-row">
+          <button class="btn" @click="runBatch('enable', '启用')">批量启用</button>
+          <button class="btn" @click="runBatch('disable', '停用')">批量停用</button>
+          <button class="btn danger" @click="runBatch('delete', '删除')">批量删除</button>
+          <button class="btn ghost" @click="selected.clear()">清除选择</button>
+        </div>
+      </div>
+
+      <section class="card table-card">
+        <div class="table-scroll desktop-table">
+          <table class="site-table">
+            <thead>
+              <tr>
+                <th class="check-col"><input type="checkbox" :checked="allSelected" @change="toggleAll" /></th>
+                <th>站点 / 配置文件</th>
+                <th>类型</th>
+                <th>状态</th>
+                <th>监听 / 协议</th>
+                <th>上游 / 目录</th>
+                <th>证书</th>
+                <th>备注</th>
+                <th class="actions-col">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in filtered" :key="row.file">
+                <td><input type="checkbox" :checked="selected.has(row.file)" @change="toggleSelected(row.file)" /></td>
+                <td>
+                  <div class="site-domain">{{ row.domain }}</div>
+                  <div class="site-file">{{ row.file }}</div>
+                </td>
+                <td>{{ row.type }}</td>
+                <td><span class="state-pill" :class="row.enabled ? 'ok' : 'warn'">{{ row.enabled ? '启用' : '停用' }}</span></td>
+                <td><div>{{ row.listen }}</div><small>{{ row.tls ? 'HTTPS' : 'HTTP' }}</small></td>
+                <td class="path-cell" :title="row.upstream || row.root">{{ row.upstream || row.root || '—' }}</td>
+                <td class="cert-cell" :title="row.certificate">{{ row.certificate ? '已配置' : '—' }}</td>
+                <td class="note-cell">{{ row.note || '—' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="btn mini" @click="openConfig(row)">编辑</button>
+                    <button class="btn mini" @click="toggleSite(row)">{{ row.enabled ? '停用' : '启用' }}</button>
+                    <button class="btn mini" @click="openMenu(row)">更多</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="!filtered.length"><td colspan="9" class="empty-row">没有符合条件的站点配置</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mobile-cards">
+          <article v-for="row in filtered" :key="row.file" class="site-card">
+            <div class="card-top">
+              <div><b>{{ row.domain }}</b><small>{{ row.file }}</small></div>
+              <span class="state-pill" :class="row.enabled ? 'ok' : 'warn'">{{ row.enabled ? '启用' : '停用' }}</span>
+            </div>
+            <div class="card-meta">
+              <span>类型：{{ row.type }}</span>
+              <span>监听：{{ row.listen }} · {{ row.tls ? 'HTTPS' : 'HTTP' }}</span>
+              <span>上游/目录：{{ row.upstream || row.root || '—' }}</span>
+              <span>备注：{{ row.note || '—' }}</span>
+            </div>
+            <div class="row-actions">
+              <button class="btn mini" @click="openConfig(row)">编辑</button>
+              <button class="btn mini" @click="toggleSite(row)">{{ row.enabled ? '停用' : '启用' }}</button>
+              <button class="btn mini" @click="openMenu(row)">更多</button>
+            </div>
+          </article>
+        </div>
+      </section>
+      </template>
+    </template>
+
+    <Modal :open="configOpen" :title="`站点配置 · ${configFile}`" width="980px" @close="configOpen = false">
+      <div v-if="configLoading" class="muted">正在读取容器内配置…</div>
+      <template v-else>
+        <nav class="config-tabs" aria-label="站点配置标签">
+          <button type="button" :class="{ active: configTab === 'basic' }" @click="switchConfigTab('basic')">基本</button>
+          <button type="button" :class="{ active: configTab === 'file' }" @click="switchConfigTab('file')">配置文件</button>
+          <button type="button" :class="{ active: configTab === 'logs' }" @click="switchConfigTab('logs')">日志</button>
+        </nav>
+
+        <div v-show="configTab === 'basic'" class="config-basic">
+          <div class="summary-grid">
+            <div v-for="item in configSummary.keyValues" :key="item.label" class="summary-item">
+              <span>{{ item.label }}</span>
+              <b :title="item.value">{{ item.value }}</b>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <div v-for="feature in configSummary.features" :key="feature.label" class="feature-card" :class="{ enabled: feature.enabled }">
+              <div class="feature-head">
+                <b>{{ feature.label }}</b>
+                <span class="state-pill" :class="feature.enabled ? 'ok' : 'muted'">{{ feature.enabled ? '已配置' : '未配置' }}</span>
+              </div>
+              <p>{{ feature.detail }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div v-show="configTab === 'file'">
+          <label class="check-field"><input type="checkbox" v-model="configEnabled" /> 保存为启用配置（取消勾选则保存为 .conf.disabled）</label>
+          <textarea v-model="configContent" class="config-editor" spellcheck="false"></textarea>
+          <p class="help-text">保存时后端先执行 nginx/openresty -t，失败会自动回滚；成功后自动 reload。</p>
+        </div>
+
+        <div v-show="configTab === 'logs'" class="site-logs">
+          <div v-if="siteLogsLoading" class="muted">正在读取站点日志…</div>
+          <div v-else-if="siteLogsError" class="card error-card"><b>站点日志读取失败</b><p>{{ siteLogsError }}</p></div>
+          <template v-else>
+            <div v-if="!siteLogs?.logs.length" class="empty-row">当前配置没有可读取的 access/error 日志文件。</div>
+            <section v-for="log in siteLogs?.logs ?? []" :key="log.path" class="log-block">
+              <header>
+                <b>{{ log.kind === 'access' ? '访问日志' : log.kind === 'error' ? '错误日志' : '日志' }}</b>
+                <span>{{ log.path }}</span>
+              </header>
+              <pre>{{ log.content || '（空文件）' }}</pre>
+            </section>
+          </template>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn ghost" @click="configOpen = false">关闭</button>
+          <button v-if="configTab === 'file'" class="btn primary" :disabled="configSaving" @click="saveConfig">{{ configSaving ? '保存中…' : '保存并重载' }}</button>
+        </div>
+      </template>
+    </Modal>
+
+    <Modal :open="metaOpen" title="站点分组与备注" width="480px" @close="metaOpen = false">
+      <label class="form-field"><span>分组</span><input v-model="metaGroup" placeholder="例如 媒体、办公、测试" /></label>
+      <label class="form-field"><span>备注</span><textarea v-model="metaNote" rows="4" placeholder="记录用途、负责人或注意事项"></textarea></label>
+      <div class="modal-actions">
+        <button class="btn ghost" @click="metaOpen = false">取消</button>
+        <button class="btn primary" :disabled="metaSaving" @click="saveMeta">保存备注</button>
+      </div>
+    </Modal>
+
+    <Modal :open="menuOpen" :title="`更多操作 · ${menuRow?.domain ?? ''}`" width="420px" @close="menuOpen = false">
+      <div class="menu-list">
+        <button class="btn" @click="menuRow && openAccess(menuRow); menuOpen = false">访问控制</button>
+        <button class="btn" @click="menuRow && openDefaultSite(menuRow.file); menuOpen = false">设为默认站点</button>
+        <button class="btn" @click="menuRow && backup(menuRow); menuOpen = false">备份配置</button>
+        <button class="btn" @click="menuRow && openMeta(menuRow); menuOpen = false">分组与备注</button>
+        <button class="btn danger" @click="menuRow && deleteSite(menuRow); menuOpen = false">删除站点</button>
+      </div>
+    </Modal>
+
+    <Modal :open="createOpen" title="新建站点" width="620px" @close="createOpen = false">
+      <div class="form-grid">
+        <label class="form-field"><span>站点类型</span>
+          <select v-model="createType"><option value="proxy">反向代理</option><option value="static">静态站点</option></select>
+        </label>
+        <label class="form-field"><span>监听端口</span><input v-model="createPort" inputmode="numeric" /></label>
+        <label class="form-field span-2"><span>域名</span><input v-model="createDomain" placeholder="app.example.com" /></label>
+        <label v-if="createType === 'proxy'" class="form-field span-2"><span>上游地址</span><input v-model="createUpstream" placeholder="http://127.0.0.1:8096" /></label>
+        <label v-else class="form-field span-2"><span>网站目录</span><input v-model="createRoot" placeholder="/www/sites/app.example.com" /></label>
+        <label class="form-field span-2"><span>模板 / 高级 server 配置（可选，填写后覆盖上方表单生成结果）</span><textarea v-model="createTemplateConfig" class="template-create-editor" spellcheck="false" placeholder="可从模板库套用，或直接粘贴完整 server { ... } 配置"></textarea></label>
+      </div>
+      <p class="help-text">当前先创建 HTTP 配置；HTTPS 证书可在证书中心申请/上传后，通过编辑配置绑定。</p>
+      <div class="modal-actions">
+        <button class="btn ghost" @click="createOpen = false">取消</button>
+        <button class="btn primary" :disabled="createSaving" @click="createSite">{{ createSaving ? '创建中…' : '创建并检查' }}</button>
+      </div>
+    </Modal>
+
+    <Modal :open="accessOpen" :title="`访问控制 · ${accessRow?.domain ?? ''}`" width="560px" @close="accessOpen = false">
+      <div v-if="accessLoading" class="muted">正在读取访问控制…</div>
+      <template v-else>
+        <div class="access-status">
+          <span class="state-pill" :class="accessStatus?.enabled ? 'ok' : 'warn'">{{ accessStatus?.enabled ? '已启用' : '未启用' }}</span>
+          <span v-if="accessStatus?.users?.length" class="muted">已有用户：{{ accessStatus.users.join('、') }}</span>
+        </div>
+        <label class="form-field"><span>用户名</span><input v-model="accessUsername" autocomplete="off" placeholder="admin" /></label>
+        <label class="form-field"><span>新密码</span><input v-model="accessPassword" type="password" autocomplete="new-password" placeholder="设置 1-128 位密码" /></label>
+        <p class="help-text">保存会覆盖该站点的 Basic Auth 用户文件；密码不会回显。关闭访问控制会移除引用和密码文件。</p>
+        <div class="modal-actions">
+          <button v-if="accessStatus?.enabled" class="btn danger" type="button" :disabled="accessSaving" @click="clearAccess">关闭访问控制</button>
+          <button class="btn ghost" type="button" @click="accessOpen = false">取消</button>
+          <button class="btn primary" type="button" :disabled="accessSaving" @click="saveAccess">{{ accessSaving ? '保存中…' : '保存并生效' }}</button>
+        </div>
+      </template>
+    </Modal>
+
+    <Modal :open="defaultOpen" title="默认站点" width="560px" @close="defaultOpen = false">
+      <div v-if="defaultLoading" class="muted">正在读取默认站点…</div>
+      <template v-else>
+        <p class="help-text">默认站点接收未匹配 server_name 的请求。设置时会先清除所有配置中的 default_server，再给所选站点添加标记；语法检查失败会自动回滚。</p>
+        <label class="form-field">
+          <span>默认站点配置</span>
+          <select v-model="defaultFile">
+            <option value="">不设置 / 清除标记</option>
+            <option v-for="file in defaultSiteOptions" :key="file" :value="file">{{ file }}</option>
+          </select>
+        </label>
+        <p v-if="defaultStatus?.defaultFile" class="help-text">当前默认：{{ defaultStatus.defaultFile }}</p>
+        <div class="modal-actions">
+          <button class="btn" type="button" :disabled="defaultSaving" @click="clearDefaultSite">清除默认标记</button>
+          <button class="btn ghost" type="button" @click="defaultOpen = false">取消</button>
+          <button class="btn primary" type="button" :disabled="defaultSaving" @click="saveDefaultSite">{{ defaultSaving ? '保存中…' : '保存默认站点' }}</button>
+        </div>
+      </template>
+    </Modal>
+
+    <Modal :open="pagesOpen" title="默认首页与 404 页面" width="920px" @close="pagesOpen = false">
+      <div v-if="pagesLoading" class="muted">正在读取默认页面…</div>
+      <template v-else>
+        <div class="access-status">
+          <span class="state-pill" :class="pagesStatus?.applied ? 'ok' : 'warn'">{{ pagesStatus?.applied ? '已应用' : '未应用' }}</span>
+          <span v-if="pagesStatus?.defaultFile" class="muted">默认站点：{{ pagesStatus.defaultFile }}</span>
+        </div>
+        <label class="form-field"><span>默认首页 HTML</span><textarea v-model="pagesIndex" class="default-page-editor" spellcheck="false"></textarea></label>
+        <label class="form-field"><span>404 / 5xx 错误页 HTML</span><textarea v-model="pagesNotFound" class="default-page-editor" spellcheck="false"></textarea></label>
+        <p class="help-text">保存后会上传到容器内 /www/fnbox-default-pages，并写入全局错误页配置后 reload。</p>
+        <div class="modal-actions">
+          <button class="btn ghost" type="button" @click="pagesOpen = false">取消</button>
+          <button class="btn primary" type="button" :disabled="pagesSaving" @click="saveDefaultPages">{{ pagesSaving ? '保存中…' : '保存并应用' }}</button>
+        </div>
+      </template>
+    </Modal>
+  </section>
+</template>
+
+<style scoped>
+.sites-page { display: grid; gap: 16px; }
+.page-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.page-toolbar h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.02em; }
+.page-toolbar p { margin: 0; color: var(--muted); font-size: 12px; }
+.toolbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.engine-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); background: var(--warn-soft); }
+.engine-card h2 { margin: 0 0 6px; font-size: 18px; }
+.engine-card p { margin: 0; color: var(--muted); line-height: 1.7; }
+.stat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.stat-tile { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 14px; display: grid; gap: 5px; box-shadow: var(--shadow); }
+.stat-tile span { color: var(--muted); font-size: 12px; }
+.stat-tile b { font-size: 21px; font-variant-numeric: tabular-nums; }
+.stat-tile b.ok { color: var(--ok); }
+.stat-tile b.warn { color: var(--warn); }
+.stat-tile small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.view-tabs { display: flex; gap: 8px; overflow-x: auto; }
+.view-tab { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 7px 14px; white-space: nowrap; }
+.view-tab.active { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.search-input { flex: 1; min-width: 230px; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 11px; }
+.filter-bar select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 10px; }
+.batch-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
+.button-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.error-card { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); display: grid; gap: 8px; }
+.error-card p { margin: 0; }
+.table-card { padding: 0; overflow: hidden; }
+.table-scroll { overflow: auto; }
+.site-table { width: 100%; min-width: 1180px; border-collapse: collapse; font-size: 13px; }
+.site-table th { position: sticky; top: 0; z-index: 1; text-align: left; background: var(--panel-soft); color: var(--muted); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.site-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.site-table tbody tr:hover { background: var(--panel-soft); }
+.check-col { width: 38px; }
+.actions-col { width: 190px; }
+.site-domain { font-weight: 700; white-space: nowrap; }
+.site-file { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.path-cell, .cert-cell, .note-cell { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; }
+.state-pill { display: inline-flex; border-radius: 999px; padding: 2px 9px; font-size: 12px; background: var(--panel-soft); border: 1px solid var(--line); white-space: nowrap; }
+.state-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 25%, var(--line)); }
+.state-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); }
+.empty-row { text-align: center; color: var(--muted); padding: 30px !important; }
+.mobile-cards { display: none; }
+.check-field { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.config-tabs { display: flex; gap: 8px; padding: 5px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); overflow-x: auto; }
+.config-tabs button { border: 0; background: transparent; color: var(--muted); font-weight: 800; font-size: 13px; padding: 9px 14px; border-radius: 10px; white-space: nowrap; cursor: pointer; }
+.config-tabs button.active { color: #fff; background: var(--accent); box-shadow: 0 8px 22px var(--accent-soft); }
+.config-basic { display: grid; gap: 14px; }
+.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.summary-item { display: grid; gap: 5px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); }
+.summary-item span { color: var(--muted); font-size: 11px; }
+.summary-item b { font-size: 12px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.feature-card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); display: grid; gap: 8px; }
+.feature-card.enabled { border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); background: var(--ok-soft); }
+.feature-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.feature-head b { font-size: 13px; }
+.feature-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; word-break: break-all; }
+.state-pill.muted { color: var(--muted); background: var(--panel-soft); border-color: var(--line); }
+.site-logs { display: grid; gap: 12px; max-height: 560px; overflow: auto; }
+.log-block { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel-soft); }
+.log-block header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.log-block header b { font-size: 13px; }
+.log-block header span { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-block pre { margin: 0; padding: 12px; max-height: 260px; overflow: auto; color: #dbeafe; background: #0b1220; font: 11px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.config-editor { width: 100%; min-height: 430px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 12px; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.template-create-editor { width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 10px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.form-field input, .form-field select, .form-field textarea { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.span-2 { grid-column: span 2; }
+.help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.access-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.default-page-editor { width: 100%; min-height: 220px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 12px; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.menu-list { display: grid; gap: 10px; }
+.menu-list .btn { width: 100%; justify-content: flex-start; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+@media (max-width: 1200px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 900px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .desktop-table { display: none; }
+  .mobile-cards { display: grid; gap: 10px; padding: 12px; }
+  .site-card { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 13px; background: var(--panel-soft); display: grid; gap: 10px; }
+  .card-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .card-top b { display: block; }
+  .card-top small { color: var(--muted); word-break: break-all; }
+  .card-meta { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .span-2 { grid-column: span 1; }
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feature-grid { grid-template-columns: 1fr; }
+  .config-editor { min-height: 320px; }
+  .log-block header { align-items: flex-start; flex-direction: column; }
+}
+</style>

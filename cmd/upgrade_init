@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/common.sh"
+OLDVER="${TRIM_OLD_APPVER:-unknown}"; BK="$DATA_DIR/backups/$OLDVER"
+mkdir -p "$BK"
+[ -f "$SETTINGS" ] && cp -p "$SETTINGS" "$BK/settings.json" 2>/dev/null || true
+RESET_PASS="${wizard_admin_password_reset:-}"
+if [ -n "$RESET_PASS" ] && [ "${#RESET_PASS}" -ge 8 ] && [ -f "$SETTINGS" ]; then
+  RESET_HASH="$(printf '%s' "$RESET_PASS" | sha256sum | cut -d' ' -f1)"
+  node -e 'const fs=require("fs");const [f,h]=process.argv.slice(1);const s=JSON.parse(fs.readFileSync(f,"utf8"));s.adminPasswordHash=h;s.updatedAt=new Date().toISOString();fs.writeFileSync(f,JSON.stringify(s,null,2)+"\n",{mode:0o600});' "$SETTINGS" "$RESET_HASH"
+  log "upgrade_init: admin password reset by wizard"
+elif [ -n "$RESET_PASS" ]; then
+  log "upgrade_init: admin password reset ignored (shorter than 8)"
+fi
+log "upgrade_init: backup $BK"
+exit 0

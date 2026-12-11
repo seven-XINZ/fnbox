@@ -1,0 +1,12 @@
+node_modules/
+app/server/dist/
+app/server/data/
+app/server/public/assets/
+app/server/public/index.html
+*.sock
+var/
+etc/
+dist/
+.DS_Store
+*.log
+npm-debug.log*

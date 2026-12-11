@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import http from 'node:http';
+
+const root = process.cwd();
+const tmp = `/tmp/fnbox-it-${process.pid}`;
+let proc; let base; let cookie = '';
+
+function cookieFrom(res) {
+  const raw = res.headers.get('set-cookie') ?? '';
+  const pairs = raw.split(/,(?=\s*fnbox_)/).map((x) => x.split(';')[0].trim()).filter(Boolean);
+  return pairs.join('; ');
+}
+
+async function req(p, opt = {}, csrf = '') {
+  const headers = { 'x-trim-userid': '1000', 'x-trim-username': 'seven', 'x-trim-isadmin': '1', ...(cookie ? { cookie } : {}), ...(opt.headers ?? {}) };
+  if (csrf) headers['x-fnbox-csrf'] = csrf;
+  if (opt.body) headers['content-type'] = 'application/json';
+  const r = await fetch(`${base}${p}`, { ...opt, headers });
+  const sc = r.headers.get('set-cookie'); if (sc) cookie = cookieFrom(r);
+  return { r, j: await r.json() };
+}
+
+test.before(async () => {
+  fs.rmSync(tmp, { recursive: true, force: true });
+  for (const d of ['var', 'etc', 'app']) fs.mkdirSync(path.join(tmp, d), { recursive: true });
+  const port = 18700 + (process.pid % 100);
+  base = `http://127.0.0.1:${port}`;
+  proc = spawn(process.execPath, ['app/server/dist/index.js'], { env: { ...process.env, FNBOX_DEV_IDENTITY: '0', FNBOX_ACCESS_MODE: 'port', TRIM_SERVICE_PORT: String(port), TRIM_APPDEST: path.join(tmp, 'app'), TRIM_PKGVAR: path.join(tmp, 'var'), TRIM_PKGETC: path.join(tmp, 'etc'), FNBOX_PUBLIC_DIR: path.join(root, 'app/server/public') }, stdio: 'ignore' });
+  for (let i = 0; i < 40; i++) { try { const r = await fetch(`${base}/api/health`); if (r.ok) return; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 100)); }
+  throw new Error('server not ready');
+});
+test.after(() => { proc?.kill(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+test('健康接口与安全头', async () => {
+  const { r, j } = await req('/api/health');
+  assert.equal(j.ok, true); assert.equal(j.version, JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version);
+  assert.match(r.headers.get('content-security-policy') ?? '', /default-src/);
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+});
+test('未认证请求被拒绝', async () => {
+  const r = await fetch(`${base}/api/v1/nav`);
+  assert.equal(r.status, 401);
+});
+test('35 页导航与每页可渲染', async () => {
+  const { j } = await req('/api/v1/nav');
+  assert.equal(j.data.pages.length, 35);
+  for (const p of j.data.pages) {
+    const { r, j: pg } = await req(`/api/v1/pages/${p.id}`);
+    assert.equal(r.status, 200, p.id); assert.equal(pg.data.id, p.id); assert.ok(pg.data.sections.length >= 1, p.id);
+  }
+});
+test('体检 46 项与评分口径', async () => {
+  const { j } = await req('/api/v1/checks');
+  assert.equal(j.data.summary.total, 46); assert.equal(j.data.domains.length, 10);
+  assert.equal(j.data.boundary, j.data.summary.info); assert.equal(j.data.verifiable, j.data.summary.total - j.data.summary.info);
+  assert.equal(j.data.score, Math.max(0, 100 - j.data.summary.bad * 10 - j.data.summary.warn * 3));
+  const verified = j.data.summary.ok + j.data.summary.warn + j.data.summary.bad;
+  assert.equal(j.data.coverage, Math.round(verified / j.data.verifiable * 100));
+});
+test('plan 创建、乐观锁与执行', async () => {
+  const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
+  const again = await req('/api/v1/session');
+  assert.equal(again.j.data.csrf, csrf, '重复读取会话必须复用同一 CSRF');
+  const plan = await req('/api/v1/plans', { method: 'POST', body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'dark' } }) }, csrf);
+  assert.equal(plan.j.ok, true, JSON.stringify(plan.j));
+  const p = plan.j.data;
+  const bad = await req(`/api/v1/plans/${p.id}/apply`, { method: 'POST', body: JSON.stringify({ expectedVersion: 'stale' }) }, csrf);
+  assert.equal(bad.r.status, 412);
+  const good = await req(`/api/v1/plans/${p.id}/apply`, { method: 'POST', body: JSON.stringify({ expectedVersion: p.resourceVersion }) }, csrf);
+  assert.equal(good.j.data.state, 'applied'); assert.equal(good.j.data.result.theme, 'dark');
+  assert.ok(!/adminPasswordHash":"[0-9a-f]{64}/.test(JSON.stringify(good.j)), '计划结果不能返回口令散列');
+});
+test('T4 实验能力显式开关与页面降级', async () => {
+  const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
+  const before = await req('/api/v1/settings');
+  assert.equal(before.j.data.experimental.t4, false);
+  const plan = await req('/api/v1/plans', { method: 'POST', body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { experimentalT4: true } }) }, csrf);
+  const p = plan.j.data;
+  const good = await req(`/api/v1/plans/${p.id}/apply`, { method: 'POST', body: JSON.stringify({ expectedVersion: p.resourceVersion }) }, csrf);
+  assert.equal(good.j.data.state, 'applied');
+  assert.equal(good.j.data.result.experimental.t4, true);
+  for (const id of ['appstore', 'users']) {
+    const { r, j } = await req(`/api/v1/pages/${id}`);
+    assert.equal(r.status, 200, id); assert.ok(j.data.sections.length >= 1, id);
+  }
+  const off = await req('/api/v1/plans', { method: 'POST', body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { experimentalT4: false } }) }, csrf);
+  await req(`/api/v1/plans/${off.j.data.id}/apply`, { method: 'POST', body: JSON.stringify({ expectedVersion: off.j.data.resourceVersion }) }, csrf);
+});
+test('AI 主模型失败自动切换备用模型', async () => {
+  const port = 19900 + (process.pid % 50);
+  const mock = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ choices: [{ message: { content: '备用模型已接管' } }] }));
+  });
+  await new Promise((resolve) => mock.listen(port, '127.0.0.1', resolve));
+  try {
+    const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
+    const params = {
+      aiEnabled: true, aiProvider: 'openai-compatible', aiName: '主模型', aiBaseUrl: 'http://127.0.0.1:1/v1', aiModel: 'down', aiApiKey: 'x',
+      fallbackEnabled: true, fallbackName: '备用模型', fallbackBaseUrl: `http://127.0.0.1:${port}/v1`, fallbackModel: 'backup', fallbackApiKey: 'y',
+    };
+    const plan = await req('/api/v1/plans', { method: 'POST', body: JSON.stringify({ kind: 'settings.update', target: 'settings', params }) }, csrf);
+    await req(`/api/v1/plans/${plan.j.data.id}/apply`, { method: 'POST', body: JSON.stringify({ expectedVersion: plan.j.data.resourceVersion }) }, csrf);
+    const { j } = await req('/api/v1/ai/ask', { method: 'POST', body: JSON.stringify({ question: '是否正常' }) }, csrf);
+    assert.equal(j.ok, true, JSON.stringify(j));
+    assert.equal(j.data.provider, '备用模型');
+    assert.equal(j.data.answer, '备用模型已接管');
+  } finally {
+    await new Promise((resolve) => mock.close(resolve));
+  }
+});
+test('Idempotency-Key 复用同一计划', async () => {
+  const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
+  const body = JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } });
+  const a = await req('/api/v1/plans', { method: 'POST', headers: { 'idempotency-key': 'itest-1' }, body }, csrf);
+  const b = await req('/api/v1/plans', { method: 'POST', headers: { 'idempotency-key': 'itest-1' }, body }, csrf);
+  assert.equal(a.j.data.id, b.j.data.id);
+});
+test('CSRF 缺失时写操作被拒绝', async () => {
+  const r = await req('/api/v1/plans', { method: 'POST', body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } }) });
+  assert.equal(r.r.status, 403);
+});

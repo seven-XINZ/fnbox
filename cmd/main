@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/common.sh"
+fail_msg() { printf '%s\n' "$1" >&2; [ -n "${TRIM_TEMP_LOGFILE:-}" ] && printf '%s\n' "$1" >>"$TRIM_TEMP_LOGFILE" 2>/dev/null || true; }
+ACTION="${1:-start}"
+case "$ACTION" in
+  stop) exec "$(dirname "$0")/stop" ;;
+  status) exec "$(dirname "$0")/status" ;;
+  start) ;;
+  *) fail_msg "未知操作：$ACTION（可用 start|stop|status）"; exit 1 ;;
+esac
+if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then exit 0; fi
+NODE_BIN="$(command -v node || true)"
+if [ ! -x "$NODE_BIN" ]; then fail_msg "nodejs_v22 运行环境缺失，请在飞牛应用中心安装 Node.js"; exit 1; fi
+MODE="$(json_get accessMode)"; [ -n "$MODE" ] || MODE=gateway
+PORT="$(json_get port)"; [ -n "$PORT" ] || PORT=8621
+export FNBOX_ACCESS_MODE="$MODE"
+export FNBOX_PUBLIC_DIR="$APP_ROOT/server/public"
+if [ "$MODE" = port ]; then export TRIM_SERVICE_PORT="$PORT"; fi
+cd "$APP_ROOT" || { fail_msg "应用目录不可访问：$APP_DIR"; exit 1; }
+nohup "$NODE_BIN" "$APP_ROOT/server/dist/index.js" >>"$LOG_DIR/app.log" 2>&1 &
+echo $! >"$PID_FILE"
+log "start pid=$(cat "$PID_FILE") mode=$MODE"
+sleep 1
+if ! kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then fail_msg "fnbox 启动失败，请查看 $LOG_DIR/app.log"; tail -20 "$LOG_DIR/app.log" >&2; exit 1; fi
+exit 0

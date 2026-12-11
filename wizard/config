@@ -1,0 +1,15 @@
+[
+  { "stepTitle": "访问方式", "items": [
+    { "type": "radio", "field": "wizard_access_mode", "label": "访问模式", "initValue": "gateway", "options": [ { "label": "网关", "value": "gateway" }, { "label": "回环端口", "value": "port" } ] },
+    { "type": "text", "field": "wizard_service_port", "label": "服务端口", "initValue": "8621", "rules": [ { "type": "pattern", "value": "^[0-9]{4,5}$" } ] },
+    { "type": "tips", "helpText": "修改访问模式或端口后需要重启应用。" }
+  ] },
+  { "stepTitle": "AI", "items": [
+    { "type": "switch", "field": "wizard_ai_enabled", "label": "启用 AI", "initValue": "false" },
+    { "type": "select", "field": "wizard_ai_provider", "label": "Provider", "initValue": "local", "options": [ { "label": "本地 Ollama", "value": "local" }, { "label": "OpenAI 兼容 HTTPS", "value": "openai-compatible" }, { "label": "不启用", "value": "none" } ] },
+    { "type": "text", "field": "wizard_ai_base_url", "label": "服务地址", "initValue": "" },
+    { "type": "text", "field": "wizard_ai_model", "label": "模型名", "initValue": "" },
+    { "type": "password", "field": "wizard_ai_key", "label": "API Key", "helpText": "留空保持当前密钥不变。" },
+    { "type": "password", "field": "wizard_admin_password", "label": "管理员确认口令", "helpText": "留空保持当前口令不变。" }
+  ] }
+]

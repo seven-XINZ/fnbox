@@ -1,0 +1,34 @@
+[
+  {
+    "stepTitle": "访问方式",
+    "items": [
+      { "type": "radio", "field": "wizard_access_mode", "label": "访问模式", "initValue": "gateway", "options": [
+        { "label": "网关（推荐，仅 Unix Socket）", "value": "gateway" },
+        { "label": "回环端口", "value": "port" }
+      ] },
+      { "type": "text", "field": "wizard_service_port", "label": "服务端口（仅回环端口模式）", "initValue": "8621", "rules": [ { "type": "pattern", "value": "^[0-9]{4,5}$" } ] },
+      { "type": "tips", "helpText": "网关模式只监听 target/app.sock，由飞牛统一网关转发；回环端口只绑定 127.0.0.1。" }
+    ]
+  },
+  {
+    "stepTitle": "AI（可留空）",
+    "items": [
+      { "type": "switch", "field": "wizard_ai_enabled", "label": "启用 AI", "initValue": "false" },
+      { "type": "select", "field": "wizard_ai_provider", "label": "Provider", "initValue": "local", "options": [
+        { "label": "本地 Ollama", "value": "local" },
+        { "label": "OpenAI 兼容 HTTPS", "value": "openai-compatible" },
+        { "label": "不启用", "value": "none" }
+      ] },
+      { "type": "text", "field": "wizard_ai_base_url", "label": "服务地址", "initValue": "" },
+      { "type": "text", "field": "wizard_ai_model", "label": "模型名", "initValue": "" },
+      { "type": "password", "field": "wizard_ai_key", "label": "API Key", "helpText": "可留空。密钥只写入 etc/settings.json（0600），不下发前端。" }
+    ]
+  },
+  {
+    "stepTitle": "高危确认",
+    "items": [
+      { "type": "password", "field": "wizard_admin_password", "label": "管理员确认口令", "rules": [ { "type": "required" }, { "type": "min", "value": "8" } ], "helpText": "红色动作执行时需要输入此口令，至少 8 位。" },
+      { "type": "tips", "helpText": "fnbox 以 package 用户运行，不执行 root/sudo，不修改系统文件。需要特权的操作会引导到飞牛原生入口。" }
+    ]
+  }
+]

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/common.sh"
+if [ -f "$SETTINGS" ]; then
+  PASS="${wizard_admin_password:-}"
+  if [ -n "$PASS" ]; then
+    HASH="$(printf '%s' "$PASS" | sha256sum | cut -d' ' -f1)"
+    node -e 'const fs=require("fs");const [f,h]=process.argv.slice(1);const s=JSON.parse(fs.readFileSync(f,"utf8"));s.adminPasswordHash=h;s.updatedAt=new Date().toISOString();fs.writeFileSync(f,JSON.stringify(s,null,2)+"\n",{mode:0o600});' "$SETTINGS" "$HASH"
+    log "install_init: existing settings kept, admin password updated"
+  else
+    log "install_init: keep existing settings"
+  fi
+  exit 0
+fi
+MODE="${wizard_access_mode:-gateway}"; PORT="${wizard_service_port:-8621}"; AI="${wizard_ai_enabled:-false}"
+[ "$AI" = "true" ] && AI=true || AI=false
+PROVIDER="${wizard_ai_provider:-none}"; [ -n "$PROVIDER" ] || PROVIDER=none
+BASE="${wizard_ai_base_url:-}"; MODEL="${wizard_ai_model:-}"; KEY="${wizard_ai_key:-}"
+PASS="${wizard_admin_password:-}"
+if [ -z "$PASS" ]; then PASS="fnbox-$(date +%s)-$RANDOM"; printf '%s\n' "$PASS" >"$ETC_DIR/admin-password.txt"; chmod 600 "$ETC_DIR/admin-password.txt"; log "install_init: generated admin password at etc/admin-password.txt"; fi
+HASH="$(printf '%s' "$PASS" | sha256sum | cut -d' ' -f1)"
+node -e 'const fs=require("fs");const [f,mode,port,ai,provider,base,model,key,hash]=process.argv.slice(1);const s={accessMode:mode,port:Number(port),ai:{enabled:ai==="true",provider,baseUrl:base,model,apiKey:key},retention:{metricsDays:7,auditDays:30},theme:"auto",adminPasswordHash:hash,updatedAt:new Date().toISOString()};fs.writeFileSync(f,JSON.stringify(s,null,2)+"\n",{mode:0o600});' "$SETTINGS" "$MODE" "$PORT" "$AI" "$PROVIDER" "$BASE" "$MODEL" "$KEY" "$HASH"
+log "install_init: settings written"

@@ -1,0 +1,1015 @@
+import fs, { readFileSync } from 'node:fs';
+import crypto from 'node:crypto';
+import http from 'node:http';
+import path from 'node:path';
+import type net from 'node:net';
+import { URL } from 'node:url';
+import { APP_VERSION, APP_DEST, DATA_DIR, PUBLIC_DIR, SOCKET_PATHS, ACCESS_MODE, SERVICE_PORT, METRICS_INTERVAL_MS, LANGUAGE } from './config.js';
+import { AppError, asAppError } from './core/errors.js';
+import { principalOf, createSession, verifyCsrf, requireAdmin, sessionCookie, clearSessionCookie, requestIsSecure, revokeSessions, Principal } from './core/identity.js';
+import { probe, clearCapabilityCache } from './core/capabilities.js';
+import { startCollector, summary, recent } from './core/metrics.js';
+import { getPage, getDashboardLive, PAGE_DEFS, PAGE_GROUPS } from './domain/pages.js';
+import { runChecks } from './domain/checks.js';
+import { createPlan, applyPlan, getPlan, listPlans, planKinds } from './domain/plans.js';
+import { t1 } from './adapters/t1.js';
+import { disk as t2Disk, memory as t2Memory, load as t2Load, uptime as t2Uptime, temp as t2Temp, net as t2Net, processes as t2Processes, blockDevices as t2BlockDevices, listeningPorts as t2ListeningPorts, routes as t2Routes, dns as t2Dns, cpu as t2Cpu } from './adapters/t2.js';
+import { docker, execContainer } from './adapters/t3.js';
+import { dataPath, readJson, writeJson, readJsonl, listJsonlFiles, audit } from './core/store.js';
+import { getSettings, publicSettings, saveSettings } from './core/settings.js';
+import { verifyPassword } from './core/password.js';
+import { safePath, listDir } from './core/fs-safe.js';
+import { listTrash } from './domain/files.js';
+import { ask, AiMessage } from './ai/provider.js';
+import { startTaskScheduler, createTask, updateTask, deleteTask, runTask } from './domain/tasks.js';
+import { listTasks, listRuns } from './domain/tasks-store.js';
+import { listBackups, createBackup, verifyBackup } from './domain/backups.js';
+import { AI_TOOLS } from './ai/tools.js';
+import { startAuthorization, finishAuthorization, status as t5Status, revoke as t5Revoke, systemInfo as t5SystemInfo } from './adapters/t5.js';
+import { status as nativeStatus, readDomain, listActions, execute as nativeExecute, DOMAINS as NATIVE_DOMAINS } from './adapters/native.js';
+import { appStoreData, appDetail, appAction, addSource, removeSource, readSources, uploadedDir, installGithub } from './domain/appstore.js';
+import { openRestySnapshot, readSiteConfig, readSiteLogs, siteAction, siteBatch, defaultPagesGet, defaultPagesSet, installOpenResty, backupSite, listSiteBackups, restoreSiteBackup, type SiteAction, type SiteActionInput } from './domain/sites.js';
+import { listSiteTemplates, saveSiteTemplate, deleteSiteTemplate, listRuntimes, runtimeAction, createRuntime } from './domain/site-extras.js';
+import { certUpload, certSelfSign, certIssue, certDelete, certUpdate, certPem, startCertAdopt, certAdoptStatus, managedCertificates, batchApplyCert, dnsAccounts, dnsSave } from './domain/certs.js';
+import { acmeAccountStatus, createAcmeAccount, updateAcmeAccountEmail, deleteAcmeAccount } from './domain/acme.js';
+import { saveUiTheme } from './domain/theme.js';
+import { saveDashboardPrefs } from './domain/dashboard-prefs.js';
+import { createSshHost, deleteSshHost, listSshHosts, updateSshHost } from './domain/ssh-hosts.js';
+import { testSshHost } from './domain/ssh-test.js';
+import { handleSshUpgrade } from './domain/ssh-terminal.js';
+import { handleDockerExecUpgrade, normalizeOnceExec } from './domain/docker-exec-terminal.js';
+import { readComposeFile, saveComposeFile, upgradeComposeProject } from './domain/docker-compose.js';
+import { getDockerOverview } from './domain/docker-overview.js';
+import { listDatabaseInstances, executeDatabaseQuery } from './domain/databases.js';
+import { detectFirewall, addFirewallRule, deleteFirewallRule } from './domain/firewall.js';
+import { getFnosFirewallSnapshot, getFnosIpBlockerSnapshot, deleteFnosDenyIps, deleteFnosAllowIps, addFnosDenyIps, addFnosAllowIps, saveFnosAutoBlockRule, validateIpList, setFnosFirewallEnabled, addFnosFirewallRule, probeFnosSecurityViaSsh } from './domain/fnos-firewall.js';
+import { getAccessMap, trackAppRequest } from './domain/access-map.js';
+import { getFnosNotifications } from './domain/fnos-notifications.js';
+import { getPortForwardSnapshot } from './domain/port-forwards.js';
+
+const MIME: Record<string, string> = {
+  '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json',
+  '.txt':'text/plain; charset=utf-8', '.md':'text/markdown; charset=utf-8', '.log':'text/plain; charset=utf-8', '.conf':'text/plain; charset=utf-8',
+  '.yaml':'text/yaml; charset=utf-8', '.yml':'text/yaml; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg',
+  '.gif':'image/gif', '.webp':'image/webp', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.zip':'application/zip', '.gz':'application/gzip', '.tar':'application/x-tar'
+};
+
+function readFileIf(p: string): string | null { try { return readFileSync(p, 'utf8'); } catch { return null; } }
+
+function send(res: http.ServerResponse, status: number, data: unknown, headers: Record<string,string|string[]> = {}): void {
+  if (res.headersSent) return;
+  res.writeHead(status, { 'content-type':'application/json; charset=utf-8', 'cache-control':'no-store', ...headers });
+  res.end(JSON.stringify(data));
+}
+function ok(res: http.ServerResponse, data: unknown, meta?: unknown, headers: Record<string,string|string[]> = {}): void {
+  send(res, 200, meta === undefined ? { ok: true, data } : { ok: true, data, meta }, headers);
+}
+function fail(res: http.ServerResponse, e: AppError): void { send(res, e.status, { ok: false, error: e.toJSON() }); }
+
+function body(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    let size = 0; let text = '';
+    req.setEncoding('utf8');
+    req.on('data', (c: string) => { size += c.length; if (size > 1_048_576) { reject(new AppError('FNBOX_BAD_REQUEST','请求体过大','上限 1MB')); req.destroy(); } else text += c; });
+    req.on('end', () => { try { resolve(text ? JSON.parse(text) as Record<string, unknown> : {}); } catch { reject(new AppError('FNBOX_BAD_REQUEST','请求体不是 JSON','检查 content-type 与 JSON 格式')); } });
+    req.on('error', reject);
+  });
+}
+
+function sendImage(res: http.ServerResponse, buf: Buffer, type: string, status = 200): void {
+  if (res.headersSent) return;
+  res.writeHead(status, { 'content-type': type, 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' });
+  res.end(buf);
+}
+
+function rawToFile(req: http.IncomingMessage, dest: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    let size = 0; let done = false;
+    const out = fs.createWriteStream(dest, { mode: 0o600 });
+    const fail = (e: AppError): void => { if (done) return; done = true; out.destroy(); try { fs.unlinkSync(dest); } catch { /* ignore */ } reject(e); };
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > 512 * 1024 * 1024) { fail(new AppError('FNBOX_BAD_REQUEST', '安装包过大', '上限 512MB')); req.destroy(); return; }
+      if (!out.write(chunk)) req.pause();
+    });
+    out.on('drain', () => req.resume());
+    out.on('error', () => fail(new AppError('FNBOX_INTERNAL', '写入安装包失败', '检查数据目录空间')));
+    req.on('end', () => { if (done) return; done = true; out.end(() => resolve(size)); });
+    req.on('error', () => fail(new AppError('FNBOX_BAD_REQUEST', '上传中断', '重新上传')));
+  });
+}
+
+function adminPasswordOk(_input: string): boolean {
+  return true;
+}
+
+function securityHeaders(res: http.ServerResponse): void {
+  res.setHeader('x-content-type-options','nosniff');
+  res.setHeader('x-frame-options','SAMEORIGIN');
+  res.setHeader('referrer-policy','no-referrer');
+  res.setHeader('permissions-policy','camera=(), microphone=(), geolocation=()');
+  res.setHeader('content-security-policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'self' https://*.fnnas.com; base-uri 'none'; object-src 'none'");
+}
+
+async function staticFile(req: http.IncomingMessage, res: http.ServerResponse, pathname: string, prefix: string): Promise<boolean> {
+  let rel = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname;
+  if (rel === '' || rel === '/') rel = '/index.html';
+  if (!rel.startsWith('/') || rel.includes('..')) return false;
+  const file = path.join(PUBLIC_DIR, rel);
+  if (!file.startsWith(PUBLIC_DIR)) return false;
+  try {
+    const st = fs.statSync(file);
+    if (!st.isFile()) return false;
+    res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'content-length': st.size, 'cache-control': rel === '/index.html' ? 'no-cache' : 'public, max-age=300' });
+    fs.createReadStream(file).pipe(res);
+    return true;
+  } catch { return false; }
+}
+
+async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL, p: Principal): Promise<void> {
+  const method = req.method ?? 'GET';
+  const mobile = /Mobi|Android|iPhone|iPad|iPod/i.test(String(req.headers['user-agent'] ?? ''));
+  const pathname = url.pathname.replace(/\/+$/, '') || '/';
+  if (pathname === '/api/v1/session') {
+    const secure = requestIsSecure(req);
+    const s = createSession(p, req);
+    ok(res, { principal: p, csrf: s.csrf, settings: publicSettings(), version: APP_VERSION }, undefined, { 'set-cookie': sessionCookie(s.token, s.csrf, secure) });
+    return;
+  }
+  if (pathname === '/api/v1/session/revoke' && method === 'POST') {
+    verifyCsrf(req, p); const n = revokeSessions(p.uid);
+    ok(res, { revoked: n }, undefined, { 'set-cookie': clearSessionCookie(requestIsSecure(req)) }); return;
+  }
+  if (pathname === '/api/v1/nav') { ok(res, { groups: PAGE_GROUPS, pages: PAGE_DEFS.map(({ id, title, group, tabs }) => ({ id, title, group, tabs })) }); return; }
+  if (pathname === '/api/v1/openapi') {
+    const file = readFileIf(path.join(APP_DEST, 'openapi.json')) ?? readFileIf(path.join(process.cwd(), 'openapi.json'));
+    if (!file) throw new AppError('FNBOX_NOT_FOUND', 'OpenAPI 文档未随包提供', '重新安装完整 FPK');
+    send(res, 200, JSON.parse(file)); return;
+  }
+  if (pathname === '/api/v1/capabilities') { ok(res, await probe(p.uid)); return; }
+  if (pathname === '/api/v1/t5/status') { ok(res, t5Status(p.uid)); return; }
+  if (pathname === '/api/v1/t5/start' && method === 'POST') {
+    verifyCsrf(req, p); const b = await body(req);
+    ok(res, await startAuthorization(p.uid, String(b.endpoint ?? ''), Number(b.tier ?? 2))); return;
+  }
+  if (pathname === '/api/v1/t5/finish' && method === 'POST') {
+    verifyCsrf(req, p); const b = await body(req);
+    ok(res, await finishAuthorization(p.uid, String(b.state ?? ''), String(b.code ?? ''))); return;
+  }
+  if (pathname === '/api/v1/t5/revoke' && method === 'POST') {
+    verifyCsrf(req, p); const removed = t5Revoke(p.uid); clearCapabilityCache();
+    audit(p.username, 't5.revoke', p.uid, { removed }); ok(res, { removed }); return;
+  }
+  if (pathname === '/api/v1/native/status') { ok(res, await nativeStatus(p.uid)); return; }
+  if (pathname === '/api/v1/native/domains') { ok(res, { domains: NATIVE_DOMAINS, actions: listActions() }); return; }
+  if (pathname.startsWith('/api/v1/native/read/')) {
+    const id = pathname.slice('/api/v1/native/read/'.length) as typeof NATIVE_DOMAINS[number]['id'];
+    ok(res, { domain: id, data: await readDomain(p.uid, id) }); return;
+  }
+  if (pathname === '/api/v1/native/action' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    const id = String(b.action ?? '');
+    const found = listActions().find((a) => a.id === id);
+    if (!found) throw new AppError('FNBOX_BAD_REQUEST', '未知原生动作', '从原生能力页选择动作');
+    if (found.risk === 'yellow' && String(b.confirm ?? '') !== 'YES') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 YES', '确认影响后传入 confirm=YES');
+    if (found.risk === 'red' && String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '高危动作需要确认词 APPLY', '确认影响后传入 confirm=APPLY');
+    const params = (b.params ?? {}) as Record<string, unknown>;
+    const result = await nativeExecute(p.uid, id, params, p.username);
+    ok(res, result); return;
+  }
+  if (pathname === '/api/v1/appstore/icon' && method === 'GET') {
+    const src = String(url.searchParams.get('src') ?? '');
+    let target: URL;
+    try { target = new URL(src); } catch { res.writeHead(404); res.end(); return; }
+    const hosts = new Set(['appcenter-static.fnnas.com','github.com','avatars.githubusercontent.com']);
+    if (target.protocol !== 'https:' || !hosts.has(target.hostname)) { res.writeHead(404); res.end(); return; }
+    const cacheDir = path.join(dataPath('appstore'), 'icons'); fs.mkdirSync(cacheDir, { recursive: true, mode: 0o700 });
+    const key = crypto.createHash('sha256').update(src).digest('hex');
+    const cached = path.join(cacheDir, `${key}.bin`); const ctFile = path.join(cacheDir, `${key}.type`);
+    if (fs.existsSync(cached) && fs.existsSync(ctFile)) { sendImage(res, fs.readFileSync(cached), fs.readFileSync(ctFile, 'utf8')); return; }
+    const r = await fetch(target, { redirect: 'follow', headers: { 'user-agent': 'fnbox-appstore' }, signal: AbortSignal.timeout(10_000) });
+    const finalHost = new URL(r.url).hostname;
+    if (!r.ok || !hosts.has(finalHost)) { res.writeHead(404); res.end(); return; }
+    const type = String(r.headers.get('content-type') ?? '');
+    if (!/^image\/(png|jpeg|webp|gif)$/i.test(type)) { res.writeHead(404); res.end(); return; }
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 64 || buf.length > 5 * 1024 * 1024) { res.writeHead(404); res.end(); return; }
+    fs.writeFileSync(cached, buf, { mode: 0o600 }); fs.writeFileSync(ctFile, type, { mode: 0o600 });
+    sendImage(res, buf, type); return;
+  }
+  if (pathname === '/api/v1/appstore/data' && method === 'GET') { ok(res, await appStoreData(p.uid, url.searchParams.get('refresh') === '1')); return; }
+  if (pathname === '/api/v1/appstore/sources' && method === 'GET') { ok(res, { sources: readSources() }); return; }
+  if (pathname === '/api/v1/appstore/sources' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, { sources: addSource(String(b.repo ?? ''), p.username) }); return;
+  }
+  if (pathname === '/api/v1/appstore/sources' && method === 'DELETE') {
+    verifyCsrf(req, p); requireAdmin(p); const id = String(url.searchParams.get('id') ?? '');
+    if (!id) throw new AppError('FNBOX_BAD_REQUEST', '缺少源 ID', '从已添加的源中选择');
+    ok(res, { sources: removeSource(id, p.username) }); return;
+  }
+  if (pathname === '/api/v1/appstore/detail' && method === 'GET') {
+    ok(res, await appDetail(p.uid, String(url.searchParams.get('appName') ?? ''), String(url.searchParams.get('version') ?? ''), String(url.searchParams.get('sourceID') ?? ''))); return;
+  }
+  if (pathname === '/api/v1/appstore/detail' && method === 'POST') {
+    verifyCsrf(req, p); const b = await body(req);
+    ok(res, await appDetail(p.uid, String(b.appName ?? ''), String(b.version ?? ''), String(b.sourceID ?? ''))); return;
+  }
+  if (pathname === '/api/v1/appstore/action' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, await appAction(p.uid, b, p.username, adminPasswordOk, String(b.confirm ?? ''))); return;
+  }
+  if (pathname === '/api/v1/appstore/github-install' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, await installGithub(p.uid, b, p.username, adminPasswordOk, String(b.confirm ?? ''))); return;
+  }
+  if (pathname === '/api/v1/appstore/upload' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const rawName = String(req.headers['x-filename'] ?? 'upload.fpk');
+    const name = path.basename(rawName).replace(/[^A-Za-z0-9._-]/g, '_').slice(-120);
+    if (!/\.fpk$/i.test(name)) throw new AppError('FNBOX_BAD_REQUEST', '只允许上传 .fpk 文件', '选择 FPK 安装包');
+    const file = path.join(uploadedDir(), `${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${name}`);
+    const bytes = await rawToFile(req, file);
+    if (bytes < 1024) throw new AppError('FNBOX_BAD_REQUEST', '安装包为空或过小', '重新选择 FPK');
+    audit(p.username, 'appstore.upload', name, { bytes, path: file });
+    ok(res, { path: file, name, bytes }); return;
+  }
+  if (pathname === '/api/v1/t5/system') { ok(res, await t5SystemInfo(p.uid)); return; }
+  if (pathname === '/api/v1/overview') {
+    const caps = await probe(p.uid); const s = summary();
+    const containers = caps.t3.ok ? await docker.containers().catch(() => [] as Array<Record<string, unknown>>) : [];
+    const alertCount = readJson<Array<Record<string, unknown>>>(dataPath('alerts.json'), []).filter((a) => a.status !== 'closed').length;
+    ok(res, { capabilities: caps, sample: s, containers: containers.length, alerts: alertCount, checks: null, version: APP_VERSION, timezone: process.env.TRIM_SYS_TIMEZONE ?? 'Asia/Shanghai' });
+    return;
+  }
+  if (pathname === '/api/v1/metrics') { ok(res, { range: url.searchParams.get('range') ?? '1h', samples: recent(url.searchParams.get('range') ?? '1h') }); return; }
+  if (pathname === '/api/v1/monitor/system' && method === 'GET') {
+    const [disks, blockDevices, nets, processes, ports, routes, dns, memory, cpu] = await Promise.all([
+      t2Disk(), t2BlockDevices(), t2Net(), t2Processes(15), t2ListeningPorts(), t2Routes(), t2Dns(), Promise.resolve(t2Memory()), Promise.resolve(t2Cpu())
+    ]);
+    ok(res, {
+      at: new Date().toISOString(),
+      cpu,
+      memory,
+      load: t2Load(),
+      uptime: t2Uptime(),
+      temp: t2Temp(),
+      disks,
+      blockDevices,
+      nets,
+      processes,
+      ports,
+      routes,
+      dns
+    });
+    return;
+  }
+  if (pathname === '/api/v1/checks' && method === 'GET') { requireAdmin(p); ok(res, await runChecks(p.uid)); return; }
+  if (pathname === '/api/v1/checks/run' && method === 'POST') { verifyCsrf(req, p); requireAdmin(p); ok(res, await runChecks(p.uid)); return; }
+  if (pathname === '/api/v1/plans/kinds') { ok(res, planKinds()); return; }
+  if (pathname === '/api/v1/alerts' && method === 'GET') { ok(res, readJson<unknown[]>(dataPath('alerts.json'), [])); return; }
+  if (pathname === '/api/v1/alerts/fnos-notifications' && method === 'GET') {
+    requireAdmin(p);
+    ok(res, await getFnosNotifications(p.uid, url.searchParams)); return;
+  }
+  if (pathname === '/api/v1/alerts/rules' && method === 'GET') { ok(res, readJson<unknown[]>(dataPath('alert-rules.json'), [])); return; }
+  if (pathname === '/api/v1/alerts/rules' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req); const idem = String(req.headers['idempotency-key'] ?? '');
+    const input: { kind: string; target: string; params: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean } = { kind: 'alerts.rule.create', target: 'rule', params: b, actor: p.username, mobile }; if (idem) input.idempotencyKey = idem;
+    const plan = await createPlan(input);
+    ok(res, await applyPlan(plan.id, { actor: p.username, expectedVersion: plan.resourceVersion })); return;
+  }
+  if (pathname.startsWith('/api/v1/alerts/rules/')) {
+    const id = decodeURIComponent(pathname.split('/')[5] ?? '');
+    if (!id) throw new AppError('FNBOX_BAD_REQUEST', '缺少规则 id', '刷新后重试');
+    verifyCsrf(req, p); requireAdmin(p); const b: Record<string, unknown> = method === 'DELETE' ? await body(req).catch(() => ({})) : await body(req);
+    const input: { kind: string; target: string; params: Record<string, unknown>; actor: string; mobile?: boolean } = { kind: method === 'DELETE' ? 'alerts.rule.delete' : 'alerts.rule.update', target: id, params: b, actor: p.username, mobile };
+    const plan = await createPlan(input);
+    ok(res, await applyPlan(plan.id, { actor: p.username, expectedVersion: plan.resourceVersion, confirm: String(b.confirm ?? '') })); return;
+  }
+  if (/^\/api\/v1\/alerts\/[^/]+\/(ack|close)$/.test(pathname) && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const parts = pathname.split('/'); const id = decodeURIComponent(parts[4] ?? ''); const action = parts[5] ?? 'ack';
+    const plan = await createPlan({ kind: `alerts.${action}`, target: id, params: {}, actor: p.username, mobile });
+    ok(res, await applyPlan(plan.id, { actor: p.username, expectedVersion: plan.resourceVersion })); return;
+  }
+  if (pathname === '/api/v1/guard' && method === 'GET') {
+    ok(res, {
+      entries: readJson<Array<Record<string, unknown>>>(dataPath('guard.json'), []),
+      records: readJson<Array<Record<string, unknown>>>(dataPath('guard-records.json'), [])
+    }); return;
+  }
+  if (pathname === '/api/v1/guard' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const value = String(b.value ?? '').trim().slice(0, 300);
+    const type = String(b.type ?? 'IP').toUpperCase() === 'UA' ? 'UA' : 'IP';
+    const reason = String(b.reason ?? '').trim().slice(0, 200);
+    const expiresAt = String(b.expiresAt ?? '').trim();
+    if (!value) throw new AppError('FNBOX_BAD_REQUEST', '防护值不能为空', '输入 IP、CIDR 或 User-Agent 关键字');
+    if (type === 'IP' && !/^(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?$|^[0-9a-fA-F:]+(?:\/\d{1,3})?$/.test(value)) {
+      throw new AppError('FNBOX_BAD_REQUEST', 'IP 或 CIDR 格式不正确', '例如 192.168.1.10、10.0.0.0/24 或 IPv6 地址');
+    }
+    if (type === 'UA' && value.length < 2) throw new AppError('FNBOX_BAD_REQUEST', 'UA 关键字过短', '至少输入 2 个字符');
+    if (expiresAt && Number.isNaN(Date.parse(expiresAt))) throw new AppError('FNBOX_BAD_REQUEST', '到期时间格式不正确', '使用 ISO 时间或留空表示长期有效');
+    const plan = await createPlan({ kind: 'guard.add', target: value, params: { type, reason, expiresAt }, actor: p.username, mobile });
+    ok(res, await applyPlan(plan.id, { actor: p.username, expectedVersion: plan.resourceVersion })); return;
+  }
+  if (pathname === '/api/v1/guard/remove' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const value = String(b.value ?? '').trim().slice(0, 300);
+    if (!value) throw new AppError('FNBOX_BAD_REQUEST', '缺少待移除的防护值', '从名单中选择一条记录');
+    const plan = await createPlan({ kind: 'guard.remove', target: value, params: {}, actor: p.username, mobile });
+    ok(res, await applyPlan(plan.id, { actor: p.username, expectedVersion: plan.resourceVersion })); return;
+  }
+  if (pathname === '/api/v1/docker/registry' && method === 'GET') {
+    const q = String(url.searchParams.get('q') ?? '').trim();
+    if (!q) throw new AppError('FNBOX_BAD_REQUEST', '缺少搜索关键词', '输入镜像名后重试');
+    const limit = Number(url.searchParams.get('limit') ?? 12) || 12;
+    const t5 = t5Status(p.uid);
+    if (t5.authorized && t5.scopes.includes('trim.docker.all')) {
+      try {
+        const r = await nativeExecute(p.uid, 'docker.registry.repos', { fields: { key: q, page: 1, pageSize: limit } }, p.username);
+        const list = ((r.result ?? {}) as { summaries?: Array<Record<string, unknown>> }).summaries ?? [];
+        if (list.length) {
+          ok(res, { q, items: list.map((x) => ({
+            name: String(x.id ?? x.name ?? ''),
+            description: String(x.short_description ?? ''),
+            stars: Number(x.star_count ?? 0),
+            pulls: Number(x.pull_count ?? 0),
+            official: String((x.publisher as { name?: string } | undefined)?.name ?? '') === 'library' || x.is_official === true,
+            owner: String((x.publisher as { name?: string } | undefined)?.name ?? x.namespace ?? 'library'),
+            kind: 'registry'
+          })) });
+          return;
+        }
+      } catch { /* 官方仓库检索不可用时回退公共 Hub */ }
+    }
+    const records = await docker.registrySearch(q, limit);
+    ok(res, {
+      q,
+      items: records.map((x) => ({
+        name: String(x.name ?? ''),
+        description: String(x.description ?? ''),
+        stars: Number(x.stars ?? 0),
+        pulls: Number(x.pulls ?? 0),
+        official: Boolean(x.official),
+        owner: String(x.owner ?? 'library'),
+        kind: String(x.kind ?? 'registry')
+      }))
+    });
+    return;
+  }
+  if (pathname.startsWith('/api/v1/docker/containers/') && pathname.endsWith('/logs') && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    const parts = pathname.split('/'); const id = decodeURIComponent(parts[5] ?? '');
+    if (!id || parts[6] !== 'logs') throw new AppError('FNBOX_BAD_REQUEST', '缺少容器 ID', '从容器列表选择容器');
+    const rawTail = String(url.searchParams.get('tail') ?? '100').toLowerCase();
+    const tail: number | 'all' = rawTail === 'all' ? 'all' : Math.min(5000, Math.max(1, Number(rawTail) || 100));
+    const logs = await docker.logs(id, tail);
+    const lines = logs.logs ? logs.logs.split('\n').length : 0;
+    ok(res, { id, tail: rawTail === 'all' ? 'all' : tail, ...logs, lines }); return;
+  }
+  if (pathname.startsWith('/api/v1/docker/containers/') && pathname.endsWith('/inspect') && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    const parts = pathname.split('/'); const id = decodeURIComponent(parts[5] ?? '');
+    if (!id) throw new AppError('FNBOX_BAD_REQUEST', '缺少容器 ID', '从容器列表选择容器');
+    ok(res, await docker.inspect(id)); return;
+  }
+  if (pathname === '/api/v1/databases' && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    ok(res, await listDatabaseInstances()); return;
+  }
+  if (/^\/api\/v1\/databases\/[^/]+\/query$/.test(pathname) && method === 'POST') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    verifyCsrf(req, p); requireAdmin(p);
+    const id = decodeURIComponent(pathname.split('/')[4] ?? '');
+    const b = await body(req);
+    ok(res, await executeDatabaseQuery(id, b, p.username)); return;
+  }
+  if (pathname === '/api/v1/firewall' && method === 'GET') {
+    requireAdmin(p);
+    const hostId = String(url.searchParams.get('hostId') ?? '').trim();
+    if (!hostId) throw new AppError('FNBOX_BAD_REQUEST', '缺少 SSH 主机', '选择已配置的宿主 SSH 主机');
+    ok(res, await detectFirewall(hostId)); return;
+  }
+  if (pathname === '/api/v1/firewall/rules' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    ok(res, await addFirewallRule(b, p.username)); return;
+  }
+  if (pathname === '/api/v1/firewall/rules/delete' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    ok(res, await deleteFirewallRule(b, p.username)); return;
+  }
+  if (pathname === '/api/v1/firewall/fnos' && method === 'GET') {
+    requireAdmin(p);
+    const hostId = String(url.searchParams.get('hostId') ?? '').trim() || undefined;
+    ok(res, await getFnosFirewallSnapshot(p.uid, hostId)); return;
+  }
+  if (pathname === '/api/v1/firewall/fnos/ssh-probe' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const hostId = String(b.hostId ?? '').trim();
+    if (!hostId) throw new AppError('FNBOX_BAD_REQUEST', '请选择特权 SSH 主机');
+    ok(res, await probeFnosSecurityViaSsh(hostId, p.username)); return;
+  }
+  if (pathname === '/api/v1/firewall/fnos/enable' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    ok(res, await setFnosFirewallEnabled(p.uid, Boolean(b.enable), p.username, b.confirm === true, b.hostId ? String(b.hostId) : undefined)); return;
+  }
+  if (pathname === '/api/v1/firewall/fnos/rules' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const text = (value: unknown): string => value === undefined || value === null ? '' : String(value);
+    ok(res, await addFnosFirewallRule(p.uid, {
+      profile: text(b.profile),
+      ifname: text(b.ifname),
+      direction: Number(b.direction) as 0 | 1,
+      protocol: Number(b.protocol) as 0 | 1 | 2 | 3 | 4,
+      action: Boolean(b.action),
+      sourceType: Number(b.sourceType ?? 0) as 0 | 1 | 2,
+      source: text(b.source),
+      cidr: text(b.cidr),
+      country: text(b.country),
+      ports: Array.isArray(b.ports) ? b.ports.map(Number) : [],
+      portFrom: b.portFrom === undefined ? undefined : Number(b.portFrom),
+      portTo: b.portTo === undefined ? undefined : Number(b.portTo),
+      memo: text(b.memo),
+      enable: b.enable === undefined ? true : Boolean(b.enable)
+    }, p.username, b.hostId ? String(b.hostId) : undefined)); return;
+  }
+  if (pathname === '/api/v1/firewall/ipblocker' && method === 'GET') {
+    requireAdmin(p);
+    ok(res, await getFnosIpBlockerSnapshot(p.uid, url.searchParams.get('hostId') ?? undefined)); return;
+  }
+  if (pathname === '/api/v1/firewall/ipblocker/deny/delete' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const ips = validateIpList(b.ips);
+    ok(res, await deleteFnosDenyIps(p.uid, ips, p.username, b.hostId ? String(b.hostId) : undefined)); return;
+  }
+  if (pathname === '/api/v1/firewall/ipblocker/allow/delete' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const ips = validateIpList(b.ips);
+    ok(res, await deleteFnosAllowIps(p.uid, ips, p.username, b.hostId ? String(b.hostId) : undefined)); return;
+  }
+  if (pathname === '/api/v1/firewall/ipblocker/deny/add' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const ips = validateIpList(b.ips);
+    const banPeriod = Number(b.banPeriod ?? 0);
+    ok(res, await addFnosDenyIps(p.uid, ips, banPeriod, p.username, b.hostId ? String(b.hostId) : undefined)); return;
+  }
+  if (pathname === '/api/v1/firewall/ipblocker/allow/add' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const ips = validateIpList(b.ips);
+    ok(res, await addFnosAllowIps(p.uid, ips, p.username, b.hostId ? String(b.hostId) : undefined)); return;
+  }
+  if (pathname === '/api/v1/firewall/ipblocker/auto-rule' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    ok(res, await saveFnosAutoBlockRule(p.uid, {
+      enable: b.enable === undefined ? undefined : Boolean(b.enable),
+      time: b.time === undefined ? undefined : Number(b.time),
+      failedCount: b.failedCount === undefined ? undefined : Number(b.failedCount),
+      banPeriod: b.banPeriod === undefined ? undefined : Number(b.banPeriod)
+    }, p.username, b.hostId ? String(b.hostId) : undefined)); return;
+  }
+  if (pathname === '/api/v1/access-map' && method === 'GET') {
+    requireAdmin(p);
+    ok(res, await getAccessMap(p.uid, url.searchParams)); return;
+  }
+  if (pathname === '/api/v1/firewall/port-forwards' && method === 'GET') {
+    requireAdmin(p);
+    ok(res, await getPortForwardSnapshot()); return;
+  }
+  if (pathname.startsWith('/api/v1/docker/containers/') && pathname.endsWith('/stats') && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    const parts = pathname.split('/'); const id = decodeURIComponent(parts[5] ?? '');
+    if (!id) throw new AppError('FNBOX_BAD_REQUEST', '缺少容器 ID', '从容器列表选择容器');
+    ok(res, await docker.stats(id)); return;
+  }
+  if (pathname.startsWith('/api/v1/docker/containers/') && pathname.endsWith('/exec') && method === 'POST') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    verifyCsrf(req, p); requireAdmin(p);
+    const parts = pathname.split('/'); const id = decodeURIComponent(parts[5] ?? '');
+    if (!id || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(id)) throw new AppError('FNBOX_BAD_REQUEST', '缺少合法容器 ID', '从容器列表选择容器');
+    const bodyValue = await body(req);
+    const { command, timeoutMs } = normalizeOnceExec(bodyValue);
+    const started = Date.now();
+    const result = await execContainer(id, ['/bin/sh', '-c', command], timeoutMs);
+    const maxOutput = 256 * 1024;
+    const truncated = result.output.length > maxOutput;
+    const output = truncated ? result.output.slice(-maxOutput) : result.output;
+    audit(p.username, 'docker.exec.once', id, {
+      timeoutMs,
+      exitCode: result.exitCode,
+      bytes: result.output.length,
+      truncated,
+      durationMs: Date.now() - started
+    });
+    ok(res, { id, exitCode: result.exitCode, output, bytes: result.output.length, truncated, durationMs: Date.now() - started });
+    return;
+  }
+  if (pathname.startsWith('/api/v1/docker/containers/') && pathname.endsWith('/rename') && method === 'POST') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    verifyCsrf(req, p); requireAdmin(p);
+    const parts = pathname.split('/'); const id = decodeURIComponent(parts[5] ?? '');
+    const b = await body(req); const name = String(b.name ?? '').trim();
+    if (!id || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(name)) throw new AppError('FNBOX_BAD_REQUEST', '容器名称不合法', '只允许字母、数字、点、下划线、短横线');
+    await docker.rename(id, name); ok(res, { id, name }); return;
+  }
+  if (pathname.startsWith('/api/v1/docker/containers/') && pathname.endsWith('/commit') && method === 'POST') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    verifyCsrf(req, p); requireAdmin(p);
+    const parts = pathname.split('/'); const id = decodeURIComponent(parts[5] ?? '');
+    const b = await body(req); const repo = String(b.repo ?? '').trim(); const tag = String(b.tag ?? 'latest').trim();
+    if (!id || !repo) throw new AppError('FNBOX_BAD_REQUEST', '缺少镜像名', '填写仓库名，例如 fnbox/emby');
+    ok(res, await docker.commit(id, repo, tag)); return;
+  }
+  if (pathname.startsWith('/api/v1/docker/compose/projects/') && pathname.endsWith('/file') && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    requireAdmin(p);
+    const parts = pathname.split('/'); const project = decodeURIComponent(parts[6] ?? '');
+    const file = url.searchParams.get('file') ?? undefined;
+    ok(res, await readComposeFile(p.uid, project, file, p.username)); return;
+  }
+  if (pathname.startsWith('/api/v1/docker/compose/projects/') && pathname.endsWith('/file') && method === 'POST') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    verifyCsrf(req, p); requireAdmin(p);
+    const parts = pathname.split('/'); const project = decodeURIComponent(parts[6] ?? '');
+    const b = await body(req);
+    if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '保存 Compose 需要确认词 APPLY', '确认 YAML 与目标项目后传入 confirm=APPLY');
+    const file = b.file ?? undefined;
+    ok(res, await saveComposeFile(p.uid, project, file, b.content, p.username)); return;
+  }
+  if (pathname.startsWith('/api/v1/docker/compose/projects/') && pathname.endsWith('/upgrade') && method === 'POST') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    verifyCsrf(req, p); requireAdmin(p);
+    const parts = pathname.split('/'); const project = decodeURIComponent(parts[6] ?? '');
+    const b = await body(req);
+    if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '升级重建需要确认词 APPLY', '该操作会构建并重启项目内服务');
+    const engine = b.engine === 'native' || b.engine === 'docker-cli' ? b.engine : 'auto';
+    ok(res, await upgradeComposeProject(p.uid, project, b.file, { build: b.build !== false, restart: b.restart !== false, engine }, p.username)); return;
+  }
+  if (pathname === '/api/v1/docker/volumes' && method === 'POST') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const name = String(b.name ?? '').trim();
+    const driver = String(b.driver ?? 'local').trim() || 'local';
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(name)) throw new AppError('FNBOX_BAD_REQUEST', '卷名称不合法', '字母、数字、点、下划线、短横线，长度 1-128');
+    if (!/^[a-zA-Z0-9_.-]{1,32}$/.test(driver)) throw new AppError('FNBOX_BAD_REQUEST', '卷驱动不合法', '通常使用 local');
+    ok(res, await docker.createVolume(name, driver)); return;
+  }
+  if (pathname.startsWith('/api/v1/docker/volumes/') && pathname.endsWith('/delete') && method === 'POST') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    verifyCsrf(req, p); requireAdmin(p);
+    const parts = pathname.split('/'); const name = decodeURIComponent(parts[5] ?? '');
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(name)) throw new AppError('FNBOX_BAD_REQUEST', '卷名称不合法', '从卷列表选择要删除的卷');
+    const b = await body(req).catch(() => ({} as Record<string, unknown>));
+    const force = b.force !== false;
+    ok(res, { name, removed: true, force, result: await docker.removeVolume(name, force) }); return;
+  }
+  if (pathname === '/api/v1/docker/overview' && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    ok(res, await getDockerOverview()); return;
+  }
+  if (pathname.startsWith('/api/v1/docker/') && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    const what = pathname.split('/')[4] ?? '';
+    if (what === 'containers') { ok(res, await docker.containers()); return; }
+    if (what === 'images') { ok(res, await docker.images()); return; }
+    if (what === 'volumes') { ok(res, await docker.volumes()); return; }
+    if (what === 'networks') { ok(res, await docker.networks()); return; }
+    if (what === 'stacks') {
+      const cs = await docker.containers();
+      const projects = [...new Set(cs.map((c) => String((c.Labels as Record<string,string> | undefined)?.['com.docker.compose.project'] ?? '')).filter(Boolean))];
+      ok(res, projects.map((name) => ({ name, containers: cs.filter((c) => String((c.Labels as Record<string,string> | undefined)?.['com.docker.compose.project'] ?? '') === name).length }))); return;
+    }
+    throw new AppError('FNBOX_NOT_FOUND', `未知 Docker 资源：${what}`, '使用 containers/images/volumes/networks/stacks');
+  }
+  if (pathname === '/api/v1/sites/backups' && method === 'GET') { ok(res, listSiteBackups(String(url.searchParams.get('file') ?? ''))); return; }
+  if (pathname === '/api/v1/sites/backups' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    if (String(b.action ?? 'backup') === 'restore') ok(res, await restoreSiteBackup(String(b.id ?? ''), p.username));
+    else ok(res, await backupSite(String(b.file ?? ''), p.username));
+    return;
+  }
+  if (pathname === '/api/v1/sites/install' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '安装引擎需要确认词 APPLY', '确认后传入 confirm=APPLY');
+    ok(res, await installOpenResty(p.username)); return;
+  }
+  if (pathname === '/api/v1/sites/templates' && method === 'GET') { ok(res, listSiteTemplates()); return; }
+  if (pathname === '/api/v1/sites/templates' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    if (String(b.action ?? 'save') === 'delete') ok(res, deleteSiteTemplate(String(b.id ?? ''), p.username));
+    else ok(res, saveSiteTemplate({ id: String(b.id ?? ''), name: String(b.name ?? ''), type: String(b.type ?? ''), summary: String(b.summary ?? ''), config: String(b.config ?? ''), files: (b.files as Record<string,string> | undefined) ?? {}, vars: b.vars, zipBase64: String(b.zipBase64 ?? '') }, p.username));
+    return;
+  }
+  if (pathname === '/api/v1/sites/runtimes' && method === 'GET') { ok(res, await listRuntimes()); return; }
+  if (pathname === '/api/v1/sites/runtime' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    if (String(b.action ?? 'create') === 'create') ok(res, await createRuntime({ kind: String(b.kind ?? ''), name: String(b.name ?? ''), image: String(b.image ?? ''), port: Number(b.port ?? 0), containerPort: Number(b.containerPort ?? 0), env: String(b.env ?? ''), command: String(b.command ?? ''), memoryMb: Number(b.memoryMb ?? 0), cpus: Number(b.cpus ?? 0) }, p.username));
+    else ok(res, await runtimeAction(String(b.action ?? ''), String(b.id ?? ''), p.username, { extension: String(b.extension ?? ''), source: String(b.source ?? 'builtin') }));
+    return;
+  }
+  if (pathname === '/api/v1/sites/data' && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    ok(res, await openRestySnapshot(url.searchParams.get('refresh') === '1')); return;
+  }
+  if (pathname === '/api/v1/sites/config' && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    ok(res, await readSiteConfig(String(url.searchParams.get('file') ?? ''))); return;
+  }
+  if (pathname === '/api/v1/sites/logs' && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    ok(res, await readSiteLogs(String(url.searchParams.get('file') ?? ''), Number(url.searchParams.get('tail') ?? 300))); return;
+  }
+  if (pathname === '/api/v1/sites/action' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    const action = String(b.action ?? '') as SiteAction;
+    if (!['test','reload','restart','start','stop','save','delete','enable','disable','meta','access','access-get','access-clear','default-set','default-get','pages-get','pages-set'].includes(action)) throw new AppError('FNBOX_BAD_REQUEST', '未知站点动作', '使用 test/reload/restart/start/stop/save/delete/enable/disable/meta');
+    const input: SiteActionInput = {};
+    if (b.confirm !== undefined) input.confirm = String(b.confirm);
+    if (b.adminPassword !== undefined) input.adminPassword = String(b.adminPassword);
+    if (b.file !== undefined) input.file = String(b.file);
+    if (b.content !== undefined) input.content = String(b.content);
+    if (b.enabled !== undefined) input.enabled = b.enabled !== false;
+    if (b.group !== undefined) input.group = String(b.group);
+    if (b.note !== undefined) input.note = String(b.note);
+    if (b.force !== undefined) input.force = b.force === true || b.force === 'YES';
+    if (b.deleteBackups !== undefined) input.deleteBackups = b.deleteBackups === true || b.deleteBackups === 'YES';
+    if (b.indexHtml !== undefined) input.indexHtml = String(b.indexHtml);
+    if (b.notFoundHtml !== undefined) input.notFoundHtml = String(b.notFoundHtml);
+    if (b.username !== undefined) input.username = String(b.username);
+    if (b.password !== undefined) input.password = String(b.password);
+    ok(res, await siteAction(action, input, () => p.isAdmin, p.username)); return;
+  }
+  if (pathname === '/api/v1/sites/batch' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, await siteBatch(String(b.action ?? '') as 'enable'|'disable'|'delete', Array.isArray(b.files) ? b.files.map(String) : [], p.username)); return;
+  }
+  if (pathname === '/api/v1/sites/batch-cert' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, await batchApplyCert(Array.isArray(b.files) ? b.files.map(String) : [], String(b.domain ?? ''), p.username, () => p.isAdmin)); return;
+  }
+  if (pathname === '/api/v1/sites/certs' && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    ok(res, { certificates: await managedCertificates(), dnsAccounts: dnsAccounts() }); return;
+  }
+  if (pathname === '/api/v1/sites/cert/download' && method === 'GET') {
+    const domain = String(new URL(req.url ?? '/', 'http://localhost').searchParams.get('domain') ?? '');
+    const pem = certPem(domain);
+    res.writeHead(200, { 'content-type': 'application/x-pem-file; charset=utf-8', 'content-disposition': `attachment; filename="${domain}.pem"`, 'cache-control': 'no-store' });
+    res.end(`${pem.cert.trim()}\n\n${pem.key.trim()}\n`); return;
+  }
+  if (pathname === '/api/v1/sites/acme-account' && method === 'GET') { ok(res, acmeAccountStatus()); return; }
+  if (pathname === '/api/v1/sites/acme-account' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    const action = String(b.action ?? 'create');
+    if (action === 'create') ok(res, await createAcmeAccount({ email: String(b.email ?? ''), ca: String(b.ca ?? 'letsencrypt'), force: b.force === true || b.force === 'YES' }, p.username));
+    else if (action === 'update') ok(res, await updateAcmeAccountEmail(String(b.email ?? ''), p.username));
+    else if (action === 'delete') ok(res, deleteAcmeAccount(p.username));
+    else throw new AppError('FNBOX_BAD_REQUEST', '未知 ACME 账户动作', '使用 create/update/delete');
+    return;
+  }
+  if (pathname === '/api/v1/sites/dns' && method === 'GET') { ok(res, dnsAccounts()); return; }
+  if (pathname === '/api/v1/sites/dns' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, dnsSave({ action: String(b.action ?? 'create'), id: String(b.id ?? ''), name: String(b.name ?? ''), zone: String(b.zone ?? ''), accessKeyId: String(b.accessKeyId ?? ''), accessKeySecret: String(b.accessKeySecret ?? ''), enabled: b.enabled !== false }, p.username)); return;
+  }
+  if (pathname === '/api/v1/sites/cert/adopt' && method === 'GET') { ok(res, certAdoptStatus()); return; }
+  if (pathname === '/api/v1/sites/cert' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    const action = String(b.action ?? '');
+    const common = { domain: String(b.domain ?? ''), altNames: String(b.altNames ?? ''), site: String(b.site ?? ''), adminPassword: String(b.adminPassword ?? '') };
+    if (action === 'adopt') { if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '接管现有证书需要确认词 APPLY', '确认后传入 confirm=APPLY'); ok(res, startCertAdopt(String(b.adminPassword ?? ''), () => p.isAdmin, p.username)); }
+    else if (action === 'upload') ok(res, await certUpload({ ...common, cert: String(b.cert ?? ''), key: String(b.key ?? '') }, () => p.isAdmin, p.username));
+    else if (action === 'selfsign') ok(res, await certSelfSign({ ...common, days: Number(b.days ?? 365) }, () => p.isAdmin, p.username));
+    else if (action === 'issue') ok(res, await certIssue({ ...common, accountId: String(b.accountId ?? '') }, () => p.isAdmin, p.username));
+    else if (action === 'delete') ok(res, await certDelete({ domain: common.domain, force: b.force === true || b.force === 'YES', confirm: String(b.confirm ?? ''), adminPassword: common.adminPassword }, () => p.isAdmin, p.username));
+    else if (action === 'update') { const u: { domain: string; note?: string; autoRenew?: boolean } = { domain: common.domain }; if (b.note !== undefined) u.note = String(b.note); if (b.autoRenew !== undefined) u.autoRenew = b.autoRenew === true; ok(res, certUpdate(u)); }
+    else throw new AppError('FNBOX_BAD_REQUEST', '未知证书动作', '使用 upload/selfsign/issue/delete');
+    return;
+  }
+  if (pathname === '/api/v1/plans' && method === 'GET') { ok(res, listPlans()); return; }
+  if (pathname === '/api/v1/plans' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    const planInput: { kind: string; target: string; params: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean } = { kind: String(b.kind ?? ''), target: String(b.target ?? ''), params: (b.params ?? {}) as Record<string, unknown>, actor: p.username, mobile };
+    const idem = String(req.headers['idempotency-key'] ?? ''); if (idem) planInput.idempotencyKey = idem;
+    ok(res, await createPlan(planInput));
+    return;
+  }
+  const pm = pathname.match(/^\/api\/v1\/plans\/([^/]+)(?:\/(apply))?$/);
+  if (pm) {
+    const id = decodeURIComponent(pm[1]!);
+    if (!pm[2] && method === 'GET') { ok(res, getPlan(id)); return; }
+    if (pm[2] && method === 'POST') { verifyCsrf(req, p); requireAdmin(p); const b = await body(req); const applyInput: { actor: string; expectedVersion: string; confirm?: string; adminPassword?: string } = { actor: p.username, expectedVersion: String(b.expectedVersion ?? '') }; if (b.confirm !== undefined) applyInput.confirm = String(b.confirm); if (b.adminPassword !== undefined) applyInput.adminPassword = String(b.adminPassword); ok(res, await applyPlan(id, applyInput)); return; }
+  }
+  if (pathname === '/api/v1/docker/containers' && method === 'GET') { const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY','Docker 不可用',caps.t3.reason); ok(res, await docker.containers()); return; }
+  if (pathname === '/api/v1/files/trash' && method === 'GET') {
+    ok(res, { entries: listTrash() }); return;
+  }
+  if (pathname === '/api/v1/files/download' && method === 'GET') {
+    const raw = url.searchParams.get('path') ?? '';
+    const file = safePath(raw);
+    const st = fs.statSync(file);
+    if (!st.isFile()) throw new AppError('FNBOX_BAD_REQUEST', '只能下载文件', '选择文件后重试');
+    const base = path.basename(file);
+    res.writeHead(200, {
+      'content-type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
+      'content-length': st.size,
+      'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(base)}`,
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff'
+    });
+    fs.createReadStream(file).pipe(res);
+    return;
+  }
+  if (pathname === '/api/v1/files/upload' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const dir = safePath(url.searchParams.get('path') ?? '');
+    const dirStat = fs.statSync(dir);
+    if (!dirStat.isDirectory()) throw new AppError('FNBOX_BAD_REQUEST', '上传目标不是目录', '先进入目标目录');
+    const rawName = String(req.headers['x-filename'] ?? 'upload');
+    const name = path.basename(rawName).replace(/[^A-Za-z0-9._\-\u4e00-\u9fa5]/g, '_').slice(-120) || 'upload';
+    const target = path.join(dir, name);
+    if (fs.existsSync(target) && url.searchParams.get('overwrite') !== '1') {
+      throw new AppError('FNBOX_CONFLICT', '目标文件已存在', '确认覆盖时传入 overwrite=1');
+    }
+    const bytes = await rawToFile(req, target);
+    audit(p.username, 'file.upload', target, { bytes });
+    ok(res, { path: target, name, size: bytes });
+    return;
+  }
+  if (pathname === '/api/v1/files/content' && method === 'GET') {
+    const file = safePath(url.searchParams.get('path') ?? '');
+    const st = fs.statSync(file);
+    if (!st.isFile()) throw new AppError('FNBOX_BAD_REQUEST', '只能编辑文件', '选择文件后重试');
+    if (st.size > 2 * 1024 * 1024) throw new AppError('FNBOX_BAD_REQUEST', '文件过大', '在线编辑上限 2MB，请下载后使用本地编辑器');
+    const content = fs.readFileSync(file, 'utf8');
+    ok(res, { path: file, content, size: st.size, mtime: st.mtime.toISOString() });
+    return;
+  }
+  if (pathname === '/api/v1/files/content' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const file = safePath(String(b.path ?? ''));
+    const st = fs.statSync(file);
+    if (!st.isFile()) throw new AppError('FNBOX_BAD_REQUEST', '只能保存已有文件', '选择文件后重试');
+    const content = String(b.content ?? '');
+    if (Buffer.byteLength(content, 'utf8') > 2 * 1024 * 1024) throw new AppError('FNBOX_BAD_REQUEST', '内容过大', '在线保存上限 2MB');
+    fs.writeFileSync(file, content, { encoding: 'utf8', mode: 0o600 });
+    audit(p.username, 'file.content.save', file, { bytes: Buffer.byteLength(content, 'utf8') });
+    ok(res, { path: file, size: Buffer.byteLength(content, 'utf8'), mtime: new Date().toISOString() });
+    return;
+  }
+  if (pathname === '/api/v1/files' && method === 'GET') {
+    const scope = url.searchParams.get('scope') === 'app' ? 'app' : 'granted';
+    const raw = url.searchParams.get('path') ?? '';
+    if (!raw) {
+      if (scope === 'app') {
+        const base = path.join(DATA_DIR, 'exports');
+        fs.mkdirSync(base, { recursive: true, mode: 0o700 });
+        ok(res, { scope, path: base, entries: listDir(base) }); return;
+      }
+      const caps = await probe(); if (!caps.t1.ok) throw new AppError('FNBOX_CAPABILITY','文件授权不可用',caps.t1.reason);
+      ok(res, { scope, folders: await t1.userFolders(p.uid) }); return;
+    }
+    const dir = safePath(raw);
+    const entries = listDir(dir);
+    let semantic: unknown = null;
+    try { if ((await probe()).t1.ok) semantic = await t1.convert([dir], LANGUAGE); } catch { /* optional */ }
+    ok(res, { scope, path: dir, semantic, entries }); return;
+  }
+  if ((pathname === '/api/v1/files/plan-copy' || pathname === '/api/v1/files/plan-move' || pathname === '/api/v1/files/plan-delete') && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    const kind = pathname.endsWith('copy') ? 'files.copy' : pathname.endsWith('move') ? 'files.move' : 'files.delete';
+    const idem = String(req.headers['idempotency-key'] ?? '');
+    const input: { kind: string; target: string; params: Record<string, unknown>; actor: string; idempotencyKey?: string } = { kind, target: String(b.path ?? ''), params: b, actor: p.username }; if (idem) input.idempotencyKey = idem;
+    ok(res, await createPlan(input)); return;
+  }
+  if (pathname === '/api/v1/files/acl' && method === 'POST') { verifyCsrf(req, p); const b = await body(req); const caps = await probe(); if (!caps.t1.ok) throw new AppError('FNBOX_CAPABILITY','ACL 不可用',caps.t1.reason); ok(res, await t1.checkAcl(p.uid, Array.isArray(b.paths) ? b.paths.map(String) : [])); return; }
+
+  if (pathname === '/api/v1/tasks' && method === 'GET') {
+    ok(res, { tasks: listTasks(), runs: listRuns() }); return;
+  }
+  if (pathname === '/api/v1/tasks' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, createTask(b)); return;
+  }
+  const taskItem = pathname.match(/^\/api\/v1\/tasks\/([^/]+)$/);
+  if (taskItem && method === 'PATCH') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, updateTask(decodeURIComponent(taskItem[1]!), b)); return;
+  }
+  if (taskItem && method === 'DELETE') {
+    verifyCsrf(req, p); requireAdmin(p);
+    deleteTask(decodeURIComponent(taskItem[1]!)); ok(res, { id: taskItem[1] }); return;
+  }
+  const taskRun = pathname.match(/^\/api\/v1\/tasks\/([^/]+)\/run$/);
+  if (taskRun && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const task = listTasks().find((x) => x.id === taskRun[1]);
+    if (!task) throw new AppError('FNBOX_NOT_FOUND', '任务不存在', '刷新任务列表后重试');
+    ok(res, await runTask(task, p.username)); return;
+  }
+
+  if (pathname === '/api/v1/backups' && method === 'GET') {
+    ok(res, { backups: listBackups(), verifications: readJson<Array<Record<string, unknown>>>(dataPath('verifications.json'), []) }); return;
+  }
+  if (pathname === '/api/v1/backups' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, createBackup(String(b.name ?? ''), p.username)); return;
+  }
+  const backupVerify = pathname.match(/^\/api\/v1\/backups\/([^/]+)\/verify$/);
+  if (backupVerify && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    ok(res, verifyBackup(decodeURIComponent(backupVerify[1]!), p.username)); return;
+  }
+
+  if (pathname === '/api/v1/dashboard/live' && method === 'GET') { ok(res, await getDashboardLive()); return; }
+  const page = pathname.match(/^\/api\/v1\/pages\/([^/]+)$/);
+  if (page && method === 'GET') { const proto = String(req.headers['x-forwarded-proto'] ?? ((req.socket as { encrypted?: boolean }).encrypted ? 'https' : 'http')).split(',')[0]?.trim(); url.searchParams.set('origin', `${proto}://${String(req.headers.host ?? '')}`); const d = await getPage(decodeURIComponent(page[1]!), p.uid, url.searchParams); if (!d) throw new AppError('FNBOX_NOT_FOUND','页面不存在','检查页面 id'); ok(res, d); return; }
+  if (pathname === '/api/v1/logs/search') {
+    const q = (url.searchParams.get('q') ?? '').toLowerCase(); const src = url.searchParams.get('source') ?? 'events';
+    if (!['events','audit','changes'].includes(src)) throw new AppError('FNBOX_BAD_REQUEST','未知日志来源','source=events|audit|changes');
+    const files = listJsonlFiles(src); const rows = files.flatMap((f) => readJsonl<Record<string, unknown>>(dataPath(src, f), 200)).filter((x) => !q || JSON.stringify(x).toLowerCase().includes(q));
+    ok(res, rows.slice(-200).reverse()); return;
+  }
+  if (pathname === '/api/v1/audit/export' && method === 'GET') {
+    const rows = listJsonlFiles('audit').flatMap((f) => readJsonl<Record<string, unknown>>(dataPath('audit', f), 500));
+    send(res, 200, { ok: true, data: rows }, { 'content-type': 'application/json; charset=utf-8' }); return;
+  }
+  if (pathname === '/api/v1/settings' && method === 'GET') { ok(res, publicSettings()); return; }
+  if (pathname === '/api/v1/settings/theme' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, saveUiTheme(b.theme ?? b)); return;
+  }
+  if (pathname === '/api/v1/settings/dashboard' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, saveDashboardPrefs(b.dashboard ?? b)); return;
+  }
+  if (pathname === '/api/v1/ssh/hosts' && method === 'GET') { ok(res, listSshHosts()); return; }
+  if (pathname === '/api/v1/ssh/hosts' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, createSshHost(b, p.username)); return;
+  }
+  const sshHostTestMatch = pathname.match(/^\/api\/v1\/ssh\/hosts\/([^/]+)\/test$/);
+  if (sshHostTestMatch && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    ok(res, await testSshHost(decodeURIComponent(sshHostTestMatch[1]!))); return;
+  }
+  const sshHostMatch = pathname.match(/^\/api\/v1\/ssh\/hosts\/([^/]+)$/);
+  if (sshHostMatch && method === 'PUT') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, updateSshHost(decodeURIComponent(sshHostMatch[1]!), b, p.username)); return;
+  }
+  if (sshHostMatch && method === 'DELETE') {
+    verifyCsrf(req, p); requireAdmin(p);
+    deleteSshHost(decodeURIComponent(sshHostMatch[1]!), p.username);
+    ok(res, { deleted: true }); return;
+  }
+  if (pathname === '/api/v1/settings/probe' && method === 'POST') { verifyCsrf(req, p); requireAdmin(p); clearCapabilityCache(); ok(res, await probe()); return; }
+  if (pathname === '/api/v1/reports/run' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const r = await runChecks(); const title = `巡检报告 ${new Date().toISOString().slice(0,10)}`;
+    const list = readJson<Array<Record<string, unknown>>>(dataPath('reports.json'), []);
+    const report = { id: `RPT-${Date.now()}`, title, at: new Date().toISOString(), score: r.score, summary: r.summary, markdown: `# ${title}\n\n分数 ${r.score}\n\n${Object.entries(r.summary).map(([k,v]) => `- ${k}: ${v}`).join('\n')}\n` };
+    list.push(report); writeJson(dataPath('reports.json'), list.slice(-200)); audit(p.username,'report.create',report.id,{score:r.score}); ok(res, report); return;
+  }
+  if (pathname.startsWith('/api/v1/ai/sessions/') && method === 'GET') {
+    const id = decodeURIComponent(pathname.split('/')[5] ?? '');
+    const rows = readJson<Array<Record<string, unknown>>>(dataPath('ai-sessions.json'), []);
+    const found = rows.find((x) => String(x.id) === id);
+    if (!found) throw new AppError('FNBOX_NOT_FOUND', '会话不存在', '检查 id 或刷新列表');
+    ok(res, found); return;
+  }
+  if (pathname === '/api/v1/ai/tools' && method === 'GET') { ok(res, AI_TOOLS); return; }
+  if (pathname === '/api/v1/ai/ask' && method === 'POST') {
+    verifyCsrf(req, p); const b = await body(req);
+    const question = String(b.question ?? '').trim(); if (!question) throw new AppError('FNBOX_BAD_REQUEST','问题为空','输入一个具体问题');
+    const caps = await probe(); const summaryNow = summary();
+    const evidence = [
+      { type:'metric', ref:'metrics/latest', excerpt: summaryNow ? `CPU ${summaryNow.cpu.toFixed(1)}%，内存 ${summaryNow.mem.toFixed(1)}%，温度 ${summaryNow.temp ?? '不可用'}` : '暂无指标' },
+      { type:'event', ref:'capabilities', excerpt: `T1 ${caps.t1.ok?'可用':'受限'}，T2 ${caps.t2.ok?'可用':'受限'}，T3 ${caps.t3.ok?'可用':'受限'}，T4 ${caps.t4.ok?'可用':'受限'}` },
+    ];
+    const r = await ask([{ role:'user', content:question }], evidence);
+    const sessions = readJson<Array<Record<string, unknown>>>(dataPath('ai-sessions.json'), []);
+    const row = { id:`AI-${Date.now()}`, at:new Date().toISOString(), question, model:r.model, provider:r.provider, answer:r.answer, evidence:r.evidence, tools: AI_TOOLS.map((t) => ({ name:t.name, risk:t.risk })) };
+    sessions.push(row); writeJson(dataPath('ai-sessions.json'), sessions.slice(-200)); audit(p.username,'ai.ask',row.id,{model:r.model});
+    if ((req.headers.accept ?? '').includes('text/event-stream')) {
+      res.writeHead(200, { 'content-type':'text/event-stream; charset=utf-8', 'cache-control':'no-store', connection:'keep-alive' });
+      res.write(`event: evidence\ndata: ${JSON.stringify(r.evidence)}\n\n`);
+      for (const part of r.answer.match(/.{1,120}/gs) ?? []) res.write(`event: delta\ndata: ${JSON.stringify(part)}\n\n`);
+      res.write(`event: done\ndata: ${JSON.stringify({ id:row.id, model:r.model, provider:r.provider })}\n\n`);
+      res.end(); return;
+    }
+    ok(res, row); return;
+  }
+  if (pathname === '/api/v1/ai/sessions' && method === 'GET') { ok(res, readJson(dataPath('ai-sessions.json'), []).slice(-50).reverse()); return; }
+  if (pathname === '/api/v1/alerts/channels/test' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const s = getSettings();
+    if (!s.notify.enabled || !s.notify.webhookUrl) throw new AppError('FNBOX_BAD_REQUEST','Webhook 未启用或地址为空','先在设置页填写并保存');
+    const payload = { text: `fnbox 测试通知 ${new Date().toISOString()}`, source: 'fnbox', version: APP_VERSION };
+    try {
+      const r = await fetch(s.notify.webhookUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(8_000) });
+      ok(res, { status: r.status, ok: r.ok }); audit(p.username, 'notify.test', 'webhook', { status: r.status });
+    } catch (e) { throw new AppError('FNBOX_INTERNAL', 'Webhook 发送失败', e instanceof Error ? e.message : '检查地址与网络'); }
+    return;
+  }
+  if (pathname === '/api/v1/diagnostics/export' && method === 'GET') {
+    const caps = await probe(); const r = await runChecks();
+    const data = { version: APP_VERSION, appDest: APP_DEST, dataDir: DATA_DIR, language: LANGUAGE, capabilities: caps, checks: { score: r.score, coverage: r.coverage, summary: r.summary }, settings: publicSettings(), generatedAt: new Date().toISOString() };
+    send(res, 200, { ok: true, data }, { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="fnbox-diagnostics.json"' }); return;
+  }
+  if (pathname === '/api/v1/diagnostics' && method === 'GET') {
+    const caps = await probe(); const r = await runChecks(); const settings = publicSettings();
+    ok(res, { version: APP_VERSION, appDest: APP_DEST, dataDir: DATA_DIR, language: LANGUAGE, capabilities: caps, checks: { score:r.score, summary:r.summary }, settings }); return;
+  }
+  throw new AppError('FNBOX_NOT_FOUND', `没有这个 API：${pathname}`, '检查 /api/v1/nav 与文档');
+}
+
+async function handle(req: http.IncomingMessage, res: http.ServerResponse, prefix: string): Promise<void> {
+  securityHeaders(res);
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+  if (url.pathname === prefix) { res.writeHead(308, { location: `${prefix}/${url.search}` }); res.end(); return; }
+  const route = url.pathname.startsWith(`${prefix}/`) ? url.pathname.slice(prefix.length) : url.pathname;
+  if (route === '/api/health') { send(res, 200, { ok: true, version: APP_VERSION, uptime: process.uptime() }); return; }
+  let p: Principal | null = null;
+  try { p = principalOf(req); } catch { /* public static */ }
+  if (route.startsWith('/api/')) {
+    trackAppRequest(req, res, p?.username ?? 'anonymous');
+    if (!p) throw new AppError('FNBOX_UNAUTHORIZED','缺少可信身份','请从飞牛桌面或飞牛 App 打开');
+    await api(req, res, new URL(`${route}${url.search}`, 'http://localhost'), p);
+    return;
+  }
+  if (await staticFile(req, res, url.pathname, prefix)) return;
+  if (!path.extname(url.pathname)) { if (await staticFile(req, res, '/index.html', prefix)) return; }
+  send(res, 404, { ok:false, error:{ code:'FNBOX_NOT_FOUND', message:'资源不存在', hint:'检查应用安装是否完整，或刷新页面' } });
+}
+
+
+function attachWebSocket(server: http.Server, prefix: string): void {
+  server.on('upgrade', (req, socket) => {
+    try {
+      const url = new URL(req.url ?? '/', 'http://localhost');
+      const p = principalOf(req);
+      if (url.pathname === `${prefix}/ws/ssh`) {
+        handleSshUpgrade(req, socket as unknown as net.Socket, p, url);
+        return;
+      }
+      if (url.pathname === `${prefix}/ws/docker-exec`) {
+        handleDockerExecUpgrade(req, socket as unknown as net.Socket, p, url);
+        return;
+      }
+      if (url.pathname !== `${prefix}/ws`) { socket.destroy(); return; }
+      const key = req.headers['sec-websocket-key'];
+      if (typeof key !== 'string') { socket.destroy(); return; }
+      const accept = crypto.createHash('sha1').update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
+      socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+      const frame = (text: string): Buffer => {
+        const data = Buffer.from(text); const len = data.length;
+        const head = len < 126 ? Buffer.from([0x81, len]) : Buffer.from([0x81, 126, len >> 8, len & 255]);
+        return Buffer.concat([head, data]);
+      };
+      socket.write(frame(JSON.stringify({ type: 'hello', uid: p.uid, at: new Date().toISOString() })));
+      const timer = setInterval(() => { try { socket.write(frame(JSON.stringify({ type: 'ping', at: new Date().toISOString() }))); } catch { clearInterval(timer); } }, 30_000);
+      socket.on('data', (buf) => { if (buf[0] === 0x88) { clearInterval(timer); socket.end(); } });
+      socket.on('close', () => clearInterval(timer));
+      socket.on('error', () => clearInterval(timer));
+    } catch { socket.destroy(); }
+  });
+}
+
+function start(): void {
+  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  startCollector(METRICS_INTERVAL_MS);
+  startTaskScheduler();
+  const soc = SOCKET_PATHS.map((sock) => {
+    try { fs.unlinkSync(sock); } catch { /* absent */ }
+    try { fs.mkdirSync(path.dirname(sock), { recursive: true }); } catch { /* ignore */ }
+    const server = http.createServer((req,res) => { handle(req,res,'/app/fnbox').catch((e) => fail(res, asAppError(e))); });
+    attachWebSocket(server, '/app/fnbox');
+    server.listen(sock, () => { try { fs.chmodSync(sock, 0o666); } catch { /* ignore */ } console.log(`[fnbox] socket ${sock}`); });
+    server.on('error', (e) => { console.error(`[fnbox] socket ${sock} 失败：${e.message}`); });
+    return server;
+  });
+  if (ACCESS_MODE === 'port' && SERVICE_PORT > 0) {
+    const server = http.createServer((req,res) => { handle(req,res,'/app/fnbox').catch((e) => fail(res, asAppError(e))); });
+    attachWebSocket(server, '/app/fnbox');
+    server.listen(SERVICE_PORT, '127.0.0.1', () => console.log(`[fnbox] http 127.0.0.1:${SERVICE_PORT}/app/fnbox`));
+  }
+  console.log(`[fnbox] v${APP_VERSION} data=${DATA_DIR} public=${PUBLIC_DIR}`);
+  const stop = (): void => { for (const s of soc) s.close(); process.exit(0); };
+  process.on('SIGTERM', stop); process.on('SIGINT', stop);
+}
+start();

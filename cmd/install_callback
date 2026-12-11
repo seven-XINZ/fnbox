@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/common.sh"
+log "install_callback"
+exit 0

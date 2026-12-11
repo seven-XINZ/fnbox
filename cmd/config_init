@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/common.sh"
+log "config_init"
+exit 0

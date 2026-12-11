@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/common.sh"
+node -e 'const fs=require("fs");const [f,mode,port]=process.argv.slice(1);if(!fs.existsSync(f))process.exit(0);const s=JSON.parse(fs.readFileSync(f,"utf8"));if(mode==="gateway"||mode==="port")s.accessMode=mode;const p=Number(port);if(p>=1024&&p<=65535)s.port=p;s.updatedAt=new Date().toISOString();fs.writeFileSync(f,JSON.stringify(s,null,2)+"\n",{mode:0o600});' "$SETTINGS" "${wizard_access_mode:-gateway}" "${wizard_service_port:-8621}"
+log "config_callback"
+exit 0

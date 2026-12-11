@@ -1,0 +1,231 @@
+import { api } from './client';
+
+export interface SiteInfo {
+  file: string;
+  domain: string;
+  listen: string;
+  tls: boolean;
+  upstream: string;
+  root: string;
+  certificate: string;
+  block: number;
+  enabled: boolean;
+  global: boolean;
+  type: '反向代理' | '静态' | '其他';
+  group: string;
+  note: string;
+}
+
+export interface OpenRestyContainer {
+  id: string;
+  shortId: string;
+  name: string;
+  image: string;
+  state: string;
+  status: string;
+  ports: string;
+  confDir: string;
+  managedBy: string;
+}
+
+export interface OpenRestySnapshot {
+  provider: 'openresty' | 'nginx' | 'none';
+  container: OpenRestyContainer | null;
+  sites: SiteInfo[];
+  globals: SiteInfo[];
+  certificates: Array<Record<string, unknown>>;
+  version: string;
+  checkedAt: string;
+  error?: string;
+}
+
+export interface SiteConfig {
+  file: string;
+  content: string;
+  enabled: boolean;
+}
+
+export interface SiteLogFile {
+  path: string;
+  kind: 'access' | 'error' | 'other';
+  content: string;
+  bytes: number;
+}
+
+export interface SiteLogsResponse {
+  file: string;
+  logs: SiteLogFile[];
+  generatedAt: string;
+}
+
+export type SiteActionName =
+  | 'test' | 'reload' | 'restart' | 'start' | 'stop' | 'save' | 'delete'
+  | 'enable' | 'disable' | 'meta' | 'access' | 'access-get' | 'access-clear'
+  | 'default-set' | 'default-get' | 'pages-get' | 'pages-set';
+
+export function fetchSitesSnapshot(refresh = false): Promise<OpenRestySnapshot> {
+  return api<OpenRestySnapshot>(`/api/v1/sites/data${refresh ? '?refresh=1' : ''}`);
+}
+
+export function fetchSiteConfig(file: string): Promise<SiteConfig> {
+  return api<SiteConfig>(`/api/v1/sites/config?file=${encodeURIComponent(file)}`);
+}
+
+export function fetchSiteLogs(file: string, tail = 300): Promise<SiteLogsResponse> {
+  return api<SiteLogsResponse>(`/api/v1/sites/logs?file=${encodeURIComponent(file)}&tail=${tail}`);
+}
+
+export function runSiteAction(action: SiteActionName, payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/action', { method: 'POST', body: JSON.stringify({ action, ...payload }) });
+}
+
+export function runSiteBatch(action: 'enable' | 'disable' | 'delete', files: string[]): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/batch', { method: 'POST', body: JSON.stringify({ action, files }) });
+}
+
+export function installOpenResty(): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/install', { method: 'POST', body: JSON.stringify({ confirm: 'APPLY' }) });
+}
+
+export function backupSite(file: string): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/backups', { method: 'POST', body: JSON.stringify({ action: 'backup', file }) });
+}
+
+export interface SiteAccessStatus {
+  action: string;
+  file: string;
+  enabled: boolean;
+  users: string[];
+}
+
+export interface DefaultSiteStatus {
+  action: string;
+  files: string[];
+  defaultFile: string;
+}
+
+export interface DefaultPagesStatus {
+  indexHtml: string;
+  notFoundHtml: string;
+  applied: boolean;
+  defaultFile: string;
+}
+
+export function fetchSiteAccess(file: string): Promise<SiteAccessStatus> {
+  return runSiteAction('access-get', { file });
+}
+
+export function saveSiteAccess(file: string, username: string, password: string): Promise<SiteAccessStatus> {
+  return runSiteAction('access', { file, username, password });
+}
+
+export function clearSiteAccess(file: string): Promise<SiteAccessStatus> {
+  return runSiteAction('access-clear', { file, confirm: 'APPLY' });
+}
+
+export function fetchDefaultSite(): Promise<DefaultSiteStatus> {
+  return runSiteAction('default-get');
+}
+
+export function setDefaultSite(file: string): Promise<Record<string, unknown>> {
+  return runSiteAction('default-set', { file, confirm: 'APPLY' });
+}
+
+export function fetchDefaultPages(): Promise<DefaultPagesStatus> {
+  return runSiteAction('pages-get');
+}
+
+export function saveDefaultPages(indexHtml: string, notFoundHtml: string): Promise<DefaultPagesStatus> {
+  return runSiteAction('pages-set', { indexHtml, notFoundHtml, confirm: 'APPLY' });
+}
+
+export interface SiteTemplateVar {
+  name: string;
+  label: string;
+  type: 'text' | 'number' | 'select' | 'textarea';
+  defaultValue: string;
+  options: string[];
+  required: boolean;
+}
+
+export interface SiteTemplate {
+  id: string;
+  name: string;
+  type: string;
+  summary: string;
+  config: string;
+  files?: Record<string, string>;
+  vars?: SiteTemplateVar[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RuntimeInfo {
+  id: string;
+  name: string;
+  kind: string;
+  image: string;
+  state: string;
+  status: string;
+  ports: string;
+  created: string;
+  command: string;
+  dir?: string;
+  source?: string;
+  version?: string;
+  note?: string;
+}
+
+export interface RuntimeActionResponse {
+  action: string;
+  name?: string;
+  state?: string;
+  logs?: string;
+  output?: string;
+  freedKb?: number;
+  extension?: string;
+  [key: string]: unknown;
+}
+
+export interface CreateRuntimePayload {
+  kind: string;
+  name?: string;
+  image?: string;
+  port?: number;
+  containerPort?: number;
+  env?: string;
+  command?: string;
+  memoryMb?: number;
+  cpus?: number;
+}
+
+export function fetchSiteTemplates(): Promise<SiteTemplate[]> {
+  return api('/api/v1/sites/templates');
+}
+
+export function saveSiteTemplate(payload: {
+  id?: string;
+  name: string;
+  type: string;
+  summary?: string;
+  config: string;
+  vars?: unknown;
+}): Promise<SiteTemplate> {
+  return api('/api/v1/sites/templates', { method: 'POST', body: JSON.stringify({ action: 'save', ...payload }) });
+}
+
+export function deleteSiteTemplate(id: string): Promise<{ id: string; deleted: boolean }> {
+  return api('/api/v1/sites/templates', { method: 'POST', body: JSON.stringify({ action: 'delete', id }) });
+}
+
+export function fetchRuntimes(): Promise<RuntimeInfo[]> {
+  return api('/api/v1/sites/runtimes');
+}
+
+export function runRuntimeAction(action: string, id: string, payload: Record<string, unknown> = {}): Promise<RuntimeActionResponse> {
+  return api('/api/v1/sites/runtime', { method: 'POST', body: JSON.stringify({ action, id, ...payload }) });
+}
+
+export function createRuntime(payload: CreateRuntimePayload): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/runtime', { method: 'POST', body: JSON.stringify({ action: 'create', ...payload }) });
+}

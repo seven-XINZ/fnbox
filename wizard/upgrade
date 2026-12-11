@@ -1,0 +1,9 @@
+[
+  { "stepTitle": "升级说明", "items": [
+    { "type": "tips", "helpText": "升级会先备份 etc/ 与 var/ 的关键配置到 var/backups/<旧版本>/，再迁移设置；失败可从备份回滚。" }
+  ] },
+  { "stepTitle": "重置管理员口令（可选）", "items": [
+    { "type": "password", "field": "wizard_admin_password_reset", "label": "新管理员口令", "helpText": "可留空。填写至少 8 位，会在升级时重置高危动作确认口令；留空则保留原口令。" },
+    { "type": "tips", "helpText": "这个口令只用于 fnbox 红色动作确认，不是飞牛账号密码。忘记旧口令时，在这里填新的即可。" }
+  ] }
+]

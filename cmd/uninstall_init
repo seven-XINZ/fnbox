@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/common.sh"
+log "uninstall_init keep_data=${wizard_keep_data:-keep}"
+exit 0
