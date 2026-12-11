@@ -1,6 +1,4 @@
 import { defineStore } from 'pinia';
-import { computed } from 'vue';
-import type { GlobalThemeOverrides } from 'naive-ui';
 import { api } from '../api/client';
 
 export type PresetId = 'aurora-white' | 'nebula-dark' | 'aurora-mint' | 'pro-console';
@@ -76,21 +74,6 @@ export const useThemeStore = defineStore('theme', {
   getters: {
     presetMeta(state): ThemePreset {
       return THEME_PRESETS.find((item) => item.id === state.preset) ?? THEME_PRESETS[0]!;
-    },
-    overrides(state): GlobalThemeOverrides {
-      return {
-        common: {
-          primaryColor: state.accent,
-          primaryColorHover: state.accent,
-          primaryColorPressed: state.accent,
-          primaryColorSuppl: state.accent,
-          borderRadius: `${state.radius}px`,
-          borderRadiusSmall: `${Math.max(6, state.radius - 4)}px`
-        },
-        Card: { borderRadius: `${state.radius}px` },
-        Modal: { borderRadius: `${state.radius + 2}px` },
-        Button: { borderRadiusMedium: `${Math.max(8, state.radius - 4)}px` }
-      };
     }
   },
   actions: {

@@ -35,6 +35,7 @@ const all = [...sources.values()].join('\n');
 const cssFiles = files.filter((file) => file.endsWith('.css'));
 const css = cssFiles.map((file) => sources.get(file)).join('\n');
 const html = sources.get(path.join(webRoot, 'index.html')) ?? '';
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 const findings = [];
 let score = 100;
@@ -244,6 +245,16 @@ if (globalLayoutReady && !duplicateMobileCards && !duplicateModalActions) {
   add('PASS', 'U25', '移动卡片与弹窗操作栏基础布局已收敛');
 } else {
   add('FAIL', 'U25', '移动卡片或弹窗操作栏仍有重复页面定义', '桌面隐藏和操作栏布局应优先使用 ui-foundation.css 全局类', 4);
+}
+
+const naiveSource = files
+  .filter((file) => file.endsWith('.ts') || file.endsWith('.vue'))
+  .map((file) => sources.get(file) ?? '')
+  .join('\n');
+if (!packageJson.dependencies?.['naive-ui'] && !/from ['"]naive-ui['"]/.test(naiveSource)) {
+  add('PASS', 'U26', '未保留未使用的 Naive UI 运行时');
+} else {
+  add('FAIL', 'U26', '仍保留未使用的 Naive UI 依赖或导入', '当前前端使用自研组件与 CSS 变量；如重新引入组件库，应先落地实际组件', 8);
 }
 
 const failCount = findings.filter((item) => item.level === 'FAIL').length;

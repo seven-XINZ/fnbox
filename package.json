@@ -37,7 +37,6 @@
     "@xterm/xterm": "^5.5.0",
     "countries-list": "^3.1.1",
     "geoip-country": "^5.0.202612090753",
-    "naive-ui": "^2.45.3",
     "pinia": "^4.1.0",
     "ssh2": "^1.17.0",
     "vue": "^3.5.47",

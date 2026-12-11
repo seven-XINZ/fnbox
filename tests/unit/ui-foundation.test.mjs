@@ -49,3 +49,10 @@ test('移动卡片与弹窗操作栏具备全局基础布局', () => {
   assert.match(css, /\.modal-actions\s*\{[^}]*justify-content:\s*flex-end/);
   assert.match(css, /\.status-pill\.ok/);
 });
+
+test('前端使用自研组件外壳，不保留未使用 Naive UI 依赖', () => {
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  const app = fs.readFileSync('web/src/App.vue', 'utf8');
+  assert.equal(pkg.dependencies?.['naive-ui'], undefined);
+  assert.doesNotMatch(app, /naive-ui/);
+});
