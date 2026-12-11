@@ -622,7 +622,7 @@ onMounted(() => void load());
 .clickable-row { cursor: pointer; }
 .clickable-row:hover td { background: var(--accent-soft); }
 .mono-cell { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-.mobile-cards { display: none; }
+
 .dynamic-form .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 13px; }
 .form-field { display: grid; gap: 7px; font-size: 13px; }
 .form-field.inline { grid-template-columns: auto 1fr; align-items: center; }
@@ -664,7 +664,7 @@ onMounted(() => void load());
 .score-ring { width: 104px; height: 104px; border-radius: 50%; display: grid; place-content: center; text-align: center; border: 8px solid var(--accent); background: var(--panel-soft); }
 .score-ring b { font-size: 24px; } .score-ring span { color: var(--muted); font-size: 11px; }
 .json-detail { max-height: 58vh; overflow: auto; background: var(--panel-soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 12px; line-height: 1.55; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 14px; }
+
 .unknown-block { color: var(--muted); padding: 18px; text-align: center; }
 @media (max-width: 760px) {
   .section-card { padding: 15px; }

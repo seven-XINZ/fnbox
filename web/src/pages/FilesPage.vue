@@ -682,8 +682,8 @@ onMounted(() => void loadRoots());
 .form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
 .form-field input { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
-.mobile-cards { display: none; }
+
+
 .file-card { display: grid; gap: 9px; padding: 13px 14px; border-bottom: 1px solid var(--line); }
 .file-card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .file-card-top b { font-size: 14px; word-break: break-all; }

@@ -264,3 +264,16 @@ button:not(:disabled):active,
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
 }
+
+.mobile-cards {
+  display: none;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}

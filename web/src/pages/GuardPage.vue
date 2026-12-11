@@ -267,7 +267,7 @@ onMounted(() => void load());
 .action-pill.ok { color: #15803d; background: rgba(34, 197, 94, .13); }
 .action-pill.muted { color: var(--muted); background: var(--panel-soft); }
 .form-help { margin: -4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.mobile-cards { display: none; }
+
 @media (max-width: 860px) {
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .desktop-table { display: none; }

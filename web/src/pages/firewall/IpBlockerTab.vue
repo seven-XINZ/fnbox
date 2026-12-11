@@ -394,7 +394,7 @@ textarea { width: 100%; min-height: 92px; resize: vertical; border: 1px solid va
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .small { font-size: 12px; }
 .muted { color: var(--muted); }
-.mobile-cards { display: none; }
+
 .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); display: grid; gap: 8px; }
 .mobile-item.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .mobile-check { display: flex; gap: 9px; align-items: center; }

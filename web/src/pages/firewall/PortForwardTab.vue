@@ -98,7 +98,7 @@ onMounted(() => void load());
 .chain-badge { display: inline-flex; padding: 2px 8px; border-radius: 999px; background: var(--panel-soft); border: 1px solid var(--line); font-size: 11px; font-weight: 800; }
 .raw-card summary { cursor: pointer; font-weight: 750; }
 .raw-card pre { margin: 12px 0 0; padding: 12px; border-radius: 12px; background: var(--panel-soft); color: var(--text); overflow: auto; font-size: 12px; line-height: 1.55; }
-.mobile-cards { display: none; }
+
 .forward-card { display: grid; gap: 8px; padding: 13px; border-bottom: 1px solid var(--line); }
 .forward-card p { margin: 0; word-break: break-all; }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

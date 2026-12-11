@@ -391,8 +391,8 @@ onMounted(() => void load());
 .form-field input, .form-field select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .check-field { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text); margin-bottom: 12px; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
-.mobile-cards { display: none; }
+
+
 .mobile-item { display: grid; gap: 9px; padding: 13px 14px; border-bottom: 1px solid var(--line); }
 .mobile-head, .mobile-meta { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .mobile-head b { font-size: 14px; word-break: break-all; }

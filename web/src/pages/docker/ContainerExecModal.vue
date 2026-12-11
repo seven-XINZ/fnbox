@@ -221,11 +221,7 @@ onBeforeUnmount(() => disposeTerminal());
 .exec-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .exec-toolbar select { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 7px 9px; }
 .exec-actions { display: flex; gap: 8px; margin-left: auto; }
-.status-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; border: 1px solid var(--line); background: var(--panel-soft); }
-.status-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 25%, var(--line)); }
-.status-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); }
-.status-pill.bad { color: var(--bad); background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 25%, var(--line)); }
-.status-pill.muted { color: var(--muted); }
+
 .exec-screen { height: 460px; min-height: 320px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #0b1020; overflow: hidden; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 10px 0 0; }
 @media (max-width: 760px) {

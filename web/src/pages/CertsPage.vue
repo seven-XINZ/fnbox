@@ -790,7 +790,7 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; }
 
-.mobile-cards { display: none; }
+
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .span-2 { grid-column: span 2; }
 .form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; }
@@ -799,7 +799,7 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .acme-status { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); font-size: 13px; font-weight: 650; }
 .acme-status .state-pill { margin-right: 2px; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
 .menu-list { display: grid; gap: 10px; }
 .menu-list .btn { width: 100%; justify-content: flex-start; }
 .dns-list { display: grid; gap: 9px; margin-bottom: 14px; }

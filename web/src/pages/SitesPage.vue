@@ -957,7 +957,7 @@ onMounted(() => void store.load());
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; }
 
-.mobile-cards { display: none; }
+
 .check-field { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
 .config-tabs { display: flex; gap: 8px; padding: 5px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); overflow-x: auto; }
 .config-tabs button { border: 0; background: transparent; color: var(--muted); font-weight: 800; font-size: 13px; padding: 9px 14px; border-radius: 10px; white-space: nowrap; cursor: pointer; }
@@ -990,7 +990,7 @@ onMounted(() => void store.load());
 .default-page-editor { width: 100%; min-height: 220px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 12px; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .menu-list { display: grid; gap: 10px; }
 .menu-list .btn { width: 100%; justify-content: flex-start; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
 @media (max-width: 1200px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 900px) {
   .stat-grid { grid-template-columns: repeat(2, 1fr); }

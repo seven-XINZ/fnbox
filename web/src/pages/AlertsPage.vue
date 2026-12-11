@@ -462,7 +462,7 @@ onMounted(() => void load());
 .form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
 .form-field input, .form-field select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .check-field { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text); margin-bottom: 12px; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
 .notification-toolbar { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; padding: 14px 16px; }
 .filter-field { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .filter-field select { min-width: 148px; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 500; }
@@ -473,7 +473,7 @@ onMounted(() => void load());
 .empty-state { display: grid; gap: 10px; justify-items: start; padding: 28px 18px; color: var(--muted); }
 .empty-state h3 { margin: 0; color: var(--text); font-size: 16px; }
 .empty-state p { margin: 0; line-height: 1.6; }
-.mobile-cards { display: none; }
+
 .mobile-item { display: grid; gap: 9px; padding: 13px 14px; border-bottom: 1px solid var(--line); }
 .mobile-head, .mobile-meta { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .mobile-head b { font-size: 14px; word-break: break-all; }

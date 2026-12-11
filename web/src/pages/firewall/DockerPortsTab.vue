@@ -151,7 +151,7 @@ onMounted(() => void load());
 .state-pill { font-size: 11px; }
 .boundary-card h3 { margin: 0 0 10px; font-size: 15px; }
 .boundary-card ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); font-size: 13px; line-height: 1.65; }
-.mobile-cards { display: none; }
+
 .port-card { display: grid; gap: 8px; padding: 13px; border-bottom: 1px solid var(--line); }
 .port-card p { margin: 0; color: var(--muted); font-size: 12px; word-break: break-all; }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

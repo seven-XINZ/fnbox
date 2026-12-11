@@ -448,7 +448,7 @@ onMounted(() => void load());
 .risk-yellow { color: #b45309; background: rgba(245,158,11,.14); }
 .risk-red { color: #b91c1c; background: rgba(239,68,68,.13); }
 .risk-black { color: #f8fafc; background: #111827; }
-.mobile-cards { display: none; }
+
 .detail-stack { display: grid; gap: 14px; }
 .detail-badges { display: flex; gap: 8px; flex-wrap: wrap; }
 .detail-stack h3 { margin: 0 0 6px; font-size: 14px; }
@@ -461,7 +461,7 @@ onMounted(() => void load());
 .plan-grid div { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); }
 .plan-grid span { color: var(--muted); font-size: 12px; }
 .json-output { max-height: 260px; overflow: auto; margin: 0; padding: 12px; border-radius: 12px; background: #0b1220; color: #dbeafe; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
 .error-card { padding: 22px; display: grid; gap: 10px; justify-items: start; }
 @media (max-width: 980px) {
   .report-grid { grid-template-columns: 1fr; }

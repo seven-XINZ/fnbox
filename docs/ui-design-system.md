@@ -222,6 +222,7 @@ npm run test:ui
 - 首批已移除 21 个页面中重复的 `.error-card` / `.empty-row` scoped 定义，统一使用全局兜底样式；保留 Guide、Dashboard、Dynamic、FnosFirewall 等带特殊布局的页面覆盖。
 - Docker 与防火墙页面的 `.state-pill` 色调已收敛到全局变体；紧凑表格仅保留 11px 字号覆盖。
 - 告警、证书、数据库、宿主防火墙、防护名单、体检闭环、监控、站点和计划任务页面也已收敛到全局状态胶囊；Guide 的 applied/planned/failed 状态通过页面函数映射为 ok/info/bad。
+- Terminal 与容器执行弹窗的 `status-pill` 别名已复用全局状态胶囊；`.mobile-cards` 桌面隐藏和 `.modal-actions` 操作栏布局已收敛到全局基础类，页面仅保留移动端网格、间距和特殊密度覆盖。
 - 后续继续统一 Drawer、Toast、空态、错误态和表格卡片化组件，并收敛 Naive UI 覆盖变量。
 - 收敛主题令牌和 Naive UI 覆盖变量。
 - 对高危操作确认弹窗补充备份、回滚和审计提示。

@@ -625,10 +625,7 @@ onBeforeUnmount(() => {
 .terminal-title { display: grid; gap: 2px; min-width: 0; }
 .terminal-title b { font-size: 15px; }
 .terminal-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.status-pill { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-soft); color: var(--muted); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.status-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 28%, var(--line)); }
-.status-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 28%, var(--line)); }
-.status-pill.bad { color: var(--bad); background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 28%, var(--line)); }
+.status-pill { padding: 5px 10px; font-weight: 700; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 .terminal-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; }
 .terminal-tab { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel-soft); color: var(--muted); border-radius: 10px 10px 0 0; padding: 7px 10px; font-size: 12px; white-space: nowrap; cursor: pointer; transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast); }
 .terminal-tab.active { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
@@ -647,7 +644,7 @@ onBeforeUnmount(() => {
 .terminal-empty h3 { margin: 0; font-size: 18px; }
 .terminal-empty p { margin: 0; max-width: 560px; color: #96a2b5; font-size: 13px; line-height: 1.7; }
 .key-editor { min-height: 150px; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
 @media (max-width: 980px) {
   .ssh-layout { grid-template-columns: 1fr; }
   .host-card { position: static; }

@@ -42,3 +42,10 @@ test('Toast 与全局确认框具备键盘和关闭契约', () => {
   assert.match(shell, /onShellKeydown/);
   assert.match(shell, /resolveConfirm\(false\)/);
 });
+
+test('移动卡片与弹窗操作栏具备全局基础布局', () => {
+  const css = fs.readFileSync('web/src/styles/ui-foundation.css', 'utf8');
+  assert.match(css, /\.mobile-cards\s*\{[^}]*display:\s*none/);
+  assert.match(css, /\.modal-actions\s*\{[^}]*justify-content:\s*flex-end/);
+  assert.match(css, /\.status-pill\.ok/);
+});

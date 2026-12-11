@@ -330,7 +330,7 @@ onMounted(async () => {
 .muted { color: var(--muted); }
 .empty-card, .error-card { padding: 24px; display: grid; gap: 10px; justify-items: start; }
 .error-card p { margin: 0; color: var(--muted); }
-.mobile-cards { display: none; }
+
 .raw-output { max-height: 520px; overflow: auto; margin: 0; padding: 14px; border-radius: 12px; background: #0b1220; color: #dbeafe; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 @media (max-width: 980px) {
   .stat-grid, .backend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

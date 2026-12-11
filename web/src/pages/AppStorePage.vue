@@ -327,7 +327,7 @@ onMounted(() => void load());
 .release-picker label { display: grid; gap: 7px; font-size: 13px; }
 .release-picker select, .source-add input, .form-field input { width: 100%; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); color: var(--text); padding: 10px 11px; }
 .detail-desc { max-height: 34vh; overflow: auto; white-space: pre-wrap; line-height: 1.7; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 9px; flex-wrap: wrap; margin-top: 16px; }
+
 .source-add { display: flex; gap: 9px; margin-bottom: 14px; }
 .source-list { display: grid; gap: 10px; }
 .source-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); }

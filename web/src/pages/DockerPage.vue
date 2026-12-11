@@ -658,7 +658,7 @@ onBeforeUnmount(() => stopStatsTimer());
 .time-cell { white-space: nowrap; color: var(--muted); font-size: 12px; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; }
-.mobile-cards { display: none; }
+
 .modal-toolbar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .modal-toolbar select { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 7px 9px; }
 .logs-pre { margin: 0; max-height: 56vh; overflow: auto; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
@@ -682,7 +682,7 @@ onBeforeUnmount(() => stopStatsTimer());
 .form-field input { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); }
 .form-grid { display: grid; grid-template-columns: 1fr 140px; gap: 12px; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
 @media (max-width: 1100px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 900px) {
   .desktop-table { display: none; }

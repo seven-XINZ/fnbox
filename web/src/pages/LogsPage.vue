@@ -224,14 +224,14 @@ onBeforeUnmount(stopTimer);
 .type-pill { display: inline-flex; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
 .target-cell { max-width: 220px; word-break: break-all; }
 .summary-cell { max-width: 520px; color: var(--muted); line-height: 1.55; }
-.mobile-cards { display: none; }
+
 .log-card { padding: 13px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .log-head, .log-meta { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .log-head b { font-size: 13px; word-break: break-all; }
 .log-head span, .log-meta { color: var(--muted); font-size: 11px; }
 .log-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; word-break: break-word; }
 .json-view { margin: 0; max-height: 58vh; overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); color: var(--text); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
-.modal-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+
 @media (max-width: 900px) {
   .source-tabs { grid-template-columns: 1fr; }
   .desktop-table { display: none; }

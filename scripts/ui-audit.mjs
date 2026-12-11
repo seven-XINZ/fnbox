@@ -226,6 +226,26 @@ if (!/\.state-pill\.(ok|warn|bad|danger|muted|info|applied|planned|failed)\s*\{/
   add('FAIL', 'U23', '系统/告警页面仍有重复状态胶囊色调定义', '语义色应优先使用 ui-foundation.css 全局 .state-pill 变体', 5);
 }
 
+const scopedStatusPillSources = files
+  .filter((file) => !file.endsWith(path.join('styles', 'ui-foundation.css')))
+  .map((file) => sources.get(file) ?? '')
+  .join('\n');
+if (!/\.status-pill\.(ok|warn|bad|danger|muted|info)\s*\{/.test(scopedStatusPillSources)) {
+  add('PASS', 'U24', 'status-pill 别名语义已收敛到全局状态胶囊');
+} else {
+  add('FAIL', 'U24', '仍有 scoped status-pill 色调定义', 'status-pill 应复用 ui-foundation.css 的全局语义变体', 5);
+}
+
+const globalLayoutReady = /\.mobile-cards\s*\{[^}]*display:\s*none/.test(css) &&
+  /\.modal-actions\s*\{[^}]*justify-content:\s*flex-end/.test(css);
+const duplicateMobileCards = /^\.mobile-cards\s*\{\s*display:\s*none\s*;\s*\}/m.test(pageSources);
+const duplicateModalActions = /^\.modal-actions\s*\{[^}]*justify-content\s*:\s*flex-end/m.test(pageSources);
+if (globalLayoutReady && !duplicateMobileCards && !duplicateModalActions) {
+  add('PASS', 'U25', '移动卡片与弹窗操作栏基础布局已收敛');
+} else {
+  add('FAIL', 'U25', '移动卡片或弹窗操作栏仍有重复页面定义', '桌面隐藏和操作栏布局应优先使用 ui-foundation.css 全局类', 4);
+}
+
 const failCount = findings.filter((item) => item.level === 'FAIL').length;
 const warnCount = findings.filter((item) => item.level === 'WARN').length;
 
