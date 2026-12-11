@@ -394,10 +394,10 @@ textarea { width: 100%; min-height: 92px; resize: vertical; border: 1px solid va
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
 
-.mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); display: grid; gap: 8px; }
+.mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); }
 .mobile-item.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .mobile-check { display: flex; gap: 9px; align-items: center; }
-.mobile-meta { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.mobile-meta { display: grid; gap: 4px; }
 @media (max-width: 1100px) { .action-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .desktop-table { display: none; } .mobile-cards { display: grid; gap: 10px; } .list-actions { width: 100%; } .list-actions .input { flex: 1; min-width: 160px; } }
 @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } .span-2 { grid-column: span 1; } }

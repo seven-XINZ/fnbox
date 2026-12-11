@@ -16,6 +16,7 @@
 - 移除仅保留 Provider、没有实际组件使用的 `naive-ui` 运行时与主题覆盖 getter，前端统一使用自研 Modal、Toast、确认框和 CSS 主题变量；UI 体检扩展至 26 项。
 - 收敛 `.btn.mini`、`.data-table` 和 `.form-field` 的跨页面重复基础样式，页面仅保留间距、字重和密度覆盖；UI 体检扩展至 27 项。
 - 收敛 `.row-actions`、`.small` 和 `.muted` 通用工具类，保留 nowrap、11px 紧凑小字等场景覆盖；UI 体检扩展至 28 项。
+- 收敛 `.mobile-item`、`.mobile-head`、`.mobile-meta` 移动端卡片公共结构，页面仅保留卡片边框、列表分隔和对齐差异；UI 体检扩展至 29 项。
 - 移动端弹窗和确认框补充底部安全区适配；Compose 编辑器警告图标由 Emoji 改为线性 SVG。
 
 ## 1.0.0 — 2026-12-11

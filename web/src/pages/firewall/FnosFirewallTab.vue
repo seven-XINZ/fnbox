@@ -356,7 +356,7 @@ onMounted(loadSshHosts);
 .raw-output { max-height: 520px; overflow: auto; margin: 0; padding: 14px; border-radius: 12px; background: #0b1220; color: #dbeafe; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 
 @media (max-width: 980px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .desktop-table { display: none; } .mobile-cards { display: grid; gap: 10px; } .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); display: grid; gap: 8px; } .mobile-head { display: flex; justify-content: space-between; align-items: center; } .mobile-meta { display: grid; gap: 4px; color: var(--muted); font-size: 12px; } }
+@media (max-width: 760px) { .desktop-table { display: none; } .mobile-cards { display: grid; gap: 10px; } .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); } .mobile-meta { display: grid; gap: 4px; } }
 @media (max-width: 980px) { .rule-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .form-field.span-2 { grid-column: span 2; } }
 @media (max-width: 520px) { .stat-grid { grid-template-columns: 1fr; } .rule-form-grid { grid-template-columns: 1fr; } .form-field.span-2 { grid-column: span 1; } }
 </style>

@@ -281,6 +281,18 @@ if (globalUtilityReady && !duplicateRowActions && !duplicateSmallBase && !duplic
   add('FAIL', 'U28', '行操作、小字或弱化文本仍有重复基础定义', '通用工具类应集中在全局样式，页面仅保留 nowrap、字号等场景覆盖', 4);
 }
 
+const globalMobileBaseReady = /\.mobile-item\s*\{[^}]*display:\s*grid/.test(css) &&
+  /\.mobile-head\s*\{[^}]*display:\s*flex/.test(css) &&
+  /\.mobile-meta\s*\{[^}]*color:\s*var\(--muted\)/.test(css);
+const duplicateMobileItemBase = /^\.mobile-item\s*\{[^}]*display:\s*grid/m.test(pageSources);
+const duplicateMobileHeadBase = /^\.mobile-head\s*\{[^}]*display:\s*flex/m.test(pageSources);
+const duplicateMobileMetaBase = /^\.mobile-meta\s*\{[^}]*color:\s*var\(--muted\)/m.test(pageSources);
+if (globalMobileBaseReady && !duplicateMobileItemBase && !duplicateMobileHeadBase && !duplicateMobileMetaBase) {
+  add('PASS', 'U29', '移动端卡片结构基础样式已收敛');
+} else {
+  add('FAIL', 'U29', '移动端卡片结构仍有重复基础定义', '卡片布局由全局类承载，页面只保留边框、间距、对齐和列表型覆盖', 5);
+}
+
 const failCount = findings.filter((item) => item.level === 'FAIL').length;
 const warnCount = findings.filter((item) => item.level === 'WARN').length;
 

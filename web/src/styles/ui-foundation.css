@@ -310,3 +310,20 @@ button:not(:disabled):active,
 .small {
   font-size: 12px;
 }
+
+.mobile-item {
+  display: grid;
+  gap: 8px;
+}
+
+.mobile-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobile-meta {
+  color: var(--muted);
+  font-size: 12px;
+}

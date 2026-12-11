@@ -54,6 +54,9 @@ test('移动卡片、弹窗操作栏与表单表格基础样式具备全局定�
   assert.match(css, /\.form-field\s*\{[^}]*display:\s*grid/);
   assert.match(css, /\.row-actions\s*\{[^}]*display:\s*flex/);
   assert.match(css, /\.small\s*\{[^}]*font-size:\s*12px/);
+  assert.match(css, /\.mobile-item\s*\{[^}]*display:\s*grid/);
+  assert.match(css, /\.mobile-head\s*\{[^}]*display:\s*flex/);
+  assert.match(css, /\.mobile-meta\s*\{[^}]*color:\s*var\(--muted\)/);
   assert.match(mainCss, /\.muted\s*\{[^}]*color:\s*var\(--muted\)/);
 });
 

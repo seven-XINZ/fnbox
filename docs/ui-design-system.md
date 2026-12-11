@@ -226,6 +226,7 @@ npm run test:ui
 - 已移除仅保留 Provider、无实际组件使用的 naive-ui 运行时，主题统一由 CSS 变量和自研组件承载。
 - `.btn.mini`、`.data-table`、`.form-field` 的基础布局已收敛到全局样式，页面只保留间距、字重、字号和密度覆盖。
 - `.row-actions`、`.small`、`.muted` 等通用工具类已集中管理，页面只保留 nowrap、紧凑字号等场景差异。
+- `.mobile-item`、`.mobile-head`、`.mobile-meta` 已形成移动端卡片基础结构，页面只保留边框、分隔线、对齐和密度覆盖。
 - 后续继续统一 Drawer、Toast、空态、错误态和表格卡片化组件，并收敛主题令牌。
 - 对高危操作确认弹窗补充备份、回滚和审计提示。
 

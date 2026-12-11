@@ -475,9 +475,9 @@ onMounted(() => void load());
   .domain-grid, .summary-grid, .plan-grid { grid-template-columns: 1fr; }
   .desktop-table { display: none; }
   .mobile-cards { display: grid; gap: 10px; }
-  .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); display: grid; gap: 8px; cursor: pointer; }
-  .mobile-head, .mobile-meta { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; }
-  .mobile-meta { color: var(--muted); flex-wrap: wrap; }
+  .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); cursor: pointer; }
+  .mobile-head, .mobile-meta { justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; }
+  .mobile-meta { display: flex; flex-wrap: wrap; }
   .filter-bar { grid-template-columns: 1fr; }
 }
 </style>

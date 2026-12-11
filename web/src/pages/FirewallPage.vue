@@ -338,9 +338,8 @@ onMounted(async () => {
 @media (max-width: 760px) {
   .desktop-table { display: none; }
   .mobile-cards { display: grid; gap: 10px; }
-  .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); display: grid; gap: 8px; }
-  .mobile-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .mobile-meta { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+  .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); }
+  .mobile-meta { display: grid; gap: 4px; }
 }
 @media (max-width: 520px) {
   .stat-grid, .backend-grid, .form-grid { grid-template-columns: 1fr; }

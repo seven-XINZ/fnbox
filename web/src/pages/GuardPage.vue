@@ -272,11 +272,11 @@ onMounted(() => void load());
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .desktop-table { display: none; }
   .mobile-cards { display: grid; gap: 10px; padding: 12px; }
-  .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); display: grid; gap: 8px; }
-  .mobile-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); }
+  .mobile-head { align-items: flex-start; }
   .mobile-head b { min-width: 0; word-break: break-all; }
   .mobile-item p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-  .mobile-meta { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+  .mobile-meta { display: grid; gap: 4px; }
 }
 @media (max-width: 520px) {
   .stat-grid { grid-template-columns: 1fr; }

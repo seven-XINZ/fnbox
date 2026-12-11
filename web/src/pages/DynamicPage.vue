@@ -670,8 +670,8 @@ onMounted(() => void load());
   .section-card { padding: 15px; }
   .desktop-table { display: none; }
   .mobile-cards { display: grid; gap: 10px; }
-  .mobile-item { border: 1px solid var(--line); border-radius: 13px; padding: 12px; background: var(--panel-soft); }
-  .mobile-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .mobile-item { border: 1px solid var(--line); border-radius: 13px; padding: 12px; background: var(--panel-soft); gap: 0; }
+  .mobile-head { margin-bottom: 8px; }
   .mobile-item p { margin: 5px 0; font-size: 12px; color: var(--text-soft); }
   .checks-summary { flex-wrap: wrap; }
   .evidence-row { grid-template-columns: 1fr; }

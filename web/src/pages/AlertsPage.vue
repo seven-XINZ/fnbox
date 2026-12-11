@@ -473,11 +473,11 @@ onMounted(() => void load());
 .empty-state h3 { margin: 0; color: var(--text); font-size: 16px; }
 .empty-state p { margin: 0; line-height: 1.6; }
 
-.mobile-item { display: grid; gap: 9px; padding: 13px 14px; border-bottom: 1px solid var(--line); }
+.mobile-item { gap: 9px; padding: 13px 14px; border-bottom: 1px solid var(--line); }
 .mobile-head, .mobile-meta { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .mobile-head b { font-size: 14px; word-break: break-all; }
 .mobile-item p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
-.mobile-meta { color: var(--muted); font-size: 12px; flex-wrap: wrap; }
+.mobile-meta { flex-wrap: wrap; }
 @media (max-width: 900px) {
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .desktop-table { display: none; }
