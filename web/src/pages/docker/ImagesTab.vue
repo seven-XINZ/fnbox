@@ -276,7 +276,4 @@ onMounted(() => void store.load('images'));
 
 <style scoped>
 .docker-images-tab { display: grid; gap: 16px; }
-.state-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 12px; background: var(--panel-soft); border: 1px solid var(--line); white-space: nowrap; }
-.state-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 25%, var(--line)); }
-.state-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); }
 </style>

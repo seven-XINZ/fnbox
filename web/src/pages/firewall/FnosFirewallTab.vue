@@ -350,11 +350,6 @@ onMounted(loadSshHosts);
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .memo { max-width: 220px; color: var(--muted); }
-.state-pill { display: inline-flex; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 750; white-space: nowrap; }
-.state-pill.ok { color: #15803d; background: rgba(34,197,94,.13); }
-.state-pill.warn { color: #b45309; background: rgba(245,158,11,.15); }
-.state-pill.danger { color: #b91c1c; background: rgba(239,68,68,.13); }
-.state-pill.muted { color: var(--muted); background: var(--panel-soft); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .small { font-size: 12px; }
 .muted { color: var(--muted); }

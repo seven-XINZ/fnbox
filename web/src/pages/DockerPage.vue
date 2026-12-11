@@ -658,9 +658,6 @@ onBeforeUnmount(() => stopStatsTimer());
 .time-cell { white-space: nowrap; color: var(--muted); font-size: 12px; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; }
-.state-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 12px; background: var(--panel-soft); border: 1px solid var(--line); white-space: nowrap; }
-.state-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 25%, var(--line)); }
-.state-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); }
 .mobile-cards { display: none; }
 .modal-toolbar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .modal-toolbar select { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 7px 9px; }

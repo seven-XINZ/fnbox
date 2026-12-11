@@ -220,7 +220,8 @@ npm run test:ui
 ### 第三阶段：组件去重与页面收敛
 
 - 首批已移除 21 个页面中重复的 `.error-card` / `.empty-row` scoped 定义，统一使用全局兜底样式；保留 Guide、Dashboard、Dynamic、FnosFirewall 等带特殊布局的页面覆盖。
-- 后续继续收敛 18 个页面中的 `.state-pill` 重复定义，并统一 Drawer、Toast、空态、错误态和表格卡片化组件。
+- Docker 与防火墙页面的 `.state-pill` 色调已收敛到全局变体；紧凑表格仅保留 11px 字号覆盖。
+- 后续继续收敛系统页中的 `.state-pill` 重复定义，并统一 Drawer、Toast、空态、错误态和表格卡片化组件。
 - 收敛主题令牌和 Naive UI 覆盖变量。
 - 对高危操作确认弹窗补充备份、回滚和审计提示。
 

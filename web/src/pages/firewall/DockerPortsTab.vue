@@ -148,9 +148,7 @@ onMounted(() => void load());
 .ports-table tbody tr:hover { background: var(--panel-soft); }
 .image-cell { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-.state-pill { display: inline-flex; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; white-space: nowrap; }
-.state-pill.ok { color: #15803d; background: rgba(34,197,94,.13); }
-.state-pill.warn { color: #b45309; background: rgba(245,158,11,.14); }
+.state-pill { font-size: 11px; }
 .boundary-card h3 { margin: 0 0 10px; font-size: 15px; }
 .boundary-card ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); font-size: 13px; line-height: 1.65; }
 .mobile-cards { display: none; }

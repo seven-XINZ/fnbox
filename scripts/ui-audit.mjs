@@ -191,6 +191,20 @@ if (!/^\.empty-row\s*\{/m.test(pageSources)) {
   add('WARN', 'U21', '仍有页面 scoped .empty-row 重复定义', '新页面应优先使用 ui-foundation.css 的全局空态样式', 3);
 }
 
+const dockerFirewallSources = files
+  .filter((file) =>
+    file.startsWith(path.join(webRoot, 'src', 'pages', 'docker')) ||
+    file.startsWith(path.join(webRoot, 'src', 'pages', 'firewall')) ||
+    file.endsWith(path.join('pages', 'DockerPage.vue'))
+  )
+  .map((file) => sources.get(file) ?? '')
+  .join('\n');
+if (!/\.state-pill\.(ok|warn|bad|danger|muted|info)\s*\{/.test(dockerFirewallSources)) {
+  add('PASS', 'U22', 'Docker 与防火墙状态胶囊语义已收敛');
+} else {
+  add('FAIL', 'U22', 'Docker/防火墙仍有重复状态胶囊色调定义', '语义色应优先使用 ui-foundation.css 全局 .state-pill 变体', 5);
+}
+
 const failCount = findings.filter((item) => item.level === 'FAIL').length;
 const warnCount = findings.filter((item) => item.level === 'WARN').length;
 

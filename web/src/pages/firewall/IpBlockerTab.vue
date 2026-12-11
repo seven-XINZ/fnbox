@@ -391,9 +391,6 @@ textarea { width: 100%; min-height: 92px; resize: vertical; border: 1px solid va
 .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .data-table tr.selected { background: var(--accent-soft); }
 .check-col { width: 42px; }
-.state-pill { display: inline-flex; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 750; white-space: nowrap; }
-.state-pill.ok { color: #15803d; background: rgba(34,197,94,.13); }
-.state-pill.danger { color: #b91c1c; background: rgba(239,68,68,.13); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .small { font-size: 12px; }
 .muted { color: var(--muted); }

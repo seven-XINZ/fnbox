@@ -72,8 +72,6 @@ onMounted(() => void load());
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .card-head h2 { margin: 0 0 5px; font-size: 18px; }
 .card-head p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; max-width: 760px; }
-.state-pill { display: inline-flex; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; white-space: nowrap; }
-.state-pill.ok { color: #15803d; background: rgba(34,197,94,.13); }
 .settings-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
 .settings-grid dt { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
 .settings-grid dd { margin: 0; font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }

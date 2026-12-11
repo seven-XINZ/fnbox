@@ -85,9 +85,6 @@ onMounted(() => void load());
 .hero-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .hero-card h2 { margin: 0 0 6px; font-size: 18px; }
 .hero-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; max-width: 780px; }
-.state-pill { display: inline-flex; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; white-space: nowrap; }
-.state-pill.ok { color: #15803d; background: rgba(34,197,94,.13); }
-.state-pill.warn { color: #b45309; background: rgba(245,158,11,.14); }
 .unavailable-card { display: grid; gap: 8px; }
 .unavailable-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
 .unavailable-card .hint { font-size: 12px; }
