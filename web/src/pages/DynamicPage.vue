@@ -622,7 +622,6 @@ onMounted(() => void load());
 .clickable-row { cursor: pointer; }
 .clickable-row:hover td { background: var(--accent-soft); }
 .mono-cell { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-.empty-row { text-align: center; color: var(--muted); padding: 24px !important; }
 .mobile-cards { display: none; }
 .dynamic-form .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 13px; }
 .form-field { display: grid; gap: 7px; font-size: 13px; }

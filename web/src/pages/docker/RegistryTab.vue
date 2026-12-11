@@ -112,9 +112,6 @@ onMounted(() => void search());
 .registry-table tbody tr:hover { background: var(--panel-soft); }
 .desc-cell { max-width: 420px; color: var(--muted); font-size: 12px; }
 .official-badge { display: inline-flex; margin-left: 8px; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #15803d; background: rgba(34,197,94,.13); }
-.empty-row { text-align: center; color: var(--muted); padding: 30px !important; }
-.error-card { display: grid; gap: 8px; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); }
-.error-card p { margin: 0; }
 .mobile-cards { display: none; }
 .registry-card { display: grid; gap: 9px; padding: 13px; border-bottom: 1px solid var(--line); }
 .registry-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }

@@ -775,8 +775,6 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
 .adopt-card { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
 .adopt-card.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); background: var(--ok-soft); }
 .adopt-card.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); }
-.error-card { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); display: grid; gap: 8px; }
-.error-card p { margin: 0; }
 .table-card { padding: 0; overflow: hidden; }
 .table-scroll { overflow: auto; }
 .cert-table { width: 100%; min-width: 1120px; border-collapse: collapse; font-size: 13px; }
@@ -795,7 +793,6 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
 .state-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 25%, var(--line)); }
 .state-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); }
 .state-pill.bad { color: var(--bad); background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 25%, var(--line)); }
-.empty-row { text-align: center; color: var(--muted); padding: 30px !important; }
 .mobile-cards { display: none; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .span-2 { grid-column: span 2; }

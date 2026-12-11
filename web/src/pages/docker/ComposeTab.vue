@@ -362,8 +362,6 @@ onMounted(() => void load());
 
 <style scoped>
 .docker-compose-tab { display: grid; gap: 16px; }
-.error-card { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); display: grid; gap: 8px; }
-.error-card p { margin: 0; }
 .bad-text { color: var(--bad); }
 .config-main { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .state-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 12px; background: var(--panel-soft); border: 1px solid var(--line); white-space: nowrap; }

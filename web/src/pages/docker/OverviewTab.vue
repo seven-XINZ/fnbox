@@ -131,8 +131,6 @@ onMounted(() => void load());
 .disk-row b { font-variant-numeric: tabular-nums; text-align: right; }
 .disk-row.total { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
 .button-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.error-card { display: grid; gap: 8px; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); }
-.error-card p { margin: 0; }
 @media (max-width: 1200px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } .overview-grid { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } .kv-grid { grid-template-columns: 1fr; } .kv-grid .span-2 { grid-column: span 1; } }
 </style>

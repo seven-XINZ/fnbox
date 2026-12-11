@@ -943,8 +943,6 @@ onMounted(() => void store.load());
 .filter-bar select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 10px; }
 .batch-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
 .button-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.error-card { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); display: grid; gap: 8px; }
-.error-card p { margin: 0; }
 .table-card { padding: 0; overflow: hidden; }
 .table-scroll { overflow: auto; }
 .site-table { width: 100%; min-width: 1180px; border-collapse: collapse; font-size: 13px; }
@@ -961,7 +959,6 @@ onMounted(() => void store.load());
 .state-pill { display: inline-flex; border-radius: 999px; padding: 2px 9px; font-size: 12px; background: var(--panel-soft); border: 1px solid var(--line); white-space: nowrap; }
 .state-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 25%, var(--line)); }
 .state-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); }
-.empty-row { text-align: center; color: var(--muted); padding: 30px !important; }
 .mobile-cards { display: none; }
 .check-field { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
 .config-tabs { display: flex; gap: 8px; padding: 5px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); overflow-x: auto; }

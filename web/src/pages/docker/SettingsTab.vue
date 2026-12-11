@@ -81,7 +81,5 @@ onMounted(() => void load());
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .boundary-card h2 { margin: 0 0 10px; font-size: 16px; }
 .boundary-card ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); font-size: 13px; line-height: 1.65; }
-.error-card { display: grid; gap: 8px; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); }
-.error-card p { margin: 0; }
 @media (max-width: 900px) { .settings-grid { grid-template-columns: 1fr; } .settings-grid .span-2 { grid-column: span 1; } }
 </style>

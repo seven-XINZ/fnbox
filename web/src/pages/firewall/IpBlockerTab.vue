@@ -368,8 +368,6 @@ useAutoRefresh(() => load(true), 15_000, { immediate: true });
 .stat-pill { border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 800; }
 .stat-pill.danger { color: #fecaca; background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.3); }
 .stat-pill.ok { color: #bbf7d0; background: rgba(34,197,94,.14); border: 1px solid rgba(34,197,94,.3); }
-.error-card { padding: 18px; display: grid; gap: 8px; }
-.error-card p { margin: 0; color: var(--muted); }
 .source-card { padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
 .source-card b { font-size: 13px; }
 .source-card p { margin: 4px 0 0; }
@@ -399,7 +397,6 @@ textarea { width: 100%; min-height: 92px; resize: vertical; border: 1px solid va
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .small { font-size: 12px; }
 .muted { color: var(--muted); }
-.empty-row { text-align: center; color: var(--muted); padding: 24px; }
 .mobile-cards { display: none; }
 .mobile-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel-soft); display: grid; gap: 8px; }
 .mobile-item.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

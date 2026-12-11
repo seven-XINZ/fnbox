@@ -459,8 +459,6 @@ onMounted(() => void load());
 .state-pill.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, var(--panel)); }
 .state-pill.bad, .level-pill.bad { color: var(--bad); background: var(--bad-soft); }
 .level-pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--panel)); }
-.empty-row { text-align: center; color: var(--muted); padding: 28px 12px !important; }
-.error-card { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 30%, var(--line)); background: var(--bad-soft); display: grid; gap: 8px; }
 .form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
 .form-field input, .form-field select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .check-field { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text); margin-bottom: 12px; }

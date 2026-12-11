@@ -170,6 +170,4 @@ onMounted(() => void store.load('volumes'));
 
 <style scoped>
 .docker-volumes-tab { display: grid; gap: 16px; }
-.error-card { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); display: grid; gap: 8px; }
-.error-card p { margin: 0; }
 </style>

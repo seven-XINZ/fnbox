@@ -648,7 +648,6 @@ onBeforeUnmount(() => {
 .terminal-empty p { margin: 0; max-width: 560px; color: #96a2b5; font-size: 13px; line-height: 1.7; }
 .key-editor { min-height: 150px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
-.error-card { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 30%, var(--line)); background: var(--bad-soft); }
 @media (max-width: 980px) {
   .ssh-layout { grid-template-columns: 1fr; }
   .host-card { position: static; }

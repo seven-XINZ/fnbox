@@ -104,8 +104,6 @@ useAutoRefresh(() => load(true), 12_000, { immediate: true });
 .state-pill { display: inline-flex; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 750; white-space: nowrap; }
 .state-pill.ok { color: #15803d; background: rgba(34,197,94,.13); }
 .state-pill.muted { color: var(--muted); background: var(--panel-soft); }
-.error-card { padding: 18px; display: grid; gap: 8px; }
-.error-card p { margin: 0; color: var(--muted); }
 @media (max-width: 1100px) { .source-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .filter-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .source-grid { grid-template-columns: 1fr; } .filter-grid { grid-template-columns: 1fr; } .check-field { justify-content: flex-start; } }
 </style>

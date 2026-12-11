@@ -99,9 +99,6 @@ onMounted(() => void load());
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .target { color: var(--accent); font-weight: 750; }
 .chain-badge { display: inline-flex; padding: 2px 8px; border-radius: 999px; background: var(--panel-soft); border: 1px solid var(--line); font-size: 11px; font-weight: 800; }
-.empty-row { text-align: center; color: var(--muted); padding: 30px !important; }
-.error-card { display: grid; gap: 8px; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); }
-.error-card p { margin: 0; }
 .raw-card summary { cursor: pointer; font-weight: 750; }
 .raw-card pre { margin: 12px 0 0; padding: 12px; border-radius: 12px; background: var(--panel-soft); color: var(--text); overflow: auto; font-size: 12px; line-height: 1.55; }
 .mobile-cards { display: none; }

@@ -679,8 +679,6 @@ onMounted(() => void loadRoots());
 .path-cell { color: var(--muted); font-size: 12px; word-break: break-all; max-width: 360px; }
 .trash-original { margin: 0; color: var(--muted); font-size: 12px; word-break: break-all; }
 .trash-error { margin-bottom: 12px; }
-.empty-row { text-align: center; color: var(--muted); padding: 28px 12px !important; }
-.error-card { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 30%, var(--line)); background: var(--bad-soft); display: grid; gap: 8px; }
 .form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
 .form-field input { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }

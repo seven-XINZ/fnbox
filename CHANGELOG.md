@@ -8,7 +8,8 @@
 - 新增 `web/src/styles/ui-foundation.css`，统一移动端安全区、触控热区、点击高亮、滚动穿透、等宽数字、按压反馈和移动输入框字号。
 - 新增 `npm run test:ui` 零依赖静态体检与 `tests/unit/ui-foundation.test.mjs` 契约测试。
 - Modal 支持 Esc 关闭、打开聚焦和关闭后焦点恢复；全局确认框支持 Esc 取消，Toast 支持手动关闭。
-- 新增空态、错误态、状态胶囊和指标数字全局兜底样式，扩展 UI 体检至 20 项。
+- 新增空态、错误态、状态胶囊和指标数字全局兜底样式，扩展 UI 体检至 21 项。
+- 首批移除 21 个页面中重复的 `.error-card` / `.empty-row` scoped 样式，保留特殊布局页面覆盖。
 - 移动端弹窗和确认框补充底部安全区适配；Compose 编辑器警告图标由 Emoji 改为线性 SVG。
 
 ## 1.0.0 — 2026-12-11

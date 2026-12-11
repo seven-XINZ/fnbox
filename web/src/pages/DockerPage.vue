@@ -643,8 +643,6 @@ onBeforeUnmount(() => stopStatsTimer());
 .filter-bar select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 10px; }
 .batch-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
 .button-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.error-card { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); display: grid; gap: 8px; }
-.error-card p { margin: 0; }
 .table-card { padding: 0; overflow: hidden; }
 .table-scroll { overflow: auto; }
 .docker-table { width: 100%; min-width: 1080px; border-collapse: collapse; font-size: 13px; }
@@ -663,7 +661,6 @@ onBeforeUnmount(() => stopStatsTimer());
 .state-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 12px; background: var(--panel-soft); border: 1px solid var(--line); white-space: nowrap; }
 .state-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 25%, var(--line)); }
 .state-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); }
-.empty-row { text-align: center; color: var(--muted); padding: 30px !important; }
 .mobile-cards { display: none; }
 .modal-toolbar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .modal-toolbar select { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 7px 9px; }

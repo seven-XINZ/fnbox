@@ -358,7 +358,6 @@ onMounted(loadSshHosts);
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .small { font-size: 12px; }
 .muted { color: var(--muted); }
-.empty-row { text-align: center; color: var(--muted); padding: 24px; }
 .mobile-cards { display: none; }
 .raw-output { max-height: 520px; overflow: auto; margin: 0; padding: 14px; border-radius: 12px; background: #0b1220; color: #dbeafe; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 .modal-actions { display: flex; justify-content: flex-end; margin-top: 14px; }

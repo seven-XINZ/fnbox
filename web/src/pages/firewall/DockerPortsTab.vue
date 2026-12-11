@@ -151,9 +151,6 @@ onMounted(() => void load());
 .state-pill { display: inline-flex; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; white-space: nowrap; }
 .state-pill.ok { color: #15803d; background: rgba(34,197,94,.13); }
 .state-pill.warn { color: #b45309; background: rgba(245,158,11,.14); }
-.empty-row { text-align: center; color: var(--muted); padding: 30px !important; }
-.error-card { display: grid; gap: 8px; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); }
-.error-card p { margin: 0; }
 .boundary-card h3 { margin: 0 0 10px; font-size: 15px; }
 .boundary-card ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); font-size: 13px; line-height: 1.65; }
 .mobile-cards { display: none; }

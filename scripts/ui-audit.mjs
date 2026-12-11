@@ -181,6 +181,16 @@ if (/\.num/.test(css) && /\.stat-card b/.test(css) && /\.metric-tile b/.test(css
   add('FAIL', 'U20', '缺少指标数字 tabular-nums 契约', '监控指标和统计卡应使用等宽数字', 5);
 }
 
+const pageSources = files
+  .filter((file) => file.startsWith(path.join(webRoot, 'src', 'pages')))
+  .map((file) => sources.get(file) ?? '')
+  .join('\n');
+if (!/^\.empty-row\s*\{/m.test(pageSources)) {
+  add('PASS', 'U21', '页面空态样式已收敛到全局基础类');
+} else {
+  add('WARN', 'U21', '仍有页面 scoped .empty-row 重复定义', '新页面应优先使用 ui-foundation.css 的全局空态样式', 3);
+}
+
 const failCount = findings.filter((item) => item.level === 'FAIL').length;
 const warnCount = findings.filter((item) => item.level === 'WARN').length;
 
