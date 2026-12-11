@@ -75,5 +75,6 @@ const emit = defineEmits<{ close: [] }>();
 @media (max-width: 560px) {
   .modal-backdrop { padding: 0; align-items: end; }
   .modal-panel { max-width: 100vw; max-height: 92vh; border-radius: 18px 18px 0 0; }
+  .modal-body { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 }
 </style>

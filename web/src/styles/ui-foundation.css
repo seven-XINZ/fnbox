@@ -1,0 +1,139 @@
+/*
+ * fnbox UI foundation
+ * NAS 管理面板专用底座：移动安全区、触控、数字对齐、滚动穿透、动效上限。
+ * 设计原则：高密度、可读、可靠；不把消费级水滴/飞珠/开屏动效搬进管理后台。
+ */
+
+:root {
+  --tap-target: 44px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --content-bottom-mobile: calc(88px + var(--safe-bottom));
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+nav,
+[role="button"],
+[role="tab"],
+.nav-item,
+.resource-tab,
+.mobilebar button,
+.cmd-trigger {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+input,
+textarea,
+select,
+.selectable-body {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.nav-scroll,
+.resource-table-scroll,
+.modal-body,
+.json-editor,
+.resource-json,
+.resource-modal-grid textarea,
+.log-block pre,
+pre {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.num,
+.hero-metrics b,
+.stat-card b,
+.stat-tile b,
+.metric-tile b,
+.port-stats b {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+button:not(:disabled):active,
+.nav-item:active,
+.resource-tab:active,
+.mobilebar button:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 900px) {
+  .menu-btn,
+  .icon-btn,
+  .nav-item,
+  .mobilebar button,
+  .resource-tab,
+  .cmd-trigger {
+    min-height: var(--tap-target);
+  }
+
+  .nav-item {
+    padding-block: 10px;
+  }
+
+  .mobilebar {
+    padding-bottom: calc(7px + var(--safe-bottom));
+  }
+
+  .content {
+    padding-bottom: var(--content-bottom-mobile);
+  }
+
+  .toast-stack {
+    bottom: calc(76px + var(--safe-bottom));
+  }
+
+  .modal-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .modal-backdrop .modal-panel {
+    max-height: 92vh;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .modal-backdrop .modal-body {
+    padding-bottom: calc(18px + var(--safe-bottom));
+  }
+
+  /* iOS 聚焦输入框时会自动放大页面；移动端表单统一至少 16px。 */
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

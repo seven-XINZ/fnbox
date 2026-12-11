@@ -32,7 +32,8 @@ npm run dev
 | `npm run test:unit` | 单元测试 |
 | `npm run test:contract` | 导航、体检、清单和安全契约测试 |
 | `npm run test:integration` | 启动临时服务执行集成测试 |
-| `npm test` | 构建后运行全部测试 |
+| `npm run test:ui` | fnbox 裁剪版 UI 基础静态体检 |
+| `npm test` | 构建后运行 UI 体检和全部测试 |
 | `npm run build` | 编译服务端、内联依赖并构建前端 |
 | `npm run build:fpk` | 构建当前架构 FPK |
 | `npm run fpk` | 构建并输出 x86/ARM 双架构 FPK |

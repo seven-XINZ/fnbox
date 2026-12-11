@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### UI 基础体验
+
+- 新增 fnbox 专用 UI 设计规范，明确 NAS 管理面板优先、高密度与可回滚运维边界，不照搬消费级水滴、飞珠和棱镜开屏动效。
+- 新增 `web/src/styles/ui-foundation.css`，统一移动端安全区、触控热区、点击高亮、滚动穿透、等宽数字、按压反馈和移动输入框字号。
+- 新增 `npm run test:ui` 零依赖静态体检与 `tests/unit/ui-foundation.test.mjs` 契约测试。
+- 移动端弹窗和确认框补充底部安全区适配；Compose 编辑器警告图标由 Emoji 改为线性 SVG。
+
 ## 1.0.0 — 2026-12-11
 
 ### 正式发布

@@ -155,7 +155,13 @@ watch(() => props.open, (open) => {
           @keydown.tab.prevent="onTab"
         ></textarea>
         <div v-if="warnings.length" class="editor-warnings">
-          <div v-for="warning in warnings" :key="warning">⚠ {{ warning }}</div>
+          <div v-for="warning in warnings" :key="warning" class="editor-warning">
+            <svg class="warning-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path d="M12 3 2.8 20h18.4L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              <path d="M12 10v4M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span>{{ warning }}</span>
+          </div>
         </div>
       </template>
 
@@ -201,6 +207,8 @@ watch(() => props.open, (open) => {
 }
 .yaml-editor:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .editor-warnings { display: grid; gap: 5px; color: var(--warn); font-size: 12px; }
+.editor-warning { display: flex; align-items: flex-start; gap: 7px; }
+.warning-icon { flex: 0 0 auto; margin-top: 2px; }
 .editor-actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .editor-actions .help-text { flex: 1; min-width: 240px; }
 .danger-btn { background: var(--bad); border-color: var(--bad); color: #fff; }

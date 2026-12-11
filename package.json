@@ -17,7 +17,8 @@
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:contract": "node tests/contract.test.mjs",
     "test:integration": "node tests/integration.test.mjs",
-    "test": "npm run build && node --test tests/*.test.mjs tests/unit/*.test.mjs",
+    "test:ui": "node scripts/ui-audit.mjs",
+    "test": "npm run build && node scripts/ui-audit.mjs && node --test tests/*.test.mjs tests/unit/*.test.mjs",
     "build:fpk": "node scripts/build-fpk.mjs",
     "fpk": "npm run build && node scripts/build-fpk.mjs --platform both"
   },

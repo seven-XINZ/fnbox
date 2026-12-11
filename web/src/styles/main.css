@@ -314,7 +314,7 @@ a { color: var(--accent); }
   .top-actions .btn { display: none; }
   .card { padding: 15px; }
   .hero-card, .settings-hero { padding: 18px; }
-  .confirm-modal { padding: 17px; }
+  .confirm-modal { padding: 17px; padding-bottom: calc(17px + env(safe-area-inset-bottom)); }
 }
 
 .resource-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
