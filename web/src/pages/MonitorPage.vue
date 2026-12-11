@@ -298,7 +298,7 @@ onBeforeUnmount(stopTimer);
 .disk-bar { width: 130px; height: 7px; border-radius: 999px; background: var(--panel-soft); overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 9px; }
 .disk-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff)); transition: width .45s ease; }
 .disk-bar i.warn { background: linear-gradient(90deg, var(--warn), #f97316); }
-.state-pill { display: inline-flex; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; background: var(--panel-soft); color: var(--muted); }
+.state-pill { font-size: 11px; }
 .meta-card { padding: 16px; display: grid; gap: 12px; }
 .meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .meta-grid div { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); }

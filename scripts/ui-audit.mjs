@@ -205,6 +205,27 @@ if (!/\.state-pill\.(ok|warn|bad|danger|muted|info)\s*\{/.test(dockerFirewallSou
   add('FAIL', 'U22', 'Docker/防火墙仍有重复状态胶囊色调定义', '语义色应优先使用 ui-foundation.css 全局 .state-pill 变体', 5);
 }
 
+const systemStatePillNames = [
+  'AlertsPage.vue',
+  'CertsPage.vue',
+  'DatabasesPage.vue',
+  'FirewallPage.vue',
+  'GuardPage.vue',
+  'GuidePage.vue',
+  'MonitorPage.vue',
+  'SitesPage.vue',
+  'TasksPage.vue'
+];
+const systemStatePillSources = files
+  .filter((file) => systemStatePillNames.some((name) => file.endsWith(path.join('pages', name))))
+  .map((file) => sources.get(file) ?? '')
+  .join('\n');
+if (!/\.state-pill\.(ok|warn|bad|danger|muted|info|applied|planned|failed)\s*\{/.test(systemStatePillSources)) {
+  add('PASS', 'U23', '系统与告警页面状态胶囊语义已收敛');
+} else {
+  add('FAIL', 'U23', '系统/告警页面仍有重复状态胶囊色调定义', '语义色应优先使用 ui-foundation.css 全局 .state-pill 变体', 5);
+}
+
 const failCount = findings.filter((item) => item.level === 'FAIL').length;
 const warnCount = findings.filter((item) => item.level === 'WARN').length;
 

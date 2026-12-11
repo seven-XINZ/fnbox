@@ -384,9 +384,7 @@ onMounted(() => void load());
 .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .actions-col { width: 250px; }
 .row-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
-.state-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; background: var(--panel-soft); color: var(--muted); }
-.state-pill.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, var(--panel)); }
-.state-pill.bad { color: var(--bad); background: var(--bad-soft); }
+.state-pill { font-size: 11px; }
 .muted { color: var(--muted); }
 .small { font-size: 11px; margin-top: 3px; }
 .form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }

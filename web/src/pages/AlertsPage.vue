@@ -455,9 +455,9 @@ onMounted(() => void load());
 .message-cell { max-width: 460px; line-height: 1.55; }
 .muted { color: var(--muted); }
 .small { font-size: 11px; margin-top: 3px; }
-.state-pill, .level-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; background: var(--panel-soft); color: var(--muted); }
-.state-pill.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, var(--panel)); }
-.state-pill.bad, .level-pill.bad { color: var(--bad); background: var(--bad-soft); }
+.level-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; background: var(--panel-soft); color: var(--muted); }
+.state-pill { font-size: 11px; }
+.level-pill.bad { color: var(--bad); background: var(--bad-soft); }
 .level-pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--panel)); }
 .form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
 .form-field input, .form-field select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }

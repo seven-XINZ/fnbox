@@ -133,6 +133,12 @@ function planStateLabel(state: string): string {
   return '待执行';
 }
 
+function planStateTone(state: string): string {
+  if (state === 'applied') return 'ok';
+  if (state === 'failed') return 'bad';
+  return 'info';
+}
+
 function planRiskLabel(risk: string): string {
   return { green: '低风险', yellow: '中风险', red: '高风险', black: '黑级' }[risk] ?? risk;
 }
@@ -310,7 +316,7 @@ onMounted(() => void load());
                 <td>{{ plan.kind }}</td>
                 <td class="target-cell">{{ plan.target }}</td>
                 <td><span class="risk-pill" :class="`risk-${plan.risk}`">{{ planRiskLabel(plan.risk) }}</span></td>
-                <td><span class="state-pill" :class="plan.state">{{ planStateLabel(plan.state) }}</span></td>
+                <td><span class="state-pill" :class="planStateTone(plan.state)">{{ planStateLabel(plan.state) }}</span></td>
                 <td>{{ plan.actor }}</td>
                 <td class="small">{{ formatTime(plan.createdAt) }}</td>
                 <td><button class="btn mini" @click="openPlan(plan)">详情</button></td>
@@ -323,7 +329,7 @@ onMounted(() => void load());
           <article v-for="plan in plans" :key="`m-${plan.id}`" class="mobile-item" @click="openPlan(plan)">
             <div class="mobile-head">
               <b class="mono small">{{ plan.id }}</b>
-              <span class="state-pill" :class="plan.state">{{ planStateLabel(plan.state) }}</span>
+              <span class="state-pill" :class="planStateTone(plan.state)">{{ planStateLabel(plan.state) }}</span>
             </div>
             <div class="mobile-meta"><span>{{ plan.kind }}</span><span>{{ plan.target }}</span></div>
             <div class="mobile-meta"><span class="risk-pill" :class="`risk-${plan.risk}`">{{ planRiskLabel(plan.risk) }}</span><span>{{ plan.actor }}</span></div>
@@ -359,7 +365,7 @@ onMounted(() => void load());
       <div v-if="selectedPlan" class="detail-stack">
         <div class="detail-badges">
           <span class="risk-pill" :class="`risk-${selectedPlan.risk}`">{{ planRiskLabel(selectedPlan.risk) }}</span>
-          <span class="state-pill" :class="selectedPlan.state">{{ planStateLabel(selectedPlan.state) }}</span>
+          <span class="state-pill" :class="planStateTone(selectedPlan.state)">{{ planStateLabel(selectedPlan.state) }}</span>
           <span class="tag">{{ selectedPlan.kind }}</span>
         </div>
         <div class="plan-grid">
@@ -432,7 +438,7 @@ onMounted(() => void load());
 .detail-cell, .advice-cell, .target-cell { max-width: 280px; line-height: 1.55; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .small { font-size: 12px; } .muted { color: var(--muted); }
-.level-pill, .risk-pill, .state-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.level-pill, .risk-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .level-ok { color: #15803d; background: rgba(34,197,94,.13); }
 .level-warn { color: #b45309; background: rgba(245,158,11,.14); }
 .level-bad { color: #b91c1c; background: rgba(239,68,68,.13); }
@@ -442,9 +448,6 @@ onMounted(() => void load());
 .risk-yellow { color: #b45309; background: rgba(245,158,11,.14); }
 .risk-red { color: #b91c1c; background: rgba(239,68,68,.13); }
 .risk-black { color: #f8fafc; background: #111827; }
-.state-pill.applied { color: #15803d; background: rgba(34,197,94,.13); }
-.state-pill.planned { color: #2563eb; background: rgba(59,130,246,.13); }
-.state-pill.failed { color: #b91c1c; background: rgba(239,68,68,.13); }
 .mobile-cards { display: none; }
 .detail-stack { display: grid; gap: 14px; }
 .detail-badges { display: flex; gap: 8px; flex-wrap: wrap; }

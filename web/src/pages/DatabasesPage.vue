@@ -255,10 +255,7 @@ onMounted(() => void load());
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .small { font-size: 12px; }
 .muted { color: var(--muted); }
-.engine-pill, .state-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 750; white-space: nowrap; }
-.engine-pill { color: var(--accent); background: var(--accent-soft); }
-.state-pill.ok { color: #15803d; background: rgba(34, 197, 94, .13); }
-.state-pill.muted { color: var(--muted); background: var(--panel-soft); }
+.engine-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 750; white-space: nowrap; color: var(--accent); background: var(--accent-soft); }
 .port-cell { max-width: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
 .cred-line { font-size: 12px; color: var(--muted); line-height: 1.55; }
 .mobile-cards { display: none; }

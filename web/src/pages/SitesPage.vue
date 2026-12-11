@@ -956,9 +956,7 @@ onMounted(() => void store.load());
 .path-cell, .cert-cell, .note-cell { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; }
-.state-pill { display: inline-flex; border-radius: 999px; padding: 2px 9px; font-size: 12px; background: var(--panel-soft); border: 1px solid var(--line); white-space: nowrap; }
-.state-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 25%, var(--line)); }
-.state-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); }
+
 .mobile-cards { display: none; }
 .check-field { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
 .config-tabs { display: flex; gap: 8px; padding: 5px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); overflow-x: auto; }
@@ -975,7 +973,6 @@ onMounted(() => void store.load());
 .feature-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .feature-head b { font-size: 13px; }
 .feature-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; word-break: break-all; }
-.state-pill.muted { color: var(--muted); background: var(--panel-soft); border-color: var(--line); }
 .site-logs { display: grid; gap: 12px; max-height: 560px; overflow: auto; }
 .log-block { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel-soft); }
 .log-block header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }

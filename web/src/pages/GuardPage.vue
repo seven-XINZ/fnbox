@@ -262,11 +262,10 @@ onMounted(() => void load());
 .nowrap { white-space: nowrap; }
 .mono-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
 .reason-cell { max-width: 260px; line-height: 1.5; }
-.type-pill, .action-pill, .state-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 750; white-space: nowrap; }
+.type-pill, .action-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 750; white-space: nowrap; }
 .type-pill { color: var(--accent); background: var(--accent-soft); }
-.action-pill.ok, .state-pill.ok { color: #15803d; background: rgba(34, 197, 94, .13); }
-.action-pill.muted, .state-pill.muted { color: var(--muted); background: var(--panel-soft); }
-.state-pill.bad { color: #b91c1c; background: rgba(239, 68, 68, .13); }
+.action-pill.ok { color: #15803d; background: rgba(34, 197, 94, .13); }
+.action-pill.muted { color: var(--muted); background: var(--panel-soft); }
 .form-help { margin: -4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .mobile-cards { display: none; }
 @media (max-width: 860px) {
