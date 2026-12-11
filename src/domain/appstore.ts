@@ -6,6 +6,7 @@ import { AppError } from '../core/errors.js';
 import { run as nativeRun } from '../adapters/native.js';
 import { getSession } from '../adapters/t5.js';
 import { DATA_DIR, SYS_ARCH } from '../config.js';
+import { loadFnpackApps, fnpackSourceHealth } from './fnpack-sources.js';
 
 interface StoreItem {
   appName: string; name?: string; version?: string; versionID?: number; sourceID?: string;
@@ -201,6 +202,56 @@ export async function githubApps(source: SourceDef, force = false): Promise<Arra
   return apps.map((a) => ({ ...a, sourceId: source.id }));
 }
 
+interface StatsApp {
+  installed?: unknown;
+  canUpgrade?: unknown;
+  appName?: unknown;
+  upstreamAppName?: unknown;
+  name?: unknown;
+}
+
+function asStatsApp(app: unknown): StatsApp {
+  return (app ?? {}) as StatsApp;
+}
+
+function physicalAppKey(app: unknown): string {
+  const item = asStatsApp(app);
+  return String(item.upstreamAppName ?? item.appName ?? item.name ?? '').trim().toLowerCase();
+}
+
+export function buildAppStoreStats(
+  all: readonly unknown[],
+  github: readonly unknown[],
+  fnpackApps: readonly unknown[],
+  githubReleases: number,
+): Record<string, number> {
+  const allApps = all.map(asStatsApp);
+  const fnpackAppList = fnpackApps.map(asStatsApp);
+  const installedKeys = new Set(allApps.filter((app) => app.installed).map(physicalAppKey));
+  const updatableKeys = new Set(allApps.filter((app) => app.canUpgrade).map(physicalAppKey));
+  let fnpackInstalled = 0;
+  let fnpackUpdatable = 0;
+  for (const app of fnpackAppList) {
+    const key = physicalAppKey(app);
+    if (app.installed && !installedKeys.has(key)) {
+      installedKeys.add(key);
+      fnpackInstalled += 1;
+    }
+    if (app.canUpgrade && !updatableKeys.has(key)) {
+      updatableKeys.add(key);
+      fnpackUpdatable += 1;
+    }
+  }
+  return {
+    total: all.length + github.length + fnpackApps.length,
+    installed: allApps.filter((app) => app.installed).length + fnpackInstalled,
+    updatable: allApps.filter((app) => app.canUpgrade).length + fnpackUpdatable,
+    github: github.length,
+    githubReleases,
+    fnpack: fnpackApps.length,
+  };
+}
+
 function normalizeApp(raw: StoreItem, installed?: InstalledItem): Record<string, unknown> {
   const svc = installed?.appServiceInfo ?? raw.appServiceInfo;
   const u = svc?.urls ?? {};
@@ -238,6 +289,8 @@ export async function appStoreData(uid: string, force = false): Promise<Record<s
   for (const app of installed) if (app.appName && !storeMap.has(String(app.appName))) all.push(normalizeApp(app, app));
   const sources = readSources();
   const github = (await Promise.all(sources.map((s) => githubApps(s, force)))).flat();
+  const fnpackApps = loadFnpackApps(installedMap);
+  const fnpackSources = fnpackSourceHealth();
   const sourceHealth = await Promise.all(sources.map(async (s) => {
     const cached = ghCache.get(s.repo);
     return { ...s, label: s.repo.split('/')[1], ok: !cached?.error, error: cached?.error ?? '', count: cached?.releaseCount ?? 0 };
@@ -245,11 +298,9 @@ export async function appStoreData(uid: string, force = false): Promise<Record<s
   const categories = [...new Set([...CATEGORIES, ...all.map((a) => String(a.category ?? '其他')).filter((c) => c !== '其他')])];
   const githubReleases = github.reduce((n, a) => n + Number(a.releaseCount ?? 0), 0);
   return {
-    type: 'store', title: '应用商店', apps: [...all, ...github], sources: sourceHealth, categories,
-    stats: {
-      total: all.length + github.length, installed: all.filter((a) => a.installed).length,
-      updatable: all.filter((a) => a.canUpgrade).length, github: github.length, githubReleases,
-    }, storeTotal: Number(store.total ?? all.length), generatedAt: new Date().toISOString(),
+    type: 'store', title: '应用商店', apps: [...all, ...github, ...fnpackApps], sources: sourceHealth, fnpackSources, categories,
+    stats: buildAppStoreStats(all, github, fnpackApps, githubReleases),
+    storeTotal: Number(store.total ?? all.length), generatedAt: new Date().toISOString(),
   };
 }
 

@@ -28,6 +28,7 @@ import { AI_TOOLS } from './ai/tools.js';
 import { startAuthorization, finishAuthorization, status as t5Status, revoke as t5Revoke, systemInfo as t5SystemInfo } from './adapters/t5.js';
 import { status as nativeStatus, readDomain, listActions, execute as nativeExecute, DOMAINS as NATIVE_DOMAINS } from './adapters/native.js';
 import { appStoreData, appDetail, appAction, addSource, removeSource, readSources, uploadedDir, installGithub } from './domain/appstore.js';
+import { listFnpackSources, createFnpackSource, updateFnpackSource, deleteFnpackSource, syncFnpackSource, readFnpackCache, fnpackSourceHealth, previewFnpackInstall, applyFnpackInstall } from './domain/fnpack-sources.js';
 import { openRestySnapshot, readSiteConfig, readSiteLogs, siteAction, siteBatch, defaultPagesGet, defaultPagesSet, installOpenResty, backupSite, listSiteBackups, restoreSiteBackup, type SiteAction, type SiteActionInput } from './domain/sites.js';
 import { listSiteTemplates, saveSiteTemplate, deleteSiteTemplate, listRuntimes, runtimeAction, createRuntime } from './domain/site-extras.js';
 import { certUpload, certSelfSign, certIssue, certDelete, certUpdate, certPem, startCertAdopt, certAdoptStatus, managedCertificates, batchApplyCert, dnsAccounts, dnsSave } from './domain/certs.js';
@@ -99,8 +100,10 @@ function rawToFile(req: http.IncomingMessage, dest: string): Promise<number> {
   });
 }
 
-function adminPasswordOk(_input: string): boolean {
-  return true;
+function adminPasswordOk(input: string): boolean {
+  const stored = getSettings().adminPasswordHash;
+  if (!stored) return true;
+  return verifyPassword(input, stored).ok;
 }
 
 function securityHeaders(res: http.ServerResponse): void {
@@ -207,6 +210,41 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     verifyCsrf(req, p); requireAdmin(p); const id = String(url.searchParams.get('id') ?? '');
     if (!id) throw new AppError('FNBOX_BAD_REQUEST', '缺少源 ID', '从已添加的源中选择');
     ok(res, { sources: removeSource(id, p.username) }); return;
+  }
+  if (pathname === '/api/v1/appstore/fnpack-sources' && method === 'GET') {
+    ok(res, { sources: fnpackSourceHealth() }); return;
+  }
+  if (pathname === '/api/v1/appstore/fnpack-sources' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, { sources: await createFnpackSource(b, p.username) }); return;
+  }
+  const fnpackSourceMatch = pathname.match(/^\/api\/v1\/appstore\/fnpack-sources\/([^/]+)(?:\/(sync|cache))?$/);
+  if (fnpackSourceMatch && method === 'PATCH') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    const id = decodeURIComponent(fnpackSourceMatch[1]!);
+    ok(res, { sources: await updateFnpackSource(id, b, p.username) }); return;
+  }
+  if (fnpackSourceMatch && method === 'DELETE') {
+    verifyCsrf(req, p); requireAdmin(p); const id = decodeURIComponent(fnpackSourceMatch[1]!);
+    ok(res, { sources: deleteFnpackSource(id, p.username) }); return;
+  }
+  if (fnpackSourceMatch?.[2] === 'sync' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const id = decodeURIComponent(fnpackSourceMatch[1]!);
+    ok(res, await syncFnpackSource(id, p.username)); return;
+  }
+  if (fnpackSourceMatch?.[2] === 'cache' && method === 'GET') {
+    const id = decodeURIComponent(fnpackSourceMatch[1]!);
+    const cache = readFnpackCache(id);
+    if (!cache) throw new AppError('FNBOX_NOT_FOUND', '源缓存不存在', '先同步 fnpack.json');
+    ok(res, { cache }); return;
+  }
+  if (pathname === '/api/v1/appstore/fnpack-install/preview' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, await previewFnpackInstall(p.uid, b)); return;
+  }
+  if (pathname === '/api/v1/appstore/fnpack-install/apply' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, await applyFnpackInstall(p.uid, b, p.username, adminPasswordOk)); return;
   }
   if (pathname === '/api/v1/appstore/detail' && method === 'GET') {
     ok(res, await appDetail(p.uid, String(url.searchParams.get('appName') ?? ''), String(url.searchParams.get('version') ?? ''), String(url.searchParams.get('sourceID') ?? ''))); return;

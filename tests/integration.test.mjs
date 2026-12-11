@@ -124,3 +124,57 @@ test('CSRF 缺失时写操作被拒绝', async () => {
   const r = await req('/api/v1/plans', { method: 'POST', body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } }) });
   assert.equal(r.r.status, 403);
 });
+
+test('fnpack 源 CRUD、同步、缓存与安装预览路由', async () => {
+  const mock = http.createServer((req, res) => {
+    if (req.url === '/fnpack.json') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        schema_version: '2.0',
+        apps: { demo: { display_name: 'Demo', releases: { '1.0.0': { packages: { x86: { download_url: 'http://127.0.0.1:1/demo.fpk', size: 10 } } } } } },
+      }));
+      return;
+    }
+    res.writeHead(404); res.end();
+  });
+  await new Promise((resolve) => mock.listen(0, '127.0.0.1', resolve));
+  const mockPort = mock.address().port;
+  try {
+    const s = await req('/api/v1/session');
+    const csrf = s.j.data.csrf;
+    const created = await req('/api/v1/appstore/fnpack-sources', {
+      method: 'POST',
+      body: JSON.stringify({ name: '集成源', url: `http://127.0.0.1:${mockPort}/fnpack.json`, priority: 10, enabled: true, allowInternal: true }),
+    }, csrf);
+    assert.equal(created.r.status, 200, JSON.stringify(created.j));
+    assert.equal(created.j.data.sources.length, 1);
+    assert.equal(created.j.data.sources[0].type, 'fnpack');
+    const id = created.j.data.sources[0].id;
+
+    const list = await req('/api/v1/appstore/fnpack-sources');
+    assert.equal(list.j.data.sources[0].id, id);
+
+    const sync = await req(`/api/v1/appstore/fnpack-sources/${id}/sync`, { method: 'POST', body: '{}' }, csrf);
+    assert.equal(sync.r.status, 200, JSON.stringify(sync.j));
+    assert.equal(sync.j.data.apps.length, 1);
+
+    const cache = await req(`/api/v1/appstore/fnpack-sources/${id}/cache`);
+    assert.equal(cache.r.status, 200);
+    assert.equal(cache.j.data.cache.apps.length, 1);
+
+    const patched = await req(`/api/v1/appstore/fnpack-sources/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled: false }) }, csrf);
+    assert.equal(patched.j.data.sources[0].enabled, false);
+
+    const preview = await req('/api/v1/appstore/fnpack-install/preview', {
+      method: 'POST',
+      body: JSON.stringify({ sourceId: id, appKey: 'demo', version: '1.0.0' }),
+    }, csrf);
+    assert.ok([401, 403].includes(preview.r.status), `T5 未授权时应拒绝预览，实际 ${preview.r.status}`);
+
+    const removed = await req(`/api/v1/appstore/fnpack-sources/${id}`, { method: 'DELETE' }, csrf);
+    assert.equal(removed.r.status, 200);
+    assert.equal(removed.j.data.sources.length, 0);
+  } finally {
+    await new Promise((resolve) => mock.close(resolve));
+  }
+});

@@ -1,0 +1,36 @@
+{
+  "realSourcePayloads": [
+    {
+      "sourceName": "tnnevol/fn-os-apps",
+      "payloadFile": "fixtures/tnnevol.json",
+      "apps": 192,
+      "skipped": 0,
+      "cacheSha256": "57154002f7cd98c1694a6f337535baf838bb96bc7b98142723a0dfae3b4d1939"
+    },
+    {
+      "sourceName": "EWEDLCM/FnDepot",
+      "payloadFile": "fixtures/ewedlcm.json",
+      "apps": 4,
+      "skipped": 0,
+      "cacheSha256": "bf5103590d6dcc36927236669800a5f1fb5d762e0803fcc672eb0e2c893f7518"
+    }
+  ],
+  "localInstallFixture": {
+    "sourceId": "dbd586490328b277",
+    "sourceName": "EWEDLCM/FnDepot-local-install-fixture",
+    "appKey": "picoclaw",
+    "version": "0.3.1",
+    "arch": "all",
+    "port": "18800",
+    "fpkBytes": 3500,
+    "fpkSha256": "3b621b3053e0f1a5c2766cb506e685ceb39d8cf4e4ffee3b84b86362b18555b6",
+    "installAuditMs": 42,
+    "cliCommand": "app install-fpk <downloaded.fpk> --accept-license --yes",
+    "note": "本地 VM 使用由 EWEDLCM/FnDepot 真实 fnpack.json 载荷改写的 mock 源、3500 字节确定性 FPK 和假 fnos-cli；用于验证 fnbox 服务端链路，不代表 NAS 真机安装第三方 FPK。"
+  },
+  "offlineRestart": {
+    "health": {"ok": true, "version": "1.1.0"},
+    "statsAfterRestart": {"total": 201, "installed": 1, "updatable": 0, "github": 0, "githubReleases": 0, "fnpack": 200},
+    "failedSyncAudit": {"ok": false, "cached": true, "error": "connect ECONNREFUSED 127.0.0.1:34187"}
+  }
+}

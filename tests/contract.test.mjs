@@ -35,3 +35,30 @@ test('manifest 声明 micro_app 与 package 运行', () => {
   const p = JSON.parse(fs.readFileSync('config/privilege', 'utf8'));
   assert.equal(p.defaults['run-as'], 'package');
 });
+
+test('fnpack 外部源接口进入 OpenAPI 与服务端路由', () => {
+  const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
+  const expected = [
+    ['/api/v1/appstore/fnpack-sources', ['get', 'post']],
+    ['/api/v1/appstore/fnpack-sources/{id}', ['patch', 'delete']],
+    ['/api/v1/appstore/fnpack-sources/{id}/sync', ['post']],
+    ['/api/v1/appstore/fnpack-sources/{id}/cache', ['get']],
+    ['/api/v1/appstore/fnpack-install/preview', ['post']],
+    ['/api/v1/appstore/fnpack-install/apply', ['post']],
+  ];
+  for (const [path, methods] of expected) {
+    assert.ok(spec.paths[path], `缺少 OpenAPI 路径 ${path}`);
+    for (const method of methods) assert.ok(spec.paths[path][method], `缺少 ${method} ${path}`);
+  }
+  assert.ok(spec.components.schemas.FnpackSource);
+  assert.ok(spec.components.schemas.FnpackSourceInput);
+  assert.ok(spec.components.schemas.FnpackInstallPreviewRequest);
+  assert.ok(spec.components.schemas.FnpackInstallApplyRequest);
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const route of [
+    '/api/v1/appstore/fnpack-sources',
+    'const fnpackSourceMatch = pathname.match',
+    '/api/v1/appstore/fnpack-install/preview',
+    '/api/v1/appstore/fnpack-install/apply',
+  ]) assert.ok(server.includes(route), `服务端缺少路由 ${route}`);
+});

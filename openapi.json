@@ -145,6 +145,72 @@
             "type": "object"
           }
         }
+      },
+      "FnpackSource": {
+        "type": "object",
+        "required": ["id", "name", "url", "type", "priority", "enabled", "allowInternal", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "url": { "type": "string", "format": "uri" },
+          "type": { "type": "string", "enum": ["fnpack"] },
+          "priority": { "type": "integer", "minimum": 0, "maximum": 999 },
+          "enabled": { "type": "boolean" },
+          "allowInternal": { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "lastSyncAt": { "type": "string", "format": "date-time" },
+          "lastSyncStatus": { "type": "string", "enum": ["success", "cached", "failed"] },
+          "lastSyncError": { "type": ["string", "null"] },
+          "etag": { "type": ["string", "null"] },
+          "lastModified": { "type": ["string", "null"] },
+          "cacheSha256": { "type": ["string", "null"] },
+          "appCount": { "type": "integer" },
+          "cacheAvailable": { "type": "boolean" },
+          "cacheFetchedAt": { "type": ["string", "null"], "format": "date-time" },
+          "skippedCount": { "type": "integer" }
+        }
+      },
+      "FnpackSourceInput": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "maxLength": 80 },
+          "url": { "type": "string", "format": "uri" },
+          "type": { "type": "string", "enum": ["fnpack"] },
+          "priority": { "type": "integer", "minimum": 0, "maximum": 999 },
+          "enabled": { "type": "boolean" },
+          "allowInternal": { "type": "boolean" }
+        }
+      },
+      "FnpackInstallPreviewRequest": {
+        "type": "object",
+        "required": ["sourceId", "appKey"],
+        "properties": {
+          "sourceId": { "type": "string" },
+          "appKey": { "type": "string" },
+          "version": { "type": "string" }
+        }
+      },
+      "FnpackInstallApplyRequest": {
+        "type": "object",
+        "required": ["sourceId", "appKey", "confirm"],
+        "properties": {
+          "sourceId": { "type": "string" },
+          "appKey": { "type": "string" },
+          "version": { "type": "string" },
+          "confirm": { "type": "string", "enum": ["APPLY"] },
+          "adminPassword": { "type": "string", "format": "password" }
+        }
+      }
+    },
+    "responses": {
+      "ErrorResponse": {
+        "description": "统一错误信封",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
       }
     }
   },
@@ -13777,6 +13843,143 @@
               }
             }
           }
+        }
+      }
+    },
+    "/api/v1/appstore/fnpack-sources": {
+      "get": {
+        "operationId": "appstore.fnpackSources.list",
+        "summary": "列出 fnpack 外部应用源",
+        "tags": ["appstore"],
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "源列表与缓存健康状态", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object", "properties": { "sources": { "type": "array", "items": { "$ref": "#/components/schemas/FnpackSource" } } } } } } } } },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "post": {
+        "operationId": "appstore.fnpackSources.create",
+        "summary": "新增 fnpack 外部应用源",
+        "tags": ["appstore"],
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FnpackSourceInput" } } } },
+        "responses": {
+          "200": { "description": "创建后的源列表", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object", "properties": { "sources": { "type": "array", "items": { "$ref": "#/components/schemas/FnpackSource" } } } } } } } } },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "409": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/appstore/fnpack-sources/{id}": {
+      "patch": {
+        "operationId": "appstore.fnpackSources.update",
+        "summary": "编辑或启停 fnpack 源",
+        "tags": ["appstore"],
+        "security": [{ "gateway": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FnpackSourceInput" } } } },
+        "responses": {
+          "200": { "description": "更新后的源列表", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object", "properties": { "sources": { "type": "array", "items": { "$ref": "#/components/schemas/FnpackSource" } } } } } } } } },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "409": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "delete": {
+        "operationId": "appstore.fnpackSources.delete",
+        "summary": "删除 fnpack 源登记与本地缓存",
+        "tags": ["appstore"],
+        "security": [{ "gateway": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "删除后的源列表", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object", "properties": { "sources": { "type": "array", "items": { "$ref": "#/components/schemas/FnpackSource" } } } } } } } } },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/appstore/fnpack-sources/{id}/sync": {
+      "post": {
+        "operationId": "appstore.fnpackSources.sync",
+        "summary": "同步 fnpack.json，支持条件请求与断网缓存降级",
+        "tags": ["appstore"],
+        "security": [{ "gateway": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "同步结果", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object", "properties": { "source": { "$ref": "#/components/schemas/FnpackSource" }, "apps": { "type": "array", "items": { "type": "object" } }, "skipped": { "type": "array", "items": { "type": "object" } }, "cached": { "type": "boolean" } } } } } } } },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/appstore/fnpack-sources/{id}/cache": {
+      "get": {
+        "operationId": "appstore.fnpackSources.cache",
+        "summary": "读取 fnpack 源本地索引缓存",
+        "tags": ["appstore"],
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "缓存文件", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object", "properties": { "cache": { "type": "object" } } } } } } } },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/appstore/fnpack-install/preview": {
+      "post": {
+        "operationId": "appstore.fnpackInstall.preview",
+        "summary": "fnpack 安装前预览：重算包、路径、风险与回滚说明",
+        "tags": ["appstore"],
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FnpackInstallPreviewRequest" } } } },
+        "responses": {
+          "200": { "description": "安装预览", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object" } } } } } },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "409": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/appstore/fnpack-install/apply": {
+      "post": {
+        "operationId": "appstore.fnpackInstall.apply",
+        "summary": "确认 APPLY 后下载、校验并安装 fnpack FPK",
+        "tags": ["appstore"],
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FnpackInstallApplyRequest" } } } },
+        "responses": {
+          "200": { "description": "安装结果与读回状态", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object" } } } } } },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "409": { "$ref": "#/components/responses/ErrorResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" }
         }
       }
     }

@@ -57,7 +57,9 @@ fnbox 是运行在飞牛 fnOS 应用中心沙箱内的 NAS 管理面板，面向
 - 活动告警、阈值规则、告警历史和飞牛通知接入。
 - 审计日志、配置变更账本、操作详情和诊断包导出。
 - 飞牛系统体检、检查项库、闭环工单和修复建议。
-- 应用商店、数据库管理、全局命令面板和多套主题。
+- 应用商店支持飞牛官方、GitHub Release 源与 fnpack.json 外部源；源管理、条件同步、缓存降级、来源筛选、仅未安装/可更新筛选和安装预览。
+- fnpack 安装复用 preview → APPLY → 管理员口令 → 下载大小/SHA256 校验 → `fnos-cli` 安装 → 审计读回；默认拒绝内网和云元数据地址，内网源需显式开关。
+- 数据库管理、全局命令面板和多套主题。
 
 ## 技术栈
 
@@ -120,8 +122,8 @@ npm run build
 
 1. 在飞牛应用中心开启“允许手动安装”。
 2. 上传对应架构的 FPK：
-   - x86 设备：`dist/fnbox_1.0.0_x86.fpk`
-   - ARM 设备：`dist/fnbox_1.0.0_arm.fpk`
+   - x86 设备：`dist/fnbox_1.1.0_x86.fpk`
+   - ARM 设备：`dist/fnbox_1.1.0_arm.fpk`
 3. 安装向导选择 **网关模式**（推荐）或端口模式。
 4. 首次安装设置至少 8 位管理员确认口令；AI 配置可留空。
 5. 安装完成后从飞牛桌面 fnbox 图标进入，或访问 `/app/fnbox/`。
@@ -129,7 +131,7 @@ npm run build
 命令行安装示例：
 
 ```bash
-appcenter-cli install-fpk fnbox_1.0.0_x86.fpk -e install.env
+appcenter-cli install-fpk fnbox_1.1.0_x86.fpk -e install.env
 appcenter-cli start fnbox
 appcenter-cli status fnbox
 ```
@@ -143,6 +145,10 @@ wizard_ai_enabled=false
 wizard_ai_provider=none
 wizard_admin_password=<至少 8 位>
 ```
+
+### 从 1.0.0 升级到 1.1.0
+
+1.1.0 新增 fnpack.json 外部应用源。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.1.0 FPK；`fnpack-sources.json` 与 `sources/` 缓存位于数据目录，升级不会删除。
 
 ### 版本号重置与降级安装
 
