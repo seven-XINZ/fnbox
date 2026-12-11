@@ -670,7 +670,7 @@ onMounted(() => void loadRoots());
 .file-icon.dir { background: color-mix(in srgb, var(--warn) 14%, var(--panel)); color: var(--warn); }
 .file-icon.link { background: color-mix(in srgb, var(--ok) 14%, var(--panel)); color: var(--ok); }
 .actions-col { width: 430px; }
-.row-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+.row-actions { flex-wrap: nowrap; }
 .row-actions a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .hidden-file-input { display: none; }
 .editor-path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--muted); background: var(--panel-soft); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; margin-bottom: 10px; word-break: break-all; }

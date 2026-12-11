@@ -450,10 +450,9 @@ onMounted(() => void load());
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .actions-col { width: 210px; }
-.row-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+.row-actions { flex-wrap: nowrap; }
 .nowrap { white-space: nowrap; }
 .message-cell { max-width: 460px; line-height: 1.55; }
-.muted { color: var(--muted); }
 .small { font-size: 11px; margin-top: 3px; }
 .level-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; background: var(--panel-soft); color: var(--muted); }
 .state-pill { font-size: 11px; }

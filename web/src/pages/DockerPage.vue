@@ -656,7 +656,7 @@ onBeforeUnmount(() => stopStatsTimer());
 .image-cell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ports-cell { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .time-cell { white-space: nowrap; color: var(--muted); font-size: 12px; }
-.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
 
 
 .modal-toolbar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }

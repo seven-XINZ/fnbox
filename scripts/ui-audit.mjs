@@ -269,6 +269,18 @@ if (globalLayoutBaseReady && !duplicateDataTableBase && !duplicateMiniButton && 
   add('FAIL', 'U27', '表格、小按钮或表单字段仍有重复基础定义', '基础布局应优先使用 ui-foundation.css 全局类，页面只保留密度和特殊覆盖', 5);
 }
 
+const globalUtilityReady = /\.row-actions\s*\{[^}]*display:\s*flex/.test(css) &&
+  /\.small\s*\{[^}]*font-size:\s*12px/.test(css) &&
+  /\.muted\s*\{[^}]*color:\s*var\(--muted\)/.test(css);
+const duplicateRowActions = /^\.row-actions\s*\{[^}]*display:\s*flex/m.test(pageSources);
+const duplicateSmallBase = /^\.small\s*\{[^}]*font-size:\s*12px/m.test(pageSources);
+const duplicateMutedBase = /^\.muted\s*\{[^}]*color:\s*var\(--muted\)/m.test(pageSources);
+if (globalUtilityReady && !duplicateRowActions && !duplicateSmallBase && !duplicateMutedBase) {
+  add('PASS', 'U28', '行操作、小字与弱化文本工具类已收敛');
+} else {
+  add('FAIL', 'U28', '行操作、小字或弱化文本仍有重复基础定义', '通用工具类应集中在全局样式，页面仅保留 nowrap、字号等场景覆盖', 4);
+}
+
 const failCount = findings.filter((item) => item.level === 'FAIL').length;
 const warnCount = findings.filter((item) => item.level === 'WARN').length;
 

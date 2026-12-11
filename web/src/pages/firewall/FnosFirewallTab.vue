@@ -351,8 +351,7 @@ onMounted(loadSshHosts);
 .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .memo { max-width: 220px; color: var(--muted); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.small { font-size: 12px; }
-.muted { color: var(--muted); }
+
 
 .raw-output { max-height: 520px; overflow: auto; margin: 0; padding: 14px; border-radius: 12px; background: #0b1220; color: #dbeafe; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 

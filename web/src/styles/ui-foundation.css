@@ -300,3 +300,13 @@ button:not(:disabled):active,
   color: var(--muted);
   font-weight: 600;
 }
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.small {
+  font-size: 12px;
+}

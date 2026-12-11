@@ -954,7 +954,7 @@ onMounted(() => void store.load());
 .site-domain { font-weight: 700; white-space: nowrap; }
 .site-file { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .path-cell, .cert-cell, .note-cell { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
 
 
 

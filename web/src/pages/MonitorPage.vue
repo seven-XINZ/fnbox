@@ -293,7 +293,6 @@ onBeforeUnmount(stopTimer);
 
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--panel-soft); white-space: nowrap; }
 .data-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.muted { color: var(--muted); }
 .small { font-size: 11px; }
 .disk-bar { width: 130px; height: 7px; border-radius: 999px; background: var(--panel-soft); overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 9px; }
 .disk-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff)); transition: width .45s ease; }

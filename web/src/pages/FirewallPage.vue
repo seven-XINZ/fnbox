@@ -326,8 +326,7 @@ onMounted(async () => {
 .raw-cell { max-width: 420px; font-size: 12px; word-break: break-all; }
 
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.small { font-size: 12px; }
-.muted { color: var(--muted); }
+
 .empty-card, .error-card { padding: 24px; display: grid; gap: 10px; justify-items: start; }
 .error-card p { margin: 0; color: var(--muted); }
 

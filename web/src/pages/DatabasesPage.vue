@@ -251,10 +251,9 @@ onMounted(() => void load());
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .actions-col { width: 230px; }
-.row-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+.row-actions { flex-wrap: nowrap; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.small { font-size: 12px; }
-.muted { color: var(--muted); }
+
 .engine-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 750; white-space: nowrap; color: var(--accent); background: var(--accent-soft); }
 .port-cell { max-width: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
 .cred-line { font-size: 12px; color: var(--muted); line-height: 1.55; }

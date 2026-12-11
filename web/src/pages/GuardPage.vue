@@ -258,7 +258,7 @@ onMounted(() => void load());
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .actions-col { width: 110px; }
-.row-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+.row-actions { flex-wrap: nowrap; }
 .nowrap { white-space: nowrap; }
 .mono-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
 .reason-cell { max-width: 260px; line-height: 1.5; }

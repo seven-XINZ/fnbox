@@ -437,7 +437,7 @@ onMounted(() => void load());
 .data-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .detail-cell, .advice-cell, .target-cell { max-width: 280px; line-height: 1.55; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.small { font-size: 12px; } .muted { color: var(--muted); }
+
 .level-pill, .risk-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .level-ok { color: #15803d; background: rgba(34,197,94,.13); }
 .level-warn { color: #b45309; background: rgba(245,158,11,.14); }

@@ -787,7 +787,7 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
 .copy-badge { flex: 0 0 auto; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft, rgba(59, 130, 246, 0.12)); color: var(--accent, #2563eb); font-size: 10px; font-weight: 700; white-space: nowrap; }
 .issuer-cell, .sites-cell, .note-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .expire-cell { color: var(--muted); font-size: 11px; margin-top: 4px; white-space: nowrap; }
-.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
 
 
 
