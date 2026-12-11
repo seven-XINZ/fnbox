@@ -57,16 +57,25 @@ export async function assertSafeHttpUrl(raw: string, allowInternal = false): Pro
 }
 
 export function createSafeLookup(allowInternal: boolean): net.LookupFunction {
-  return (hostname, _options, callback): void => {
+  return (hostname, options, callback): void => {
+    const done = callback as unknown as (
+      err: Error | null,
+      address: string | Array<{ address: string; family: number }>,
+      family?: number,
+    ) => void;
     dns.lookup(hostname, { all: true }).then((list) => {
       const allowed = list.filter((item) => !isCloudMetadataAddress(item.address) && (!isPrivateAddress(item.address) || allowInternal));
       if (!allowed.length) {
-        callback(new AppError('FNBOX_FORBIDDEN', '源地址解析结果被安全策略拒绝', '检查内网开关与云元数据限制'), '', 0);
+        done(new AppError('FNBOX_FORBIDDEN', '源地址解析结果被安全策略拒绝', '检查内网开关与云元数据限制'), '', 0);
+        return;
+      }
+      if (options?.all) {
+        done(null, allowed.map((item) => ({ address: item.address, family: item.family })));
         return;
       }
       const pick = allowed[0]!;
-      callback(null, pick.address, pick.family);
-    }).catch((error: unknown) => callback(error instanceof Error ? error : new Error(String(error)), '', 0));
+      done(null, pick.address, pick.family);
+    }).catch((error: unknown) => done(error instanceof Error ? error : new Error(String(error)), '', 0));
   };
 }
 

@@ -174,6 +174,23 @@ test('fnpack URL 安全策略默认拒绝内网，显式放行后允许本机源
   assert.equal(url.hostname, '127.0.0.1');
 });
 
+test('fnpack 安全 DNS lookup 兼容 Node all 模式回调', async () => {
+  const lookup = netSafe.createSafeLookup(true);
+  const allAddresses = await new Promise((resolve, reject) => {
+    lookup('localhost', { all: true }, (err, address) => (err ? reject(err) : resolve(address)));
+  });
+  assert.ok(Array.isArray(allAddresses));
+  assert.ok(allAddresses.length > 0);
+  for (const item of allAddresses) {
+    assert.equal(typeof item.address, 'string');
+    assert.equal(typeof item.family, 'number');
+  }
+  const singleAddress = await new Promise((resolve, reject) => {
+    lookup('localhost', {}, (err, address) => (err ? reject(err) : resolve(address)));
+  });
+  assert.equal(typeof singleAddress, 'string');
+});
+
 test('fnpack 源 CRUD、同步、304 缓存、安装状态与删除', async () => {
   await assert.rejects(
     mod.createFnpackSource({ name: '错误类型', url: 'https://example.com/fnpack.json', type: 'other' }, 'unit'),
