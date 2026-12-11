@@ -1,11 +1,35 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useUiStore } from '../stores/ui';
+
+const ui = useUiStore();
+const props = withDefaults(defineProps<{
   open: boolean;
   title: string;
   width?: string;
 }>(), { width: '560px' });
 
 const emit = defineEmits<{ close: [] }>();
+const closeButton = ref<HTMLButtonElement | null>(null);
+let previousFocus: HTMLElement | null = null;
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && props.open && !ui.confirm.open) emit('close');
+}
+
+watch(() => props.open, async (open) => {
+  if (open) {
+    previousFocus = document.activeElement as HTMLElement | null;
+    await nextTick();
+    closeButton.value?.focus();
+  } else {
+    previousFocus?.focus?.();
+    previousFocus = null;
+  }
+});
+
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <template>
@@ -14,7 +38,7 @@ const emit = defineEmits<{ close: [] }>();
       <section class="modal-panel" :style="{ maxWidth: width }" role="dialog" aria-modal="true">
         <header class="modal-head">
           <h2>{{ title }}</h2>
-          <button class="modal-close" type="button" aria-label="关闭" @click="emit('close')">×</button>
+          <button ref="closeButton" class="modal-close" type="button" aria-label="关闭" @click="emit('close')">×</button>
         </header>
         <div class="modal-body">
           <slot />

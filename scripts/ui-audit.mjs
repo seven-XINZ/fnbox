@@ -148,6 +148,39 @@ if (emojiLines.length === 0) {
   add('WARN', 'U15', `发现 ${emojiLines.length} 行 Emoji`, '图标统一使用线性 SVG；Emoji 仅可用于用户内容且需确认', 3);
 }
 
+const modalSource = sources.get(path.join(webRoot, 'src/components/Modal.vue')) ?? '';
+const shellSource = sources.get(path.join(webRoot, 'src/components/layout/AppShell.vue')) ?? '';
+
+if (/Escape/.test(modalSource) && /aria-modal="true"/.test(modalSource) && /closeButton/.test(modalSource) && /ui\.confirm\.open/.test(modalSource)) {
+  add('PASS', 'U16', 'Modal 支持 Esc、aria-modal、焦点管理与确认框优先级');
+} else {
+  add('FAIL', 'U16', 'Modal 缺少键盘或焦点契约', '通用弹窗应支持 Esc 关闭、aria-modal、关闭按钮焦点，并避免抢占全局确认框 Esc', 8);
+}
+
+if (/toast-close/.test(shellSource) && /dismissToast/.test(shellSource) && /role="status"/.test(shellSource)) {
+  add('PASS', 'U17', 'Toast 支持手动关闭和状态语义');
+} else {
+  add('FAIL', 'U17', 'Toast 缺少关闭按钮或 status 语义', '提示条应可手动关闭并被辅助技术识别为状态消息', 6);
+}
+
+if (/\.toast-close/.test(css) && /\.empty-state/.test(css) && /\.error-card/.test(css) && /\.state-pill/.test(css)) {
+  add('PASS', 'U18', '反馈组件具备全局基础样式');
+} else {
+  add('FAIL', 'U18', '缺少 Toast/空态/错误态/状态胶囊基础样式', 'ui-foundation.css 应提供全局兜底样式', 6);
+}
+
+if (/onShellKeydown[\s\S]{0,280}resolveConfirm\(false\)/.test(shellSource)) {
+  add('PASS', 'U19', '全局确认框支持 Esc 取消');
+} else {
+  add('FAIL', 'U19', '全局确认框缺少 Esc 取消', '高危确认弹窗应允许键盘取消', 6);
+}
+
+if (/\.num/.test(css) && /\.stat-card b/.test(css) && /\.metric-tile b/.test(css)) {
+  add('PASS', 'U20', '指标数字统一等宽对齐');
+} else {
+  add('FAIL', 'U20', '缺少指标数字 tabular-nums 契约', '监控指标和统计卡应使用等宽数字', 5);
+}
+
 const failCount = findings.filter((item) => item.level === 'FAIL').length;
 const warnCount = findings.filter((item) => item.level === 'WARN').length;
 

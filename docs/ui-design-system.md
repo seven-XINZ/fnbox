@@ -210,14 +210,21 @@ npm run test:ui
 - 新增 `scripts/ui-audit.mjs` 与 `npm run test:ui`。
 - 新增 UI 基础测试，防止关键底座被误删。
 
-### 第二阶段：组件级收敛
+### 第二阶段：反馈与指标基础（已落地）
 
-- 统一 Modal、Drawer、Toast、空态、错误态和表格卡片化。
-- 为指标卡补充 `.num` 与统一状态胶囊。
+- Modal 支持 Esc 关闭、打开后聚焦关闭按钮、关闭后恢复原焦点。
+- 全局确认框支持 Esc 取消，打开时聚焦取消按钮；Toast 支持手动关闭和 `role="status"` 语义。
+- 新增空态、错误态、状态胶囊和指标数字的全局兜底样式。
+- `.num` 与 `.stat-card`、`.stat-tile`、`.metric-tile`、`.meta-grid` 等指标数字统一使用 `tabular-nums`。
+
+### 第三阶段：组件去重与页面收敛
+
+- 逐步把各页面 scoped 的 `.state-pill`、`.error-card`、`.empty-row` 样式收敛到全局基础类。
+- 统一 Drawer、Toast、空态、错误态和表格卡片化组件。
 - 收敛主题令牌和 Naive UI 覆盖变量。
 - 对高危操作确认弹窗补充备份、回滚和审计提示。
 
-### 第三阶段：真机与性能验收
+### 第四阶段：真机与性能验收
 
 - Playwright 或浏览器自动化覆盖桌面/移动关键页面。
 - 真实手机验证安全区、底部导航、输入聚焦和弹层。

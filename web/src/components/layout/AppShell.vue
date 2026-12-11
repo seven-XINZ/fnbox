@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from '../../stores/session';
 import { useThemeStore, THEME_PRESETS } from '../../stores/theme';
@@ -13,6 +13,26 @@ const session = useSessionStore();
 const theme = useThemeStore();
 const ui = useUiStore();
 const paletteOpen = ref(false);
+const confirmCancelRef = ref<HTMLButtonElement | null>(null);
+
+watch(() => ui.confirm.open, async (open) => {
+  if (open) {
+    await nextTick();
+    confirmCancelRef.value?.focus();
+  }
+});
+
+function onShellKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Escape') return;
+  if (ui.confirm.open) {
+    ui.resolveConfirm(false);
+    return;
+  }
+  if (ui.sidebarOpen) ui.toggleSidebar(false);
+}
+
+onMounted(() => window.addEventListener('keydown', onShellKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onShellKeydown));
 
 const visibleGroups = computed(() => session.groups
   .map((group) => ({ ...group, pages: group.pages.filter((page) => !SIDEBAR_HIDDEN_IDS.has(page.id)) }))
@@ -118,8 +138,9 @@ function go(path: string): void {
     <CommandPalette v-model:open="paletteOpen" />
 
     <div class="toast-stack" aria-live="polite">
-      <div v-for="toast in ui.toasts" :key="toast.id" class="toast" :class="toast.kind">
-        {{ toast.message }}
+      <div v-for="toast in ui.toasts" :key="toast.id" class="toast" :class="toast.kind" role="status">
+        <span class="toast-message">{{ toast.message }}</span>
+        <button class="toast-close" type="button" aria-label="关闭提示" @click="ui.dismissToast(toast.id)">×</button>
       </div>
     </div>
 
@@ -133,7 +154,7 @@ function go(path: string): void {
           </div>
         </div>
         <div class="confirm-foot">
-          <button class="btn ghost" type="button" @click="ui.resolveConfirm(false)">{{ ui.confirm.cancelLabel }}</button>
+          <button ref="confirmCancelRef" class="btn ghost" type="button" @click="ui.resolveConfirm(false)">{{ ui.confirm.cancelLabel }}</button>
           <button class="btn" :class="ui.confirm.tone === 'danger' ? 'danger' : 'primary'" type="button" @click="ui.resolveConfirm(true)">{{ ui.confirm.confirmLabel }}</button>
         </div>
       </section>

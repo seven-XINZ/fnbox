@@ -24,3 +24,21 @@ test('前端入口加载 UI 基础样式', () => {
   const main = fs.readFileSync('web/src/main.ts', 'utf8');
   assert.match(main, /ui-foundation\.css/);
 });
+
+test('Modal 具备 Esc 关闭与焦点管理', () => {
+  const modal = fs.readFileSync('web/src/components/Modal.vue', 'utf8');
+  assert.match(modal, /Escape/);
+  assert.match(modal, /aria-modal="true"/);
+  assert.match(modal, /closeButton/);
+  assert.match(modal, /previousFocus/);
+  assert.match(modal, /ui\.confirm\.open/);
+});
+
+test('Toast 与全局确认框具备键盘和关闭契约', () => {
+  const shell = fs.readFileSync('web/src/components/layout/AppShell.vue', 'utf8');
+  assert.match(shell, /toast-close/);
+  assert.match(shell, /dismissToast/);
+  assert.match(shell, /role="status"/);
+  assert.match(shell, /onShellKeydown/);
+  assert.match(shell, /resolveConfirm\(false\)/);
+});
