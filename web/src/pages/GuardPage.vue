@@ -254,7 +254,7 @@ onMounted(() => void load());
 .table-head { display: flex; justify-content: space-between; gap: 12px; padding: 16px 18px 12px; }
 .table-head h2 { margin: 0 0 4px; font-size: 16px; }
 .table-head p { margin: 0; color: var(--muted); font-size: 12px; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .actions-col { width: 110px; }

@@ -657,7 +657,7 @@ onBeforeUnmount(() => stopStatsTimer());
 .ports-cell { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .time-cell { white-space: nowrap; color: var(--muted); font-size: 12px; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.btn.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; }
+
 
 .modal-toolbar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .modal-toolbar select { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 7px 9px; }
@@ -678,7 +678,7 @@ onBeforeUnmount(() => stopStatsTimer());
 .detail-json pre { max-height: 320px; overflow: auto; margin: 0; padding: 12px; border-radius: 10px; background: var(--panel-soft); border: 1px solid var(--line); font: 12px/1.6 ui-monospace, monospace; }
 .menu-list { display: grid; gap: 10px; }
 .menu-list .btn { width: 100%; justify-content: flex-start; }
-.form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; }
+
 .form-field input { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); }
 .form-grid { display: grid; grid-template-columns: 1fr 140px; gap: 12px; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }

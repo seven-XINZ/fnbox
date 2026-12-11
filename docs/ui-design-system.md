@@ -224,6 +224,7 @@ npm run test:ui
 - 告警、证书、数据库、宿主防火墙、防护名单、体检闭环、监控、站点和计划任务页面也已收敛到全局状态胶囊；Guide 的 applied/planned/failed 状态通过页面函数映射为 ok/info/bad。
 - Terminal 与容器执行弹窗的 `status-pill` 别名已复用全局状态胶囊；`.mobile-cards` 桌面隐藏和 `.modal-actions` 操作栏布局已收敛到全局基础类，页面仅保留移动端网格、间距和特殊密度覆盖。
 - 已移除仅保留 Provider、无实际组件使用的 naive-ui 运行时，主题统一由 CSS 变量和自研组件承载。
+- `.btn.mini`、`.data-table`、`.form-field` 的基础布局已收敛到全局样式，页面只保留间距、字重、字号和密度覆盖。
 - 后续继续统一 Drawer、Toast、空态、错误态和表格卡片化组件，并收敛主题令牌。
 - 对高危操作确认弹窗补充备份、回滚和审计提示。
 

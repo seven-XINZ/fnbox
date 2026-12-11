@@ -43,11 +43,14 @@ test('Toast 与全局确认框具备键盘和关闭契约', () => {
   assert.match(shell, /resolveConfirm\(false\)/);
 });
 
-test('移动卡片与弹窗操作栏具备全局基础布局', () => {
+test('移动卡片、弹窗操作栏与表单表格基础样式具备全局定义', () => {
   const css = fs.readFileSync('web/src/styles/ui-foundation.css', 'utf8');
   assert.match(css, /\.mobile-cards\s*\{[^}]*display:\s*none/);
   assert.match(css, /\.modal-actions\s*\{[^}]*justify-content:\s*flex-end/);
   assert.match(css, /\.status-pill\.ok/);
+  assert.match(css, /\.btn\.mini\s*\{[^}]*padding:\s*4px\s*8px/);
+  assert.match(css, /\.data-table\s*\{[^}]*width:\s*100%/);
+  assert.match(css, /\.form-field\s*\{[^}]*display:\s*grid/);
 });
 
 test('前端使用自研组件外壳，不保留未使用 Naive UI 依赖', () => {

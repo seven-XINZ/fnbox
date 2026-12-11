@@ -446,7 +446,7 @@ onMounted(() => void load());
 .stat-card span { color: var(--muted); font-size: 12px; font-weight: 700; }
 .stat-card b { font-size: 24px; letter-spacing: -.02em; }
 .table-card { padding: 0; overflow: hidden; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .actions-col { width: 210px; }
@@ -459,7 +459,7 @@ onMounted(() => void load());
 .state-pill { font-size: 11px; }
 .level-pill.bad { color: var(--bad); background: var(--bad-soft); }
 .level-pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--panel)); }
-.form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
+.form-field { margin-bottom: 12px; }
 .form-field input, .form-field select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .check-field { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text); margin-bottom: 12px; }
 

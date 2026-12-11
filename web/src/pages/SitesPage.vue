@@ -955,7 +955,7 @@ onMounted(() => void store.load());
 .site-file { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .path-cell, .cert-cell, .note-cell { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.btn.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; }
+
 
 
 .check-field { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
@@ -981,7 +981,7 @@ onMounted(() => void store.load());
 .log-block pre { margin: 0; padding: 12px; max-height: 260px; overflow: auto; color: #dbeafe; background: #0b1220; font: 11px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
 .config-editor { width: 100%; min-height: 430px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 12px; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .template-create-editor { width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 10px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; }
+
 .form-field input, .form-field select, .form-field textarea { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .span-2 { grid-column: span 2; }

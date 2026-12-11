@@ -332,7 +332,7 @@ onMounted(() => void load());
 .source-list { display: grid; gap: 10px; }
 .source-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); }
 .source-row small { display: block; color: var(--muted); margin-top: 4px; }
-.form-field { display: grid; gap: 7px; margin-bottom: 13px; font-size: 13px; }
+.form-field { margin-bottom: 13px; font-size: 13px; }
 .form-desc { color: var(--muted); line-height: 1.6; }
 .skeleton-line { height: 14px; border-radius: 8px; margin: 12px 0; background: linear-gradient(90deg, var(--panel-soft), var(--line), var(--panel-soft)); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
 .skeleton-line.title { width: 42%; height: 24px; }

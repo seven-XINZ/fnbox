@@ -616,7 +616,7 @@ onMounted(() => void load());
 .table-search { flex: 1; max-width: 320px; border: 1px solid var(--line); background: var(--panel-soft); color: var(--text); border-radius: 10px; padding: 9px 12px; }
 .table-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 13px; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 11px 13px; background: var(--panel-soft); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .data-table td { padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .clickable-row { cursor: pointer; }
@@ -624,7 +624,7 @@ onMounted(() => void load());
 .mono-cell { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 
 .dynamic-form .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 13px; }
-.form-field { display: grid; gap: 7px; font-size: 13px; }
+.form-field { font-size: 13px; }
 .form-field.inline { grid-template-columns: auto 1fr; align-items: center; }
 .form-field span { color: var(--text-soft); font-weight: 650; }
 .form-field input, .form-field select, .form-field textarea { width: 100%; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); color: var(--text); padding: 10px 11px; font: inherit; }

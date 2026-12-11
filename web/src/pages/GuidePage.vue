@@ -432,7 +432,7 @@ onMounted(() => void load());
 .arrow { color: var(--muted); font-size: 22px; }
 .filter-bar { display: grid; grid-template-columns: minmax(220px, 1fr) 150px 170px auto; gap: 10px; margin-bottom: 14px; align-items: center; }
 .search-input, .select { min-height: 38px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); color: var(--text); padding: 0 12px; box-sizing: border-box; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .detail-cell, .advice-cell, .target-cell { max-width: 280px; line-height: 1.55; }

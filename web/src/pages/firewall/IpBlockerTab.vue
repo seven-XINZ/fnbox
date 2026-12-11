@@ -380,13 +380,13 @@ useAutoRefresh(() => load(true), 15_000, { immediate: true });
 textarea { width: 100%; min-height: 92px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); color: var(--text); padding: 11px; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .span-2 { grid-column: span 2; }
-.form-field { display: grid; gap: 6px; font-size: 12px; font-weight: 750; color: var(--muted); }
+.form-field { gap: 6px; font-weight: 750; }
 .select, .input { min-height: 38px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); color: var(--text); padding: 0 12px; box-sizing: border-box; }
 .full { width: 100%; }
 .list-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .list-head p { margin: 4px 0 0; }
 .list-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .data-table tr.selected { background: var(--accent-soft); }

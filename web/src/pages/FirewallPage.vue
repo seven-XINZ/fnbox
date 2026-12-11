@@ -314,13 +314,13 @@ onMounted(async () => {
 .form-card h2, .rules-head h2 { margin: 0 0 12px; font-size: 17px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .span-2 { grid-column: span 2; }
-.form-field { display: grid; gap: 6px; font-size: 12px; font-weight: 750; color: var(--muted); }
+.form-field { gap: 6px; font-weight: 750; }
 .form-field input, .form-field select { width: 100%; min-height: 38px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); color: var(--text); padding: 0 12px; box-sizing: border-box; }
 .safety-note { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: rgba(245, 158, 11, .1); color: #b45309; font-size: 12px; line-height: 1.55; }
 .full { width: 100%; }
 .rules-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
 .rules-head p { margin: 4px 0 0; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .raw-cell { max-width: 420px; font-size: 12px; word-break: break-all; }

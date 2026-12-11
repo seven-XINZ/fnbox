@@ -247,7 +247,7 @@ onMounted(() => void load());
 .stat-card span { color: var(--muted); font-size: 12px; font-weight: 700; }
 .stat-card b { font-size: 24px; letter-spacing: -.02em; }
 .table-card { padding: 0; overflow: hidden; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
 .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .actions-col { width: 230px; }

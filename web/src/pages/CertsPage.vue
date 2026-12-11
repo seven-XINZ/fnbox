@@ -788,12 +788,12 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
 .issuer-cell, .sites-cell, .note-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .expire-cell { color: var(--muted); font-size: 11px; margin-top: 4px; white-space: nowrap; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.btn.mini { padding: 4px 8px; font-size: 12px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; }
+
 
 
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .span-2 { grid-column: span 2; }
-.form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; }
+
 .form-field input, .form-field select, .form-field textarea { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .check-field { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }

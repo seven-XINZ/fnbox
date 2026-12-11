@@ -215,7 +215,7 @@ onBeforeUnmount(stopTimer);
 .date-field input { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 10px; color: var(--text); }
 .table-card { padding: 0; overflow: hidden; }
 .table-meta { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); background: var(--panel-soft); }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--panel-soft); white-space: nowrap; }
 .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .clickable-row { cursor: pointer; transition: background .18s ease; }

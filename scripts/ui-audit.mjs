@@ -257,6 +257,18 @@ if (!packageJson.dependencies?.['naive-ui'] && !/from ['"]naive-ui['"]/.test(nai
   add('FAIL', 'U26', '仍保留未使用的 Naive UI 依赖或导入', '当前前端使用自研组件与 CSS 变量；如重新引入组件库，应先落地实际组件', 8);
 }
 
+const globalLayoutBaseReady = /\.btn\.mini\s*\{[^}]*padding:\s*4px\s*8px/.test(css) &&
+  /\.data-table\s*\{[^}]*width:\s*100%/.test(css) &&
+  /\.form-field\s*\{[^}]*display:\s*grid/.test(css);
+const duplicateDataTableBase = /^\.data-table\s*\{[^}]*width:\s*100%/m.test(pageSources);
+const duplicateMiniButton = /^\.btn\.mini\s*\{/m.test(pageSources);
+const duplicateFormFieldBase = /^\.form-field\s*\{[^}]*display:\s*grid/m.test(pageSources);
+if (globalLayoutBaseReady && !duplicateDataTableBase && !duplicateMiniButton && !duplicateFormFieldBase) {
+  add('PASS', 'U27', '表格、小按钮与表单字段基础样式已收敛');
+} else {
+  add('FAIL', 'U27', '表格、小按钮或表单字段仍有重复基础定义', '基础布局应优先使用 ui-foundation.css 全局类，页面只保留密度和特殊覆盖', 5);
+}
+
 const failCount = findings.filter((item) => item.level === 'FAIL').length;
 const warnCount = findings.filter((item) => item.level === 'WARN').length;
 

@@ -525,7 +525,7 @@ onMounted(() => void load());
 .error-inline { margin: 12px 14px; color: var(--bad); background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 30%, var(--line)); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
 .extras-loading { padding: 22px 14px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.form-field { display: grid; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 600; }
+
 .form-field input, .form-field select, .form-field textarea { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .template-editor { width: 100%; min-height: 300px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 12px; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .vars-editor { width: 100%; min-height: 130px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 12px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }

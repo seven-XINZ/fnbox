@@ -290,7 +290,7 @@ onBeforeUnmount(stopTimer);
 .table-card { padding: 0; overflow: hidden; }
 .card-head { padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .table-scroll { overflow-x: auto; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
 .data-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--panel-soft); white-space: nowrap; }
 .data-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .muted { color: var(--muted); }
