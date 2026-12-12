@@ -304,6 +304,9 @@ test('联动媒体库 HTTP 路由：配置密文、扫描、预览、计划确�
   const configGet = await req('/api/v1/media-library/config');
   assert.equal(configGet.r.status, 200);
   assert.equal('apiKeySealed' in configGet.j.data.config.services.jellyfin, false);
+  assert.ok(Array.isArray(configGet.j.data.config.catalog));
+  const jellyfinCatalog = configGet.j.data.config.catalog.find((item) => item.kind === 'jellyfin');
+  assert.ok(jellyfinCatalog.imageOptions.some((option) => option.source === 'linuxserver'));
 
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

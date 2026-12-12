@@ -149,6 +149,10 @@ wizard_ai_provider=none
 wizard_admin_password=<至少 8 位>
 ```
 
+### 从 1.4.1 升级到 1.4.2
+
+1.4.2 在联动媒体库的镜像输入框中提供官方、LinuxServer 和社区可选镜像目录，支持从候选列表选择，也允许手动填写可信镜像；后端会校验镜像引用格式并通过配置接口返回目录。Sonarr/Radarr/Prowlarr 上游不提供官方 Docker 镜像，目录中的 LinuxServer 与 hotio 均为第三方维护选项。候选镜像不会自动拉取或启动，第三方镜像的标签、架构、挂载路径和权限需在部署前确认。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.4.2 FPK。
+
 ### 从 1.4.0 升级到 1.4.1
 
 1.4.1 保持媒体 API Key 加密落盘和普通配置接口掩码返回；媒体服务表格新增小眼睛，管理员点击后通过独立 reveal 接口临时查看明文，操作写入审计，前端刷新或保存后清除明文。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.4.1 FPK。

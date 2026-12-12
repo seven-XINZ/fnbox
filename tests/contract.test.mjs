@@ -162,7 +162,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
     assert.ok(spec.paths[path], `缺少 OpenAPI 路径 ${path}`);
     for (const method of methods) assert.ok(spec.paths[path][method], `缺少 ${method} ${path}`);
   }
-  for (const schema of ['MediaLibraryConfig', 'MediaLibrarySnapshot', 'MediaComposePreview', 'MediaLibraryPlan', 'MediaApiKeyReveal']) {
+  for (const schema of ['MediaLibraryConfig', 'MediaLibrarySnapshot', 'MediaComposePreview', 'MediaLibraryPlan', 'MediaApiKeyReveal', 'MediaImageOption', 'MediaServiceCatalogItem']) {
     assert.ok(spec.components.schemas[schema], `缺少 schema ${schema}`);
   }
 
@@ -182,6 +182,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
     '联动总览', '目录与硬链接', '媒体服务', 'Compose 编排', '操作记录',
     'APPLY', 'YES', 'MediaLibraryPage', '硬链接联动预览', '库扫描',
     'toggleApiKey', 'eye-btn', '查看 API Key',
+    'imageOptions', 'datalist', 'media-image-options-', 'imageSourceLabel',
   ]) assert.ok(page.includes(token), `媒体库页面缺少 ${token}`);
 
   const api = fs.readFileSync('web/src/api/media-library.ts', 'utf8');
@@ -189,6 +190,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
     'fetchMediaStatus', 'fetchMediaConfig', 'saveMediaConfig', 'revealMediaApiKey', 'scanMediaLibrary',
     'previewMediaCompose', 'listMediaPlans', 'createMediaPlan', 'applyMediaPlan',
   ]) assert.ok(api.includes(fn), `媒体库前端 API 缺少 ${fn}`);
+  assert.ok(api.includes('MediaImageOption') && api.includes('MediaServiceCatalogItem'), '媒体库前端 API 缺少镜像目录类型');
 
   const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
   assert.ok(router.includes("path: '/medialib'") && router.includes('MediaLibraryPage.vue'));

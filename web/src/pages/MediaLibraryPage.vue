@@ -12,6 +12,7 @@ import {
   revealMediaApiKey,
   saveMediaConfig,
   scanMediaLibrary,
+  type MediaImageOption,
   type MediaLibraryConfig,
   type MediaLibrarySnapshot,
   type MediaPlan,
@@ -47,6 +48,7 @@ interface ServiceFormRow {
   volumePath: string;
   hasApiKey: boolean;
   apiKeyMasked: string;
+  imageOptions: MediaImageOption[];
 }
 
 interface ConfigFormState {
@@ -85,12 +87,19 @@ const serviceLabels: Record<MediaServiceKind, string> = {
   prowlarr: 'Prowlarr', navidrome: 'Navidrome', audiobookshelf: 'Audiobookshelf',
 };
 
+function imageSourceLabel(source: MediaImageOption['source']): string {
+  if (source === 'official') return '官方';
+  if (source === 'linuxserver') return 'LinuxServer';
+  return '社区';
+}
+
 function linesToText(values: string[]): string { return values.join('\n'); }
 function textToLines(text: string): string[] {
   return [...new Set(text.split(/\r?\n/).map((x) => x.trim()).filter(Boolean))];
 }
 
 function initForm(config: MediaLibraryConfig): void {
+  const catalogByKind = new Map((config.catalog ?? []).map((item) => [item.kind, item]));
   form.value = {
     downloadRootsText: linesToText(config.downloadRoots),
     libraryRootsText: linesToText(config.libraryRoots),
@@ -117,6 +126,7 @@ function initForm(config: MediaLibraryConfig): void {
         volumePath: service.volumePath,
         hasApiKey: service.hasApiKey ?? false,
         apiKeyMasked: service.apiKeyMasked ?? '',
+        imageOptions: catalogByKind.get(kind)?.imageOptions ?? [],
       })),
   };
   selectedServices.value = form.value.services.filter((s) => s.enabled).map((s) => s.kind);
@@ -537,7 +547,26 @@ function planPreviewJson(plan: MediaPlan): string {
               <tr v-for="row in form.services" :key="row.kind">
                 <td><input v-model="row.enabled" type="checkbox"></td>
                 <td>{{ row.label }}</td>
-                <td><input v-model="row.image" class="mono"></td>
+                <td>
+                  <div class="image-field">
+                    <input
+                      v-model="row.image"
+                      class="mono"
+                      :list="`media-image-options-${row.kind}`"
+                      autocomplete="off"
+                      placeholder="镜像仓库:标签"
+                    >
+                    <datalist :id="`media-image-options-${row.kind}`">
+                      <option
+                        v-for="option in row.imageOptions"
+                        :key="option.value"
+                        :value="option.value"
+                        :label="`${option.label} · ${imageSourceLabel(option.source)}${option.recommended ? ' · 推荐' : ''}`"
+                        :title="option.note ?? ''"
+                      ></option>
+                    </datalist>
+                  </div>
+                </td>
                 <td><input v-model.number="row.hostPort" type="number" min="1" max="65535"></td>
                 <td><input v-model="row.baseUrl" placeholder="http://192.168.3.20:8096"></td>
                 <td>
@@ -573,7 +602,7 @@ function planPreviewJson(plan: MediaPlan): string {
             </tbody>
           </table>
         </div>
-        <p class="muted">API Key 使用 AES-256-GCM 加密保存在 fnbox 数据目录；列表默认只显示掩码，点击小眼睛经管理员鉴权和审计后临时回显。Jellyfin/Emby/Plex 支持触发库刷新，其他服务先做连通性只读探测。</p>
+        <p class="muted">API Key 使用 AES-256-GCM 加密保存在 fnbox 数据目录；列表默认只显示掩码，点击小眼睛经管理员鉴权和审计后临时回显。镜像输入框可从官方、LinuxServer 或社区可选镜像中选择，也可手动填写可信镜像；第三方镜像需自行确认来源、标签、架构和挂载路径。Jellyfin/Emby/Plex 支持触发库刷新，其他服务先做连通性只读探测。</p>
       </div>
     </template>
 
@@ -681,6 +710,8 @@ function planPreviewJson(plan: MediaPlan): string {
 .table-scroll { overflow-x: auto; }
 .secret-input { position: relative; min-width: 230px; }
 .secret-input input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 9px 38px 9px 10px; font-size: 13px; }
+.image-field { min-width: 230px; }
+.image-field input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 9px 10px; font-size: 12px; }
 .eye-btn { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
 .eye-btn:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
 .eye-btn:disabled { cursor: wait; opacity: .6; }

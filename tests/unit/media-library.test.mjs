@@ -84,6 +84,25 @@ test('媒体配置保存时加密 API Key，公开视图不返回密文，管理
   assert.equal(revealed.kind, 'jellyfin');
   assert.equal(revealed.apiKey, 'secret-media-key-123456');
   assert.throws(() => revealMediaLibraryApiKey('unknown', 'unit-test'), /未知媒体服务/);
+
+  assert.ok(Array.isArray(publicConfig.catalog));
+  const jellyfinCatalog = publicConfig.catalog.find((item) => item.kind === 'jellyfin');
+  assert.ok(jellyfinCatalog);
+  assert.ok(jellyfinCatalog.imageOptions.some((option) => option.source === 'official' && option.value === 'jellyfin/jellyfin:latest'));
+  assert.ok(jellyfinCatalog.imageOptions.some((option) => option.source === 'linuxserver' && option.value.includes('linuxserver/jellyfin')));
+  for (const item of publicConfig.catalog) {
+    assert.ok(item.imageOptions.length > 0, `${item.kind} 至少应有一个镜像选项`);
+    assert.equal(item.imageOptions[0].value, item.image, `${item.kind} 默认镜像应与首个候选一致`);
+  }
+  const sonarrCatalog = publicConfig.catalog.find((item) => item.kind === 'sonarr');
+  assert.ok(sonarrCatalog.imageOptions.some((option) => option.source === 'community' && option.value === 'ghcr.io/hotio/sonarr:release'));
+});
+
+test('媒体镜像引用拒绝空白和非法字符', () => {
+  assert.throws(
+    () => saveMediaLibraryConfig({ services: { jellyfin: { image: 'bad image' } } }, 'unit-test'),
+    /镜像引用不合法/,
+  );
 });
 
 test('只读扫描按媒体扩展名统计并限制文件数', async () => {

@@ -4,6 +4,24 @@ export type MediaServiceKind =
   | 'jellyfin' | 'emby' | 'plex' | 'qbittorrent' | 'transmission'
   | 'moviepilot' | 'sonarr' | 'radarr' | 'prowlarr' | 'navidrome' | 'audiobookshelf';
 
+export interface MediaImageOption {
+  value: string;
+  label: string;
+  source: 'official' | 'linuxserver' | 'community';
+  recommended?: boolean;
+  note?: string;
+}
+
+export interface MediaServiceCatalogItem {
+  kind: MediaServiceKind;
+  label: string;
+  description: string;
+  defaultPort: number;
+  containerPort: number;
+  image: string;
+  imageOptions: MediaImageOption[];
+}
+
 export interface MediaServiceConfig {
   enabled: boolean;
   image: string;
@@ -28,6 +46,7 @@ export interface MediaLibraryConfig {
   pgid: number;
   restartPolicy: 'unless-stopped' | 'always' | 'on-failure' | 'no';
   services: Record<MediaServiceKind, MediaServiceConfig>;
+  catalog?: MediaServiceCatalogItem[];
   workflow: {
     hardlink: boolean;
     copyFallback: boolean;

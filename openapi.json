@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "fnbox API",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "description": "飞牛 fnOS 应用层管理面板 API。所有写操作走 plan → apply；apply 必带 expectedVersion；高危动作需 APPLY 确认词与管理员口令。"
   },
   "servers": [
@@ -648,11 +648,35 @@
           "note": { "type": "string" }
         }
       },
+      "MediaImageOption": {
+        "type": "object",
+        "required": ["value", "label", "source"],
+        "properties": {
+          "value": { "type": "string", "description": "可直接用于 Docker Compose 的镜像引用" },
+          "label": { "type": "string" },
+          "source": { "type": "string", "enum": ["official", "linuxserver", "community"] },
+          "recommended": { "type": "boolean" },
+          "note": { "type": "string" }
+        }
+      },
+      "MediaServiceCatalogItem": {
+        "type": "object",
+        "required": ["kind", "label", "description", "defaultPort", "containerPort", "image", "imageOptions"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["jellyfin", "emby", "plex", "qbittorrent", "transmission", "moviepilot", "sonarr", "radarr", "prowlarr", "navidrome", "audiobookshelf"] },
+          "label": { "type": "string" },
+          "description": { "type": "string" },
+          "defaultPort": { "type": "integer" },
+          "containerPort": { "type": "integer" },
+          "image": { "type": "string" },
+          "imageOptions": { "type": "array", "items": { "$ref": "#/components/schemas/MediaImageOption" } }
+        }
+      },
       "MediaServiceConfig": {
         "type": "object",
         "properties": {
           "enabled": { "type": "boolean" },
-          "image": { "type": "string" },
+          "image": { "type": "string", "description": "当前生效镜像；可来自 catalog 选项或管理员手动填写的可信镜像" },
           "hostPort": { "type": "integer" },
           "containerPort": { "type": "integer" },
           "baseUrl": { "type": "string" },
@@ -671,7 +695,7 @@
       },
       "MediaLibraryConfig": {
         "type": "object",
-        "required": ["schema", "downloadRoots", "libraryRoots", "tempRoots", "composeProject", "composeDir", "services", "workflow"],
+        "required": ["schema", "downloadRoots", "libraryRoots", "tempRoots", "composeProject", "composeDir", "services", "catalog", "workflow"],
         "properties": {
           "schema": { "type": "string", "enum": ["fnbox-media-library/v1"] },
           "updatedAt": { "type": "string", "format": "date-time" },
@@ -685,6 +709,7 @@
           "pgid": { "type": "integer" },
           "restartPolicy": { "type": "string", "enum": ["unless-stopped", "always", "on-failure", "no"] },
           "services": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/MediaServiceConfig" } },
+          "catalog": { "type": "array", "items": { "$ref": "#/components/schemas/MediaServiceCatalogItem" } },
           "workflow": { "type": "object" }
         }
       },

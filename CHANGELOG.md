@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.2 — 2026-12-12
+
+### 媒体镜像第三方可选目录
+
+- 联动媒体库 11 类服务的镜像字段新增 `imageOptions` 目录，覆盖官方、LinuxServer 与社区维护镜像；Sonarr/Radarr/Prowlarr 上游不提供官方 Docker 镜像，因此社区候选使用 LinuxServer 与 hotio；前端使用原生 `datalist` 提供可搜索候选，同时保留手动填写自定义镜像的能力。
+- 后端 `GET /api/v1/media-library/config` 与状态快照返回 `catalog`，包含服务默认镜像、候选镜像来源、推荐标记和挂载注意事项。
+- 保存配置时统一校验镜像引用，拒绝空白、控制字符、空格、`//`、`..` 和非法字符，避免把异常字符串写入 Compose 计划。
+- OpenAPI 新增 `MediaImageOption`、`MediaServiceCatalogItem` schema，并在 `MediaLibraryConfig` 中增加 `catalog`；补充单元、HTTP 集成和前端契约测试。
+- 候选镜像仅作为部署选项展示，不代表 fnbox 已在 NAS 上拉取或验证；第三方镜像的标签、架构、挂载路径和权限仍需管理员在实际部署前确认。
+
 ## 1.4.1 — 2026-12-12
 
 ### 媒体 API Key 临时查看

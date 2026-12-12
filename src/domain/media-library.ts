@@ -19,6 +19,24 @@ export type MediaRestartPolicy = 'unless-stopped' | 'always' | 'on-failure' | 'n
 export type MediaPlanRisk = 'yellow' | 'red';
 export type MediaPlanState = 'planned' | 'applied' | 'failed';
 
+export interface MediaImageOption {
+  value: string;
+  label: string;
+  source: 'official' | 'linuxserver' | 'community';
+  recommended?: boolean;
+  note?: string;
+}
+
+export interface MediaServiceCatalogItem {
+  kind: MediaServiceKind;
+  label: string;
+  description: string;
+  defaultPort: number;
+  containerPort: number;
+  image: string;
+  imageOptions: MediaImageOption[];
+}
+
 export interface MediaServiceConfig {
   enabled: boolean;
   image: string;
@@ -55,6 +73,7 @@ export type MediaLibraryPublicConfig = Omit<MediaLibraryConfig, 'services'> & {
     hasApiKey: boolean;
     apiKeyMasked: string;
   }>;
+  catalog: MediaServiceCatalogItem[];
 };
 
 export interface MediaContainerMount {
@@ -195,6 +214,7 @@ interface ServiceTemplate {
   kind: MediaServiceKind;
   label: string;
   image: string;
+  imageOptions: MediaImageOption[];
   defaultPort: number;
   containerPort: number;
   configSubdir: string;
@@ -213,19 +233,109 @@ const MAX_HARDLINK_ITEMS = 200;
 const MEDIA_EXTENSIONS = new Set(['.mp4', '.mkv', '.avi', '.mov', '.wmv', '.flv', '.ts', '.m4v', '.mpg', '.mpeg', '.webm', '.m2ts', '.iso']);
 const MEDIA_IMAGE_RE = /jellyfin|emby|plex|navidrome|qbittorrent|moviepilot|audiobookshelf|sonarr|radarr|prowlarr|transmission/i;
 
+function imageOption(value: string, label: string, source: MediaImageOption['source'], extra: Partial<MediaImageOption> = {}): MediaImageOption {
+  return { value, label, source, ...extra };
+}
+
 const SERVICE_CATALOG: ServiceTemplate[] = [
-  { kind: 'jellyfin', label: 'Jellyfin', image: 'jellyfin/jellyfin:latest', defaultPort: 8096, containerPort: 8096, configSubdir: 'jellyfin/config', usesDownload: false, usesLibrary: true, ports: [{ containerPort: 8096 }], description: '开源媒体服务器，支持硬解与库扫描。' },
-  { kind: 'emby', label: 'Emby', image: 'emby/embyserver:latest', defaultPort: 8096, containerPort: 8096, configSubdir: 'emby/config', usesDownload: false, usesLibrary: true, ports: [{ containerPort: 8096 }], description: 'Emby 媒体服务器。' },
-  { kind: 'plex', label: 'Plex Media Server', image: 'plexinc/pms-docker:latest', defaultPort: 32400, containerPort: 32400, configSubdir: 'plex/config', usesDownload: false, usesLibrary: true, ports: [{ containerPort: 32400 }], description: 'Plex 媒体服务器。' },
-  { kind: 'qbittorrent', label: 'qBittorrent', image: 'linuxserver/qbittorrent:latest', defaultPort: 8080, containerPort: 8080, configSubdir: 'qbittorrent/config', usesDownload: true, usesLibrary: false, ports: [{ containerPort: 8080 }, { containerPort: 6881, proto: 'tcp' }, { containerPort: 6881, proto: 'udp' }], description: '下载器，下载目录应与媒体库同卷以便硬链接。' },
-  { kind: 'transmission', label: 'Transmission', image: 'linuxserver/transmission:latest', defaultPort: 9091, containerPort: 9091, configSubdir: 'transmission/config', usesDownload: true, usesLibrary: false, ports: [{ containerPort: 9091 }, { containerPort: 51413, proto: 'tcp' }, { containerPort: 51413, proto: 'udp' }], description: '轻量 BT 下载器。' },
-  { kind: 'moviepilot', label: 'MoviePilot', image: 'jxxghp/moviepilot-v3:latest', defaultPort: 3000, containerPort: 3000, configSubdir: 'moviepilot/config', usesDownload: true, usesLibrary: true, ports: [{ containerPort: 3000 }], description: '媒体自动化整理与下载编排；镜像标签需按官方文档核对。' },
-  { kind: 'sonarr', label: 'Sonarr', image: 'linuxserver/sonarr:latest', defaultPort: 8989, containerPort: 8989, configSubdir: 'sonarr/config', usesDownload: true, usesLibrary: true, ports: [{ containerPort: 8989 }], description: '剧集自动化管理。' },
-  { kind: 'radarr', label: 'Radarr', image: 'linuxserver/radarr:latest', defaultPort: 7878, containerPort: 7878, configSubdir: 'radarr/config', usesDownload: true, usesLibrary: true, ports: [{ containerPort: 7878 }], description: '电影自动化管理。' },
-  { kind: 'prowlarr', label: 'Prowlarr', image: 'linuxserver/prowlarr:latest', defaultPort: 9696, containerPort: 9696, configSubdir: 'prowlarr/config', usesDownload: false, usesLibrary: false, ports: [{ containerPort: 9696 }], description: '索引器统一管理。' },
-  { kind: 'navidrome', label: 'Navidrome', image: 'deluan/navidrome:latest', defaultPort: 4533, containerPort: 4533, configSubdir: 'navidrome/config', usesDownload: false, usesLibrary: true, ports: [{ containerPort: 4533 }], description: '音乐媒体服务器。' },
-  { kind: 'audiobookshelf', label: 'Audiobookshelf', image: 'advplyr/audiobookshelf:latest', defaultPort: 13378, containerPort: 13378, configSubdir: 'audiobookshelf/config', usesDownload: false, usesLibrary: true, ports: [{ containerPort: 13378 }], description: '有声书与播客服务器。' },
+  {
+    kind: 'jellyfin', label: 'Jellyfin', image: 'jellyfin/jellyfin:latest', defaultPort: 8096, containerPort: 8096, configSubdir: 'jellyfin/config', usesDownload: false, usesLibrary: true,
+    imageOptions: [
+      imageOption('jellyfin/jellyfin:latest', 'Jellyfin 官方镜像', 'official', { recommended: true, note: '官方维护，适合标准 /config 与 /media 挂载。' }),
+      imageOption('lscr.io/linuxserver/jellyfin:latest', 'LinuxServer 社区镜像', 'linuxserver', { note: '社区维护，挂载约定与权限模型需按 LinuxServer 文档核对。' }),
+    ],
+    ports: [{ containerPort: 8096 }], description: '开源媒体服务器，支持硬解与库扫描。',
+  },
+  {
+    kind: 'emby', label: 'Emby', image: 'emby/embyserver:latest', defaultPort: 8096, containerPort: 8096, configSubdir: 'emby/config', usesDownload: false, usesLibrary: true,
+    imageOptions: [
+      imageOption('emby/embyserver:latest', 'Emby 官方镜像', 'official', { recommended: true }),
+      imageOption('lscr.io/linuxserver/emby:latest', 'LinuxServer 社区镜像', 'linuxserver', { note: '社区维护，适合熟悉 LinuxServer 目录约定的部署。' }),
+    ],
+    ports: [{ containerPort: 8096 }], description: 'Emby 媒体服务器。',
+  },
+  {
+    kind: 'plex', label: 'Plex Media Server', image: 'plexinc/pms-docker:latest', defaultPort: 32400, containerPort: 32400, configSubdir: 'plex/config', usesDownload: false, usesLibrary: true,
+    imageOptions: [
+      imageOption('plexinc/pms-docker:latest', 'Plex 官方镜像', 'official', { recommended: true }),
+      imageOption('lscr.io/linuxserver/plex:latest', 'LinuxServer 社区镜像', 'linuxserver', { note: '社区维护，权限与配置目录需按镜像说明核对。' }),
+    ],
+    ports: [{ containerPort: 32400 }], description: 'Plex 媒体服务器。',
+  },
+  {
+    kind: 'qbittorrent', label: 'qBittorrent', image: 'linuxserver/qbittorrent:latest', defaultPort: 8080, containerPort: 8080, configSubdir: 'qbittorrent/config', usesDownload: true, usesLibrary: false,
+    imageOptions: [
+      imageOption('linuxserver/qbittorrent:latest', 'LinuxServer 社区镜像', 'linuxserver', { recommended: true, note: '默认镜像，常见 /config 与 /downloads 挂载。' }),
+      imageOption('qbittorrentofficial/qbittorrent-nox:latest', 'qBittorrent 官方 nox 镜像', 'official', { note: '官方无界面镜像，目录与权限需按官方文档调整。' }),
+    ],
+    ports: [{ containerPort: 8080 }, { containerPort: 6881, proto: 'tcp' }, { containerPort: 6881, proto: 'udp' }], description: '下载器，下载目录应与媒体库同卷以便硬链接。',
+  },
+  {
+    kind: 'transmission', label: 'Transmission', image: 'linuxserver/transmission:latest', defaultPort: 9091, containerPort: 9091, configSubdir: 'transmission/config', usesDownload: true, usesLibrary: false,
+    imageOptions: [
+      imageOption('linuxserver/transmission:latest', 'LinuxServer 社区镜像', 'linuxserver', { recommended: true, note: '默认镜像，包含常见 Web UI 与 /config、/downloads 约定。' }),
+    ],
+    ports: [{ containerPort: 9091 }, { containerPort: 51413, proto: 'tcp' }, { containerPort: 51413, proto: 'udp' }], description: '轻量 BT 下载器。',
+  },
+  {
+    kind: 'moviepilot', label: 'MoviePilot', image: 'jxxghp/moviepilot-v3:latest', defaultPort: 3000, containerPort: 3000, configSubdir: 'moviepilot/config', usesDownload: true, usesLibrary: true,
+    imageOptions: [
+      imageOption('jxxghp/moviepilot-v3:latest', 'MoviePilot v3 镜像', 'community', { recommended: true, note: '当前默认 v3 镜像；标签与配置结构以项目官方文档为准。' }),
+      imageOption('jxxghp/moviepilot:latest', 'MoviePilot v2 兼容镜像', 'community', { note: '旧版标签，仅用于兼容既有 v2 配置，不建议新部署使用。' }),
+    ],
+    ports: [{ containerPort: 3000 }], description: '媒体自动化整理与下载编排；镜像标签需按官方文档核对。',
+  },
+  {
+    kind: 'sonarr', label: 'Sonarr', image: 'linuxserver/sonarr:latest', defaultPort: 8989, containerPort: 8989, configSubdir: 'sonarr/config', usesDownload: true, usesLibrary: true,
+    imageOptions: [
+      imageOption('linuxserver/sonarr:latest', 'LinuxServer 社区镜像', 'linuxserver', { recommended: true }),
+      imageOption('ghcr.io/hotio/sonarr:release', 'hotio 社区镜像', 'community', { note: 'Servarr 官方文档列出的第三方镜像；release 标签、挂载与权限需按 hotio 文档核对。' }),
+    ],
+    ports: [{ containerPort: 8989 }], description: '剧集自动化管理。',
+  },
+  {
+    kind: 'radarr', label: 'Radarr', image: 'linuxserver/radarr:latest', defaultPort: 7878, containerPort: 7878, configSubdir: 'radarr/config', usesDownload: true, usesLibrary: true,
+    imageOptions: [
+      imageOption('linuxserver/radarr:latest', 'LinuxServer 社区镜像', 'linuxserver', { recommended: true }),
+      imageOption('ghcr.io/hotio/radarr:release', 'hotio 社区镜像', 'community', { note: 'Servarr 官方文档列出的第三方镜像；release 标签、挂载与权限需按 hotio 文档核对。' }),
+    ],
+    ports: [{ containerPort: 7878 }], description: '电影自动化管理。',
+  },
+  {
+    kind: 'prowlarr', label: 'Prowlarr', image: 'linuxserver/prowlarr:latest', defaultPort: 9696, containerPort: 9696, configSubdir: 'prowlarr/config', usesDownload: false, usesLibrary: false,
+    imageOptions: [
+      imageOption('linuxserver/prowlarr:latest', 'LinuxServer 社区镜像', 'linuxserver', { recommended: true }),
+      imageOption('ghcr.io/hotio/prowlarr:release', 'hotio 社区镜像', 'community', { note: 'Servarr 官方文档列出的第三方镜像；release 标签、挂载与权限需按 hotio 文档核对。' }),
+    ],
+    ports: [{ containerPort: 9696 }], description: '索引器统一管理。',
+  },
+  {
+    kind: 'navidrome', label: 'Navidrome', image: 'deluan/navidrome:latest', defaultPort: 4533, containerPort: 4533, configSubdir: 'navidrome/config', usesDownload: false, usesLibrary: true,
+    imageOptions: [
+      imageOption('deluan/navidrome:latest', 'Navidrome 官方镜像', 'official', { recommended: true }),
+    ],
+    ports: [{ containerPort: 4533 }], description: '音乐媒体服务器。',
+  },
+  {
+    kind: 'audiobookshelf', label: 'Audiobookshelf', image: 'advplyr/audiobookshelf:latest', defaultPort: 13378, containerPort: 13378, configSubdir: 'audiobookshelf/config', usesDownload: false, usesLibrary: true,
+    imageOptions: [
+      imageOption('advplyr/audiobookshelf:latest', 'Audiobookshelf 官方镜像', 'official', { recommended: true }),
+    ],
+    ports: [{ containerPort: 13378 }], description: '有声书与播客服务器。',
+  },
 ];
+
+function mediaCatalogPublic(): MediaServiceCatalogItem[] {
+  return SERVICE_CATALOG.map((template) => ({
+    kind: template.kind,
+    label: template.label,
+    description: template.description,
+    defaultPort: template.defaultPort,
+    containerPort: template.containerPort,
+    image: template.image,
+    imageOptions: template.imageOptions,
+  }));
+}
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -277,6 +387,17 @@ function normalizePort(input: unknown, fallback: number): number {
   return n;
 }
 
+function normalizeImageRef(input: unknown, fallback: string): string {
+  const value = asString(input, fallback).trim().slice(0, 250);
+  if (!value || /[\0-\x1f]/.test(value) || /\s/.test(value) || value.includes('//') || value.includes('..')) {
+    throw new AppError('FNBOX_BAD_REQUEST', '镜像引用不合法', '填写合法的 Docker 镜像名:标签，例如 jellyfin/jellyfin:latest');
+  }
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:/@-]*$/.test(value)) {
+    throw new AppError('FNBOX_BAD_REQUEST', '镜像引用不合法', '镜像名只能包含字母、数字、点、下划线、短横线、斜杠、冒号和 @');
+  }
+  return value;
+}
+
 function normalizeRestartPolicy(input: unknown): MediaRestartPolicy {
   const value = String(input ?? 'unless-stopped');
   return (['unless-stopped', 'always', 'on-failure', 'no'] as const).includes(value as MediaRestartPolicy) ? value as MediaRestartPolicy : 'unless-stopped';
@@ -323,7 +444,7 @@ function mergeConfig(input: unknown, current?: MediaLibraryConfig): MediaLibrary
     const old = base.services[template.kind] ?? defaultService(template);
     services[template.kind] = {
       enabled: asBool(incoming.enabled, old.enabled),
-      image: asString(incoming.image, old.image).trim().slice(0, 250) || old.image,
+      image: normalizeImageRef(incoming.image, old.image),
       hostPort: normalizePort(incoming.hostPort, old.hostPort),
       containerPort: normalizePort(incoming.containerPort, old.containerPort),
       baseUrl: asString(incoming.baseUrl, old.baseUrl).trim().slice(0, 300),
@@ -374,7 +495,7 @@ export function toPublicMediaConfig(config: MediaLibraryConfig): MediaLibraryPub
       apiKeyMasked: service.apiKeySealed ? mask(openSealed(service.apiKeySealed), 2) : '',
     };
   }
-  return { ...config, services };
+  return { ...config, services, catalog: mediaCatalogPublic() };
 }
 
 export function saveMediaLibraryConfig(input: unknown, actor: string): MediaLibraryPublicConfig {
