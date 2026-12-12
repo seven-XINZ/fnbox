@@ -149,6 +149,10 @@ wizard_ai_provider=none
 wizard_admin_password=<至少 8 位>
 ```
 
+### 从 1.4.0 升级到 1.4.1
+
+1.4.1 保持媒体 API Key 加密落盘和普通配置接口掩码返回；媒体服务表格新增小眼睛，管理员点击后通过独立 reveal 接口临时查看明文，操作写入审计，前端刷新或保存后清除明文。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.4.1 FPK。
+
 ### 从 1.3.1 升级到 1.4.0
 
 1.4.0 新增联动媒体库第一期，提供媒体容器/挂载/端口/目录只读快照、媒体目录扫描、Compose 预览、目录创建、硬链接/复制整理、Compose 写入/启动和 Jellyfin/Emby/Plex 库刷新计划。所有真实写操作均需预览、确认词、审计和读回；媒体 API Key 使用 AES-256-GCM 加密保存在数据目录。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.4.0 FPK；`media-library.json`、`media-library-plans.json`、扫描缓存和 Compose 备份均位于数据目录，升级不会删除。

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.1 — 2026-12-12
+
+### 媒体 API Key 临时查看
+
+- 联动媒体库服务配置默认继续只返回掩码，不把 API Key 放入普通配置 GET 响应。
+- 新增 `POST /api/v1/media-library/config/reveal`：仅管理员可调用，校验 CSRF，解密后临时返回指定服务 API Key，并写入 `media-library.api-key.reveal` 审计。
+- 前端媒体服务表格新增小眼睛按钮；点击后临时回填明文并切换为文本输入，再次点击隐藏，保存成功或刷新页面后清除内存中的明文。
+- OpenAPI 新增 reveal 路径与 `MediaApiKeyReveal` schema；补充单元、HTTP 集成和契约测试。
+- 修复 `/medialib` 被同名动态占位路由覆盖的问题：移除 `DYNAMIC_PAGES` 中的 `medialib`，保留显式 Vue 路由，并增加契约防回归断言。
+- 本地浏览器完成小眼睛展开/隐藏点击验收，完整 `npm test` 122/122 通过；构建 x86/arm 1.4.1 FPK。
+
 ## 1.4.0 — 2026-12-12
 
 ### 联动媒体库第一期

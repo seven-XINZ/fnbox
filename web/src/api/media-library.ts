@@ -141,6 +141,10 @@ export function saveMediaConfig(config: unknown): Promise<{ config: MediaLibrary
   return api('/api/v1/media-library/config', { method: 'PUT', body: JSON.stringify({ config }) });
 }
 
+export function revealMediaApiKey(kind: MediaServiceKind): Promise<{ kind: MediaServiceKind; apiKey: string }> {
+  return api('/api/v1/media-library/config/reveal', { method: 'POST', body: JSON.stringify({ kind }) });
+}
+
 export function scanMediaLibrary(input: { roots?: string[]; maxFiles?: number; maxDepth?: number }): Promise<MediaScanResult> {
   return api('/api/v1/media-library/scan', { method: 'POST', body: JSON.stringify(input) });
 }

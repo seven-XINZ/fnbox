@@ -152,6 +152,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
   const expected = [
     ['/api/v1/media-library/status', ['get']],
     ['/api/v1/media-library/config', ['get', 'put']],
+    ['/api/v1/media-library/config/reveal', ['post']],
     ['/api/v1/media-library/scan', ['post']],
     ['/api/v1/media-library/compose/preview', ['post']],
     ['/api/v1/media-library/plans', ['get', 'post']],
@@ -161,7 +162,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
     assert.ok(spec.paths[path], `缺少 OpenAPI 路径 ${path}`);
     for (const method of methods) assert.ok(spec.paths[path][method], `缺少 ${method} ${path}`);
   }
-  for (const schema of ['MediaLibraryConfig', 'MediaLibrarySnapshot', 'MediaComposePreview', 'MediaLibraryPlan']) {
+  for (const schema of ['MediaLibraryConfig', 'MediaLibrarySnapshot', 'MediaComposePreview', 'MediaLibraryPlan', 'MediaApiKeyReveal']) {
     assert.ok(spec.components.schemas[schema], `缺少 schema ${schema}`);
   }
 
@@ -169,6 +170,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
   for (const route of [
     '/api/v1/media-library/status',
     '/api/v1/media-library/config',
+    '/api/v1/media-library/config/reveal',
     '/api/v1/media-library/scan',
     '/api/v1/media-library/compose/preview',
     '/api/v1/media-library/plans',
@@ -179,11 +181,12 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
   for (const token of [
     '联动总览', '目录与硬链接', '媒体服务', 'Compose 编排', '操作记录',
     'APPLY', 'YES', 'MediaLibraryPage', '硬链接联动预览', '库扫描',
+    'toggleApiKey', 'eye-btn', '查看 API Key',
   ]) assert.ok(page.includes(token), `媒体库页面缺少 ${token}`);
 
   const api = fs.readFileSync('web/src/api/media-library.ts', 'utf8');
   for (const fn of [
-    'fetchMediaStatus', 'fetchMediaConfig', 'saveMediaConfig', 'scanMediaLibrary',
+    'fetchMediaStatus', 'fetchMediaConfig', 'saveMediaConfig', 'revealMediaApiKey', 'scanMediaLibrary',
     'previewMediaCompose', 'listMediaPlans', 'createMediaPlan', 'applyMediaPlan',
   ]) assert.ok(api.includes(fn), `媒体库前端 API 缺少 ${fn}`);
 
@@ -193,4 +196,5 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
   const hiddenBlock = navigation.match(/const SIDEBAR_HIDDEN_IDS[\s\S]*?\[\s*([\s\S]*?)\s*\]\)/);
   assert.ok(hiddenBlock, '缺少 SIDEBAR_HIDDEN_IDS');
   assert.ok(!hiddenBlock[1].includes("'medialib'"), 'medialib 不应继续隐藏');
+  assert.ok(!/id:\s*'medialib'/.test(navigation), 'medialib 必须使用显式 Vue 路由，不能再注册动态占位路由');
 });

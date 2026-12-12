@@ -13,7 +13,6 @@ export const DYNAMIC_PAGES: DynamicNavPage[] = [
   { id: 'openapi', title: '开放能力', group: '应用' },
   { id: 'native', title: '原生能力', group: '应用' },
   { id: 'media', title: '媒体中心', group: '媒体与文件' },
-  { id: 'medialib', title: '媒体库', group: '媒体与文件' },
   { id: 'shares', title: '共享与协议', group: '基础设施' },
   { id: 'users', title: '用户与权限', group: '安全' },
   { id: 'access', title: '接入与令牌', group: '安全' }

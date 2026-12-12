@@ -29,6 +29,7 @@ const {
   normalizeMediaPath,
   saveMediaLibraryConfig,
   getMediaLibraryConfig,
+  revealMediaLibraryApiKey,
   previewMediaCompose,
   scanMediaLibrary,
   createMediaPlan,
@@ -49,7 +50,7 @@ test('媒体路径只接受 /vol 或测试显式允许根，拒绝系统目录',
   assert.throws(() => normalizeMediaPath('../escape', '相对路径'), /只允许 \/vol/);
 });
 
-test('媒体配置保存时加密 API Key，公开视图不返回密文', () => {
+test('媒体配置保存时加密 API Key，公开视图不返回密文，管理员可审计查看', () => {
   const publicConfig = saveMediaLibraryConfig({
     downloadRoots: [downloads],
     libraryRoots: [library],
@@ -78,6 +79,11 @@ test('媒体配置保存时加密 API Key，公开视图不返回密文', () => 
   assert.match(publicConfig.services.jellyfin.apiKeyMasked, /•/);
   assert.equal('apiKeySealed' in publicConfig.services.jellyfin, false);
   assert.match(getMediaLibraryConfig().services.jellyfin.apiKeySealed, /^v1:/);
+
+  const revealed = revealMediaLibraryApiKey('jellyfin', 'unit-test');
+  assert.equal(revealed.kind, 'jellyfin');
+  assert.equal(revealed.apiKey, 'secret-media-key-123456');
+  assert.throws(() => revealMediaLibraryApiKey('unknown', 'unit-test'), /未知媒体服务/);
 });
 
 test('只读扫描按媒体扩展名统计并限制文件数', async () => {

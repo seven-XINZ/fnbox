@@ -9,6 +9,7 @@ import {
   fetchMediaStatus,
   listMediaPlans,
   previewMediaCompose,
+  revealMediaApiKey,
   saveMediaConfig,
   scanMediaLibrary,
   type MediaLibraryConfig,
@@ -29,6 +30,8 @@ const scanResult = ref<MediaScanResult | null>(null);
 const composePreview = ref<MediaComposePreview | null>(null);
 const selectedServices = ref<MediaServiceKind[]>([]);
 const apiKeys = ref<Record<string, string>>({});
+const visibleApiKeys = ref<Record<string, boolean>>({});
+const revealingKey = ref('');
 const busy = ref('');
 const pendingPlan = ref<MediaPlan | null>(null);
 const confirmText = ref('');
@@ -117,6 +120,8 @@ function initForm(config: MediaLibraryConfig): void {
       })),
   };
   selectedServices.value = form.value.services.filter((s) => s.enabled).map((s) => s.kind);
+  apiKeys.value = {};
+  visibleApiKeys.value = {};
 }
 
 async function load(silent = false): Promise<void> {
@@ -163,6 +168,31 @@ function checkClass(level: string): string {
 
 function planStateClass(state: string): string {
   return state === 'applied' ? 'ok' : state === 'failed' ? 'bad' : 'warn';
+}
+
+async function toggleApiKey(row: ServiceFormRow): Promise<void> {
+  if (visibleApiKeys.value[row.kind]) {
+    visibleApiKeys.value[row.kind] = false;
+    return;
+  }
+  if (apiKeys.value[row.kind]) {
+    visibleApiKeys.value[row.kind] = true;
+    return;
+  }
+  if (!row.hasApiKey) {
+    ui.toast('请先输入 API Key 并保存', 'bad');
+    return;
+  }
+  revealingKey.value = row.kind;
+  try {
+    const result = await revealMediaApiKey(row.kind);
+    apiKeys.value[row.kind] = result.apiKey;
+    visibleApiKeys.value[row.kind] = true;
+  } catch (e) {
+    ui.toast(e instanceof Error ? e.message : 'API Key 查看失败', 'bad');
+  } finally {
+    revealingKey.value = '';
+  }
 }
 
 async function saveConfig(): Promise<void> {
@@ -511,14 +541,39 @@ function planPreviewJson(plan: MediaPlan): string {
                 <td><input v-model.number="row.hostPort" type="number" min="1" max="65535"></td>
                 <td><input v-model="row.baseUrl" placeholder="http://192.168.3.20:8096"></td>
                 <td>
-                  <input v-model="apiKeys[row.kind]" type="password" :placeholder="row.hasApiKey ? `已保存 ${row.apiKeyMasked}` : '可选'">
+                  <div class="secret-input">
+                    <input
+                      v-model="apiKeys[row.kind]"
+                      :type="visibleApiKeys[row.kind] ? 'text' : 'password'"
+                      :placeholder="row.hasApiKey ? `已保存 ${row.apiKeyMasked}，点击眼睛查看` : '可选'"
+                      autocomplete="off"
+                    >
+                    <button
+                      type="button"
+                      class="eye-btn"
+                      :disabled="revealingKey === row.kind"
+                      :title="visibleApiKeys[row.kind] ? '隐藏 API Key' : '查看 API Key'"
+                      :aria-label="visibleApiKeys[row.kind] ? '隐藏 API Key' : '查看 API Key'"
+                      @click="toggleApiKey(row)"
+                    >
+                      <svg v-if="!visibleApiKeys[row.kind]" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                      <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 3l18 18"></path>
+                        <path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.1M6.2 6.2A17.2 17.2 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 4.2-1"></path>
+                        <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>
+                      </svg>
+                    </button>
+                  </div>
                 </td>
                 <td><button class="btn mini" :disabled="!row.enabled || busy === `scan-${row.kind}`" @click="scanServer(row.kind)">库扫描</button></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="muted">API Key 使用 AES-256-GCM 加密保存在 fnbox 数据目录；页面只显示掩码。Jellyfin/Emby/Plex 支持触发库刷新，其他服务先做连通性只读探测。</p>
+        <p class="muted">API Key 使用 AES-256-GCM 加密保存在 fnbox 数据目录；列表默认只显示掩码，点击小眼睛经管理员鉴权和审计后临时回显。Jellyfin/Emby/Plex 支持触发库刷新，其他服务先做连通性只读探测。</p>
       </div>
     </template>
 
@@ -624,6 +679,11 @@ function planPreviewJson(plan: MediaPlan): string {
 .data-table th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
 .table-scroll { overflow-x: auto; }
+.secret-input { position: relative; min-width: 230px; }
+.secret-input input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 9px 38px 9px 10px; font-size: 13px; }
+.eye-btn { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.eye-btn:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
+.eye-btn:disabled { cursor: wait; opacity: .6; }
 .check-row { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .check-row p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }

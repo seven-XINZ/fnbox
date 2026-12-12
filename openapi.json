@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "fnbox API",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "description": "飞牛 fnOS 应用层管理面板 API。所有写操作走 plan → apply；apply 必带 expectedVersion；高危动作需 APPLY 确认词与管理员口令。"
   },
   "servers": [
@@ -661,6 +661,14 @@
           "apiKeyMasked": { "type": "string" }
         }
       },
+      "MediaApiKeyReveal": {
+        "type": "object",
+        "required": ["kind", "apiKey"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["jellyfin", "emby", "plex", "qbittorrent", "transmission", "moviepilot", "sonarr", "radarr", "prowlarr", "navidrome", "audiobookshelf"] },
+          "apiKey": { "type": "string", "description": "管理员临时查看的明文 API Key，响应不缓存" }
+        }
+      },
       "MediaLibraryConfig": {
         "type": "object",
         "required": ["schema", "downloadRoots", "libraryRoots", "tempRoots", "composeProject", "composeDir", "services", "workflow"],
@@ -777,6 +785,21 @@
           "400": { "$ref": "#/components/responses/ErrorResponse" },
           "401": { "$ref": "#/components/responses/ErrorResponse" },
           "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/media-library/config/reveal": {
+      "post": {
+        "tags": ["media-library"],
+        "summary": "管理员临时查看媒体服务 API Key",
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaApiKeyReveal" } } } },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
         }
       }
     },

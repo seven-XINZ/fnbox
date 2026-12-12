@@ -345,6 +345,19 @@ test('联动媒体库 HTTP 路由：配置密文、扫描、预览、计划确�
   assert.equal(saved.j.data.config.services.jellyfin.hasApiKey, true);
   assert.ok(!JSON.stringify(saved.j).includes('integration-secret-key'));
 
+  const revealMissingCsrf = await req('/api/v1/media-library/config/reveal', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'jellyfin' }),
+  });
+  assert.equal(revealMissingCsrf.r.status, 403);
+  const revealed = await req('/api/v1/media-library/config/reveal', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'jellyfin' }),
+  }, csrf);
+  assert.equal(revealed.r.status, 200, JSON.stringify(revealed.j));
+  assert.equal(revealed.j.data.kind, 'jellyfin');
+  assert.equal(revealed.j.data.apiKey, 'integration-secret-key');
+
   const scan = await req('/api/v1/media-library/scan', {
     method: 'POST',
     body: JSON.stringify({ roots: [sourceRoot], maxFiles: 100, maxDepth: 4 }),
