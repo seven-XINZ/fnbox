@@ -11,7 +11,7 @@
 
 云 VM 初始没有 `docker`、`restic` 和 `/var/run/docker.sock`。本次在云 VM 下载官方 `restic/restic:0.18.1` 静态二进制，并用一个仅用于验收的 `fake docker` 包装器把 fnbox 构造的 `docker run restic/restic:0.18.1 ...` 参数翻译为本地真实 restic 命令。该方式验证了 fnbox 的命令构造、密码文件挂载、仓库/源/恢复目录映射、JSON 解析、锁处理、恢复抽样、删除确认和审计链路；但它**不等同于 NAS 上的真实 Docker 守护进程、镜像拉取、容器隔离和 Docker socket 权限验收**。
 
-NAS 生产环境的真实 Docker/restic 容器、SFTP/WebDAV/S3 远端仓库和真实 backrest 进程仍需在安装 1.3.0 FPK 后由用户提供 Docker 环境或浏览器接管完成；本记录不把云 VM 夹具结果表述为 NAS 生产实测。
+2026-12-12 补充：fnbox 1.3.1 已在 NAS 正式卸载/重装并完成健康检查、35 页导航和 fnpack 源同步验收，详见 `docs/acceptance-nas-1.3.1-deploy.md`。NAS 生产环境的真实 Docker/restic 容器、SFTP/WebDAV/S3 远端仓库和真实 backrest 进程仍未执行；本记录不把云 VM 夹具结果表述为 NAS 生产实测。
 
 ## 2. 实现清单
 
