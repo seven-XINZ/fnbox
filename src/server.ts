@@ -35,6 +35,7 @@ import { startAuthorization, finishAuthorization, status as t5Status, revoke as 
 import { status as nativeStatus, readDomain, listActions, execute as nativeExecute, DOMAINS as NATIVE_DOMAINS } from './adapters/native.js';
 import { appStoreData, appDetail, appAction, addSource, removeSource, readSources, uploadedDir, installGithub } from './domain/appstore.js';
 import { listFnpackSources, createFnpackSource, updateFnpackSource, deleteFnpackSource, syncFnpackSource, readFnpackCache, fnpackSourceHealth, previewFnpackInstall, applyFnpackInstall } from './domain/fnpack-sources.js';
+import { getMediaLibrarySnapshot, getMediaLibraryConfig, toPublicMediaConfig, saveMediaLibraryConfig, scanMediaLibrary, previewMediaCompose, createMediaPlan, listMediaPlans, applyMediaPlan } from './domain/media-library.js';
 import { openRestySnapshot, readSiteConfig, readSiteLogs, siteAction, siteBatch, defaultPagesGet, defaultPagesSet, installOpenResty, backupSite, listSiteBackups, restoreSiteBackup, type SiteAction, type SiteActionInput } from './domain/sites.js';
 import { listSiteTemplates, saveSiteTemplate, deleteSiteTemplate, listRuntimes, runtimeAction, createRuntime } from './domain/site-extras.js';
 import { certUpload, certSelfSign, certIssue, certDelete, certUpdate, certPem, startCertAdopt, certAdoptStatus, managedCertificates, batchApplyCert, dnsAccounts, dnsSave } from './domain/certs.js';
@@ -1016,6 +1017,45 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     if (pathname === '/api/v1/restic/runs' && method === 'GET') { ok(res, { runs: listResticRuns() }); return; }
     if (pathname === '/api/v1/restic/restores' && method === 'GET') { ok(res, { restores: listResticRestores() }); return; }
     if (pathname === '/api/v1/restic/backrest' && method === 'GET') { ok(res, await detectBackrest()); return; }
+  }
+
+  if (pathname.startsWith('/api/v1/media-library/')) {
+    requireAdmin(p);
+    if (pathname === '/api/v1/media-library/status' && method === 'GET') {
+      ok(res, await getMediaLibrarySnapshot()); return;
+    }
+    if (pathname === '/api/v1/media-library/config' && method === 'GET') {
+      ok(res, { config: toPublicMediaConfig(getMediaLibraryConfig()) }); return;
+    }
+    if (pathname === '/api/v1/media-library/config' && method === 'PUT') {
+      verifyCsrf(req, p); const b = await body(req);
+      ok(res, { config: saveMediaLibraryConfig(b.config ?? b, p.username) }); return;
+    }
+    if (pathname === '/api/v1/media-library/scan' && method === 'POST') {
+      verifyCsrf(req, p); const b = await body(req);
+      ok(res, await scanMediaLibrary(b)); return;
+    }
+    if (pathname === '/api/v1/media-library/compose/preview' && method === 'POST') {
+      verifyCsrf(req, p); const b = await body(req);
+      ok(res, await previewMediaCompose(b)); return;
+    }
+    if (pathname === '/api/v1/media-library/plans' && method === 'GET') {
+      ok(res, { plans: listMediaPlans() }); return;
+    }
+    if (pathname === '/api/v1/media-library/plans' && method === 'POST') {
+      verifyCsrf(req, p); const b = await body(req);
+      ok(res, { plan: createMediaPlan({ kind: String(b.kind ?? ''), params: (b.params ?? {}) as Record<string, unknown>, actor: p.username }) }); return;
+    }
+    const mediaPlanMatch = pathname.match(/^\/api\/v1\/media-library\/plans\/([^/]+)\/apply$/);
+    if (mediaPlanMatch && method === 'POST') {
+      verifyCsrf(req, p); const b = await body(req);
+      ok(res, { plan: await applyMediaPlan(decodeURIComponent(mediaPlanMatch[1]!), {
+        actor: p.username,
+        uid: p.uid,
+        expectedVersion: String(b.expectedVersion ?? ''),
+        confirm: String(b.confirm ?? ''),
+      }) }); return;
+    }
   }
 
   if (pathname === '/api/v1/dashboard/live' && method === 'GET') { ok(res, await getDashboardLive()); return; }

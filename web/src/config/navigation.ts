@@ -27,7 +27,6 @@ export const SIDEBAR_HIDDEN_IDS = new Set<string>([
   'security',
   // 早期媒体动态页；日常文件浏览由文件管理承接，应用安装由应用商店承接。
   'media',
-  'medialib',
   // 高级开发/授权诊断页，保留 URL 与命令面板入口。
   'openapi',
   'native',

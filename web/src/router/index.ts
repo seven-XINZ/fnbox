@@ -19,6 +19,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/sites', name: 'sites', component: () => import('../pages/SitesPage.vue'), meta: { title: '站点管理', group: '运行' } },
   { path: '/certs', name: 'certs', component: () => import('../pages/CertsPage.vue'), meta: { title: '证书', group: '运行' } },
   { path: '/files', name: 'files', component: () => import('../pages/FilesPage.vue'), meta: { title: '文件管理', group: '媒体与文件' } },
+  { path: '/medialib', name: 'medialib', component: () => import('../pages/MediaLibraryPage.vue'), meta: { title: '媒体库', group: '媒体与文件' } },
   { path: '/tasks', name: 'tasks', component: () => import('../pages/TasksPage.vue'), props: { initialTab: 'tasks' }, meta: { title: '计划任务', group: '运行' } },
   { path: '/backups', name: 'backups', component: () => import('../pages/TasksPage.vue'), props: { initialTab: 'backups' }, meta: { title: '备份同步', group: '运行' } },
   { path: '/monitor', name: 'monitor', component: () => import('../pages/MonitorPage.vue'), meta: { title: '系统监控', group: '基础设施' } },

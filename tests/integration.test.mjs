@@ -29,7 +29,7 @@ test.before(async () => {
   for (const d of ['var', 'etc', 'app']) fs.mkdirSync(path.join(tmp, d), { recursive: true });
   const port = 18700 + (process.pid % 100);
   base = `http://127.0.0.1:${port}`;
-  proc = spawn(process.execPath, ['app/server/dist/index.js'], { env: { ...process.env, FNBOX_DEV_IDENTITY: '0', FNBOX_ACCESS_MODE: 'port', TRIM_SERVICE_PORT: String(port), TRIM_APPDEST: path.join(tmp, 'app'), TRIM_PKGVAR: path.join(tmp, 'var'), TRIM_PKGETC: path.join(tmp, 'etc'), FNBOX_PUBLIC_DIR: path.join(root, 'app/server/public') }, stdio: 'ignore' });
+  proc = spawn(process.execPath, ['app/server/dist/index.js'], { env: { ...process.env, FNBOX_DEV_IDENTITY: '0', FNBOX_ACCESS_MODE: 'port', TRIM_SERVICE_PORT: String(port), TRIM_APPDEST: path.join(tmp, 'app'), TRIM_PKGVAR: path.join(tmp, 'var'), TRIM_PKGETC: path.join(tmp, 'etc'), FNBOX_PUBLIC_DIR: path.join(root, 'app/server/public'), FNBOX_MEDIA_ALLOWED_ROOTS: tmp }, stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { const r = await fetch(`${base}/api/health`); if (r.ok) return; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 100)); }
   throw new Error('server not ready');
 });
@@ -293,4 +293,123 @@ test('任务 B：restic 状态、仓库密文、路径预演、高危确认与 b
   assert.equal(backrest.r.status, 200);
   assert.equal(backrest.j.data.readOnly, true);
   assert.ok(backrest.j.data.note.includes('不会写入'));
+});
+
+test('联动媒体库 HTTP 路由：配置密文、扫描、预览、计划确认与复制执行', async () => {
+  const status = await req('/api/v1/media-library/status');
+  assert.equal(status.r.status, 200, JSON.stringify(status.j));
+  assert.ok(status.j.data.config);
+  assert.ok(Array.isArray(status.j.data.containers));
+
+  const configGet = await req('/api/v1/media-library/config');
+  assert.equal(configGet.r.status, 200);
+  assert.equal('apiKeySealed' in configGet.j.data.config.services.jellyfin, false);
+
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const sourceRoot = path.join(tmp, 'media-source');
+  const libraryRoot = path.join(tmp, 'media-library');
+  const composeDir = path.join(tmp, 'media-compose');
+  fs.mkdirSync(sourceRoot, { recursive: true });
+  fs.writeFileSync(path.join(sourceRoot, 'movie.mkv'), 'fake media payload');
+
+  const saved = await req('/api/v1/media-library/config', {
+    method: 'PUT',
+    body: JSON.stringify({
+      config: {
+        downloadRoots: [sourceRoot],
+        libraryRoots: [libraryRoot],
+        tempRoots: [path.join(tmp, 'media-temp')],
+        composeProject: 'fnbox-media-it',
+        composeDir,
+        timezone: 'Asia/Shanghai',
+        puid: 1000,
+        pgid: 1000,
+        restartPolicy: 'unless-stopped',
+        workflow: { hardlink: true, copyFallback: true, organize: false, requireConfirm: true },
+        services: {
+          jellyfin: {
+            enabled: true,
+            image: 'jellyfin/jellyfin:10.10.7',
+            hostPort: 8096,
+            containerPort: 8096,
+            baseUrl: 'http://127.0.0.1:8096',
+            volumePath: '/config',
+            apiKey: 'integration-secret-key',
+          },
+        },
+      },
+    }),
+  }, csrf);
+  assert.equal(saved.r.status, 200, JSON.stringify(saved.j));
+  assert.equal(saved.j.data.config.services.jellyfin.hasApiKey, true);
+  assert.ok(!JSON.stringify(saved.j).includes('integration-secret-key'));
+
+  const scan = await req('/api/v1/media-library/scan', {
+    method: 'POST',
+    body: JSON.stringify({ roots: [sourceRoot], maxFiles: 100, maxDepth: 4 }),
+  }, csrf);
+  assert.equal(scan.r.status, 200, JSON.stringify(scan.j));
+  assert.equal(scan.j.data.mediaCount, 1);
+
+  const preview = await req('/api/v1/media-library/compose/preview', {
+    method: 'POST',
+    body: JSON.stringify({ services: ['jellyfin'], composeDir, project: 'fnbox-media-it' }),
+  }, csrf);
+  assert.equal(preview.r.status, 200, JSON.stringify(preview.j));
+  assert.match(preview.j.data.composeYaml, /jellyfin\/jellyfin:10\.10\.7/);
+  assert.equal(fs.existsSync(path.join(composeDir, 'docker-compose.yml')), false);
+
+  const directoryTarget = path.join(tmp, 'media-dirs', 'downloads');
+  const directoryPlan = await req('/api/v1/media-library/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'media.directories.ensure', params: { paths: [directoryTarget] } }),
+  }, csrf);
+  assert.equal(directoryPlan.r.status, 200, JSON.stringify(directoryPlan.j));
+  const directoryId = directoryPlan.j.data.plan.id;
+  const directoryVersion = directoryPlan.j.data.plan.resourceVersion;
+  const badDirectoryApply = await req(`/api/v1/media-library/plans/${directoryId}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: directoryVersion, confirm: 'NO' }),
+  }, csrf);
+  assert.equal(badDirectoryApply.r.status, 412);
+  assert.equal(fs.existsSync(directoryTarget), false);
+  const directoryApply = await req(`/api/v1/media-library/plans/${directoryId}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: directoryVersion, confirm: 'YES' }),
+  }, csrf);
+  assert.equal(directoryApply.r.status, 200, JSON.stringify(directoryApply.j));
+  assert.equal(fs.statSync(directoryTarget).isDirectory(), true);
+
+  const copyTarget = path.join(tmp, 'media-copy-library');
+  const hardlinkPlan = await req('/api/v1/media-library/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'media.hardlink.apply',
+      params: { sourceRoot, targetRoot: copyTarget, mode: 'copy', maxFiles: 10 },
+    }),
+  }, csrf);
+  assert.equal(hardlinkPlan.r.status, 200, JSON.stringify(hardlinkPlan.j));
+  const hardlinkId = hardlinkPlan.j.data.plan.id;
+  const hardlinkVersion = hardlinkPlan.j.data.plan.resourceVersion;
+  const badHardlinkApply = await req(`/api/v1/media-library/plans/${hardlinkId}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: hardlinkVersion, confirm: 'YES' }),
+  }, csrf);
+  assert.equal(badHardlinkApply.r.status, 412);
+  const hardlinkApply = await req(`/api/v1/media-library/plans/${hardlinkId}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: hardlinkVersion, confirm: 'APPLY' }),
+  }, csrf);
+  assert.equal(hardlinkApply.r.status, 200, JSON.stringify(hardlinkApply.j));
+  const copiedFile = path.join(copyTarget, 'movie.mkv');
+  assert.equal(fs.existsSync(copiedFile), true);
+  assert.equal(fs.readFileSync(copiedFile, 'utf8'), 'fake media payload');
+  assert.equal(hardlinkApply.j.data.plan.result.created, 1);
+
+  const missingCsrf = await req('/api/v1/media-library/config', {
+    method: 'PUT',
+    body: JSON.stringify({ config: { composeProject: 'no-csrf' } }),
+  });
+  assert.equal(missingCsrf.r.status, 403);
 });

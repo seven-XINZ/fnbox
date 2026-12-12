@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "fnbox API",
-    "version": "1.0.0",
+    "version": "1.4.0",
     "description": "飞牛 fnOS 应用层管理面板 API。所有写操作走 plan → apply；apply 必带 expectedVersion；高危动作需 APPLY 确认词与管理员口令。"
   },
   "servers": [
@@ -647,6 +647,89 @@
           "readOnly": { "type": "boolean", "enum": [true] },
           "note": { "type": "string" }
         }
+      },
+      "MediaServiceConfig": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "image": { "type": "string" },
+          "hostPort": { "type": "integer" },
+          "containerPort": { "type": "integer" },
+          "baseUrl": { "type": "string" },
+          "volumePath": { "type": "string" },
+          "hasApiKey": { "type": "boolean" },
+          "apiKeyMasked": { "type": "string" }
+        }
+      },
+      "MediaLibraryConfig": {
+        "type": "object",
+        "required": ["schema", "downloadRoots", "libraryRoots", "tempRoots", "composeProject", "composeDir", "services", "workflow"],
+        "properties": {
+          "schema": { "type": "string", "enum": ["fnbox-media-library/v1"] },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "downloadRoots": { "type": "array", "items": { "type": "string" } },
+          "libraryRoots": { "type": "array", "items": { "type": "string" } },
+          "tempRoots": { "type": "array", "items": { "type": "string" } },
+          "composeProject": { "type": "string" },
+          "composeDir": { "type": "string" },
+          "timezone": { "type": "string" },
+          "puid": { "type": "integer" },
+          "pgid": { "type": "integer" },
+          "restartPolicy": { "type": "string", "enum": ["unless-stopped", "always", "on-failure", "no"] },
+          "services": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/MediaServiceConfig" } },
+          "workflow": { "type": "object" }
+        }
+      },
+      "MediaLibrarySnapshot": {
+        "type": "object",
+        "required": ["generatedAt", "config", "dockerAvailable", "containers", "paths", "servers", "checks", "hardware"],
+        "properties": {
+          "generatedAt": { "type": "string", "format": "date-time" },
+          "config": { "$ref": "#/components/schemas/MediaLibraryConfig" },
+          "dockerAvailable": { "type": "boolean" },
+          "dockerError": { "type": "string" },
+          "containers": { "type": "array", "items": { "type": "object" } },
+          "paths": { "type": "array", "items": { "type": "object" } },
+          "servers": { "type": "array", "items": { "type": "object" } },
+          "checks": { "type": "array", "items": { "type": "object" } },
+          "hardware": { "type": "object" }
+        }
+      },
+      "MediaComposePreview": {
+        "type": "object",
+        "required": ["generatedAt", "project", "composeDir", "composeYaml", "services", "checks", "warnings"],
+        "properties": {
+          "generatedAt": { "type": "string", "format": "date-time" },
+          "project": { "type": "string" },
+          "composeDir": { "type": "string" },
+          "composeYaml": { "type": "string" },
+          "services": { "type": "array", "items": { "type": "string" } },
+          "checks": { "type": "array", "items": { "type": "object" } },
+          "warnings": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "MediaLibraryPlan": {
+        "type": "object",
+        "required": ["id", "kind", "target", "risk", "summary", "params", "diff", "impacts", "rollback", "actor", "createdAt", "expiresAt", "resourceVersion", "state"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string" },
+          "target": { "type": "string" },
+          "risk": { "type": "string", "enum": ["yellow", "red"] },
+          "summary": { "type": "string" },
+          "params": { "type": "object" },
+          "diff": { "type": "object" },
+          "impacts": { "type": "array", "items": { "type": "string" } },
+          "rollback": { "type": "string" },
+          "actor": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "expiresAt": { "type": "string", "format": "date-time" },
+          "resourceVersion": { "type": "string" },
+          "state": { "type": "string", "enum": ["planned", "applied", "failed"] },
+          "appliedAt": { "type": ["string", "null"], "format": "date-time" },
+          "result": {},
+          "error": { "type": "string" }
+        }
       }
     },
     "responses": {
@@ -661,6 +744,113 @@
     }
   },
   "paths": {
+    "/api/v1/media-library/status": {
+      "get": {
+        "tags": ["media-library"],
+        "summary": "联动媒体库只读快照",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaLibrarySnapshot" } } } },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/media-library/config": {
+      "get": {
+        "tags": ["media-library"],
+        "summary": "读取媒体库公开配置",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "put": {
+        "tags": ["media-library"],
+        "summary": "保存媒体库配置，API Key 加密落盘",
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/media-library/scan": {
+      "post": {
+        "tags": ["media-library"],
+        "summary": "只读扫描媒体目录",
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/media-library/compose/preview": {
+      "post": {
+        "tags": ["media-library"],
+        "summary": "预览媒体服务 Compose YAML，不写文件",
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaComposePreview" } } } },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/media-library/plans": {
+      "get": {
+        "tags": ["media-library"],
+        "summary": "列出媒体编排计划",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "post": {
+        "tags": ["media-library"],
+        "summary": "创建媒体编排预览计划",
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaLibraryPlan" } } } },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/media-library/plans/{id}/apply": {
+      "post": {
+        "tags": ["media-library"],
+        "summary": "确认并执行媒体编排计划",
+        "security": [{ "gateway": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "X-Fnbox-Csrf", "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaLibraryPlan" } } } },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
     "/api/v1/restic/status": {
       "get": {
         "tags": ["restic"],
