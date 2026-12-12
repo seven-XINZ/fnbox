@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0 — 2026-12-12
+
+### MoviePilot 联动栈容器配置引导
+
+- 联动媒体库新增“容器配置引导”视图，覆盖 MoviePilot V3、Emby、qBittorrent、Jackett、FlareSolverr、SubFinderPro 六个容器，按官方文档、官方镜像说明或 NAS 容器内项目 README 整理明文配置字段、端口、挂载、环境变量、首次初始化、MoviePilot 映射、验证步骤和安全边界。
+- 新增 `GET /api/v1/media-library/stack-guides` 管理员只读接口，返回结构化引导数据；OpenAPI 新增 `MediaStackGuide` 与 `MediaStackGuidesResponse` schema。
+- 引导内容明确区分“官方文档”和“NAS 定制镜像/项目自带说明”：SubFinderPro 未检索到公开官方文档时，不伪造官方来源，只引用 NAS 容器 README 与私有运维仓 Compose 作为线索。
+- 所有引导均为静态说明，不自动启动/停止容器、不写 Compose、不移动媒体文件、不清理字幕；真实密码、API Key、Token、Cookie 仍通过 fnbox 加密配置或各服务控制台录入，普通 GET 不返回真实密钥。
+- 新增引导领域单元测试、HTTP 集成测试和前端契约断言；补充 README 升级说明与本地验收文档。
+
 ## 1.4.2 — 2026-12-12
 
 ### 媒体镜像第三方可选目录

@@ -149,6 +149,10 @@ wizard_ai_provider=none
 wizard_admin_password=<至少 8 位>
 ```
 
+### 从 1.4.2 升级到 1.5.0
+
+1.5.0 在联动媒体库新增“容器配置引导”，覆盖 MoviePilot V3、Emby、qBittorrent、Jackett、FlareSolverr、SubFinderPro 的端口、挂载、环境变量、首次初始化、MoviePilot 联动映射、验证步骤和数据安全边界。该视图只提供只读说明，不会自动启停容器、改写 Compose、移动媒体文件或清理字幕；真实密钥仍应在各服务控制台或 fnbox 加密配置中录入。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.5.0 FPK。
+
 ### 从 1.4.1 升级到 1.4.2
 
 1.4.2 在联动媒体库的镜像输入框中提供官方、LinuxServer 和社区可选镜像目录，支持从候选列表选择，也允许手动填写可信镜像；后端会校验镜像引用格式并通过配置接口返回目录。Sonarr/Radarr/Prowlarr 上游不提供官方 Docker 镜像，目录中的 LinuxServer 与 hotio 均为第三方维护选项。候选镜像不会自动拉取或启动，第三方镜像的标签、架构、挂载路径和权限需在部署前确认。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.4.2 FPK。

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "fnbox API",
-    "version": "1.4.2",
+    "version": "1.5.0",
     "description": "飞牛 fnOS 应用层管理面板 API。所有写操作走 plan → apply；apply 必带 expectedVersion；高危动作需 APPLY 确认词与管理员口令。"
   },
   "servers": [
@@ -728,6 +728,36 @@
           "hardware": { "type": "object" }
         }
       },
+      "MediaStackGuide": {
+        "type": "object",
+        "required": ["id", "name", "role", "officialImage", "network", "defaultPorts", "officialDocs", "summary", "prerequisites", "fields", "steps", "mpMappings", "verification", "safety"],
+        "properties": {
+          "id": { "type": "string", "enum": ["moviepilot", "emby", "qbittorrent", "jackett", "flaresolverr", "subfinder-pro"] },
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "officialImage": { "type": "string" },
+          "nasObservedImage": { "type": "string" },
+          "network": { "type": "string" },
+          "defaultPorts": { "type": "array", "items": { "type": "integer" } },
+          "officialDocs": { "type": "array", "items": { "type": "object" } },
+          "sourceNote": { "type": "string" },
+          "summary": { "type": "string" },
+          "nasObserved": { "type": "string" },
+          "prerequisites": { "type": "array", "items": { "type": "string" } },
+          "fields": { "type": "array", "items": { "type": "object" } },
+          "steps": { "type": "array", "items": { "type": "object" } },
+          "mpMappings": { "type": "array", "items": { "type": "object" } },
+          "verification": { "type": "array", "items": { "type": "string" } },
+          "safety": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "MediaStackGuidesResponse": {
+        "type": "object",
+        "required": ["guides"],
+        "properties": {
+          "guides": { "type": "array", "items": { "$ref": "#/components/schemas/MediaStackGuide" } }
+        }
+      },
       "MediaComposePreview": {
         "type": "object",
         "required": ["generatedAt", "project", "composeDir", "composeYaml", "services", "checks", "warnings"],
@@ -784,6 +814,18 @@
         "security": [{ "gateway": [] }],
         "responses": {
           "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaLibrarySnapshot" } } } },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/media-library/stack-guides": {
+      "get": {
+        "tags": ["media-library"],
+        "summary": "读取 MoviePilot 联动栈各容器明文配置引导",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaStackGuidesResponse" } } } },
           "401": { "$ref": "#/components/responses/ErrorResponse" },
           "403": { "$ref": "#/components/responses/ErrorResponse" }
         }

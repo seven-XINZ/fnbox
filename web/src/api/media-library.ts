@@ -148,12 +148,61 @@ export interface MediaPlan {
   error?: string;
 }
 
+export interface MediaStackGuideDoc {
+  label: string;
+  url: string;
+}
+
+export interface MediaStackGuideField {
+  label: string;
+  value: string;
+  note?: string;
+  secret?: boolean;
+}
+
+export interface MediaStackGuideStep {
+  title: string;
+  detail: string;
+  code?: string;
+}
+
+export interface MediaStackGuideMapping {
+  mpField: string;
+  value: string;
+  note: string;
+  secret?: boolean;
+}
+
+export interface MediaStackGuide {
+  id: string;
+  name: string;
+  role: string;
+  officialImage: string;
+  nasObservedImage?: string;
+  network: string;
+  defaultPorts: number[];
+  officialDocs: MediaStackGuideDoc[];
+  sourceNote?: string;
+  summary: string;
+  nasObserved?: string;
+  prerequisites: string[];
+  fields: MediaStackGuideField[];
+  steps: MediaStackGuideStep[];
+  mpMappings: MediaStackGuideMapping[];
+  verification: string[];
+  safety: string[];
+}
+
 export function fetchMediaStatus(): Promise<MediaLibrarySnapshot> {
   return api('/api/v1/media-library/status');
 }
 
 export function fetchMediaConfig(): Promise<{ config: MediaLibraryConfig }> {
   return api('/api/v1/media-library/config');
+}
+
+export function fetchMediaStackGuides(): Promise<{ guides: MediaStackGuide[] }> {
+  return api('/api/v1/media-library/stack-guides');
 }
 
 export function saveMediaConfig(config: unknown): Promise<{ config: MediaLibraryConfig }> {

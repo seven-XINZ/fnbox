@@ -6,6 +6,7 @@ import { useAutoRefresh } from '../composables/useAutoRefresh';
 import {
   applyMediaPlan,
   createMediaPlan,
+  fetchMediaStackGuides,
   fetchMediaStatus,
   listMediaPlans,
   previewMediaCompose,
@@ -18,14 +19,17 @@ import {
   type MediaPlan,
   type MediaScanResult,
   type MediaServiceKind,
+  type MediaStackGuide,
   type MediaComposePreview,
 } from '../api/media-library';
 
 const ui = useUiStore();
-const tab = ref<'overview' | 'paths' | 'services' | 'compose' | 'plans'>('overview');
+const tab = ref<'overview' | 'paths' | 'services' | 'guides' | 'compose' | 'plans'>('overview');
 const loading = ref(false);
 const error = ref('');
 const status = ref<MediaLibrarySnapshot | null>(null);
+const guides = ref<MediaStackGuide[]>([]);
+const activeGuideId = ref<string>('moviepilot');
 const plans = ref<MediaPlan[]>([]);
 const scanResult = ref<MediaScanResult | null>(null);
 const composePreview = ref<MediaComposePreview | null>(null);
@@ -138,9 +142,17 @@ async function load(silent = false): Promise<void> {
   if (!silent) loading.value = true;
   error.value = '';
   try {
-    const [snapshot, planResult] = await Promise.all([fetchMediaStatus(), listMediaPlans()]);
+    const [snapshot, planResult, guideResult] = await Promise.all([
+      fetchMediaStatus(),
+      listMediaPlans(),
+      fetchMediaStackGuides(),
+    ]);
     status.value = snapshot;
     plans.value = planResult.plans;
+    guides.value = guideResult.guides;
+    if (!guides.value.some((guide) => guide.id === activeGuideId.value)) {
+      activeGuideId.value = guides.value[0]?.id ?? 'moviepilot';
+    }
     if (form.value.services.length === 0) initForm(snapshot.config);
   } catch (e) {
     error.value = e instanceof Error ? e.message : '媒体库状态加载失败';
@@ -156,6 +168,16 @@ const runningMedia = computed(() => mediaContainers.value.filter((c) => c.state 
 const badChecks = computed(() => status.value?.checks.filter((c) => c.level === 'bad').length ?? 0);
 const warnChecks = computed(() => status.value?.checks.filter((c) => c.level === 'warn').length ?? 0);
 const pendingPlans = computed(() => plans.value.filter((p) => p.state === 'planned'));
+const activeGuide = computed(() => guides.value.find((guide) => guide.id === activeGuideId.value) ?? guides.value[0] ?? null);
+
+async function copyGuideCode(code: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(code);
+    ui.toast('配置片段已复制', 'ok');
+  } catch {
+    ui.toast('浏览器拒绝剪贴板访问，请手动选择代码复制', 'bad');
+  }
+}
 
 function formatTime(value?: string): string {
   if (!value) return '—';
@@ -413,6 +435,7 @@ function planPreviewJson(plan: MediaPlan): string {
       <button :class="{ active: tab === 'overview' }" @click="tab = 'overview'">联动总览</button>
       <button :class="{ active: tab === 'paths' }" @click="tab = 'paths'">目录与硬链接</button>
       <button :class="{ active: tab === 'services' }" @click="tab = 'services'">媒体服务</button>
+      <button :class="{ active: tab === 'guides' }" @click="tab = 'guides'">容器配置引导</button>
       <button :class="{ active: tab === 'compose' }" @click="tab = 'compose'">Compose 编排</button>
       <button :class="{ active: tab === 'plans' }" @click="tab = 'plans'">操作记录</button>
     </nav>
@@ -606,6 +629,128 @@ function planPreviewJson(plan: MediaPlan): string {
       </div>
     </template>
 
+    <template v-else-if="tab === 'guides'">
+      <div class="card guide-intro">
+        <div class="card-head">
+          <h2>MoviePilot 联动栈明文配置引导</h2>
+          <span class="state-pill info">只读说明</span>
+        </div>
+        <p>按 MoviePilot、Emby、qBittorrent、Jackett、FlareSolverr、SubFinderPro 的官方文档或项目自带说明整理，覆盖端口、挂载、环境变量、首次初始化和 MoviePilot 联动填写位置。本页不会自动启动容器、改写 Compose、移动媒体文件或删除字幕；真实密钥仍应在各服务控制台或 fnbox 加密配置中录入。</p>
+        <div class="guide-selector" role="tablist" aria-label="选择联动容器">
+          <button
+            v-for="guide in guides"
+            :key="guide.id"
+            type="button"
+            :class="{ active: activeGuide?.id === guide.id }"
+            @click="activeGuideId = guide.id"
+          >{{ guide.name }}</button>
+        </div>
+      </div>
+
+      <div v-if="!activeGuide" class="card empty-state">暂无容器配置引导。</div>
+
+      <template v-else>
+        <div class="card">
+          <div class="card-head guide-title-head">
+            <div>
+              <h2>{{ activeGuide.name }}</h2>
+              <p class="muted">{{ activeGuide.role }}</p>
+            </div>
+            <div class="guide-doc-links">
+              <a
+                v-for="doc in activeGuide.officialDocs"
+                :key="doc.url"
+                :href="doc.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn mini"
+              >{{ doc.label }}</a>
+            </div>
+          </div>
+          <p>{{ activeGuide.summary }}</p>
+          <div class="guide-meta-grid">
+            <div><span>官方/当前镜像</span><strong class="mono">{{ activeGuide.officialImage }}</strong></div>
+            <div v-if="activeGuide.nasObservedImage"><span>NAS 实测镜像</span><strong class="mono">{{ activeGuide.nasObservedImage }}</strong></div>
+            <div><span>网络模式</span><strong>{{ activeGuide.network }}</strong></div>
+            <div><span>默认端口</span><strong class="mono">{{ activeGuide.defaultPorts.join('、') }}</strong></div>
+          </div>
+          <p v-if="activeGuide.nasObserved" class="guide-nas-note">{{ activeGuide.nasObserved }}</p>
+          <p v-if="activeGuide.sourceNote" class="warn-text">{{ activeGuide.sourceNote }}</p>
+        </div>
+
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-head"><h2>前置条件</h2></div>
+            <ul class="guide-list">
+              <li v-for="item in activeGuide.prerequisites" :key="item">{{ item }}</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>数据安全边界</h2></div>
+            <ul class="guide-list">
+              <li v-for="item in activeGuide.safety" :key="item">{{ item }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>明文配置字段</h2><span class="muted">示例值不是真实密钥；secret 字段只显示占位说明</span></div>
+          <div class="table-scroll">
+            <table class="data-table guide-field-table">
+              <thead><tr><th>字段</th><th>明文示例 / 填写值</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr v-for="field in activeGuide.fields" :key="field.label">
+                  <td><strong>{{ field.label }}</strong><span v-if="field.secret" class="guide-secret-badge">密钥/密码</span></td>
+                  <td class="mono guide-field-value">{{ field.value }}</td>
+                  <td>{{ field.note || '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>分步配置</h2></div>
+          <ol class="guide-steps">
+            <li v-for="step in activeGuide.steps" :key="step.title">
+              <h3>{{ step.title }}</h3>
+              <p>{{ step.detail }}</p>
+              <div v-if="step.code" class="guide-code-wrap">
+                <div class="guide-code-head">
+                  <span>配置片段</span>
+                  <button type="button" class="btn mini" @click="copyGuideCode(step.code)">复制</button>
+                </div>
+                <pre class="guide-code"><code>{{ step.code }}</code></pre>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>填入 MoviePilot 的联动映射</h2></div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>MP 字段</th><th>建议值</th><th>注意事项</th></tr></thead>
+              <tbody>
+                <tr v-for="mapping in activeGuide.mpMappings" :key="mapping.mpField">
+                  <td><strong>{{ mapping.mpField }}</strong><span v-if="mapping.secret" class="guide-secret-badge">密钥/密码</span></td>
+                  <td class="mono">{{ mapping.value }}</td>
+                  <td>{{ mapping.note }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>完成验证</h2></div>
+          <ul class="guide-list guide-check-list">
+            <li v-for="item in activeGuide.verification" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+      </template>
+    </template>
+
     <template v-else-if="tab === 'compose'">
       <div class="card">
         <div class="card-head"><h2>Compose 编排预览</h2></div>
@@ -728,10 +873,35 @@ function planPreviewJson(plan: MediaPlan): string {
 .yaml-preview { max-height: 360px; overflow: auto; background: var(--panel-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .impact-list { margin: 10px 0; padding-left: 20px; line-height: 1.7; }
 .plan-modal h3 { margin: 0 0 8px; }
+.guide-intro p { margin: 0; color: var(--muted); line-height: 1.75; font-size: 13px; }
+.guide-selector { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.guide-selector button { border: 1px solid var(--line); background: var(--panel-soft); color: var(--muted); border-radius: 999px; padding: 8px 13px; cursor: pointer; font-size: 13px; }
+.guide-selector button.active { color: #fff; background: var(--accent); border-color: var(--accent); }
+.guide-title-head { align-items: flex-start; }
+.guide-title-head h2 { margin-bottom: 4px; }
+.guide-doc-links { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.guide-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.guide-meta-grid div { background: var(--panel-soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; min-width: 0; }
+.guide-meta-grid span { color: var(--muted); font-size: 12px; }
+.guide-meta-grid strong { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.guide-nas-note { margin: 10px 0 0; background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.65; }
+.guide-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.65; font-size: 13px; }
+.guide-steps { margin: 0; padding-left: 22px; display: grid; gap: 16px; }
+.guide-steps h3 { margin: 0 0 6px; font-size: 14px; }
+.guide-steps p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 13px; }
+.guide-code-wrap { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.guide-code-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 10px; background: var(--panel-soft); color: var(--muted); font-size: 12px; }
+.guide-code { margin: 0; max-height: 320px; overflow: auto; padding: 12px; background: var(--panel); font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.guide-field-table td { vertical-align: top; }
+.guide-field-value { min-width: 220px; color: var(--text); }
+.guide-secret-badge { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: var(--panel-soft); color: var(--warn); border: 1px solid var(--line); font-size: 11px; font-weight: 600; }
+.guide-check-list li::marker { color: var(--ok); }
 @media (max-width: 980px) {
   .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .grid-two, .form-grid { grid-template-columns: 1fr; }
+  .grid-two, .form-grid, .guide-meta-grid { grid-template-columns: 1fr; }
   .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-title-head { flex-direction: column; }
+  .guide-doc-links { justify-content: flex-start; }
 }
 @media (max-width: 640px) {
   .page-head { flex-direction: column; }

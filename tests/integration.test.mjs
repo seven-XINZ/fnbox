@@ -301,6 +301,13 @@ test('联动媒体库 HTTP 路由：配置密文、扫描、预览、计划确�
   assert.ok(status.j.data.config);
   assert.ok(Array.isArray(status.j.data.containers));
 
+  const guides = await req('/api/v1/media-library/stack-guides');
+  assert.equal(guides.r.status, 200, JSON.stringify(guides.j));
+  assert.deepEqual(guides.j.data.guides.map((guide) => guide.id), [
+    'moviepilot', 'emby', 'qbittorrent', 'jackett', 'flaresolverr', 'subfinder-pro',
+  ]);
+  assert.ok(guides.j.data.guides.every((guide) => guide.steps.length > 0 && guide.mpMappings.length > 0));
+
   const configGet = await req('/api/v1/media-library/config');
   assert.equal(configGet.r.status, 200);
   assert.equal('apiKeySealed' in configGet.j.data.config.services.jellyfin, false);
