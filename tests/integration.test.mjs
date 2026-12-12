@@ -308,6 +308,15 @@ test('联动媒体库 HTTP 路由：配置密文、扫描、预览、计划确�
   ]);
   assert.ok(guides.j.data.guides.every((guide) => guide.steps.length > 0 && guide.mpMappings.length > 0));
 
+  const inspection = await req('/api/v1/media-library/stack-inspection');
+  assert.equal(inspection.r.status, 200, JSON.stringify(inspection.j));
+  assert.equal(inspection.j.data.readOnly, true);
+  assert.equal(inspection.j.data.containers.length, 6);
+  assert.equal(inspection.j.data.links.length, 5);
+  assert.ok(Array.isArray(inspection.j.data.findings));
+  assert.ok(inspection.j.data.boundary.length >= 3);
+  assert.ok(inspection.j.data.summary);
+
   const configGet = await req('/api/v1/media-library/config');
   assert.equal(configGet.r.status, 200);
   assert.equal('apiKeySealed' in configGet.j.data.config.services.jellyfin, false);

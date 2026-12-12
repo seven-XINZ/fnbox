@@ -151,7 +151,7 @@ wizard_admin_password=<至少 8 位>
 
 ### 从 1.4.2 升级到 1.5.0
 
-1.5.0 在联动媒体库新增“容器配置引导”，覆盖 MoviePilot V3、Emby、qBittorrent、Jackett、FlareSolverr、SubFinderPro 的端口、挂载、环境变量、首次初始化、MoviePilot 联动映射、验证步骤和数据安全边界。该视图只提供只读说明，不会自动启停容器、改写 Compose、移动媒体文件或清理字幕；真实密钥仍应在各服务控制台或 fnbox 加密配置中录入。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.5.0 FPK。
+1.5.0 在联动媒体库新增“联动巡检”和“容器配置引导”。联动巡检通过 Docker 只读列表与本机 TCP/HTTP GET 探测，展示 MoviePilot V3、Emby、qBittorrent、Jackett、FlareSolverr、SubFinderPro 的容器状态、端口、挂载、五条联动链路和媒体根一致性；它不读取容器环境变量、`user.db`、`app.env`、`settings.json` 或密钥，也不会启停容器、改写 Compose、移动媒体文件或清理字幕。容器配置引导覆盖六个容器的端口、挂载、环境变量、首次初始化、MoviePilot 联动映射、验证步骤和数据安全边界；真实密钥仍应在各服务控制台或 fnbox 加密配置中录入。升级前先备份 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`，再在应用中心手动安装对应架构的 1.5.0 FPK。
 
 ### 从 1.4.1 升级到 1.4.2
 

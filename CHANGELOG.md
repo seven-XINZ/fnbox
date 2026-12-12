@@ -10,6 +10,14 @@
 - 所有引导均为静态说明，不自动启动/停止容器、不写 Compose、不移动媒体文件、不清理字幕；真实密码、API Key、Token、Cookie 仍通过 fnbox 加密配置或各服务控制台录入，普通 GET 不返回真实密钥。
 - 新增引导领域单元测试、HTTP 集成测试和前端契约断言；补充 README 升级说明与本地验收文档。
 
+### MoviePilot 联动栈只读巡检
+
+- 联动媒体库新增“联动巡检”视图与 `GET /api/v1/media-library/stack-inspection` 管理员只读接口，覆盖 MoviePilot V3、Emby、qBittorrent、Jackett、FlareSolverr、SubFinderPro 六个容器。
+- 巡检只读取 Docker `/containers/json?all=1` 元数据，并对本机候选端口执行 TCP/HTTP GET 探测；不读取容器环境变量、`user.db`、`app.env`、`settings.json`、qBittorrent.conf 或任何密钥。
+- 输出容器匹配/运行/缺失、发布端口、挂载、五条联动链路状态、媒体根一致性检查、警告/异常发现和安全边界；Docker Socket 不可用时整页降级为可读的权限/引擎提示。
+- 前端新增链路状态表、巡检发现、容器与挂载明细和安全边界；OpenAPI 新增 `MediaStackInspection` 等 schema，补充单元、HTTP 集成和契约测试，完整 `npm test` 131/131 通过。
+- 巡检不启动/停止容器、不写 Compose、不移动媒体文件、不清理字幕或数据库；端口可达只代表网络层可连接，不代表 MoviePilot 内已完成凭据和路径映射。
+
 ## 1.4.2 — 2026-12-12
 
 ### 媒体镜像第三方可选目录

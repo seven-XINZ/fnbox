@@ -758,6 +758,119 @@
           "guides": { "type": "array", "items": { "$ref": "#/components/schemas/MediaStackGuide" } }
         }
       },
+      "MediaStackInspectionFinding": {
+        "type": "object",
+        "required": ["id", "level", "code", "title", "detail", "serviceIds"],
+        "properties": {
+          "id": { "type": "string" },
+          "level": { "type": "string", "enum": ["ok", "warn", "bad", "info"] },
+          "code": { "type": "string" },
+          "title": { "type": "string" },
+          "detail": { "type": "string" },
+          "serviceIds": { "type": "array", "items": { "type": "string" } },
+          "suggestion": { "type": "string" }
+        }
+      },
+      "MediaStackInspectionPort": {
+        "type": "object",
+        "required": ["hostIp", "hostPort", "containerPort", "proto"],
+        "properties": {
+          "hostIp": { "type": "string" },
+          "hostPort": { "type": "integer" },
+          "containerPort": { "type": "integer" },
+          "proto": { "type": "string" }
+        }
+      },
+      "MediaStackInspectionMount": {
+        "type": "object",
+        "required": ["source", "destination", "mode", "rw"],
+        "properties": {
+          "source": { "type": "string" },
+          "destination": { "type": "string" },
+          "mode": { "type": "string" },
+          "rw": { "type": "boolean" }
+        }
+      },
+      "MediaStackEndpointProbe": {
+        "type": "object",
+        "required": ["host", "port", "reachable"],
+        "properties": {
+          "host": { "type": "string" },
+          "port": { "type": "integer" },
+          "reachable": { "type": "boolean" },
+          "httpStatus": { "type": "integer" },
+          "error": { "type": "string" }
+        }
+      },
+      "MediaStackInspectionContainer": {
+        "type": "object",
+        "required": ["expectedId", "expectedName", "matched", "id", "name", "image", "state", "status", "networkMode", "expectedPorts", "ports", "mounts", "findings"],
+        "properties": {
+          "expectedId": { "type": "string" },
+          "expectedName": { "type": "string" },
+          "matched": { "type": "boolean" },
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "image": { "type": "string" },
+          "state": { "type": "string" },
+          "status": { "type": "string" },
+          "networkMode": { "type": "string" },
+          "expectedPorts": { "type": "array", "items": { "type": "integer" } },
+          "ports": { "type": "array", "items": { "$ref": "#/components/schemas/MediaStackInspectionPort" } },
+          "mounts": { "type": "array", "items": { "$ref": "#/components/schemas/MediaStackInspectionMount" } },
+          "probe": { "$ref": "#/components/schemas/MediaStackEndpointProbe" },
+          "findings": { "type": "array", "items": { "$ref": "#/components/schemas/MediaStackInspectionFinding" } }
+        }
+      },
+      "MediaStackInspectionLink": {
+        "type": "object",
+        "required": ["id", "label", "from", "to", "expectedUrl", "status", "detail"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "expectedUrl": { "type": "string" },
+          "status": { "type": "string", "enum": ["ok", "warn", "bad", "unknown"] },
+          "detail": { "type": "string" },
+          "probe": { "$ref": "#/components/schemas/MediaStackEndpointProbe" }
+        }
+      },
+      "MediaStackInspectionSummary": {
+        "type": "object",
+        "required": ["total", "matched", "running", "stopped", "missing", "reachableEndpoints", "totalEndpoints", "linksOk", "linksWarn", "linksBad", "ok", "warn", "bad"],
+        "properties": {
+          "total": { "type": "integer" },
+          "matched": { "type": "integer" },
+          "running": { "type": "integer" },
+          "stopped": { "type": "integer" },
+          "missing": { "type": "integer" },
+          "reachableEndpoints": { "type": "integer" },
+          "totalEndpoints": { "type": "integer" },
+          "linksOk": { "type": "integer" },
+          "linksWarn": { "type": "integer" },
+          "linksBad": { "type": "integer" },
+          "ok": { "type": "integer" },
+          "warn": { "type": "integer" },
+          "bad": { "type": "integer" }
+        }
+      },
+      "MediaStackInspection": {
+        "type": "object",
+        "required": ["generatedAt", "readOnly", "dockerAvailable", "dockerSocket", "containers", "links", "findings", "summary", "boundary"],
+        "properties": {
+          "generatedAt": { "type": "string", "format": "date-time" },
+          "readOnly": { "type": "boolean", "enum": [true] },
+          "dockerAvailable": { "type": "boolean" },
+          "dockerSocket": { "type": "string" },
+          "dockerError": { "type": "string" },
+          "containers": { "type": "array", "items": { "$ref": "#/components/schemas/MediaStackInspectionContainer" } },
+          "links": { "type": "array", "items": { "$ref": "#/components/schemas/MediaStackInspectionLink" } },
+          "findings": { "type": "array", "items": { "$ref": "#/components/schemas/MediaStackInspectionFinding" } },
+          "summary": { "$ref": "#/components/schemas/MediaStackInspectionSummary" },
+          "boundary": { "type": "array", "items": { "type": "string" } }
+        }
+      },
       "MediaComposePreview": {
         "type": "object",
         "required": ["generatedAt", "project", "composeDir", "composeYaml", "services", "checks", "warnings"],
@@ -826,6 +939,18 @@
         "security": [{ "gateway": [] }],
         "responses": {
           "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaStackGuidesResponse" } } } },
+          "401": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/v1/media-library/stack-inspection": {
+      "get": {
+        "tags": ["media-library"],
+        "summary": "只读巡检 MoviePilot 联动栈容器、挂载与链路端口",
+        "security": [{ "gateway": [] }],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaStackInspection" } } } },
           "401": { "$ref": "#/components/responses/ErrorResponse" },
           "403": { "$ref": "#/components/responses/ErrorResponse" }
         }

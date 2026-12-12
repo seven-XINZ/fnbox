@@ -7,6 +7,7 @@ import {
   applyMediaPlan,
   createMediaPlan,
   fetchMediaStackGuides,
+  fetchMediaStackInspection,
   fetchMediaStatus,
   listMediaPlans,
   previewMediaCompose,
@@ -20,15 +21,17 @@ import {
   type MediaScanResult,
   type MediaServiceKind,
   type MediaStackGuide,
+  type MediaStackInspection,
   type MediaComposePreview,
 } from '../api/media-library';
 
 const ui = useUiStore();
-const tab = ref<'overview' | 'paths' | 'services' | 'guides' | 'compose' | 'plans'>('overview');
+const tab = ref<'overview' | 'inspection' | 'paths' | 'services' | 'guides' | 'compose' | 'plans'>('overview');
 const loading = ref(false);
 const error = ref('');
 const status = ref<MediaLibrarySnapshot | null>(null);
 const guides = ref<MediaStackGuide[]>([]);
+const inspection = ref<MediaStackInspection | null>(null);
 const activeGuideId = ref<string>('moviepilot');
 const plans = ref<MediaPlan[]>([]);
 const scanResult = ref<MediaScanResult | null>(null);
@@ -142,14 +145,16 @@ async function load(silent = false): Promise<void> {
   if (!silent) loading.value = true;
   error.value = '';
   try {
-    const [snapshot, planResult, guideResult] = await Promise.all([
+    const [snapshot, planResult, guideResult, inspectionResult] = await Promise.all([
       fetchMediaStatus(),
       listMediaPlans(),
       fetchMediaStackGuides(),
+      fetchMediaStackInspection(),
     ]);
     status.value = snapshot;
     plans.value = planResult.plans;
     guides.value = guideResult.guides;
+    inspection.value = inspectionResult;
     if (!guides.value.some((guide) => guide.id === activeGuideId.value)) {
       activeGuideId.value = guides.value[0]?.id ?? 'moviepilot';
     }
@@ -195,7 +200,18 @@ function formatBytes(bytes: number): string {
 }
 
 function checkClass(level: string): string {
-  return level === 'ok' ? 'ok' : level === 'warn' ? 'warn' : 'bad';
+  return level === 'ok' ? 'ok' : level === 'warn' ? 'warn' : level === 'info' ? 'ok' : 'bad';
+}
+
+function linkStatusClass(status: string): string {
+  return status === 'ok' ? 'ok' : status === 'warn' ? 'warn' : status === 'bad' ? 'bad' : 'warn';
+}
+
+function linkStatusLabel(status: string): string {
+  if (status === 'ok') return '可达';
+  if (status === 'warn') return '警告';
+  if (status === 'bad') return '异常';
+  return '未知';
 }
 
 function planStateClass(state: string): string {
@@ -433,6 +449,7 @@ function planPreviewJson(plan: MediaPlan): string {
 
     <nav class="tab-bar" aria-label="媒体库视图">
       <button :class="{ active: tab === 'overview' }" @click="tab = 'overview'">联动总览</button>
+      <button :class="{ active: tab === 'inspection' }" @click="tab = 'inspection'">联动巡检</button>
       <button :class="{ active: tab === 'paths' }" @click="tab = 'paths'">目录与硬链接</button>
       <button :class="{ active: tab === 'services' }" @click="tab = 'services'">媒体服务</button>
       <button :class="{ active: tab === 'guides' }" @click="tab = 'guides'">容器配置引导</button>
@@ -504,6 +521,90 @@ function planPreviewJson(plan: MediaPlan): string {
             </tr>
           </tbody>
         </table>
+      </div>
+    </template>
+
+    <template v-else-if="tab === 'inspection'">
+      <div class="stat-grid inspection-stat-grid">
+        <div class="stat-card"><b>{{ inspection?.summary.matched ?? 0 }}/{{ inspection?.summary.total ?? 6 }}</b><span>容器匹配</span></div>
+        <div class="stat-card"><b>{{ inspection?.summary.running ?? 0 }}</b><span>运行中</span></div>
+        <div class="stat-card warn"><b>{{ inspection?.summary.stopped ?? 0 }}</b><span>未运行</span></div>
+        <div class="stat-card bad"><b>{{ inspection?.summary.missing ?? 0 }}</b><span>缺失</span></div>
+        <div class="stat-card"><b>{{ inspection?.summary.reachableEndpoints ?? 0 }}/{{ inspection?.summary.totalEndpoints ?? 0 }}</b><span>可达端口</span></div>
+        <div class="stat-card warn"><b>{{ inspection?.summary.linksOk ?? 0 }}/{{ inspection?.summary.linksWarn ?? 0 }}/{{ inspection?.summary.linksBad ?? 0 }}</b><span>链路 正常/警告/异常</span></div>
+      </div>
+
+      <div v-if="inspection && !inspection.dockerAvailable" class="error-card">
+        Docker Socket 不可用：{{ inspection.dockerError || '请检查 docker.sock 权限与 Docker 引擎状态。' }}
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>联动链路</h2><span class="muted">只读 TCP/HTTP 探测，不读取 MP 配置或密钥</span></div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>链路</th><th>状态</th><th>预期地址</th><th>探测详情</th></tr></thead>
+            <tbody>
+              <tr v-for="link in inspection?.links ?? []" :key="link.id">
+                <td>{{ link.label }}</td>
+                <td><span class="state-pill" :class="linkStatusClass(link.status)">{{ linkStatusLabel(link.status) }}</span></td>
+                <td class="mono">{{ link.expectedUrl }}</td>
+                <td>{{ link.detail }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>巡检发现</h2><span class="muted">{{ inspection?.summary.warn ?? 0 }} 警告 / {{ inspection?.summary.bad ?? 0 }} 异常</span></div>
+        <div v-if="!inspection?.findings.length" class="empty-state">暂无巡检发现。</div>
+        <div v-for="finding in inspection?.findings ?? []" :key="finding.id" class="check-row">
+          <span class="state-pill" :class="checkClass(finding.level)">{{ finding.level.toUpperCase() }}</span>
+          <div>
+            <strong>{{ finding.title }}</strong>
+            <p>{{ finding.detail }}</p>
+            <p v-if="finding.suggestion" class="muted">建议：{{ finding.suggestion }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>容器与挂载</h2><span class="muted">仅展示 Docker 列表元数据，不展示环境变量</span></div>
+        <div v-for="container in inspection?.containers ?? []" :key="container.expectedId" class="inspection-container">
+          <div class="inspection-container-head">
+            <strong>{{ container.expectedName }}</strong>
+            <span class="state-pill" :class="container.state === 'running' ? 'ok' : container.matched ? 'warn' : 'bad'">{{ container.matched ? container.state : '缺失' }}</span>
+            <span class="mono">{{ container.image || '未匹配镜像' }}</span>
+            <span class="muted">{{ container.networkMode || '—' }}</span>
+          </div>
+          <p class="muted inspection-probe-line">
+            端口：{{ container.ports.map((p) => `${p.hostIp}:${p.hostPort}->${p.containerPort}/${p.proto}`).join('、') || '无发布端口' }}；
+            探测：{{ container.probe ? `${container.probe.host}:${container.probe.port} ${container.probe.reachable ? '可达' : '不可达'}${container.probe.httpStatus ? ` HTTP ${container.probe.httpStatus}` : ''}` : '未探测' }}
+          </p>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>容器路径</th><th>宿主来源</th><th>模式</th></tr></thead>
+              <tbody>
+                <tr v-for="mount in container.mounts" :key="`${mount.source}-${mount.destination}`">
+                  <td class="mono">{{ mount.destination }}</td>
+                  <td class="mono">{{ mount.source }}</td>
+                  <td>{{ mount.mode }} / {{ mount.rw ? 'rw' : 'ro' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-for="finding in container.findings" :key="finding.id" class="check-row">
+            <span class="state-pill" :class="checkClass(finding.level)">{{ finding.level.toUpperCase() }}</span>
+            <div><strong>{{ finding.title }}</strong><p>{{ finding.detail }}</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>安全边界</h2></div>
+        <ul class="inspection-boundary">
+          <li v-for="item in inspection?.boundary ?? []" :key="item">{{ item }}</li>
+        </ul>
       </div>
     </template>
 
@@ -896,6 +997,10 @@ function planPreviewJson(plan: MediaPlan): string {
 .guide-field-value { min-width: 220px; color: var(--text); }
 .guide-secret-badge { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: var(--panel-soft); color: var(--warn); border: 1px solid var(--line); font-size: 11px; font-weight: 600; }
 .guide-check-list li::marker { color: var(--ok); }
+.inspection-container { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; background: var(--panel-soft); }
+.inspection-container-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.inspection-probe-line { margin: 0 0 10px; }
+.inspection-boundary { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); line-height: 1.6; }
 @media (max-width: 980px) {
   .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid-two, .form-grid, .guide-meta-grid { grid-template-columns: 1fr; }

@@ -193,6 +193,95 @@ export interface MediaStackGuide {
   safety: string[];
 }
 
+export interface MediaStackInspectionFinding {
+  id: string;
+  level: 'ok' | 'warn' | 'bad' | 'info';
+  code: string;
+  title: string;
+  detail: string;
+  serviceIds: string[];
+  suggestion?: string;
+}
+
+export interface MediaStackInspectionMount {
+  source: string;
+  destination: string;
+  mode: string;
+  rw: boolean;
+}
+
+export interface MediaStackInspectionPort {
+  hostIp: string;
+  hostPort: number;
+  containerPort: number;
+  proto: string;
+}
+
+export interface MediaStackEndpointProbe {
+  host: string;
+  port: number;
+  reachable: boolean;
+  httpStatus?: number;
+  error?: string;
+}
+
+export interface MediaStackInspectionContainer {
+  expectedId: string;
+  expectedName: string;
+  matched: boolean;
+  id: string;
+  name: string;
+  image: string;
+  state: string;
+  status: string;
+  networkMode: string;
+  expectedPorts: number[];
+  ports: MediaStackInspectionPort[];
+  mounts: MediaStackInspectionMount[];
+  probe?: MediaStackEndpointProbe;
+  findings: MediaStackInspectionFinding[];
+}
+
+export interface MediaStackInspectionLink {
+  id: string;
+  label: string;
+  from: string;
+  to: string;
+  expectedUrl: string;
+  status: 'ok' | 'warn' | 'bad' | 'unknown';
+  detail: string;
+  probe?: MediaStackEndpointProbe;
+}
+
+export interface MediaStackInspectionSummary {
+  total: number;
+  matched: number;
+  running: number;
+  stopped: number;
+  missing: number;
+  reachableEndpoints: number;
+  totalEndpoints: number;
+  linksOk: number;
+  linksWarn: number;
+  linksBad: number;
+  ok: number;
+  warn: number;
+  bad: number;
+}
+
+export interface MediaStackInspection {
+  generatedAt: string;
+  readOnly: true;
+  dockerAvailable: boolean;
+  dockerSocket: string;
+  dockerError?: string;
+  containers: MediaStackInspectionContainer[];
+  links: MediaStackInspectionLink[];
+  findings: MediaStackInspectionFinding[];
+  summary: MediaStackInspectionSummary;
+  boundary: string[];
+}
+
 export function fetchMediaStatus(): Promise<MediaLibrarySnapshot> {
   return api('/api/v1/media-library/status');
 }
@@ -203,6 +292,10 @@ export function fetchMediaConfig(): Promise<{ config: MediaLibraryConfig }> {
 
 export function fetchMediaStackGuides(): Promise<{ guides: MediaStackGuide[] }> {
   return api('/api/v1/media-library/stack-guides');
+}
+
+export function fetchMediaStackInspection(): Promise<MediaStackInspection> {
+  return api('/api/v1/media-library/stack-inspection');
 }
 
 export function saveMediaConfig(config: unknown): Promise<{ config: MediaLibraryConfig }> {

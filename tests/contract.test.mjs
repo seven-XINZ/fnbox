@@ -152,6 +152,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
   const expected = [
     ['/api/v1/media-library/status', ['get']],
     ['/api/v1/media-library/stack-guides', ['get']],
+    ['/api/v1/media-library/stack-inspection', ['get']],
     ['/api/v1/media-library/config', ['get', 'put']],
     ['/api/v1/media-library/config/reveal', ['post']],
     ['/api/v1/media-library/scan', ['post']],
@@ -163,7 +164,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
     assert.ok(spec.paths[path], `缺少 OpenAPI 路径 ${path}`);
     for (const method of methods) assert.ok(spec.paths[path][method], `缺少 ${method} ${path}`);
   }
-  for (const schema of ['MediaLibraryConfig', 'MediaLibrarySnapshot', 'MediaStackGuide', 'MediaStackGuidesResponse', 'MediaComposePreview', 'MediaLibraryPlan', 'MediaApiKeyReveal', 'MediaImageOption', 'MediaServiceCatalogItem']) {
+  for (const schema of ['MediaLibraryConfig', 'MediaLibrarySnapshot', 'MediaStackGuide', 'MediaStackGuidesResponse', 'MediaStackInspection', 'MediaStackInspectionContainer', 'MediaStackInspectionLink', 'MediaStackInspectionSummary', 'MediaStackInspectionFinding', 'MediaStackInspectionPort', 'MediaStackInspectionMount', 'MediaStackEndpointProbe', 'MediaComposePreview', 'MediaLibraryPlan', 'MediaApiKeyReveal', 'MediaImageOption', 'MediaServiceCatalogItem']) {
     assert.ok(spec.components.schemas[schema], `缺少 schema ${schema}`);
   }
 
@@ -171,6 +172,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
   for (const route of [
     '/api/v1/media-library/status',
     '/api/v1/media-library/stack-guides',
+    '/api/v1/media-library/stack-inspection',
     '/api/v1/media-library/config',
     '/api/v1/media-library/config/reveal',
     '/api/v1/media-library/scan',
@@ -181,16 +183,17 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
 
   const page = fs.readFileSync('web/src/pages/MediaLibraryPage.vue', 'utf8');
   for (const token of [
-    '联动总览', '目录与硬链接', '媒体服务', '容器配置引导', 'Compose 编排', '操作记录',
+    '联动总览', '联动巡检', '目录与硬链接', '媒体服务', '容器配置引导', 'Compose 编排', '操作记录',
     'APPLY', 'YES', 'MediaLibraryPage', '硬链接联动预览', '库扫描',
     'toggleApiKey', 'eye-btn', '查看 API Key',
     'imageOptions', 'datalist', 'media-image-options-', 'imageSourceLabel',
     'activeGuide', 'copyGuideCode', '明文配置字段', '分步配置', '填入 MoviePilot 的联动映射',
+    'fetchMediaStackInspection', '联动链路', '巡检发现', '容器与挂载', '安全边界',
   ]) assert.ok(page.includes(token), `媒体库页面缺少 ${token}`);
 
   const api = fs.readFileSync('web/src/api/media-library.ts', 'utf8');
   for (const fn of [
-    'fetchMediaStatus', 'fetchMediaStackGuides', 'fetchMediaConfig', 'saveMediaConfig', 'revealMediaApiKey', 'scanMediaLibrary',
+    'fetchMediaStatus', 'fetchMediaStackGuides', 'fetchMediaStackInspection', 'fetchMediaConfig', 'saveMediaConfig', 'revealMediaApiKey', 'scanMediaLibrary',
     'previewMediaCompose', 'listMediaPlans', 'createMediaPlan', 'applyMediaPlan',
   ]) assert.ok(api.includes(fn), `媒体库前端 API 缺少 ${fn}`);
   assert.ok(api.includes('MediaImageOption') && api.includes('MediaServiceCatalogItem'), '媒体库前端 API 缺少镜像目录类型');
