@@ -1072,14 +1072,16 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
 
   if (pathname === '/api/v1/dashboard/live' && method === 'GET') { ok(res, await getDashboardLive()); return; }
   const page = pathname.match(/^\/api\/v1\/pages\/([^/]+)$/);
-  if (page && method === 'GET') { const proto = String(req.headers['x-forwarded-proto'] ?? ((req.socket as { encrypted?: boolean }).encrypted ? 'https' : 'http')).split(',')[0]?.trim(); url.searchParams.set('origin', `${proto}://${String(req.headers.host ?? '')}`); const d = await getPage(decodeURIComponent(page[1]!), p.uid, url.searchParams); if (!d) throw new AppError('FNBOX_NOT_FOUND','页面不存在','检查页面 id'); ok(res, d); return; }
-  if (pathname === '/api/v1/logs/search') {
+  if (page && method === 'GET') { const proto = String(req.headers['x-forwarded-proto'] ?? ((req.socket as { encrypted?: boolean }).encrypted ? 'https' : 'http')).split(',')[0]?.trim(); url.searchParams.set('origin', `${proto}://${String(req.headers.host ?? '')}`); if (page[1] === 'audit') requireAdmin(p); const d = await getPage(decodeURIComponent(page[1]!), p.uid, url.searchParams); if (!d) throw new AppError('FNBOX_NOT_FOUND','页面不存在','检查页面 id'); ok(res, d); return; }
+  if (pathname === '/api/v1/logs/search' && method === 'GET') {
     const q = (url.searchParams.get('q') ?? '').toLowerCase(); const src = url.searchParams.get('source') ?? 'events';
     if (!['events','audit','changes'].includes(src)) throw new AppError('FNBOX_BAD_REQUEST','未知日志来源','source=events|audit|changes');
+    if (src !== 'events') requireAdmin(p);
     const files = listJsonlFiles(src); const rows = files.flatMap((f) => readJsonl<Record<string, unknown>>(dataPath(src, f), 200)).filter((x) => !q || JSON.stringify(x).toLowerCase().includes(q));
     ok(res, rows.slice(-200).reverse()); return;
   }
   if (pathname === '/api/v1/audit/export' && method === 'GET') {
+    requireAdmin(p);
     const rows = listJsonlFiles('audit').flatMap((f) => readJsonl<Record<string, unknown>>(dataPath('audit', f), 500));
     send(res, 200, { ok: true, data: rows }, { 'content-type': 'application/json; charset=utf-8' }); return;
   }

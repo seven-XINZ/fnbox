@@ -134,3 +134,57 @@
 > 本节由全新独立验收代理 B2 在实施完成后的第 6 步独立验收时追加；实施代理不代笔。
 
 （待 B2 填写：17 行逐条结论、RG 回归计数、证据日志、最终总结论与合规声明。）
+
+## 3. 第 4 步矩阵复审（C3 修订回复审，全新验收代理 B3，2026-12-13）
+
+> 本节为 C3 修订回复审（按任务书指定标题追加于文件末尾）；上方脚手架“## 3. 第 6 步独立验收（全新独立验收代理 B2，待追加）”为第 6 步占位，保留不动。本轮仍属第 4 步矩阵复审，未实施代码、未执行第 6 步验收。
+
+### 3.1 元信息
+
+| 项 | 内容 |
+|---|---|
+| 复审代理 | 全新独立验收代理 B3（初审代理，未参与 IMP-002 矩阵编写与实施） |
+| 时间 | 2026-12-13 17:07 +08:00（Asia/Shanghai） |
+| 仓库/分支 | `/home/user/Doubao/chats/90371666548994/fnbox-v2`，分支 `ai/improve-imp-002` |
+| C3 提交 | `67f737e044c5d435685c5ff5371067730677fa09`（docs(imp-002) 按 B3 复审修订矩阵），父提交 C2=`253d845`；本地未 push |
+| C3 改动面 | 仅 `ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`、`IMPROVEMENTS.md`、`PROGRESS.md`（+159/-35）；`git diff --stat 253d845..67f737e -- src web tests package.json package-lock.json` 为空，**本轮修订未改代码/测试/依赖**；工作区无已跟踪文件修改（仅未跟踪 `docs/assets/task-b-nas-*.png`） |
+| 复审对象 | C3 版 `ACCEPTANCE.md`（18 数据行，全“未开始”）+ 本报告第 2 节初审结论 + PROGRESS 第 6 轮第六节/IMPROVEMENTS IMP-002 行 |
+
+### 3.2 总结论
+
+# **【通过】**
+
+初审阻塞项 **M4-01、M4-02 均已闭环且机器可判定**，非阻塞建议 **N-01~N-05 全部合理吸收**；全矩阵格式门禁、安全覆盖、回归完整性、范围最小化与可实施性复核通过，**无遗留必须修改项（无 M5）**。**可进入第 5 步实施**（实施代理 A：改 `src/server.ts` 授权 + logs/search method 守卫、追加集成测试，自检后置“待验收”），实施完成后进入第 6 步由全新 B2 独立验收。
+
+### 3.3 M4/N 闭环核验表
+
+| 项 | 初审要求 | C3 落点（AC/行号） | 复核结论 |
+|---|---|---|---|
+| M4-01 pages/audit 并行路径 | 确定纳入、删除“不适用”退路；非管理员 403 无区块/敏感字段，管理员 200 两区块；id 级精确回归 logs/map/dashboard/access；AC-SEC-001/007 无条件含该端点；AC-001 写明 getPage 前前置 requireAdmin、授权先于读文件；AC-002 消除 web 按钮矛盾 | AC-SEC-006（`ACCEPTANCE.md:44`）三态 + 四普通页 id 级回归；AC-SEC-001（`:39`）步骤 1 无条件含 `/api/v1/pages/audit`；AC-SEC-007（`:45`）步骤 1 无条件含 + 步骤 3 授权位置代码审查；AC-001（`:37`）步骤 3 明确 `server.ts:1074-1075` 调 `getPage` 前对 `page[1]==='audit'` 前置 `requireAdmin(p)`、先于 `probe(uid)` 与 `pages.ts:901-902` 读文件、不得在 getPage 内事后过滤；AC-002（`:38`）web/ 零 diff、后端 403 兜底、UX 归 IMP-006 | **闭环通过**。Grep 确认“不适用”仅存于状态词（`:3`）与“无‘不适用’退路”声明（`:17,:30,:44`），无任何 AC 行以“不适用”收口；非管理员断言含区块标题缺失 + `prevHash/hash/actor/action/target/before/after/planId/deviceUser` 敏感键 + marker + `j.data` 无 sections，管理员按 getPage 实际 `sections`/type=table/title 断言两区块（不硬编码行数）；logs/map/dashboard/access 四页 200 证明非一刀切。 |
+| M4-02 events 源隔离 | tmp 播种 evt/audit/change 三 marker；events 200 且每条无敏感键、响应不含 audit/changes marker；非管理员 audit/changes 403 无 marker；管理员三源 200；未知 source 400；第二节锁定决策与 `...data` 残余风险/未来重审条件 | AC-SEC-004（`:42`）完整播种与三态断言；矩阵第二节（`:28`）决策锁定 | **闭环通过**。播种路径明确（`tmp/var/events|audit|changes/YYYY-MM-DD.jsonl`，marker 带 pid，audit 行字段按 `store.ts:47-50`、hash 64hex，changes 按 `:54-56`，after 清理）；events 负向断言覆盖敏感键集合与两类 marker 缺失，管理员 events 同样无敏感键/marker，非管理员 audit/changes 403 不含 marker、管理员 200 含 marker（交叉 AC-SEC-005），未知 source 400，空目录 `[]` 合法不伪造；第二节写明 `store.ts:61` `...data` 残余风险与“未来出现含 actor/路径/密钥/快照写入方即重审改管理员/细粒度”条件，实施不得自行放宽/收紧。 |
+| N-01 web 按钮隐藏措辞矛盾 | AC-002 消除“本轮隐藏按钮”与“归 IMP-006”矛盾 | AC-002（`:38`）明确 web/ 零 diff、本轮不做按钮隐藏/`router.beforeEach`/403 空态（归 IMP-006），`pages.ts:827` 仅 href 链接、目标端点已保护、本轮不服务端隐藏（若隐藏须改 pages.ts 另立 AC） | **采纳通过**。 |
+| N-02 人工浏览器步骤 | 删除/自动化 AC-002 步骤 4 人工确认 | AC-002（`:38`）步骤 4 改为“管理员 200 流程由 AC-SEC-005 自动化断言覆盖（不做人工浏览器步骤）” | **采纳通过**。 |
+| N-03 证据退出码/关键输出 | 每条证据含命令/退出码/关键输出/日志路径 | 证据约定（`:8`）新增“退出码”硬性要求；脚本核验 18 行证据列均含 `tests/reports/imp-002-<ID>.log` 与“退出码/exit”字样，AC-SEC/RG 行预期列含状态码/计数/marker 等关键输出 | **采纳通过**。 |
+| N-04 logs/search method 守卫 | 记录或加固非 GET 行为，不削弱安全 | 新增 AC-SEC-009（`:47`）：管理员 `POST /api/v1/logs/search` → 404 `FNBOX_NOT_FOUND`、`!Array.isArray(j.data)`，GET events 仍 200；AC-001（`:37`）步骤 4 补 `&& method==='GET'`；源码事实（`:14,:20`）记录框架无统一 405、非 GET 落 `server.ts:1171` 404；明确“仅限 logs/search，不扩大到其他端点” | **合理吸收通过**。属同一端点最小方法收敛，独立 AC + diff 审查，无新依赖、不削弱安全；前端 `web/src/api/logs.ts:6-10` 仅 GET 无回归。 |
+| N-05 审计行数不硬编码 | AC-SEC-007 改前后恒等不变量，避免测试间漂移 | AC-SEC-007（`:45`）改为请求前后 `tmp/var/audit|changes/*.jsonl` 行数与 sha256 内容哈希恒等（不硬编码固定条数）；哈希链衔接/字段完整/planId/412 无成功 apply 等不变量由 IMP-001 RG-003 集成用例持续覆盖，本 AC 不重复硬编码 | **采纳通过**。 |
+
+### 3.4 全矩阵门禁复核（第 4 步时点）
+
+- **格式门禁**：脚本解析 `ACCEPTANCE.md` 得 **18 数据行**（AC-001、AC-002、AC-SEC-001~009、RG-001~007 = 2+9+7）；表头与每行均 **10 列**，无破坏表格的裸 ASCII 竖线；ID 唯一；状态分布 Counter 为 `{'未开始': 18}`（无通过/待验收/失败/阻塞）；证据列全空。
+- **命令真实性**：`test:unit`/`test:contract`/`test:integration`/`test:ui`/`typecheck`/`build`/`build:web`/`test` 均为 `package.json` 真实 scripts（初审已实测）；新增用例均追加到既有真实文件 `tests/integration.test.mjs`，无虚构脚本/文件；证据要求含命令、退出码、关键输出与 `tests/reports/imp-002-<ID>.log`（`tests/reports/` 可写、`*.log` 被 `.gitignore:11` 忽略）。
+- **回归完整性**：RG-001~007 独立成条（unit/contract/integration/ui/typecheck/build/npm test），每条独立日志与判定；RG-007 整体 `npm test` 仅作全量兜底，未以“整体通过”替代子功能判定；AC-SEC-008 覆盖 IMP-001 安全红线回归（CSRF、非管理员 403、路径遍历、哈希链、受控通道、降级）。
+- **范围与红线**：范围行（`:6`）与 AC-001 明确零新增依赖（`git diff --stat -- package.json package-lock.json` 为空）、不改审计写入/哈希链（`src/core/store.ts:39-51`）、CSRF（`src/core/identity.ts:72-86`）、路径校验（`src/core/fs-safe.ts`）、受控通道、能力降级；AC-SEC-008 列 `src/core/identity.ts`、`store.ts`、`fs-safe.ts`、`ssh-exec.ts`、`firewall.ts`、`restic-backup.ts` diff 为空，授权改动仅在 `src/server.ts`；web/ 零改动由 AC-002 验证。
+- **基线计数**：unit 115 个 `test(`（RG-001）、integration 既有 21 用例（RG-003，新增 IMP-002 用例追加）、security-static 5（AC-SEC-008）、contract 8 子测试含 35 页/8 组与 10 域 46 项（RG-002）、ui-audit U01~U29（RG-004），与 C3 矩阵预期一致。
+- **可实施性**：`tests/integration.test.mjs:19-26` `req()` 默认 `x-trim-isadmin:1`、`opt.headers` 覆盖范式经 `:535-553`（IMP-001 AC-SEC-004）验证可行；`src/config.ts:25` `DATA_DIR=env('TRIM_PKGVAR', cwd/var)`，before 钩子（`tests/integration.test.mjs:36`）固定 `TRIM_PKGVAR=tmp/var`，支撑 AC-SEC-004 marker 播种与 AC-SEC-007 目录快照；夹具 spawn 本地 `app/server/dist/index.js`、固定端口 18700+pid%100、tmp 隔离，不依赖本机 NAS/docker。
+- **C3 新增源码引用独立复核**：`src/domain/pages.ts:180-213` dashboard 仅读 summary/disk/containers/runChecks/recent/weather 与 `alerts.json`（`:185`），不读 audit/changes；`src/domain/pages.ts:909-915` access 为静态说明文本，不读 audit/changes；`src/server.ts:1171` 未匹配路由抛 `FNBOX_NOT_FOUND`（404），支撑 AC-SEC-009 非 GET 落 404 的确定性断言。
+
+### 3.5 遗留必须修改项
+
+无（无 M5）。矩阵第 4 步复审通过。
+
+### 3.6 合规声明
+
+- 未修改 `ACCEPTANCE.md`（仅 Read 与 python 只读解析）、任何源码、测试、`package.json`、`package-lock.json`；本轮唯一写入为本文件末尾第 3 节。
+- 未执行第 6 步验收命令（未运行 `npm test`/`test:integration`/`test:unit`/`test:contract`/`test:ui`/`typecheck`/`build`；仅使用 Read/Grep、只读 `git log/show/diff/status`、`python3` 解析矩阵与 `date`）。
+- 未 `git add/commit/push`，未安装任何依赖，未操作 NAS/SSH，未触碰未跟踪的 `docs/assets/task-b-nas-*.png`。
+- 下一步：可恢复 IMP-002 实施——第 5 步由实施代理 A 按 AC-001/AC-002/AC-SEC-001~009/RG-001~007 改 `src/server.ts`（audit/export 与 logs/search 敏感源 requireAdmin、pages/audit 在 getPage 前守卫、logs/search 限定 GET）并追加集成测试，自检通过后置“待验收”；第 6 步由全新独立验收代理 B2 逐条执行并出具报告。

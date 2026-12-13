@@ -404,3 +404,47 @@
   - N-05（AC-SEC-007 审计行数不得硬编码）：**采纳**，改为非管理员 403 请求前后 audit/changes 目录行数与 sha256 内容哈希恒等（零写入不变量），不硬编码固定条数；哈希链衔接/字段完整/目标 planId/412 无成功 apply 等不变量由 IMP-001 RG-003 集成用例持续覆盖，本 AC 不重复硬编码。
 - **矩阵变更**：17 行 → **18 行**（新增 AC-SEC-009 承接 N-04）；ID 清单 AC-001、AC-002、AC-SEC-001~009、RG-001~007；状态分布全“未开始”18/18，证据列空（第 4 步复审时点）；10 列、单元格无 ASCII 竖线、命令真实可复现、证据日志 `tests/reports/imp-002-<ID>.log`。
 - **提交与边界**：显式 `git add ACCEPTANCE.md ACCEPTANCE_REPORT.md PROGRESS.md IMPROVEMENTS.md`（`ACCEPTANCE_REPORT.md` 含 B3 第 2 节原文，原样提交不改写）；提交信息 `docs(imp-002): 按B3复审修订矩阵 补pages-audit授权与events源隔离断言`（hash 见最终回复 C3）。本轮**未改** `src/`、`tests/`、`web/`、`package.json`、`package-lock.json`；未安装依赖；未进入第 5 步实施；未 push；png 与 `tests/reports/*.log` 未提交。修订后停止，等待 B3 复审。
+
+## 第 7 轮 · IMP-002 第 5 步实施与自检（后端授权 + 集成测试，待 B4 第 6 步验收）
+
+- 时间：2026-12-13（Asia/Shanghai）；分支 `ai/improve-imp-002`，实施基线 HEAD=`67f737e`（C3，B3 第 3 节判【通过】0 必须修改项）。本轮严格按 C3 矩阵 18 行实施，**仅改 `src/server.ts` 与 `tests/integration.test.mjs`**；未改 `web/`、`scripts/`、`package.json`、`package-lock.json`、审计写入/哈希链/CSRF/路径校验/降级逻辑；零新增依赖。
+
+### 一、源码最小改动（`src/server.ts`，diff 见 `tests/reports/imp-002-AC-001-selfcheck.log`）
+
+1. `GET /api/v1/audit/export`（`:1082`）：handler 首行、读取审计文件**之前**加 `requireAdmin(p)`（复用 `src/core/identity.ts:101-103`，非管理员抛 403 `FNBOX_FORBIDDEN`）；既有 `{ok:true,data:rows}` 结构与 content-type 不变。
+2. `GET /api/v1/logs/search`（`:1076`）：路由条件补 `&& method === 'GET'`（N-04/AC-SEC-009，非 GET 不进入处理器，落 `server.ts:1171` 既有 404 `FNBOX_NOT_FOUND`）；source 白名单校验（`:1078`，未知 400）之后、`listJsonlFiles/readJsonl`（`:1079`）之前加 `if (src !== 'events') requireAdmin(p);`（audit/changes 仅管理员，events 对已认证用户开放）；events 默认值、q 过滤、`slice(-200).reverse()` 与返回结构不变。
+3. 通用 pages 路由（`:1074-1075`）：在调用 `getPage(...)` **之前**加 id 级守卫 `if (page[1] === 'audit') requireAdmin(p);`（M4-01/AC-SEC-006，授权先于 `probe`/读文件，不在 getPage 内事后过滤）；其余 page id（logs/map/dashboard/access 等）不拦截。
+4. 未改全局身份中间件（`server.ts:1181-1187` 未认证 `/api/` →401）、CSRF 中间件、`src/core/store.ts` 审计写入/哈希链、`fs-safe`、降级分支。
+
+### 二、新增集成用例（`tests/integration.test.mjs` 末尾追加 9 个，复用 req()/tmp/已启动服务，不新起服务、不改 before/after 夹具语义）
+
+| 用例（TAP ok 序号） | 映射 AC | 关键断言 |
+|---|---|---|
+| IMP-002 AC-SEC-001（ok 22） | AC-SEC-001 | 裸 fetch 对 audit/export、logs/search 三源、pages/audit 均 401 `FNBOX_UNAUTHORIZED`，无数据/sections |
+| IMP-002 AC-SEC-002（ok 23） | AC-SEC-002 | isadmin=0 对 audit/export、logs audit/changes 均 403 `FNBOX_FORBIDDEN`，data 非数组、无 prevHash |
+| IMP-002 AC-SEC-003（ok 24） | AC-SEC-003 | 管理员 export 与 logs 三源 200 数组；未知 source=bogus 400 `FNBOX_BAD_REQUEST` |
+| IMP-002 AC-SEC-005（ok 25） | AC-SEC-005 | export 26 行 ts/actor/action/hash(64hex)/prevHash 结构不变；logs 三源 ≤200 数组 |
+| IMP-002 AC-SEC-004（ok 26） | AC-SEC-004 | tmp 播种 evt/audit/change 三 marker；events 非管理员/管理员 200 且无敏感键、无异源 marker；audit/changes 非管理员 403 无 marker、管理员 200 含 marker；未知 source 400 |
+| IMP-002 AC-SEC-006（ok 27） | AC-SEC-006 | 非管理员 pages/audit 403 无两区块/敏感字段；管理员 200 含两 type=table 区块；logs/map/dashboard/access 非管理员均 200 |
+| IMP-002 AC-SEC-007（ok 28） | AC-SEC-007 | 4 个 403 请求前后 audit 27→27、changes 8→8，行数与 sha256 恒等（零写入，不硬编码条数） |
+| IMP-002 AC-SEC-008（ok 29） | AC-SEC-008 | 未认证 401、缺失 CSRF 403、非管理员 firewall 403、路径遍历 400 保持；IMP-001 21 用例随全量回归通过 |
+| IMP-002 AC-SEC-009（ok 30） | AC-SEC-009 | 管理员 POST logs/search=404 `FNBOX_NOT_FOUND` 无数组；GET events 仍 200 |
+
+- 播种实现：测试内 `fs.appendFileSync` 写 `tmp/var/events|audit|changes/<UTC日期>.jsonl`，marker 带 `process.pid`（`evt-marker-/audit-marker-/change-marker-<pid>`），audit 行字段按 `store.ts:47-50`（含 64hex hash）、changes 按 `store.ts:54-56`；tmp 随 `test.after` 清理，确定性、不依赖 NAS/docker/外网。
+
+### 三、自检命令与退出码/计数（日志在 `tests/reports/`，`*.log` 被 gitignore）
+
+- `npm run typecheck`：**exit 0**，error TS=0（`imp-002-RG-005-selfcheck.log`）。
+- `npm run build`：**exit 0**，`app/server/dist/index.js` 与 `app/server/public/` 产物生成（`imp-002-RG-006-build-selfcheck.log`）。
+- `npm run test:integration`：**exit 0**，`# tests 30 / # pass 30 / # fail 0`（IMP-001 21 + IMP-002 9；`imp-002-RG-003-selfcheck.log`）；AC-SEC-001~009 各有 `imp-002-AC-SEC-00<ID>-selfcheck.log`。
+- `npm run test:unit`：**exit 0**，`# tests 115 / # pass 115 / # fail 0`（`imp-002-RG-001-selfcheck.log`）。
+- `npm run test:ui`（AC-002）：**exit 0**，`FAIL: 0 / WARN: 0`、综合 100/100（`imp-002-AC-002-selfcheck.log`）；`npm run build:web` exit 0；`git diff --name-only -- web/` 为空。
+- AC-001 证据：`imp-002-AC-001-selfcheck.log`（typecheck/build 退出码、package.json/lock diff 为空、src/server.ts diff）。
+- 未单独运行 `test:contract`（RG-002）与全量 `npm test`（RG-007），按矩阵留待 B4 第 6 步独立执行；RG-001~007 在 ACCEPTANCE.md 保持“未开始”。
+
+### 四、AC 状态与边界
+
+- ACCEPTANCE.md：AC-001、AC-002、AC-SEC-001~009 共 **11 行置“待验收”**（证据列填 selfcheck 日志路径+命令/退出码/关键摘要，**未标“通过”**）；RG-001~007 保持“未开始”。
+- 遗留问题：无；9 个新增用例与 IMP-001 21 用例全部通过，无失败 AC。
+- 合规：未改 `web/`、`scripts/`、`package.json`、`package-lock.json`；零新增依赖；未 push；`docs/assets/task-b-nas-*.png` 与 `tests/reports/*.log` 未提交；`test.after` 已 kill 服务，`ss` 确认无 1870x 监听、无残留 `node app/server/dist/index.js` 进程。
+- 提交：显式 `git add src/server.ts tests/integration.test.mjs ACCEPTANCE.md ACCEPTANCE_REPORT.md PROGRESS.md IMPROVEMENTS.md`（ACCEPTANCE_REPORT.md 含 B3 第 3 节原文，一并提交不改写），提交信息 `feat(imp-002): 审计导出/日志搜索/pages-audit 管理员授权与GET守卫+集成测试`（hash 见最终回复 C4）。提交后停止，等待全新独立验收代理 B4 第 6 步。
