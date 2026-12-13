@@ -187,6 +187,6 @@ export function nativeDockerAction(
 ): Promise<unknown> {
   return api('/api/v1/native/action', {
     method: 'POST',
-    body: JSON.stringify({ action, params, confirm, adminPassword: 'session' })
+    body: JSON.stringify({ action, params, confirm })
   });
 }

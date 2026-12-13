@@ -889,3 +889,65 @@ test('IMP-002 AC-SEC-009：logs/search 非 GET 落 404 且不返回数据，GET 
   assert.ok(Array.isArray(get.j.data));
   console.log('[IMP-002 AC-SEC-009] POST logs/search=404 FNBOX_NOT_FOUND 无数据；GET events 仍 200 数组');
 });
+
+test('IMP-003 AC-SEC-003：fnpack 安装口令门默认关闭、播种后缺/错口令 403、正确口令越过且无下载副作用', async () => {
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const etcDir = path.join(tmp, 'etc');
+  const settingsFile = path.join(etcDir, 'settings.json');
+  const apply = (adminPassword) => req('/api/v1/appstore/fnpack-install/apply', {
+    method: 'POST',
+    body: JSON.stringify({ sourceId: 'imp-003-nonexistent-source', appKey: 'demo', version: '1.0.0', confirm: 'APPLY', adminPassword }),
+  }, csrf);
+  const listFpk = (dir) => {
+    const out = [];
+    const walk = (d) => {
+      let ents = [];
+      try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+      for (const e of ents) {
+        const f = path.join(d, e.name);
+        if (e.isDirectory()) walk(f);
+        else if (e.name.endsWith('.fpk')) out.push(f);
+      }
+    };
+    walk(dir);
+    return out;
+  };
+  const beforeFpk = listFpk(path.join(tmp, 'var'));
+  try {
+    // 1) 默认空哈希（删除播种文件）：任意口令都不得被口令门 403（因子默认关闭）；后续 preview 因无登记源失败。
+    fs.rmSync(settingsFile, { force: true });
+    const open = await apply('whatever');
+    assert.notEqual(open.r.status, 403, `空哈希默认关闭不应 403，实际 ${open.r.status}/${open.j.error?.code}`);
+    assert.notEqual(open.j.error?.code, 'FNBOX_FORBIDDEN');
+
+    // 2) 播种 legacy 64hex SHA-256 哈希（与 cmd/install_init 的 sha256sum 一致，verifyPassword 兼容旧格式）。
+    const correctHash = crypto.createHash('sha256').update('imp-003-correct').digest('hex');
+    fs.writeFileSync(settingsFile, JSON.stringify({ adminPasswordHash: correctHash }), { mode: 0o600 });
+    const sess2 = await req('/api/v1/session');
+    assert.equal(sess2.j.data.settings.adminPasswordHash, '••••••', '非空哈希应在 session 公开设置中掩码');
+
+    // 3) 缺口令与错误口令：均 403 FNBOX_FORBIDDEN、j.ok=false，且先于 preview/download。
+    const missing = await apply('');
+    assert.equal(missing.r.status, 403);
+    assert.equal(missing.j.error?.code, 'FNBOX_FORBIDDEN');
+    assert.equal(missing.j.ok, false);
+    const wrong = await apply('wrong-password');
+    assert.equal(wrong.r.status, 403);
+    assert.equal(wrong.j.error?.code, 'FNBOX_FORBIDDEN');
+    assert.equal(wrong.j.ok, false);
+
+    // 4) 正确口令越过口令门：不得为 403/FNBOX_FORBIDDEN（进入 preview 后因无登记源返回 4xx/5xx）。
+    const passed = await apply('imp-003-correct');
+    assert.notEqual(passed.r.status, 403, `正确口令应越过口令门，实际 ${passed.r.status}/${passed.j.error?.code}`);
+    assert.notEqual(passed.j.error?.code, 'FNBOX_FORBIDDEN');
+
+    // 5) 错/缺口令先于下载：tmp/var 不得新增任何 .fpk 落盘。
+    const afterFpk = listFpk(path.join(tmp, 'var'));
+    assert.deepEqual(afterFpk, beforeFpk, '口令门拒绝时不得产生 FPK 下载/安装副作用');
+
+    console.log(`[IMP-003 AC-SEC-003] 空哈希=${open.r.status}/${open.j.error?.code ?? 'ok'}；缺口令=${missing.r.status}；错口令=${wrong.r.status}；正确口令=${passed.r.status}/${passed.j.error?.code ?? 'ok'}；fpk 前后=${beforeFpk.length}/${afterFpk.length}`);
+  } finally {
+    fs.rmSync(settingsFile, { force: true });
+  }
+});

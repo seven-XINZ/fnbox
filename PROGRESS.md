@@ -487,3 +487,44 @@
 - 提交链（分支 `ai/improve-imp-002`，均本地未 push）：C2=`253d845ce62fe8ecbd004cd976015a117c1426bb`（第 0~3 步矩阵）→ C3=`67f737e044c5d435685c5ff5371067730677fa09`（B3 复审修订）→ C4=`16b93d2950e37959f9a6787acf146ba3d85707c8`（第 5 步实施+自检）→ **C5=本轮第 8 步闭环提交**。
 - 本地合并回基线（用户已原则批准，**禁止 push**）：`feat/fnbox-ai-batch`（HEAD=`0a84a6b`）此前不含 IMP-001（`git branch --contains 0f412a4` 仅 `ai/improve-imp-001`、`ai/improve-imp-002`），且 `0a84a6b` 即两 ai 分支的 merge-base、feat 无分叉提交；故先 `git merge --no-ff ai/improve-imp-001` 再 `git merge --no-ff ai/improve-imp-002` 到 `feat/fnbox-ai-batch`，预期无冲突；合并提交 hash 与 `git log --oneline -8`/`git status`/`git branch -vv` 见最终回复。
 - 本轮闭环**未改 B4 判定与证据**；未 push；`docs/assets/task-b-nas-*.png`（29 张未跟踪）与 `tests/reports/*.log`（gitignore，仅留盘）均未提交；未开始 IMP-003，等待下一步指令。
+
+---
+
+## 第 9 轮 · 第 6 步独立验收（B6）与第 8 步闭环（IMP-003 完成）
+
+- 时间：2026-12-13（Asia/Shanghai）；分支 `ai/improve-imp-003`，闭环起点 HEAD=`ebfd186`（C4，本地提交，未 push）。
+- **第 6 步独立验收结果：14/14 行全部「通过」**（AC-001、AC-002、AC-003、AC-SEC-001~004、RG-001~007），由全新验收代理 B6 独立重跑并回填 `ACCEPTANCE.md` 第 9/10 列；完整报告见 `ACCEPTANCE_REPORT.md` 第 7 节（`## 7. 第 6 步独立验收报告（全新验收代理 B6，2026-12-13）`）。实施代理**未改 B6 任何判定与证据内容**，仅做只读复核与闭环归档。
+- 全程脉络：第 0~3 步只读侦察后判定方案①（恢复红动作额外口令因子）本轮不可安全最小落地（缺限流/锁定——`FNBOX_RATE_LIMIT` 仅错误码定义零调用、无运行时口令置备入口、口令失败不写审计、改变红动作公共契约并破坏既有集成测试），按用户预授权默认选**方案②对齐**；C2=`3860303` 建 14 行矩阵（全“未开始”）。第 4 步 B5 初审【阻塞】提 M5-01（AC-SEC-004 静态执行图遗漏 sites/certs/media/databases/compose 等链路，须升级函数体/路由片段级断言 + 显式透传白名单）与 M5-02（`README.md:11` 实为 `## 产品定位`、README 全文无 Cookie 名；Cookie 漂移仅 `docs/security.md:11` 且归 IMP-007，不得混入），并建议 M5-03~06；C3=`ff1a1d9` 按 B5 修订矩阵（AC-SEC-004 扩为 6 条直接片段 + 3 组透传白名单 + fnpack 反向锚点 + 变异抽查，AC-002 改逐令牌 grep 与 docs:11/README 双 diff），B5 第 5 节复审判【通过：可进入第 5 步】。第 5 步 C4=`ebfd186` 实施方案②并自检置“待验收”；B6 第 6 步 14/14 通过。
+
+### 一、RG-001~007 回归命令 / 退出码 / 关键计数（B6 独立运行，均 exit 0，日志在 `tests/reports/`）
+
+| RG | 命令 | 退出码 | 关键计数 / 产物 | 证据日志 |
+|---|---|---|---|---|
+| RG-001 | `npm run test:unit` | 0 | `# tests 119`/`# pass 119`/`# fail 0`（IMP-002 基线 115 + 新增 4；35 个单元文件） | `tests/reports/imp-003-RG-001-acceptance.log` |
+| RG-002 | `npm run test:contract` | 0 | `# tests 8`/`# pass 8`/`# fail 0` | `tests/reports/imp-003-RG-002-acceptance.log` |
+| RG-003 | `npm run test:integration` | 0 | `# tests 31`/`# pass 31`/`# fail 0`（基线 30 + 新增 AC-SEC-003 用例） | `tests/reports/imp-003-RG-003-acceptance.log` |
+| RG-004 | `npm run test:ui` | 0 | 29 `[PASS]`、`[FAIL] 0`、`[WARN] 0`，综合 100 | `tests/reports/imp-003-RG-004-acceptance.log` |
+| RG-005 | `npm run typecheck` | 0 | `error TS` 计数 0 | `tests/reports/imp-003-RG-005-acceptance.log` |
+| RG-006 | `npm run build` | 0 | tsc + bundle-server + build:web 成功；`app/server/dist/index.js`（2029640B）、`public/index.html`、`assets/`（47 文件）齐备 | `tests/reports/imp-003-RG-006-acceptance.log` |
+| RG-007 | `npm test` | 0 | `# tests 158`/`# pass 158`/`# fail 0`（基线 153 + 新增 5） | `tests/reports/imp-003-RG-007-acceptance.log` |
+
+- AC 级证据：`tests/reports/imp-003-AC-001-acceptance.log`、`imp-003-AC-002-acceptance.log`、`imp-003-AC-003-acceptance.log`、`imp-003-AC-SEC-002-acceptance.log`、`imp-003-AC-SEC-003-acceptance.log`、`imp-003-AC-SEC-004-acceptance.log` 共 6 份独立 AC 日志；**AC-SEC-001 由 AC-003 一致性测试用例 ok 1 承载**（B6 报告 7.2 明确，未单开日志）；连同 RG-001~007 共 **13 份 `<ID>-acceptance.log`**。
+- B6 独立活探针：`tests/reports/imp-003-B6-probe.log`，**PROBE_EXIT=0、六态全 PASS**（S0 未认证 401 身份层；S1/S2 缺/错口令 403 `FNBOX_FORBIDDEN` 口令门；S3 正确口令 401 门后 T5 `FNBOX_UNAUTHORIZED`，正向证明已越过 `verifyPwd`；S4 空哈希默认关闭到达门后 401；S5 正确口令缺 CSRF 仍 403；S6 非管理员 403；tmp/var 0 个 `.fpk` 副作用）。
+- AC-SEC-004 静态执行图：B6 过滤运行 `node --test --test-name-pattern=AC-SEC-004 tests/unit/red-action-consistency.test.mjs` EXIT=0、2/2 pass（主执行图 + 提取器“调用表达式 vs 引用传参”变异负样本）；独立 Read 核对 6 条直接不消费片段与 3 组透传白名单、fnpack 反向锚点 `fnpack-sources.ts:437` 均属实。
+
+### 二、第 8 步闭环动作（复刻 IMP-001/IMP-002 先例）
+
+1. 只读复核：`git status --short` 仅 `ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md` 修改（B6 回填第 9/10 列与第 7 节）+ 未跟踪 `docs/assets/task-b-nas-*.png`（29 张）；awk 核对 14 个数据行状态列均为「通过」（14/14）。
+2. 归档 14/14 通过终态快照到 `acceptance/`（与 IMP-001/002 同目录，根文件保留）：
+   - `acceptance/ACCEPTANCE-IMP-003.md`（逐字复制自根 `ACCEPTANCE.md`，14 行全「通过」终态）；
+   - `acceptance/ACCEPTANCE_REPORT-IMP-003.md`（逐字复制自根 `ACCEPTANCE_REPORT.md`，含 B5 第 4/5 节、实施代理 A 第 6 节、B6 第 7 节，最终结论 14/14 通过）。
+3. 根目录 `ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md` **保留**（同 IMP-001/002 先例），与归档副本一并提交。
+4. 更新 `IMPROVEMENTS.md`：IMP-003 状态置为「已完成（B6 第 6 步 14/14 通过，C5，归档路径）」，保留历史摘要（方案②对齐、src 零 diff、零新依赖）；IMP-007 行的 Cookie 名误引按范围留待 IMP-007，本轮不改。
+5. 显式路径提交（**禁止 `git add -A`/`git add .`**；不 add 任何 png、不 add `tests/reports/*.log`）：`ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`、`acceptance/ACCEPTANCE-IMP-003.md`、`acceptance/ACCEPTANCE_REPORT-IMP-003.md`、`PROGRESS.md`、`IMPROVEMENTS.md`；提交信息 `chore(imp-003): 第8步闭环 归档验收矩阵/报告并更新PROGRESS/IMPROVEMENTS`（hash 见 git log / 最终回复 C5）。
+
+### 三、IMP-003 最终状态、提交链与本地合并
+
+- **IMP-003 已完成（独立验收通过）**：采用方案②对齐真实口令模型——通用红动作 = 已认证管理员会话 + CSRF + 显式确认词（`confirm=APPLY/YES`），不额外校验应用口令；真实管理员口令门仅保留于 fnpack/应用安装（`src/server.ts:114-118,256-259` → `src/domain/fnpack-sources.ts:434-446`，`adminPasswordOk`/`assertAdminPassword`，空哈希默认关闭、scrypt 兼容旧 64hex SHA-256、错口令先于副作用 403）。改动为 `docs/security.md`、`README.md` 文档对齐 + 删除前端 7 处被忽略的 `adminPassword:'session'` 占位（`web/src/api/files.ts`、`web/src/api/docker.ts`、`web/src/pages/CertsPage.vue`）+ 新增零依赖 `tests/unit/red-action-consistency.test.mjs`（4 用例）与 AC-SEC-003 集成用例；**`src/` 运行时零 diff、零新增依赖、不改公共接口、未削弱 fnpack 口令门**；`docs/security.md:11` Cookie 名漂移按范围归 IMP-007，本轮零 diff。
+- 提交链（分支 `ai/improve-imp-003`，均本地未 push）：C2=`38603033fbf5fdc9a2e24ac5cb0c35a9012d16fc`（第 0~3 步矩阵）→ C3=`ff1a1d9c29796f0846c4a69993def69623b35b78`（B5 阻塞后修订、复审通过）→ C4=`ebfd186f4c69dae880f16c82fa67368c3f5bb793`（第 5 步实施 + 自检）→ **C5=本轮第 8 步闭环提交**。
+- 本地合并回基线（用户已批准，**禁止 push**）：`feat/fnbox-ai-batch`（合并前 HEAD=`33452da7a1c099f79ded64cc9f0f7173c08ed024`，即 IMP-003 分支 merge-base、feat 无分叉提交）执行 `git merge --no-ff ai/improve-imp-003`，预期无冲突；合并提交 M3 hash 与 `git log --oneline -8`/`git status`/`git branch -vv` 见最终回复。
+- 本轮闭环**未改 B6 判定与证据**；未 push；`docs/assets/task-b-nas-*.png`（29 张未跟踪）与 `tests/reports/*.log`（gitignore，仅留盘）均未提交；未进入兄弟 worktree `fnbox-v2-fpk-fix`（`fix/fpk-1.5.0-startup` 待组织者确认后另行合并）；未开始 IMP-004~008，等待下一步指令。
