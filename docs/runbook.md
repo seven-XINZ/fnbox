@@ -28,6 +28,8 @@ wizard_admin_password=<至少 8 位>
 
 升级时 `cmd/upgrade_init` 会备份 `etc/settings.json` 到 `var/backups/<旧版本>/`；已有设置和管理员口令默认保留。
 
+> 1.5.0 FPK 已改为**直铺自包含布局**（FPK 根即含 `server/dist/index.js`、`server/public/index.html`、`server/bin/`），全新安装无需安装期解压；`cmd/install_init` 与 `cmd/main` 仍保留对旧嵌套 `app.tgz` 的幂等解压兜底。全新安装模拟、x86/ARM 真机清单与备份回滚见 `docs/fpk-1.5.0-audit-fix.md`。
+
 ## 1.0.0 版本号重置与降级安装预案
 
 1.0.0 是正式版版本号重置，数值上低于历史 3.8.0。若飞牛应用中心拒绝覆盖安装：
@@ -49,9 +51,9 @@ tar -czf /vol1/@appdata/fnbox/deploy-backup/data-before-1.0.0.tgz -C /vol1/@appd
 
 | 脚本 | 作用 |
 | --- | --- |
-| `cmd/install_init` | 创建目录，写入默认设置；已有设置不覆盖 |
+| `cmd/install_init` | 创建目录，写入默认设置；已有设置不覆盖；开头幂等执行 `ensure_app_files`（旧 FPK 仅内嵌 app.tgz 时安全解压到直铺/嵌套目录） |
 | `cmd/install_callback` | 安装完成记录 |
-| `cmd/main` | 读取设置，启动 Node；pid 写入 `var/app.pid` |
+| `cmd/main` | 读取设置，启动 Node；pid 写入 `var/app.pid`；启动前再次兜底解压，入口仍缺失时打印 `ls -la $APP_DIR` 并非零退出 |
 | `cmd/status` | 运行返回 0，未运行返回 3 |
 | `cmd/stop` | 优雅停止，清理 socket 与 pid |
 | `cmd/config_init` / `cmd/config_callback` | 配置向导前后校验 |

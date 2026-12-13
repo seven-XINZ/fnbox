@@ -36,37 +36,59 @@ function tarGz(dir) {
 function copy(src, dst) { fs.cpSync(src, dst, { recursive: true }); }
 function must(p) { if (!fs.existsSync(p)) { console.error(`缺少 ${p}`); process.exit(1); } }
 
-function stageApp(platform) {
+// 组装“运行时载荷目录”：server/（dist/public/data/bin）、桌面 ui/、package.json、LICENSE、openapi.json、PRIVACY.md。
+// 该目录既会被打成独立 app.tgz（供热更新脚本使用），也会被直接铺到 FPK 根（全新安装自包含，无需安装期解压）。
+function stagePayload(platform) {
+  const arch = platform === 'x86' ? 'x64' : 'arm64';
   const dir = path.join(DIST, '.stage', 'app');
   fs.rmSync(dir, { recursive: true, force: true });
   copy(path.join(ROOT, 'app/server'), path.join(dir, 'server'));
-  const cli = path.join(ROOT, 'vendor', 'fnos-cli', `fnos-cli-linux-${platform === 'x86' ? 'x64' : 'arm64'}`);
+  const cli = path.join(ROOT, 'vendor', 'fnos-cli', `fnos-cli-linux-${arch}`);
   must(cli);
-  const cliDir = path.join(dir, 'server', 'bin', `linux-${platform === 'x86' ? 'x64' : 'arm64'}`);
+  const cliDir = path.join(dir, 'server', 'bin', `linux-${arch}`);
   fs.mkdirSync(cliDir, { recursive: true });
   fs.copyFileSync(cli, path.join(cliDir, 'fnos-cli'));
   fs.chmodSync(path.join(cliDir, 'fnos-cli'), 0o755);
   copy(path.join(ROOT, 'app/ui'), path.join(dir, 'ui'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ ...PKG, devDependencies: {} }, null, 2));
   for (const f of ['LICENSE', 'PRIVACY.md', 'openapi.json']) if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
-  return tarGz(dir);
+  return dir;
 }
+
 function buildOne(platform) {
-  const appTgz = stageApp(platform);
-  const md5 = crypto.createHash('md5').update(appTgz).digest('hex');
+  const arch = platform === 'x86' ? 'x64' : 'arm64';
+  const payloadDir = stagePayload(platform);
+  const payloadTgz = tarGz(payloadDir);
+  const md5 = crypto.createHash('md5').update(payloadTgz).digest('hex');
+
+  // 独立载荷包：仅产出到 dist/，供 deploy/remote/deploy-remote-hot.sh 等热更新场景使用，绝不放进 FPK。
+  const appTgzName = `fnbox_${version}_app_${platform}.tgz`;
+  fs.writeFileSync(path.join(DIST, appTgzName), payloadTgz);
+
+  // 组装 FPK 根目录：运行时载荷直接铺在根级（server/dist/index.js、server/public/index.html），
+  // 外层只保留 fnOS 应用中心所需的 cmd/config/wizard/ui/manifest/ICON。
   const pkg = path.join(DIST, '.stage', platform);
-  fs.rmSync(pkg, { recursive: true, force: true }); fs.mkdirSync(pkg, { recursive: true });
-  fs.writeFileSync(path.join(pkg, 'app.tgz'), appTgz);
+  fs.rmSync(pkg, { recursive: true, force: true });
+  copy(payloadDir, pkg);
   for (const d of ['cmd', 'config', 'wizard']) { must(path.join(ROOT, d)); copy(path.join(ROOT, d), path.join(pkg, d)); }
-  copy(path.join(ROOT, 'app/ui'), path.join(pkg, 'ui'));
   for (const f of ['ICON.PNG', 'ICON_256.PNG', 'manifest']) { must(path.join(ROOT, f)); fs.copyFileSync(path.join(ROOT, f), path.join(pkg, f)); }
+
+  // 打包前自检：直铺布局必须存在可执行入口、前端入口与原生引擎。
+  must(path.join(pkg, 'server', 'dist', 'index.js'));
+  must(path.join(pkg, 'server', 'public', 'index.html'));
+  must(path.join(pkg, 'server', 'bin', `linux-${arch}`, 'fnos-cli'));
+
   let m = fs.readFileSync(path.join(pkg, 'manifest'), 'utf8');
-  m = m.replace(/^version\s*=.*$/m, `version         = ${version}`).replace(/^platform\s*=.*$/m, `platform        = ${platform}`).replace(/^checksum\s*=.*$/m, `checksum        = ${md5}`);
+  m = m.replace(/^version\s*=.*$/m, `version         = ${version}`)
+       .replace(/^platform\s*=.*$/m, `platform        = ${platform}`)
+       .replace(/^checksum\s*=.*$/m, `checksum        = ${md5}`);
   fs.writeFileSync(path.join(pkg, 'manifest'), m);
+
   const out = path.join(DIST, `fnbox_${version}_${platform}.fpk`);
   const buf = tarGz(pkg); fs.writeFileSync(out, buf); fs.writeFileSync(out + '.tar.gz', buf);
   const sha = crypto.createHash('sha256').update(buf).digest('hex');
-  console.log(`[fpk] ${path.basename(out)} ${(buf.length / 1024 / 1024).toFixed(2)}MB md5(app.tgz)=${md5} sha256=${sha}`);
+  console.log(`[fpk] ${path.basename(out)} ${(buf.length / 1024 / 1024).toFixed(2)}MB payload-md5=${md5} sha256=${sha}`);
+  console.log(`[fpk] 独立热更新载荷 ${appTgzName} ${(payloadTgz.length / 1024 / 1024).toFixed(2)}MB（不嵌入 FPK）`);
   return { name: path.basename(out), sha, md5 };
 }
 fs.mkdirSync(DIST, { recursive: true });

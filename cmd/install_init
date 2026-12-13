@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 . "$(dirname "$0")/common.sh"
+# 全新安装/升级都先幂等补齐运行时文件：旧 FPK 仅内嵌 app.tgz 时在此安全解压。
+# 此处失败不阻断向导（main 启动前会再次兜底），但会写入 lifecycle.log 便于定位。
+ensure_app_files || log "install_init: 运行时文件未就绪，将在 main 启动时重试"
 if [ -f "$SETTINGS" ]; then
   PASS="${wizard_admin_password:-}"
   if [ -n "$PASS" ]; then

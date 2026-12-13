@@ -9,6 +9,23 @@ case "$ACTION" in
   *) fail_msg "未知操作：$ACTION（可用 start|stop|status）"; exit 1 ;;
 esac
 if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then exit 0; fi
+
+# 启动前幂等补齐运行时载荷（旧嵌套 FPK 仅含 app.tgz 时在此兜底解压）。
+if [ ! -f "$APP_ROOT/server/dist/index.js" ]; then
+  ensure_app_files || true
+fi
+# 兜底解压可能新建 server/，重新解析直铺/嵌套布局。
+if [ -d "$APP_DIR/server" ]; then APP_ROOT="$APP_DIR"; elif [ -d "$APP_DIR/app/server" ]; then APP_ROOT="$APP_DIR/app"; fi
+
+if [ ! -f "$APP_ROOT/server/dist/index.js" ]; then
+  fail_msg "fnbox 启动失败：缺少运行时入口 $APP_ROOT/server/dist/index.js"
+  fail_msg "应用目录 $APP_DIR 内容如下："
+  ls -la "$APP_DIR" >&2 2>/dev/null || true
+  if [ "$APP_ROOT" != "$APP_DIR" ]; then echo "--- $APP_ROOT ---" >&2; ls -la "$APP_ROOT" >&2 2>/dev/null || true; fi
+  fail_msg "请重新安装与架构匹配的 FPK（x86/arm），或检查 app.tgz 是否完整；生命周期日志：$LOG_DIR/lifecycle.log"
+  exit 1
+fi
+
 NODE_BIN="$(command -v node || true)"
 if [ ! -x "$NODE_BIN" ]; then fail_msg "nodejs_v22 运行环境缺失，请在飞牛应用中心安装 Node.js"; exit 1; fi
 MODE="$(json_get accessMode)"; [ -n "$MODE" ] || MODE=gateway
@@ -19,7 +36,7 @@ if [ "$MODE" = port ]; then export TRIM_SERVICE_PORT="$PORT"; fi
 cd "$APP_ROOT" || { fail_msg "应用目录不可访问：$APP_DIR"; exit 1; }
 nohup "$NODE_BIN" "$APP_ROOT/server/dist/index.js" >>"$LOG_DIR/app.log" 2>&1 &
 echo $! >"$PID_FILE"
-log "start pid=$(cat "$PID_FILE") mode=$MODE"
+log "start pid=$(cat "$PID_FILE") mode=$MODE root=$APP_ROOT"
 sleep 1
 if ! kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then fail_msg "fnbox 启动失败，请查看 $LOG_DIR/app.log"; tail -20 "$LOG_DIR/app.log" >&2; exit 1; fi
 exit 0
