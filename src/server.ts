@@ -18,6 +18,9 @@ import { docker, execContainer } from './adapters/t3.js';
 import { dataPath, readJson, writeJson, readJsonl, listJsonlFiles, audit } from './core/store.js';
 import { getSettings, publicSettings, saveSettings } from './core/settings.js';
 import { listCredentials, upsertCredential, deleteCredential, revealCredential, migrateAiCredentials } from './domain/credentials.js';
+import { listNotifications, createNotification, markNotificationRead, markAllNotificationsRead, deleteNotification, unreadNotificationCount } from './domain/notifications.js';
+import { registerWsClient } from './core/ws-hub.js';
+import { sendWsText } from './core/ws.js';
 import { verifyPassword } from './core/password.js';
 import { safePath, listDir } from './core/fs-safe.js';
 import { listTrash } from './domain/files.js';
@@ -826,7 +829,36 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (pm) {
     const id = decodeURIComponent(pm[1]!);
     if (!pm[2] && method === 'GET') { ok(res, getPlan(id)); return; }
-    if (pm[2] && method === 'POST') { verifyCsrf(req, p); requireAdmin(p); const b = await body(req); const applyInput: { actor: string; expectedVersion: string; confirm?: string; adminPassword?: string } = { actor: p.username, expectedVersion: String(b.expectedVersion ?? '') }; if (b.confirm !== undefined) applyInput.confirm = String(b.confirm); if (b.adminPassword !== undefined) applyInput.adminPassword = String(b.adminPassword); ok(res, await applyPlan(id, applyInput)); return; }
+    if (pm[2] && method === 'POST') {
+      verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+      const applyInput: { actor: string; expectedVersion: string; confirm?: string; adminPassword?: string } = { actor: p.username, expectedVersion: String(b.expectedVersion ?? '') };
+      if (b.confirm !== undefined) applyInput.confirm = String(b.confirm);
+      if (b.adminPassword !== undefined) applyInput.adminPassword = String(b.adminPassword);
+      const beforeState = getPlan(id)?.state;
+      try {
+        const result = await applyPlan(id, applyInput);
+        const state = String(result.state ?? 'applied');
+        if (beforeState !== 'applied') createNotification({
+          level: state === 'applied' ? 'success' : 'warn',
+          title: `计划${state === 'applied' ? '已执行' : '状态更新'}：${String(result.kind ?? id)}`,
+          body: `目标 ${String(result.target ?? '')}；资源版本 ${String(result.resourceVersion ?? '')}`,
+          source: 'plan',
+          ref: id,
+          data: { state, kind: result.kind, target: result.target },
+        }, p.username);
+        ok(res, result);
+      } catch (error) {
+        createNotification({
+          level: 'bad',
+          title: `计划执行失败：${id}`,
+          body: error instanceof Error ? error.message : String(error),
+          source: 'plan',
+          ref: id,
+        }, p.username);
+        throw error;
+      }
+      return;
+    }
   }
   if (pathname === '/api/v1/docker/containers' && method === 'GET') { const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY','Docker 不可用',caps.t3.reason); ok(res, await docker.containers()); return; }
   if (pathname === '/api/v1/files/trash' && method === 'GET') {
@@ -1271,6 +1303,26 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     ok(res, row); return;
   }
   if (pathname === '/api/v1/ai/sessions' && method === 'GET') { ok(res, readJson(dataPath('ai-sessions.json'), []).slice(-50).reverse()); return; }
+  if (pathname === '/api/v1/notifications' && method === 'GET') {
+    const limit = Number(url.searchParams.get('limit') ?? 50);
+    ok(res, { items: listNotifications(limit), unread: unreadNotificationCount() }); return;
+  }
+  if (pathname === '/api/v1/notifications' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, createNotification(b as unknown as Parameters<typeof createNotification>[0], p.username)); return;
+  }
+  if (pathname === '/api/v1/notifications/read' && method === 'POST') {
+    verifyCsrf(req, p); const b = await body(req);
+    if (b.id) ok(res, markNotificationRead(String(b.id), p.username));
+    else ok(res, { updated: markAllNotificationsRead(p.username) });
+    return;
+  }
+  const notificationDeleteMatch = pathname.match(/^\/api\/v1\/notifications\/([^/]+)$/);
+  if (notificationDeleteMatch && method === 'DELETE') {
+    verifyCsrf(req, p); requireAdmin(p);
+    deleteNotification(decodeURIComponent(notificationDeleteMatch[1]!), p.username);
+    ok(res, { ok: true }); return;
+  }
   if (pathname === '/api/v1/alerts/channels/test' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const s = getSettings();
     if (!s.notify.enabled || !s.notify.webhookUrl) throw new AppError('FNBOX_BAD_REQUEST','Webhook 未启用或地址为空','先在设置页填写并保存');
@@ -1332,16 +1384,17 @@ function attachWebSocket(server: http.Server, prefix: string): void {
       if (typeof key !== 'string') { socket.destroy(); return; }
       const accept = crypto.createHash('sha1').update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
       socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
-      const frame = (text: string): Buffer => {
-        const data = Buffer.from(text); const len = data.length;
-        const head = len < 126 ? Buffer.from([0x81, len]) : Buffer.from([0x81, 126, len >> 8, len & 255]);
-        return Buffer.concat([head, data]);
-      };
-      socket.write(frame(JSON.stringify({ type: 'hello', uid: p.uid, at: new Date().toISOString() })));
-      const timer = setInterval(() => { try { socket.write(frame(JSON.stringify({ type: 'ping', at: new Date().toISOString() }))); } catch { clearInterval(timer); } }, 30_000);
-      socket.on('data', (buf) => { if (buf[0] === 0x88) { clearInterval(timer); socket.end(); } });
-      socket.on('close', () => clearInterval(timer));
-      socket.on('error', () => clearInterval(timer));
+      const wsSocket = socket as unknown as net.Socket;
+      const unregister = registerWsClient(wsSocket);
+      sendWsText(wsSocket, JSON.stringify({ type: 'hello', uid: p.uid, at: new Date().toISOString() }));
+      const timer = setInterval(() => {
+        try { sendWsText(wsSocket, JSON.stringify({ type: 'ping', at: new Date().toISOString() })); }
+        catch { clearInterval(timer); }
+      }, 30_000);
+      const cleanup = (): void => { clearInterval(timer); unregister(); };
+      socket.on('data', (buf) => { if (buf[0] === 0x88) { cleanup(); socket.end(); } });
+      socket.on('close', cleanup);
+      socket.on('error', cleanup);
     } catch { socket.destroy(); }
   });
 }

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from '../../stores/session';
 import { useThemeStore, THEME_PRESETS } from '../../stores/theme';
 import { useUiStore } from '../../stores/ui';
+import { useNotificationsStore } from '../../stores/notifications';
 import CommandPalette from './CommandPalette.vue';
 import { SIDEBAR_HIDDEN_IDS } from '../../config/navigation';
 
@@ -12,6 +13,7 @@ const router = useRouter();
 const session = useSessionStore();
 const theme = useThemeStore();
 const ui = useUiStore();
+const notifications = useNotificationsStore();
 const paletteOpen = ref(false);
 const confirmCancelRef = ref<HTMLButtonElement | null>(null);
 
@@ -31,8 +33,15 @@ function onShellKeydown(event: KeyboardEvent): void {
   if (ui.sidebarOpen) ui.toggleSidebar(false);
 }
 
-onMounted(() => window.addEventListener('keydown', onShellKeydown));
-onBeforeUnmount(() => window.removeEventListener('keydown', onShellKeydown));
+onMounted(() => {
+  window.addEventListener('keydown', onShellKeydown);
+  void notifications.load();
+  notifications.connect();
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onShellKeydown);
+  notifications.disconnect();
+});
 
 const visibleGroups = computed(() => session.groups
   .map((group) => ({ ...group, pages: group.pages.filter((page) => !SIDEBAR_HIDDEN_IDS.has(page.id)) }))
@@ -46,6 +55,26 @@ watch(() => route.path, () => ui.toggleSidebar(false));
 
 function go(path: string): void {
   void router.push(path);
+}
+
+function formatNotificationTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value || '—';
+  return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+function notificationLevelClass(level: string): string {
+  if (level === 'bad') return 'bad';
+  if (level === 'warn') return 'warn';
+  if (level === 'success') return 'ok';
+  return 'info';
+}
+
+function notificationLevelLabel(level: string): string {
+  if (level === 'bad') return '严重';
+  if (level === 'warn') return '警告';
+  if (level === 'success') return '成功';
+  return '信息';
 }
 </script>
 
@@ -95,6 +124,49 @@ function go(path: string): void {
           <b>{{ title }}</b>
         </div>
         <div class="top-actions">
+          <div class="notification-wrap">
+            <button class="icon-btn notification-trigger" type="button" aria-label="打开通知中心" @click="notifications.toggleOpen()">
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                <path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span v-if="notifications.unread" class="notification-badge">{{ notifications.unread > 99 ? '99+' : notifications.unread }}</span>
+            </button>
+            <section v-if="notifications.open" class="notification-panel card" aria-label="通知中心">
+              <header class="notification-panel-head">
+                <div>
+                  <b>通知中心</b>
+                  <small>{{ notifications.connected ? '实时连接已建立' : '实时连接未连接，将自动重连' }}</small>
+                </div>
+                <div class="notification-head-actions">
+                  <button class="btn ghost mini" type="button" @click="notifications.markAllRead()">全部已读</button>
+                  <button class="icon-btn" type="button" aria-label="关闭通知中心" @click="notifications.open = false">×</button>
+                </div>
+              </header>
+              <div class="notification-list">
+                <div v-if="notifications.loading && !notifications.items.length" class="notification-empty">正在加载通知…</div>
+                <div v-else-if="!notifications.items.length" class="notification-empty">暂无面板通知。计划执行、失败和系统事件会在这里实时出现。</div>
+                <article
+                  v-for="item in notifications.items"
+                  :key="item.id"
+                  class="notification-item"
+                  :class="{ unread: !item.read }"
+                  @click="!item.read && notifications.markRead(item.id)"
+                >
+                  <div class="notification-item-head">
+                    <span class="state-pill" :class="notificationLevelClass(item.level)">{{ notificationLevelLabel(item.level) }}</span>
+                    <b>{{ item.title }}</b>
+                    <small>{{ formatNotificationTime(item.at) }}</small>
+                  </div>
+                  <p v-if="item.body">{{ item.body }}</p>
+                  <div class="notification-item-foot">
+                    <small>{{ item.source }}<span v-if="item.ref"> · {{ item.ref }}</span></small>
+                    <button class="btn ghost mini" type="button" @click.stop="notifications.remove(item.id)">删除</button>
+                  </div>
+                </article>
+              </div>
+            </section>
+          </div>
           <button class="cmd-trigger" type="button" aria-label="打开全局命令面板" @click="paletteOpen = true">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
               <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.9" />
@@ -161,3 +233,63 @@ function go(path: string): void {
     </div>
   </div>
 </template>
+
+<style scoped>
+.notification-wrap { position: relative; }
+.notification-trigger { position: relative; }
+.notification-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 10px;
+  line-height: 17px;
+  text-align: center;
+  font-weight: 700;
+}
+.notification-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  z-index: 80;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
+}
+.notification-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+.notification-panel-head b { display: block; font-size: 14px; }
+.notification-panel-head small { color: var(--muted); font-size: 11px; }
+.notification-head-actions { display: flex; align-items: center; gap: 6px; }
+.notification-list { overflow: auto; padding: 8px; display: grid; gap: 8px; }
+.notification-empty { padding: 24px 14px; color: var(--muted); font-size: 12px; text-align: center; line-height: 1.7; }
+.notification-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; background: var(--panel); cursor: pointer; }
+.notification-item.unread { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+.notification-item-head { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+.notification-item-head b { font-size: 12px; line-height: 1.45; }
+.notification-item-head small { color: var(--muted); font-size: 10px; white-space: nowrap; }
+.notification-item p { margin: 7px 0 8px; color: var(--text-soft); font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
+.notification-item-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.notification-item-foot small { color: var(--muted); font-size: 10px; word-break: break-all; }
+@media (max-width: 640px) {
+  .notification-panel { position: fixed; top: 64px; right: 12px; left: 12px; width: auto; max-height: 65vh; }
+  .notification-item-head { grid-template-columns: auto 1fr; }
+  .notification-item-head small { grid-column: 2; }
+}
+</style>

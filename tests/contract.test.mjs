@@ -277,3 +277,34 @@ test('AI 只读工具闭环：注册表、模型工具循环、SSE 时间线与�
     assert.ok(panel.includes(token), `AI 面板缺少工具时间线 ${token}`);
   }
 });
+
+test('通知中心：面板通知、WebSocket 推送、已读删除与顶栏入口进入契约', () => {
+  const domain = fs.readFileSync('src/domain/notifications.ts', 'utf8');
+  for (const token of ['listNotifications', 'createNotification', 'markNotificationRead', 'markAllNotificationsRead', 'deleteNotification', 'broadcastWs']) {
+    assert.ok(domain.includes(token), `通知领域层缺少 ${token}`);
+  }
+  const hub = fs.readFileSync('src/core/ws-hub.ts', 'utf8');
+  assert.ok(hub.includes('registerWsClient') && hub.includes('broadcastWs'));
+
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const token of [
+    '/api/v1/notifications',
+    '/api/v1/notifications/read',
+    'notificationDeleteMatch',
+    'registerWsClient(wsSocket)',
+    'createNotification({',
+  ]) assert.ok(server.includes(token), `服务端通知中心缺少 ${token}`);
+
+  const api = fs.readFileSync('web/src/api/notifications.ts', 'utf8');
+  for (const fn of ['listNotifications', 'createNotification', 'markNotificationRead', 'markAllNotificationsRead', 'deleteNotification']) {
+    assert.ok(api.includes(fn), `通知前端 API 缺少 ${fn}`);
+  }
+  const store = fs.readFileSync('web/src/stores/notifications.ts', 'utf8');
+  for (const token of ['connect()', 'new WebSocket', "message.type === 'notification'", 'markAllRead', 'remove(id: string)']) {
+    assert.ok(store.includes(token), `通知 store 缺少 ${token}`);
+  }
+  const shell = fs.readFileSync('web/src/components/layout/AppShell.vue', 'utf8');
+  for (const token of ['notification-wrap', 'notifications.toggleOpen()', 'notification-badge', 'notification-panel', 'notifications.markAllRead()', 'notifications.remove(item.id)']) {
+    assert.ok(shell.includes(token), `顶栏通知入口缺少 ${token}`);
+  }
+});

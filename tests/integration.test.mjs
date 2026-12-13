@@ -161,6 +161,77 @@ test('AI 助手模型工具调用：只读工具执行、证据回灌与会话�
     await new Promise((resolve) => mock.close(resolve));
   }
 });
+test('通知中心 REST 与 WebSocket 实时推送', async () => {
+  const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
+  const before = await req('/api/v1/notifications?limit=200');
+  const beforeUnread = before.j.data.unread;
+  const title = `集成测试通知-${Date.now()}`;
+  const wsPort = new URL(base).port;
+  const wsKey = crypto.randomBytes(16).toString('base64');
+  let wsSocket;
+  let wsBuffer = '';
+  const wsReady = new Promise((resolve, reject) => {
+    const wsReq = http.request({
+      host: '127.0.0.1',
+      port: wsPort,
+      path: '/app/fnbox/ws',
+      method: 'GET',
+      headers: {
+        Connection: 'Upgrade',
+        Upgrade: 'websocket',
+        'Sec-WebSocket-Key': wsKey,
+        'Sec-WebSocket-Version': '13',
+        'x-trim-userid': '1000',
+        'x-trim-username': 'seven',
+        'x-trim-isadmin': '1',
+      },
+    });
+    wsReq.on('upgrade', (response, socket) => {
+      assert.equal(response.statusCode, 101);
+      wsSocket = socket;
+      socket.on('data', (chunk) => { wsBuffer += chunk.toString('utf8'); });
+      socket.on('error', reject);
+      resolve();
+    });
+    wsReq.on('error', reject);
+    wsReq.end();
+  });
+  await wsReady;
+  try {
+    const created = await req('/api/v1/notifications', {
+      method: 'POST',
+      body: JSON.stringify({ title, body: 'WebSocket 实时推送验证', level: 'info', source: 'integration-test' }),
+    }, csrf);
+    assert.equal(created.j.ok, true, JSON.stringify(created.j));
+    const id = created.j.data.id;
+    await new Promise((resolve, reject) => {
+      const started = Date.now();
+      const timer = setInterval(() => {
+        if (wsBuffer.includes(`"id":"${id}"`) && wsBuffer.includes(title)) {
+          clearInterval(timer);
+          resolve();
+        } else if (Date.now() - started > 5000) {
+          clearInterval(timer);
+          reject(new Error('WebSocket 未收到通知推送'));
+        }
+      }, 50);
+    });
+
+    const after = await req('/api/v1/notifications?limit=200');
+    assert.equal(after.j.data.unread, beforeUnread + 1);
+
+    const read = await req('/api/v1/notifications/read', { method: 'POST', body: JSON.stringify({ id }) }, csrf);
+    assert.equal(read.j.data.read, true);
+    const readList = await req('/api/v1/notifications?limit=200');
+    assert.equal(readList.j.data.items.find((item) => item.id === id).read, true);
+
+    await req('/api/v1/notifications/read', { method: 'POST', body: JSON.stringify({}) }, csrf);
+    const removed = await req(`/api/v1/notifications/${id}`, { method: 'DELETE' }, csrf);
+    assert.equal(removed.j.ok, true);
+  } finally {
+    wsSocket?.end();
+  }
+});
 test('Idempotency-Key 复用同一计划', async () => {
   const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
   const body = JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } });
