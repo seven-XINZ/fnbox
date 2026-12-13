@@ -10,6 +10,11 @@ const loading = ref(false);
 const error = ref('');
 const pending = ref('');
 
+function formatCount(value: number | null | undefined): string {
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toLocaleString('zh-CN') : '0';
+}
+
 async function search(): Promise<void> {
   const keyword = query.value.trim();
   if (!keyword) {
@@ -77,8 +82,8 @@ onMounted(() => void search());
             <tr v-for="item in items" :key="item.name">
               <td><b>{{ item.name }}</b><span v-if="item.official" class="official-badge">官方</span></td>
               <td class="desc-cell">{{ item.description || '—' }}</td>
-              <td>{{ item.stars.toLocaleString() }}</td>
-              <td>{{ item.pulls.toLocaleString() }}</td>
+              <td>{{ formatCount(item.stars) }}</td>
+              <td>{{ formatCount(item.pulls) }}</td>
               <td>{{ item.owner }}</td>
               <td><button class="btn mini primary" :disabled="pending === item.name" @click="pull(item)">{{ pending === item.name ? '拉取中' : '拉取' }}</button></td>
             </tr>
@@ -90,7 +95,7 @@ onMounted(() => void search());
         <article v-for="item in items" :key="`m-${item.name}`" class="registry-card">
           <div class="card-top"><b>{{ item.name }}</b><span v-if="item.official" class="official-badge">官方</span></div>
           <p>{{ item.description || '—' }}</p>
-          <div class="card-meta"><span>Star {{ item.stars.toLocaleString() }}</span><span>拉取 {{ item.pulls.toLocaleString() }}</span><span>{{ item.owner }}</span></div>
+          <div class="card-meta"><span>Star {{ formatCount(item.stars) }}</span><span>拉取 {{ formatCount(item.pulls) }}</span><span>{{ item.owner }}</span></div>
           <button class="btn mini primary" :disabled="pending === item.name" @click="pull(item)">{{ pending === item.name ? '拉取中' : '拉取' }}</button>
         </article>
       </div>

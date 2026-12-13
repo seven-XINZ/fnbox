@@ -58,15 +58,28 @@ export function fetchDockerOverview(): Promise<DockerOverview> {
 export interface DockerRegistryItem {
   name: string;
   description: string;
-  stars: number;
-  pulls: number;
+  stars: number | null;
+  pulls: number | null;
   official: boolean;
   owner: string;
   kind: string;
 }
 
 export function searchDockerRegistry(query: string, limit = 12): Promise<{ q: string; items: DockerRegistryItem[] }> {
-  return api(`/api/v1/docker/registry?q=${encodeURIComponent(query)}&limit=${limit}`);
+  return api<{ q: string; items: Array<Partial<DockerRegistryItem>> }>(
+    `/api/v1/docker/registry?q=${encodeURIComponent(query)}&limit=${limit}`
+  ).then((result) => ({
+    q: result.q,
+    items: result.items.map((item) => ({
+      name: String(item.name ?? ''),
+      description: String(item.description ?? ''),
+      stars: Number(item.stars ?? 0),
+      pulls: Number(item.pulls ?? 0),
+      official: Boolean(item.official),
+      owner: String(item.owner ?? 'library'),
+      kind: String(item.kind ?? 'registry')
+    }))
+  }));
 }
 
 export function fetchDockerResource<T = unknown>(kind: DockerResourceKind): Promise<T> {

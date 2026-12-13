@@ -429,12 +429,220 @@ function clearActiveTerminal(): void {
   activeSession.value?.term?.clear();
 }
 
+interface QuickCommand {
+  id: string;
+  name: string;
+  command: string;
+  group: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const QUICK_COMMAND_STORAGE_KEY = 'fnbox.terminal.quick-commands.v1';
+const quickCommands = ref<QuickCommand[]>([]);
+const selectedQuickCommandId = ref('');
+const editingQuickCommandId = ref('');
+const quickCommandModalOpen = ref(false);
+const quickCommandSaving = ref(false);
+const batchInputEnabled = ref(false);
+const batchCommand = ref('');
+const isFullscreen = ref(false);
+const quickForm = reactive({ name: '', command: '', group: '常用' });
+
+const quickGroups = computed(() => [
+  ...new Set(quickCommands.value.map((item) => item.group.trim()).filter(Boolean))
+].sort((a, b) => a.localeCompare(b, 'zh-CN')));
+
+const groupedQuickCommands = computed(() => quickGroups.value.map((group) => ({
+  group,
+  items: quickCommands.value
+    .filter((item) => item.group === group)
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+})));
+
+function createQuickCommandId(): string {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `cmd-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function normalizeQuickCommand(value: unknown): QuickCommand | null {
+  if (!value || typeof value !== 'object') return null;
+  const item = value as Record<string, unknown>;
+  const name = String(item.name ?? '').trim();
+  const command = String(item.command ?? '').trim();
+  if (!name || !command) return null;
+  const now = new Date().toISOString();
+  return {
+    id: String(item.id ?? createQuickCommandId()),
+    name,
+    command,
+    group: String(item.group ?? '常用').trim() || '常用',
+    createdAt: String(item.createdAt ?? now),
+    updatedAt: String(item.updatedAt ?? now)
+  };
+}
+
+function loadQuickCommands(): void {
+  try {
+    const raw = window.localStorage.getItem(QUICK_COMMAND_STORAGE_KEY);
+    if (!raw) return;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return;
+    quickCommands.value = parsed
+      .map(normalizeQuickCommand)
+      .filter((item): item is QuickCommand => item !== null);
+  } catch {
+    quickCommands.value = [];
+  }
+}
+
+function persistQuickCommands(): void {
+  try {
+    window.localStorage.setItem(QUICK_COMMAND_STORAGE_KEY, JSON.stringify(quickCommands.value));
+  } catch {
+    ui.toast('快捷命令保存在浏览器本地失败', 'bad');
+  }
+}
+
+function resetQuickForm(): void {
+  editingQuickCommandId.value = '';
+  quickForm.name = '';
+  quickForm.command = '';
+  quickForm.group = '常用';
+}
+
+function openQuickCreate(): void {
+  resetQuickForm();
+  quickCommandModalOpen.value = true;
+}
+
+function openQuickEdit(command: QuickCommand): void {
+  editingQuickCommandId.value = command.id;
+  quickForm.name = command.name;
+  quickForm.command = command.command;
+  quickForm.group = command.group;
+  quickCommandModalOpen.value = true;
+}
+
+async function saveQuickCommand(): Promise<void> {
+  const name = quickForm.name.trim();
+  const command = quickForm.command.trim();
+  const group = quickForm.group.trim() || '常用';
+  if (!name || !command) {
+    ui.toast('请填写命令名称和命令内容', 'bad');
+    return;
+  }
+  quickCommandSaving.value = true;
+  try {
+    const now = new Date().toISOString();
+    if (editingQuickCommandId.value) {
+      const target = quickCommands.value.find((item) => item.id === editingQuickCommandId.value);
+      if (target) Object.assign(target, { name, command, group, updatedAt: now });
+    } else {
+      quickCommands.value.push({
+        id: createQuickCommandId(),
+        name,
+        command,
+        group,
+        createdAt: now,
+        updatedAt: now
+      });
+    }
+    persistQuickCommands();
+    quickCommandModalOpen.value = false;
+    ui.toast('快捷命令已保存', 'ok');
+  } finally {
+    quickCommandSaving.value = false;
+  }
+}
+
+async function removeQuickCommand(command: QuickCommand): Promise<void> {
+  const ok = await ui.confirmAction({
+    title: `删除快捷命令「${command.name}」？`,
+    detail: '只会删除当前浏览器中保存的快捷命令，不会在远端主机执行任何操作。',
+    confirmLabel: '删除',
+    tone: 'danger'
+  });
+  if (!ok) return;
+  quickCommands.value = quickCommands.value.filter((item) => item.id !== command.id);
+  persistQuickCommands();
+  ui.toast('快捷命令已删除');
+}
+
+function sendToSession(target: SshSession, command: string): boolean {
+  if (target.ws?.readyState !== WebSocket.OPEN) return false;
+  target.ws.send(JSON.stringify({ type: 'input', data: `${command}\r` }));
+  return true;
+}
+
+function sendCommand(command: string, allSessions = batchInputEnabled.value): void {
+  const text = command.trim();
+  if (!text) return;
+  const targets = allSessions
+    ? sessions.value.filter((item) => item.status === 'connected')
+    : activeSession.value ? [activeSession.value] : [];
+  if (!targets.length) {
+    ui.toast(allSessions ? '没有已连接的终端标签' : '请先选择并连接终端', 'bad');
+    return;
+  }
+  const sent = targets.filter((target) => sendToSession(target, text)).length;
+  if (!sent) {
+    ui.toast('终端尚未连接，命令未发送', 'bad');
+    return;
+  }
+  ui.toast(allSessions ? `已发送到 ${sent} 个终端标签` : '命令已发送', 'ok');
+}
+
+function onQuickCommandChange(event: Event): void {
+  const select = event.target as HTMLSelectElement;
+  const id = select.value;
+  select.value = '';
+  selectedQuickCommandId.value = '';
+  if (!id) return;
+  const command = quickCommands.value.find((item) => item.id === id);
+  if (command) sendCommand(command.command);
+}
+
+function submitBatchCommand(): void {
+  const text = batchCommand.value.trim();
+  if (!text) return;
+  sendCommand(text, true);
+  batchCommand.value = '';
+}
+
+async function toggleTerminalFullscreen(): Promise<void> {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await terminalCard.value?.requestFullscreen();
+    }
+  } catch {
+    ui.toast('当前浏览器不允许全屏', 'bad');
+  }
+}
+
+function onFullscreenChange(): void {
+  isFullscreen.value = Boolean(document.fullscreenElement);
+  requestAnimationFrame(() => {
+    for (const target of sessions.value) {
+      try {
+        target.fit?.fit();
+        sendResize(target);
+      } catch { /* 全屏切换后终端布局尚未完成 */ }
+    }
+  });
+}
+
 useAutoRefresh(() => ssh.load(true), 15_000, { immediate: false });
 onMounted(async () => {
+  loadQuickCommands();
+  document.addEventListener('fullscreenchange', onFullscreenChange);
   await ssh.load();
 });
 
 onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', onFullscreenChange);
   for (const target of sessions.value) {
     disconnectWs(target);
     target.observer?.disconnect();
@@ -504,6 +712,8 @@ onBeforeUnmount(() => {
             <button class="btn mini" type="button" :disabled="!activeSession || activeSession.status === 'connecting' || activeSession.status === 'connected'" @click="activeSession && connect(activeSession.host)">连接</button>
             <button class="btn mini" type="button" :disabled="!activeSession || (activeSession.status !== 'connected' && activeSession.status !== 'connecting')" @click="activeSession && disconnectSession(activeSession)">断开</button>
             <button class="btn mini" type="button" @click="clearActiveTerminal">清屏</button>
+            <button class="btn mini" type="button" @click="quickCommandModalOpen = true">快捷命令</button>
+            <button class="btn mini" type="button" @click="toggleTerminalFullscreen">{{ isFullscreen ? '退出全屏' : '全屏' }}</button>
             <button v-if="activeSession" class="btn mini" type="button" @click="openEdit(activeSession.host)">编辑</button>
             <button v-if="activeSession" class="btn mini danger" type="button" @click="removeHost(activeSession.host)">删除</button>
           </div>
@@ -524,6 +734,33 @@ onBeforeUnmount(() => {
             <span class="tab-name">{{ tab.host.name }}</span>
             <span class="tab-close" role="button" aria-label="关闭会话" @click.stop="closeSession(tab.id)">×</span>
           </button>
+        </div>
+
+        <div class="command-bar">
+          <select
+            class="quick-select"
+            :value="selectedQuickCommandId"
+            aria-label="选择快捷命令"
+            @change="onQuickCommandChange"
+          >
+            <option value="">快捷命令…</option>
+            <optgroup v-for="group in groupedQuickCommands" :key="group.group" :label="group.group">
+              <option v-for="command in group.items" :key="command.id" :value="command.id">{{ command.name }}</option>
+            </optgroup>
+          </select>
+          <label class="batch-check">
+            <input v-model="batchInputEnabled" type="checkbox" />
+            批量发送
+          </label>
+          <input
+            v-model="batchCommand"
+            class="batch-input"
+            type="text"
+            placeholder="输入命令后回车；勾选批量发送到全部已连接标签"
+            @keydown.enter.prevent="submitBatchCommand"
+          />
+          <button class="btn mini primary" type="button" @click="submitBatchCommand">发送</button>
+          <button class="btn mini" type="button" @click="quickCommandModalOpen = true">管理</button>
         </div>
 
         <div class="terminal-shell">
@@ -595,6 +832,50 @@ onBeforeUnmount(() => {
         <button class="btn primary" type="button" :disabled="saving" @click="saveHost">{{ saving ? '保存中…' : '保存主机' }}</button>
       </div>
     </Modal>
+
+    <Modal :open="quickCommandModalOpen" title="快捷命令" width="760px" @close="quickCommandModalOpen = false">
+      <div class="quick-manager">
+        <div class="quick-form-grid">
+          <label class="field">命令名称
+            <input v-model="quickForm.name" type="text" placeholder="例如：查看运行中容器" />
+          </label>
+          <label class="field">分组
+            <input v-model="quickForm.group" type="text" list="quick-command-groups" placeholder="常用" />
+            <datalist id="quick-command-groups">
+              <option v-for="group in quickGroups" :key="group" :value="group"></option>
+            </datalist>
+          </label>
+          <label class="field wide">命令内容
+            <textarea v-model="quickForm.command" class="json-editor quick-command-editor" placeholder="docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"></textarea>
+          </label>
+        </div>
+        <div class="modal-actions quick-form-actions">
+          <button class="btn" type="button" @click="resetQuickForm">清空表单</button>
+          <button class="btn primary" type="button" :disabled="quickCommandSaving" @click="saveQuickCommand">
+            {{ quickCommandSaving ? '保存中…' : editingQuickCommandId ? '保存修改' : '新增命令' }}
+          </button>
+        </div>
+
+        <div class="quick-list">
+          <div v-for="command in quickCommands" :key="command.id" class="quick-item">
+            <div class="quick-item-main">
+              <div class="quick-item-title">
+                <b>{{ command.name }}</b>
+                <span class="quick-group-tag">{{ command.group }}</span>
+              </div>
+              <code>{{ command.command }}</code>
+            </div>
+            <div class="quick-item-actions">
+              <button class="btn mini" type="button" @click="openQuickEdit(command)">编辑</button>
+              <button class="btn mini danger" type="button" @click="removeQuickCommand(command)">删除</button>
+            </div>
+          </div>
+          <div v-if="!quickCommands.length" class="empty">
+            还没有快捷命令。可先新增常用的 docker、磁盘、日志或巡检命令；命令只保存在当前浏览器。
+          </div>
+        </div>
+      </div>
+    </Modal>
   </div>
 </template>
 
@@ -644,6 +925,25 @@ onBeforeUnmount(() => {
 .terminal-empty h3 { margin: 0; font-size: 18px; }
 .terminal-empty p { margin: 0; max-width: 560px; color: #96a2b5; font-size: 13px; line-height: 1.7; }
 .key-editor { min-height: 150px; }
+.command-bar { display: grid; grid-template-columns: 190px auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin: 0 0 10px; }
+.quick-select, .batch-input { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--panel-soft); color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 13px; }
+.batch-check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.batch-check input { width: 16px; height: 16px; }
+.quick-manager { display: grid; gap: 14px; }
+.quick-form-grid { display: grid; grid-template-columns: 1fr 180px; gap: 12px; }
+.quick-form-grid .wide { grid-column: 1 / -1; }
+.quick-command-editor { min-height: 96px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.quick-form-actions { margin-top: 0; }
+.quick-list { display: grid; gap: 8px; max-height: 320px; overflow: auto; padding-right: 2px; }
+.quick-item { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; border: 1px solid var(--line); background: var(--panel-soft); border-radius: 11px; padding: 10px 12px; }
+.quick-item-main { min-width: 0; display: grid; gap: 5px; }
+.quick-item-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.quick-group-tag { font-size: 11px; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; }
+.quick-item code { display: block; color: var(--muted); font-size: 12px; white-space: pre-wrap; word-break: break-all; line-height: 1.5; }
+.quick-item-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.terminal-card:fullscreen { overflow: auto; padding: 18px; background: var(--bg); }
+.terminal-card:fullscreen .terminal-shell { height: calc(100vh - 230px); }
+.terminal-card:fullscreen .terminal-screen { height: 100%; }
 
 @media (max-width: 980px) {
   .ssh-layout { grid-template-columns: 1fr; }
@@ -656,5 +956,13 @@ onBeforeUnmount(() => {
   .terminal-actions { width: 100%; }
   .status-pill { max-width: 100%; flex: 1 1 100%; }
   .tab-name { max-width: 110px; }
+  .command-bar { grid-template-columns: 1fr auto; }
+  .quick-select { grid-column: 1; }
+  .batch-check { grid-column: 2; justify-self: end; }
+  .batch-input { grid-column: 1 / -1; }
+  .command-bar .btn { grid-column: auto; }
+  .quick-form-grid { grid-template-columns: 1fr; }
+  .quick-item { flex-direction: column; }
+  .quick-item-actions { align-self: flex-end; }
 }
 </style>

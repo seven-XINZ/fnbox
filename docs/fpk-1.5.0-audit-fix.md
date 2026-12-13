@@ -1,13 +1,87 @@
 # fnbox 1.5.0 FPK 全新安装启动失败修复（应用中心 10330 / 控制面板入口 Not Found）
 
 - 分支：`fix/fpk-1.5.0-startup`（从 `feat/fnbox-ai-batch@33452da` 切出，仅本地提交，**未 push**）
-- 适用版本：fnbox 1.5.0（x86_64 / aarch64）
+- 适用版本：fnbox 1.5.2 x86_64 已完成 Web 应用中心真机升级验证；1.5.0/1.5.1 为历史修复包与失败对照包。
 - 修复日期：2026-12-13
-- 本 VM 边界：本地构建、解包模拟、测试与文档；2026-12-13 已经 SSH 对 x86_64 NAS 做**只读盘点、加法备份、包上传校验与 /tmp 隔离冒烟**（见第 8 节），但**未做正式目录覆盖安装、卸载、容器重建或宿主写操作**；`appcenter-cli install-fpk` 在本机对已装应用空操作，Web 应用中心升级待用户登录后执行。ARM 包仅在 x86_64 VM 交叉打包，**尚未在 ARM 真机验证**。
+- 最新状态：2026-12-13 22:11–22:16（UTC+8）已在用户 x86_64 NAS 通过 Web 应用中心从 1.5.0 升级到 1.5.2，进程、Unix Socket、`/app/fnbox/api/health` 与飞牛桌面 iframe 仪表盘均验证通过（见第 0、8.8 节）。2026-12-13 23:17–23:25 已完成 x86/ARM 双架构 fnpack 签名、本地核验并提交开发者中心审核（见第 0.7 节）。本次仍是**已安装升级场景**，未执行卸载后的干净全新安装、容器重建或宿主系统写操作；ARM 签名包仅完成本地结构/架构校验，ARM 真机验证仍待 aarch64 NAS。
+
+---
+
+## 0. 最新真机结论：1.5.2 外层 `app.tgz` 结构修复已通过 Web 升级
+
+### 0.1 结论
+
+1. 2026-12-13 21:54 的 1.5.1 Web 安装失败已精确定位为：修复分支曾把运行时直接铺到 FPK 根并移除外层 `app.tgz`，而飞牛应用中心向导前置阶段强制读取 `/vol1/appcenter-downloads/fnbox-1.5.1-tpk/app.tgz`，返回 `Code:10107 failed to open tgz file`。
+2. 1.5.2 已恢复飞牛官方外层结构：根级包含 `app.tgz`、`cmd/`、`config/`、`wizard/`、`ICON.PNG`、`ICON_256.PNG`、`manifest`；`server/`、`ui/`、`package.json`、`openapi.json` 等运行时载荷只放在内层 `app.tgz`。
+3. 2026-12-13 22:11:50–22:12:03，Web 应用中心手动安装 `/vol1/1000/backups/fnbox_1.5.2_x86.fpk` 成功：升级生命周期 `upgrade_start → upgrade_success → start_start → start_success`，新进程 PID `1548861` 正常运行。
+4. 22:16:30 只读健康检查：`/app/fnbox/api/health` 返回 `{"ok":true,"version":"1.5.2","uptime":267.26696509}`；飞牛桌面 fnbox iframe 正常挂载，仪表盘页脚显示 `fnbox v1.5.2`，截图见 `docs/assets/nas-fnbox-1.5.2-dashboard.png`。
+
+### 0.2 1.5.2 产物与结构
+
+```text
+本地包：dist/fnbox_1.5.2_x86.fpk  7,994,153 bytes
+SHA256：ea99188842318a5ed69511b1f362fc7604f79904049c8fe30f34e63fcee585c6
+NAS 包：/vol1/1000/backups/fnbox_1.5.2_x86.fpk（SHA256 与本地一致）
+
+外层 FPK 根级：
+app.tgz  cmd/  config/  wizard/  ICON.PNG  ICON_256.PNG  manifest
+内层 app.tgz 关键成员：
+server/dist/index.js  server/public/index.html  server/bin/linux-x64/fnos-cli
+ui/config  package.json  openapi.json  LICENSE  PRIVACY.md
+```
+
+### 0.3 Web 操作路径（已在真实 NAS 执行）
+
+1. 飞牛桌面 → 应用中心 → 手动安装。
+2. 选择“从 NAS 添加”，进入 `/vol1/1000/backups/`，选中 `fnbox_1.5.2_x86.fpk`。
+3. 未签名安全提示中选择“继续安装”（该包为本地未签名验证包；开发者中心重新提交前仍需官方证书签名）。
+4. 升级向导“升级说明”→ 下一步；管理员口令步骤留空，保留现有管理员哈希；随后进入“更新中”。
+5. 应用中心完成升级并自动启动 fnbox；桌面 fnbox 图标可打开仪表盘。
+
+### 0.4 应用中心与服务读回证据
+
+```text
+2026-12-13T22:11:50+08:00 upgrade app appName=fnbox version=1.5.2
+2026-12-13T22:11:50+08:00 manual package installation authorized signatureStatus=unsigned version=1.5.2
+2026-12-13T22:11:50+08:00 app package contents dirs="[cmd config wizard]" files="[ICON.PNG ICON_256.PNG app.tgz manifest]" flag=upgrade_start
+2026-12-13T22:11:57+08:00 success appName=fnbox class=upgrade version=1.5.2
+2026-12-13T22:12:02+08:00 start app appName=fnbox class=start version=1.5.2
+2026-12-13T22:12:03+08:00 success appName=fnbox class=start
+
+进程：PID 1548861 PPID 1 /usr/bin/node /vol1/@appcenter/fnbox/server/dist/index.js
+版本：/vol1/@appcenter/fnbox/package.json = 1.5.2
+入口 SHA256：329e83f9c8ab5f32a1bf159c43e19bf7d35f8182f76f29ad958bc49cb8ba9aee
+Socket：/vol1/@appcenter/fnbox/app.sock、/vol1/@appdata/fnbox/app.sock 均存在
+健康：GET --unix-socket /vol1/@appcenter/fnbox/app.sock http://localhost/app/fnbox/api/health
+      HTTP 200 application/json；{"ok":true,"version":"1.5.2","uptime":267.26696509}
+```
+
+### 0.5 生命周期日志中的非阻断现象
+
+`/vol1/@appdata/fnbox/logs/lifecycle.log` 在 22:11:57 记录过一次 `install_init` 内 `ensure_app_files` 从 `.manual-install-*/payload/cmd/../app.tgz` 解压失败（rc=1）。该次失败发生在应用中心暂存/解包与生命周期脚本并发的窗口；随后应用中心完成外层 `app.tgz` 解包、`upgrade_success` 与 `start_success`，新进程和 API 均正常。该日志不代表升级失败，但后续可把候选搜索扩展到 `/vol1/appcenter-downloads/fnbox-*/app.tgz`，并在入口已由应用中心解包到位时直接跳过，以减少噪声。
+
+### 0.6 仍未覆盖的验证
+
+- **干净全新安装**：当前 NAS 是 1.5.0 → 1.5.2 升级；审核驳回的干净安装场景仍需在备份并获得明确授权后卸载（保留数据）再安装 1.5.2。
+- **ARM 真机**：1.5.2 ARM 签名包已构建并提交，但 aarch64 上的 `linux-arm64/fnos-cli` 动态库依赖与应用中心安装/启动行为仍待真机验证。
+- **开发者中心提交**：已完成双架构签名包上传与审核提交（见第 0.7 节）；私钥仅在本机使用，未输出、提交或上传 NAS。
+
+### 0.7 1.5.2 双架构签名与开发者中心提交（2026-12-13 23:17–23:25）
+
+- 证书核验：`/home/user/Downloads/developer.crt` 的 subject、序列号与 SHA-256 指纹和开发者中心截图一致（证书 ID `3923376296`，开发者 ID `dev_caf3accbb2`，有效期至 2027-12-08），并与本地 RSA 私钥公钥哈希匹配；私钥仅在本机使用，未输出、提交或上传 NAS。
+- 签名工具：官方 fnpack `1.3.4 linux-amd64`（`https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64`），执行 `fnpack cert import -key ... -crt ...` 后使用 `fnpack build --key ... --cert ...` 签名。
+- 签名产物：
+  - `dist/fnbox_1.5.2_x86_signed.fpk`：8,011,853 bytes，SHA256 `a3670bab1bba4e1c37e5842b4b5457b1b7df56108c4a2e623896842bb5c66cdb`。
+  - `dist/fnbox_1.5.2_arm_signed.fpk`：7,869,751 bytes，SHA256 `8bc4bb086a924556a2958e097c411f2befc79b9cc30157531669139067ddfe8c`。
+- 包内均含 `META-INF/signature.json`、`META-INF/checksums.json`、`META-INF/developer.crt`；签名算法为 `RSA-SHA256`，证书指纹 `2b35bcca0802e9bbe5d00bf9acff7982c538fd1cb5b845a75b2a086fe8af982a`。本地校验 manifest `checksum` 与内层 `app.tgz` MD5 一致、checksums 与外层文件 SHA256 一致；签名包内层 121 个运行时文件与未签名构建载荷内容一致，fnpack 额外注入 `config/privilege`、`config/resource`。x86 原生 CLI ELF machine=`62`，ARM machine=`183`（aarch64）。
+- 开发者中心：应用 `app_be6dca5a1b745d91` 的“新版本”页上传两个签名包，均提示“解析完成”；上传 1 张 1920×1080 商店截图；审核说明 345/500 字；勾选“审核通过后自动进入官方内测通道”后提交。页面随后显示“正在审核中 / 版本已提交审核”，证据截图见 `docs/assets/developer-center-1.5.2-submitted.png`，商店截图见 `docs/assets/fnbox-1.5.2-store-dashboard-1920x1080.png`。
+- 边界：提交审核不等于审核通过；ARM 真机与干净全新安装仍未验证。审核说明已如实写明 x86 升级证据、ARM 本地校验，并请审核重点复核全新安装、控制面板入口及 ARM 架构。
 
 ---
 
 ## 1. 结论速览
+
+> **2026-12-13 22:16 更新：本节描述 1.5.0/1.5.1 曾尝试的“外层直铺、移除 app.tgz”方案。Web 真机证明该结构会被应用中心向导前置校验拒绝（`Code:10107` 缺少外层 `app.tgz`）；最终 1.5.2 已改回官方外层 `app.tgz` 结构，并通过 Web 升级验证。最新结论以第 0 节和第 8.8 节为准，以下历史分析保留用于追溯。**
 
 | 项 | 结论 |
 | --- | --- |
@@ -71,6 +145,8 @@
 ---
 
 ## 4. 修复后 FPK 布局
+
+> **已被 1.5.2 取代：以下“外层直铺、不含 app.tgz”是 1.5.0/1.5.1 历史方案；1.5.2 外层恢复根级 `app.tgz`，运行时载荷位于内层 `app.tgz`。当前有效结构见第 0.2 节。**
 
 修复后（以 x86 为例，`tar tzf dist/fnbox_1.5.0_x86.fpk` 实测）：
 
@@ -324,9 +400,9 @@ b5c1cd2dcc97f541280c4ca58c130cfbf26e53a88b9997a9774396b8d3d65fb2  /vol1/@appcent
 
 结论：本机 fnOS 的 `appcenter-cli install-fpk` 对已安装应用不执行升级/重启（CLI 无 force 标志，二进制内含版本门控）；这与 2026-12-12 验收文档记录的“CLI 报 installed 但版本不变，最终靠 Web UI 手动安装升级”一致。**该现象不是 FPK 载荷缺陷**：包结构、sha、隔离冒烟均通过。
 
-### 8.6 Web 应用中心升级：挂起（等用户登录）
+### 8.6 Web 应用中心升级：曾挂起（历史记录，已由 8.8 完成）
 
-浏览器接管被用户跳过，页面停在 `https://www.xinz.fun:4443/login`（用户名/密码为空）。按规则**不重试登录、不输入/猜测凭据、不声称 Web 升级已完成**。方案 A（Web 应用中心手动安装，Dec12 已验证路径）保持挂起，直到用户明确回复“重试浏览器接管”并完成 fnOS 登录；届时上传 x86 FPK（建议 1.5.1 或审核指定版本）走应用中心安装并按第 6.2/6.4 节读回。
+此前浏览器接管被跳过，页面停在 `https://www.xinz.fun:4443/login`，当时未输入或猜测凭据。该阻塞已在 2026-12-13 22:11 由用户重新接管登录后解除：1.5.2 通过 Web 应用中心完成升级，详见第 0 节与第 8.8 节。
 
 ### 8.7 正式 NAS 现状与边界
 
@@ -334,12 +410,22 @@ b5c1cd2dcc97f541280c4ca58c130cfbf26e53a88b9997a9774396b8d3d65fb2  /vol1/@appcent
 - 未执行：卸载/全新安装复现（需用户明确“确认卸载并全新安装”）、方案 B 热更新（`deploy-remote-hot.sh`，需用户明确授权）、Docker 容器重启、媒体移动、宿主 nginx/iptables/systemd 修改。
 - ARM 包未在 x86 NAS 安装；仅保留交叉构建/结构/本地模拟证据，ARM 真机验证待 aarch64 NAS。
 
+### 8.8 1.5.2 Web 升级真机验收（2026-12-13 22:11–22:16）
+
+- 浏览器会话曾重置为 `about:blank`，重新打开 `https://www.xinz.fun:4443/login` 后由用户完成接管登录；随后进入应用中心 → 手动安装 → 从 NAS 添加 `/vol1/1000/backups/fnbox_1.5.2_x86.fpk`。
+- 1.5.2 外层结构为 `app.tgz + cmd/config/wizard + manifest + ICON*`，应用中心通过向导前置校验；未签名提示选择“继续安装”，升级向导口令留空以保留原管理员哈希。
+- `/var/log/trim_app_center/info.log` 记录 `upgrade app version=1.5.2`、`flag=upgrade_start`、`flag=upgrade_success`、`start app`、`flag=start_start`、`class=start success`；`error.log` 在 22:11–22:16 无新的 1.5.2 错误。
+- 新进程 PID `1548861`（PPID 1），命令为 `/usr/bin/node /vol1/@appcenter/fnbox/server/dist/index.js`；`package.json` 版本 `1.5.2`，入口 SHA256 `329e83f9c8ab5f32a1bf159c43e19bf7d35f8182f76f29ad958bc49cb8ba9aee`。
+- `curl --unix-socket /vol1/@appcenter/fnbox/app.sock http://localhost/app/fnbox/api/health` 返回 HTTP 200 与 `{"ok":true,"version":"1.5.2","uptime":267.26696509}`；`/app/fnbox/` 返回前端 HTML 200。
+- 飞牛桌面 fnbox iframe 正常显示仪表盘，页脚为 `fnbox v1.5.2`，截图归档于 `docs/assets/nas-fnbox-1.5.2-dashboard.png`。
+- 本次为 1.5.0 → 1.5.2 升级验收；未执行卸载后的干净全新安装，也未做容器重建、媒体移动或宿主系统写操作。
+
 ---
 
 ## 9. 边界与未完成项
 
-1. **NAS 写操作边界（2026-12-13 更新）**：已经 SSH 执行只读盘点、加法备份（`/vol1/1000/backups/`）、`/tmp` 上传与 sha 校验、`/tmp` 隔离冒烟（均已清理）；**未**对 `/vol1/@appcenter|@appdata|@appconf/fnbox` 做正式覆盖安装，未卸载、未重建/重启 Docker 容器、未移动媒体、未改宿主 nginx/iptables/systemd。两次 `install-fpk` 均为空操作，正式 app 保持旧 1.5.0 健康运行，无需回滚。第 6.2/6.3 节的全新安装与 Web 升级仍待用户在 NAS/浏览器执行。
-2. **ARM 未真机验证**：`fnbox_1.5.0_arm.fpk` 仅在 x86_64 VM 交叉打包并通过结构/语法/模拟（模拟使用 x86 载荷）；aarch64 全新安装、`linux-arm64/fnos-cli` 动态库依赖与飞牛应用中心 ARM 行为必须由用户在 ARM NAS 确认。
-3. **Git 状态**：`fix/fpk-1.5.0-startup` 已本地 `--no-ff` 合并回 `feat/fnbox-ai-batch`（合并提交见 `git log`），**仍未 `git push`**（`origin/feat/fnbox-ai-batch` 落后）；所有提交仅在本地。
+1. **NAS 写操作边界（2026-12-13 22:16 更新）**：已执行 SSH 只读盘点、加法备份（`/vol1/1000/backups/`）、包上传与 sha 校验、`/tmp` 隔离冒烟；并在用户接管浏览器后，通过飞牛 Web 应用中心完成 1.5.0 → 1.5.2 正常升级（应用中心生命周期会写 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`）。**未**执行卸载后的干净全新安装，未重建/重启 Docker 容器、未移动媒体、未改宿主 nginx/iptables/systemd。干净全新安装与 ARM 真机验证仍待明确授权和对应设备。
+2. **ARM 未真机验证**：1.5.2 ARM 签名包已构建、签名并提交开发者中心，本地完成 ELF 架构、`META-INF`、checksum 与载荷一致性校验；但尚未在 aarch64 NAS 验证 `linux-arm64/fnos-cli` 动态库依赖和飞牛应用中心安装/启动行为。
+3. **Git 状态**：`fix/fpk-1.5.0-startup` 上的 1.5.2 打包修复、真机证据与签名提交记录仅做本地提交，**未 `git push`**；推送前需用户单独确认。`dist/` 签名产物被 gitignore，不入库。主仓库 `ai/improve-imp-004a` 分支的 IMP 后台线与本 worktree 相互独立，提交前需再次 `git status/log` 核验。
 4. `dist/`、`node_modules/`、`tests/reports/*.log`、`docs/assets/task-b-nas-*.png` 均被 gitignore，未纳入提交；`tests/reports/` 日志仅留盘作为本地验证证据。
 5. 本次未改 `src/server.ts` 运行时安全逻辑；若真机启动仍有缺陷，应先保留 `var/logs/app.log` 与 `lifecycle.log` 再单独排查，不在本修复线擅自改动安全/鉴权代码。

@@ -72,6 +72,7 @@ export type Section = (
   | { type: 'bars'; title: string; items: Array<{ label: string; value: number; max: number; detail?: string; state?: string }> }
   | { type: 'browser'; title: string; roots: Array<{ label: string; path: string }>; path: string; entries: Array<Record<string, unknown>>; canWrite: boolean }
   | { type: 'chat'; title: string; content: string }
+  | { type: 'ai-assistant'; title: string; content: string }
   | { type: 'search'; title: string; action: string; placeholder?: string; columns: string[]; rows?: Array<Record<string, unknown>>; empty?: string }
   | { type: 't5'; title: string; status: Record<string, unknown>; endpoint: string; tier: number }
   | { type: 'store'; title: string; apps: Array<Record<string, unknown>>; sources: Array<Record<string, unknown>>; categories: string[]; stats: Record<string, number>; storeTotal?: number; generatedAt?: string }
@@ -240,8 +241,8 @@ async function pageBody(id: string, caps: Capabilities, uid: string, query: URLS
   }
   if (id === 'assistant') {
     return [
-      { type: 'chat', title: '对话', content: '在下方输入问题，回答附证据；无模型时走规则引擎，不编造。' },
-      { type: 'table', title: '历史会话', columns: ['at','question','model','provider','evidence'], rows: readJson<Array<Record<string, unknown>>>(dataPath('ai-sessions.json'), []).slice(-30).reverse(), empty: '还没有会话。' },
+      { type: 'ai-assistant', title: 'AI 运维助手', content: '对话、证据、会话历史与工具边界集中在同一面板；写操作仍走计划确认。' },
+      { type: 'table', title: '最近审计会话', columns: ['at','question','model','provider'], rows: readJson<Array<Record<string, unknown>>>(dataPath('ai-sessions.json'), []).slice(-20).reverse(), empty: '还没有会话。' },
       { type: 'table', title: '工具边界', columns: ['name','risk','role','description'], rows: AI_TOOLS.map((t) => ({ ...t, id: t.name })), empty: '工具白名单为空。' },
     ];
   }
