@@ -245,3 +245,134 @@ B5 未采信报告结论，按任务要求对“方案①本轮不可安全最�
 按 `AI_AGENT.md` 第 4 步“审核不通过，实施代理修改验收矩阵，不得开始实施”，**本轮不得进入第 5 步实施**。请实施代理 A 仅修改 `ACCEPTANCE.md`（矩阵）并可顺带订正 `ACCEPTANCE_REPORT.md` 第 1 节措辞（M5-06），修正后重新提交全新 B5 复审；B5 复审通过前不得改动 `src/`、`web/`、`tests/`、`scripts/`、`package.json`、`package-lock.json`。M5-01/M5-02 修正不得降低既有断言强度（不得删除 AC-SEC-003/004 或放宽 RG-001~007），不得借修正扩大到方案①，也不得混入 IMP-004~008 范围。
 
 B5 本轮仅追加本报告章节，未修改 `ACCEPTANCE.md` 及任何源码/测试/配置，未执行 git add/commit/push。
+
+---
+
+## 5. 第 4 步复审结论（C3，验收代理 B5，2026-12-13）
+
+### 5.1 复审范围、提交与角色隔离
+
+- 复审对象：实施代理 A 按 B5 第 4 节初审意见提交的修订 **C3=`ff1a1d9c29796f0846c4a69993def69623b35b78`**（分支 `ai/improve-imp-003`，父 C2=`3860303`）；仍属**第 4 步矩阵复审**，未执行第 6 步验收命令判通过/失败。
+- 提交核验：`git log --oneline -3` 为 `ff1a1d9 docs(imp-003): 按B5复审修订矩阵 补全静态执行图并纠正文档引用` → `3860303` → `33452da`；`git show --stat ff1a1d9` 仅含 `ACCEPTANCE.md`（+51/-…）与 `ACCEPTANCE_REPORT.md`（+116/-…）两份 md，**无 src/web/tests/scripts/package.json/package-lock.json/AI_AGENT.md 改动**；复审时点 `git status --short` tracked 区干净（仅 29 个历史遗留未跟踪 `docs/assets/task-b-nas-*.png`，非本轮产物、未暂存）。
+- 报告完整性：B5 第 4 节 4.1~4.10（本文件 L151-247）**原文保留未删改**；A 的 C3 修订集中在第 1 节（§1.2.4/1.2.5/1.3/1.5 等）与第 2 节（§2.1/2.2），第 3 节占位未被代笔。
+- 本轮 B5 仅向本文件追加本节，未改 `ACCEPTANCE.md` 及任何源码/测试/配置，未 `git add/commit/push`。
+
+### 5.2 形式与回归复核（C3）：通过
+
+- 机械解析：矩阵仍为 **14 数据行 × 10 列**（表头 L45、分隔 L46、数据 L47-60），每行管道符 11 个、单元格无裸 ASCII `|`/转义竖线；14 个 ID 唯一且与 C2 一致（AC-001/002/003、AC-SEC-001~004、RG-001~007）；状态列 14 行逐行实测全部为 **“未开始”**，证据列空，A 未自签通过。
+- 证据路径：14 行“证据要求”列均同时含 `tests/reports/imp-003-<ID>-selfcheck.log` 与 `tests/reports/imp-003-<ID>-acceptance.log`（M5-05 闭环）。
+- 回归与红线保留：RG-001~007（unit/contract/integration/ui/typecheck/build 含 build:web/npm test）与 AC-SEC-001~003 全部保留，未因修订删弱；AC-001 允许文件清单与 `src/` 零 diff、零新依赖约束不变。
+
+### 5.3 M5-01 闭环核验：通过（AC-SEC-004 已升级为函数体/路由片段级静态执行图）
+
+**矩阵标准层面**（`ACCEPTANCE.md:53`）：
+
+1. 明确要求零依赖 fs 读源码并实现**函数体/路由片段提取器**（函数签名+花括号配平，或路由 marker 切到下一同级 `if (pathname`），并明文“**禁止仅用文件级 grep**”（形参/导入/透传会误报）。
+2. **6 条直接不消费片段**逐条列 file:line 与断言点：(a) `plans.ts:204-207` applyPlan 红级（形参 :192、导入 :8 未用）；(b) `server.ts:183-193` native/action（:189 仅 confirm）；(c) `media-library.ts:1014-1022` applyMediaPlan（input 类型无 adminPassword，:1021 仅 confirm）；(d) `databases.ts:200-211` executeDatabaseQuery（:209-210 仅 confirm）；(e) `server.ts:650-657` compose 保存（:655）与 `:659-667` 升级（:664）；(f) `server.ts:712-716` sites/install（:714）。
+3. **3 组透传但不消费显式白名单**，每组均要求“函数体不调用校验回调”而非文件级字样判过：(a) sites `server.ts:744-762`（:749 读字段、:761 传 `() => p.isAdmin`）→ `sites.ts:476` siteAction 函数体不得调用 `_adminPasswordOk(`；(b) certs `server.ts:797-809`（:800 组字段、:801-805 传回调）→ `certs.ts:86-102` applyToSite 函数体不得调用 `adminPasswordOk(`（仅 :100 透传 payload、:101 转发 siteAction），最终 sites 不消费；(c) appstore `server.ts:267-274`（:269/:273 传 adminPasswordOk）→ `appstore.ts:317-319` requireRed 仅 confirm，`appAction:321-348`/`installGithub:350-370`/`installUploaded:372-380` 函数体不得调用 `verifyPwd(`。
+4. **唯一活门反向锚点**：`fnpack-sources.ts:437` 必须存在 `verifyPwd`/`verifyPassword` 调用，防误删；该活门不在豁免内，由 AC-SEC-003 HTTP 断言 + `git diff -- src/` 为空双重锁定。
+5. **变异抽查要求**（实施自检）：在 sites.ts/certs.ts 函数体临时插入一次回调调用，单测必须非 0 且报错定位到文件/函数，随即还原复跑至 0，变异不提交；命令与日志路径齐备。
+6. 断言零依赖 `node:test` 可独立 `node --test tests/unit/red-action-consistency.test.mjs` 执行，用例名含 “IMP-003 红动作口令执行图一致（AC-SEC-004）”，并纳入 `npm run test:unit` 与 RG-001/RG-007 增量注明。
+
+**B5 独立只读核对源码（C3 未改 src，行号以当前 HEAD 为准）**：
+
+- `media-library.ts:1014` 签名 `input: { actor; uid; expectedVersion; confirm? }` **无 adminPassword 字段**，`:1021` 红级仅校验 confirm；`databases.ts:200-211` 仅读 query/database/confirm/timeout，`:209-210` 写操作仅 confirm；`server.ts:650-657`/`:659-667` compose 两路由与 `:712-716` sites/install 路由片段均不读 `b.adminPassword`（实测 sed 片段与 grep 一致）。
+- `sites.ts` 全文件 `_adminPasswordOk` 仅出现于 `:476` 形参声明，**零调用**；`certs.ts` 中 `adminPasswordOk` 除形参/透传引用外，`applyToSite:86-102` 函数体仅在 `:101` 把回调作为参数传给 `siteAction`（引用传参，非 `adminPasswordOk(` 调用表达式），certs 域自身零调用；`appstore.ts` 中 `verifyPwd` 仅出现于 `:321/:350/:372` 三个函数签名，**零调用**。
+- `fnpack-sources.ts:437` 实测为 `const ok = verifyPwd ? verifyPwd(input) : verifyPassword(input, stored).ok;`，反向锚点成立。
+- 白名单理由（路由层已 `verifyCsrf`+`requireAdmin`、字段/回调仅透传、下游函数体不消费）在矩阵步骤 3 与报告 §1.2.4 均有 file:line 记录，理由成立。
+
+**实现注意（非矩阵缺陷，留待第 5 步/第 6 步）**：certs 链中 `certUpload:134`、`certSelfSign:191`、`certIssue:206`、`batchApplyCert:349` 等亦把回调向下透传，测试提取器须严格区分“调用表达式 `adminPasswordOk(`”与“引用传参 `adminPasswordOk,`”，矩阵已用“不得调用 `adminPasswordOk(`”措辞覆盖；`sites.ts:810` 等其余 sites 红级函数不持有该回调形参，全文件无隐藏消费。
+
+### 5.4 M5-02 闭环核验：通过
+
+- 前言 `ACCEPTANCE.md:8` 已纠正：IMP-007 仅 `docs/security.md:11` 写 `fnbox_sid`（实际 `src/core/identity.ts:55,75,90,113,118` 为 `fnbox_session`），**`README.md` 全文无 Cookie 名表述、其 `:11` 实为 `## 产品定位` 标题，不得作为 Cookie 锚点**。
+- AC-002 步骤 3（`ACCEPTANCE.md:48`）改为双重精确 diff 断言：`git diff -- docs/security.md` 仅命中 :19 附近且 `:11` 零 diff；`git diff -- README.md` 仅命中 :198 附近、不得新增/修改 Cookie 名段落；AC-SEC-001 步骤 5 同步要求 `docs/security.md:11` 零 diff。
+- 范围未放宽：AC-001 允许文件清单、AC-002 的 src 零 diff/红线文件零 diff/路由守卫零 diff 等约束均保留。
+
+### 5.5 M5-03~06 闭环核验：通过
+
+- **M5-03（措辞）**：全文 grep “按需” 零残留；AC-001 步骤 4 已改为“**必须**在 `tests/integration.test.mjs` 末尾追加 AC-SEC-003 强制用例”，并明确 AC-SEC-004 强制交付为零依赖静态单测、不设可选 HTTP 探针。
+- **M5-04（显式命令）**：AC-002 步骤 1 已补可复现 grep 与预期：`FNBOX_RATE_LIMIT` 仅 `errors.ts:4/:10` 两处定义、`loginFail/failCount/lockout/passwordAttempt` 零命中、`adminPasswordHash[[:space:]]*=` 在 src 零赋值、`hashPassword(` 仅 `password.ts:13` 定义与 `plans.ts:8` 未使用导入。
+- **M5-05（证据路径）**：14 行均补齐 selfcheck + acceptance 双日志路径（机械校验通过）。
+- **M5-06（报告订正）**：`ACCEPTANCE_REPORT.md` §1.2.4（L45）已订正为 `server.ts:275-285` upload 路由仅 `rawToFile` 落盘（`:281`）、写 `appstore.upload` 审计（`:283`）、返回 `{path,name,bytes}`（`:284`），**不调用** `installUploaded`；`appstore.ts:372-380` `installUploaded` 全仓零调用方（死代码）；github-install 路由行号订正为 `:271-274`。B5 复核 `grep -n` 与代码一致。
+
+### 5.6 方向合规与安全不削弱（维持第 4.4 节结论）
+
+C3 仅改两份 md，`src/`、`web/`、`tests/`、`scripts/`、`package.json`、`package-lock.json` 零改动；方案①“限流/锁定缺失、无运行时口令置备、口令失败不审计、改变红动作公共契约与既有测试”四支柱证据在 C3 报告 §1.2/§1.3 与矩阵前言中保持成立，方案②方向无需升级。AC-SEC-003 fnpack 活门非削弱断言（空哈希放行/播种后缺错 403 `FNBOX_FORBIDDEN` 且先于副作用/正确口令非 403）与 AC-SEC-004 静态执行图反向锚点共同锁定“不新增绕过、弱口令或无审计恢复路径”。
+
+### 5.7 最终结论
+
+**【通过：可进入第 5 步实施】**
+
+C3 已真正闭环 B5 初审 M5-01、M5-02 两项阻塞，并采纳 M5-03~06 建议；矩阵满足协议第 4 步“可机器判定、覆盖完整、标准正确、方向合规”，14 行 ×10 列形式合规、状态全“未开始”、RG-001~007 与 AC-SEC-001~004 齐备、提交隔离干净。
+
+**进入第 5 步的约束（提请实施代理 A 注意，不改变本复审结论）**：
+
+1. 严格按 AC-001 允许文件清单实施（2 文档 + 3 web 文件 + 1 新单测 + `tests/integration.test.mjs`），`src/` 零 diff、零新依赖、不改公共接口；
+2. AC-SEC-004 测试必须按函数体/路由片段级提取实现，禁止文件级 grep 判过，白名单以“函数体不调用校验回调”为准，并按步骤 5 完成变异抽查（插桩非 0 报位置、还原复跑 0、变异不提交）；
+3. A 完成后仅可把状态置“待验收”并写 selfcheck 日志，**不得自签“通过”**；第 6 步由全新独立验收代理逐条执行并写 `imp-003-<ID>-acceptance.log` 与证据列；
+4. 若实施中发现必须改 `src/` 才能满足某条 AC，立即停止该 AC 并按 AI_AGENT.md 第 0.8/8 节上报，不得自行扩大范围或混入 IMP-004~008。
+
+B5 本轮仅追加本第 5 节，未修改 `ACCEPTANCE.md` 及任何源码/测试/配置，未执行 git add/commit/push。
+
+---
+
+## 6. 第 5 步实施自检报告（实施代理 A，2026-12-13）
+
+> 本节为实施代理 A 的自检记录，**不代表第 6 步验收结论**；AC-001/002/003 与 AC-SEC-001~004 已在 `ACCEPTANCE.md` 置“待验收”，RG-001~007 按 IMP-002 先例保留“未开始”，由全新验收代理 B6 独立重跑并写 `imp-003-<ID>-acceptance.log`。本轮 `src/` 零 diff、零新依赖、不改公共接口；未 push、未 merge、未进入兄弟 worktree。
+
+### 6.1 改动文件清单（均在 AC-001 允许范围内）
+
+- `docs/security.md`：仅第 19 行附近红色动作口令表述改写为真实模型（通用红动作=管理员会话+CSRF+确认词；额外口令仅 fnpack 安装活门、空哈希默认关闭）；**第 11 行 `fnbox_sid` Cookie 行零 diff**（IMP-007 范围）。
+- `README.md`：仅第 198 行附近红色动作口令描述对齐；`README.md:11` 为 `## 产品定位` 标题，全文无 Cookie 名，未新增/改动 Cookie 段落。
+- `web/src/api/files.ts`：删除 `applyFilePlan`（:63）与 `nativeFileAction`（:99）中被后端忽略的 `adminPassword: 'session'`。
+- `web/src/api/docker.ts`：删除 `nativeDockerAction`（:190）同名占位。
+- `web/src/pages/CertsPage.vue`：删除 issue/upload/selfsign（:147/:180/:209）与 adopt（:479）四处 `adminPassword: 'session'`；`runCertAction` 形参为 `Record<string, unknown>`，删字段无类型影响。
+- `tests/unit/red-action-consistency.test.mjs`：**新增**零依赖 `node:test` 一致性测试（4 个用例）。
+- `tests/integration.test.mjs`：末尾**追加** AC-SEC-003 fnpack 口令门集成用例（1 个），未改 before/after 夹具与既有 30 个用例。
+- `ACCEPTANCE.md`：7 个已实施 AC 行置“待验收”并填 selfcheck 证据；RG 行保留“未开始”并在证据列注明自检结果。
+- `ACCEPTANCE_REPORT.md`：追加本节；B5 第 5 节（C3 复审结论，此前未提交）随 C4 一并纳入，原文未改。
+- **未改**：`src/**`、`package.json`、`package-lock.json`、`scripts/**`、`web/src/router/**`；未提交 `docs/assets/task-b-nas-*.png`（29 张未跟踪）与 `tests/reports/*.log`（gitignore，仅留盘）。
+
+### 6.2 实现要点与 AC 映射
+
+- **AC-SEC-001 文档一致**：`docs/security.md` 与 `README.md` 删除“所有红动作需管理员口令/SHA-256 比对”的错误 blanket 句，改为会话管理员+CSRF+确认词的通用门槛，并如实写明 fnpack 活门 `adminPasswordOk`/`verifyPassword`（scrypt 兼容旧 64hex SHA-256、空哈希默认关闭、错口令先于副作用返回 403 `FNBOX_FORBIDDEN`）。单测断言必备 token、旧句零命中、`docs/security.md:11` 基线 `fnbox_sid` 未改。
+- **AC-SEC-002 前端占位**：删除 7 处 `adminPassword:'session'`；全 `web/src` 仅 `web/src/pages/AppStorePage.vue:263` 保留真实绑定 `adminPassword: installPassword.value`，发往 `/api/v1/appstore/fnpack-install/apply`（:253/:476/:479 为口令输入与禁用条件）。单测逐文件/片段扫描占位字面量、校验唯一绑定、确认三文件无 `adminPassword`。
+- **AC-SEC-004 静态执行图（M5-01 加强）**：新增函数体/路由片段提取器（`function` 签名+括号配平切函数体；路由 marker+if 块花括号配平），在片段内判定“调用表达式 `name(`”以区分引用传参。覆盖 6 条直接不消费片段（plans `applyPlan`、native/action、media-library `applyMediaPlan`、databases `executeDatabaseQuery`、compose 保存/升级、sites/install）与 3 组透传白名单（sites `server.ts:744-762`→`sites.ts:476`、certs `server.ts:797-809`→`certs.ts:86-102`、appstore `server.ts:267-274`→`appstore.ts:317-380`），并反向锚定 fnpack `fnpack-sources.ts:437` 的 `verifyPwd(input)`/`verifyPassword(input, stored).ok` 活门。另含提取器变异负样本自检（引用传参不误报、注入调用必检出）。
+- **AC-SEC-003 fnpack 门非削弱**：集成用例在隔离 `tmp/etc/settings.json` 播种 legacy 64hex SHA-256（`crypto.createHash('sha256')`，与 `cmd/install_init` 一致），不碰 `src`。空哈希与正确口令均不返回 403/`FNBOX_FORBIDDEN`；缺/错口令均 403 `FNBOX_FORBIDDEN`、`j.ok=false`；`tmp/var` 无新增 `.fpk`。
+- **AC-001/AC-002 范围边界**：`git diff --name-only -- src/` 为空、`package.json`/`package-lock.json` 零变更；`FNBOX_RATE_LIMIT` 仅 `src/core/errors.ts:4,10` 定义，`loginFail/failCount/lockout/passwordAttempt` 零命中，`adminPasswordHash` 在 `src/` 无运行时赋值；fnpack 活门与身份/审计/CSRF/fs-safe 红线文件零 diff；`web/src/router` 零 diff。
+
+### 6.3 自检命令、退出码与计数（日志均在 `tests/reports/imp-003-<ID>-selfcheck.log`）
+
+| 验收/回归 | 命令 | 退出码 | 关键计数/输出 |
+|---|---|---|---|
+| AC-001 | 范围/diff/构建汇总（见 `imp-003-AC-001-selfcheck.log`） | 0 | src 0 行、pkg 0 行；typecheck/build/unit/integration/ui 均 0 |
+| AC-002 | 边界 grep/git 汇总（`imp-003-AC-002-selfcheck.log`） | 0 | src 0、红线文件 0、router 0；限流令牌零调用 |
+| AC-003 | `node --test tests/unit/red-action-consistency.test.mjs` | 0 | # tests 4 / # pass 4 / # fail 0 |
+| AC-SEC-001 | `node --test --test-name-pattern=AC-SEC-001 …` | 0 | 1/1 pass |
+| AC-SEC-002 | `node --test --test-name-pattern=AC-SEC-002 …` | 0 | 1/1 pass |
+| AC-SEC-003 | `node --test --test-name-pattern="IMP-003 AC-SEC-003" tests/integration.test.mjs` | 0 | 1/1 pass |
+| AC-SEC-004 | `node --test --test-name-pattern=AC-SEC-004 …` | 0 | 2/2 pass（含提取器负样本） |
+| RG-001 | `npm run test:unit` | 0 | 119/119 pass（IMP-002 基线 115 + 新增 4） |
+| RG-002 | `npm run test:contract` | 0 | 8/8 pass |
+| RG-003 | `npm run test:integration` | 0 | 31/31 pass（基线 30 + 新增 1） |
+| RG-004 | `npm run test:ui` | 0 | 29 PASS / 0 FAIL / 0 WARN，综合 100 |
+| RG-005 | `npm run typecheck` | 0 | error TS=0 |
+| RG-006 | `npm run build` | 0 | tsc+bundle+build:web 成功，`app/server/dist/index.js` 与 `app/server/public/assets/` 齐备 |
+| RG-007 | `npm test` | 0 | 158/158 pass（基线 153 + 新增 5），UI FAIL 0 |
+
+### 6.4 AC-SEC-004 变异抽查（实施自检，变异未提交）
+
+- 变异：临时在 `src/domain/sites.ts` 的 `siteAction` 函数体首行插入 `_adminPasswordOk('mutation-probe');`。
+- 结果：`node --test --test-name-pattern=AC-SEC-004 tests/unit/red-action-consistency.test.mjs` **EXIT=1**，`not ok 1`，断言信息 `sites.ts siteAction 函数体不得调用 _adminPasswordOk`，并列出命中 `_adminPasswordOk`（日志 `imp-003-AC-SEC-004-mutation-selfcheck.log`）。
+- 还原：删除插入行后 `git diff --name-only -- src/` 为空；复跑 **EXIT=0**，2/2 pass / 0 fail。变异代码未进入提交。
+
+### 6.5 已知限制与需 B6 独立复核点
+
+1. **AC-SEC-003 的 post-gate 401**：集成夹具会话无 T5 `trim.appcenter.all` 授权，空哈希与正确口令在越过 fnpack 口令门后，于 `previewFnpackInstall → requireAppCenterScope`（`src/domain/fnpack-sources.ts:379-382`）抛 `FNBOX_UNAUTHORIZED`(401)；该错误发生在口令门**之后**且非 `FNBOX_FORBIDDEN`，满足矩阵“不得为 403/FNBOX_FORBIDDEN”的断言。缺/错播种口令在口令门即返回 403 `FNBOX_FORBIDDEN`。若 B6 希望覆盖完整 preview/下载路径，可在独立验收中用 mock 源 + 有效 appcenter scope 构造，本轮按矩阵允许的“无登记源 4xx/5xx”口径实现。
+2. **RG 状态留待 B6**：RG-001~007 状态列保留“未开始”，证据列仅记录实施自检命令与计数；第 6 步由全新 B6 独立重跑并写 acceptance 日志，A 不自签通过。
+3. **日志仅留盘**：`tests/reports/imp-003-*-selfcheck.log` 被 `.gitignore` 忽略，不随 C4 提交；B6 验收日志同名 `-acceptance.log` 由 B6 写入。
+4. **B5 第 5 节纳入 C4**：B5 第 5 步复审结论（C3 通过）此前仅在工作树未提交，按本轮指令随 C4 一并提交，原文未改。
+5. 本轮未开始 IMP-004~008；`IMPROVEMENTS.md:14` IMP-007 行对 `README.md:11` 的同类误引留待 IMP-007 自身处理，本轮未改 `IMPROVEMENTS.md`。
+
+**实施代理 A 自检结论：7 个实施类 AC 已置“待验收”，RG 留“未开始”；全部自检命令退出码 0（变异抽查按预期非 0 后已还原复跑 0）。是否通过由全新验收代理 B6 第 6 步独立判定。**

@@ -195,7 +195,7 @@ wizard_admin_password=<至少 8 位>
 - 非 GET 请求校验 `X-Fnbox-Csrf` 与 `fnbox_csrf` Cookie。
 - 写操作先生成计划，包含 summary、diff、impacts、rollback、expiresAt 和 resourceVersion。
 - `apply` 必须携带 `expectedVersion`；版本不匹配返回 412，计划过期返回 409。
-- 红色动作需要 `confirm=APPLY` 确认词和管理员口令。
+- 通用红色动作以管理员会话 + CSRF + `confirm=APPLY` 确认词为门槛，不额外校验应用口令；额外管理员确认口令仅用于 fnpack 应用安装（`adminPasswordOk` 校验，哈希为空时默认关闭）。
 - 文件路径经过 realpath 与授权根校验；命令使用参数数组和超时，不做 shell 字符串拼接。
 - 应用以 `package` 用户运行，不声明 root；特权 SSH 桥仅用于已保存并授权的主机。
 - 每次创建、执行、失败和回滚都写入审计与变更账本。

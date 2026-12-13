@@ -16,7 +16,8 @@
 
 - 所有写操作先生成计划，计划包含 summary、diff、impacts、rollback、expiresAt、resourceVersion。
 - `apply` 必须带 `expectedVersion`；不匹配返回 412，计划过期返回 409。
-- 红色动作需 `confirm=APPLY` 与管理员口令（SHA-256 比对）。
+- 通用红色动作（计划 apply、native/action、appstore 红级、sites/cert、media-library、databases、compose 与 sites/install 等）以已认证管理员会话（网关注入 `X-Trim-Isadmin`）、非 GET 请求的 `X-Fnbox-Csrf` 双提交校验与显式确认词（`confirm=APPLY`，部分动作使用 `YES`）为门槛；这些链路不额外校验应用管理员口令，请求体中的 `adminPassword` 字段仅在部分链路透传、域函数不消费。
+- 额外管理员确认口令仅用于 fnpack 应用安装 `POST /api/v1/appstore/fnpack-install/apply`：当 `settings.adminPasswordHash` 非空时由 `adminPasswordOk`/`assertAdminPassword` 经 `verifyPassword`（scrypt 格式，兼容旧 64 位 hex SHA-256）校验，哈希为空时该因子默认关闭；口令错误在任何下载或安装副作用之前返回 403 `FNBOX_FORBIDDEN`。
 - 幂等键写入计划表，重复提交返回同一计划。
 - 每次创建、执行、失败都写审计与变更账本。
 

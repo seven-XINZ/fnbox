@@ -60,7 +60,7 @@ export function createFilePlan(kind: 'files.copy' | 'files.move' | 'files.delete
 export function applyFilePlan(planId: string, expectedVersion: string, confirm: string): Promise<FilePlan> {
   return api<FilePlan>(`/api/v1/plans/${encodeURIComponent(planId)}/apply`, {
     method: 'POST',
-    body: JSON.stringify({ expectedVersion, confirm, adminPassword: 'session' })
+    body: JSON.stringify({ expectedVersion, confirm })
   });
 }
 
@@ -96,6 +96,6 @@ export function saveFileContent(path: string, content: string): Promise<{ path: 
 export function nativeFileAction(action: string, params: Record<string, unknown>, confirm: 'YES' | 'APPLY'): Promise<unknown> {
   return api('/api/v1/native/action', {
     method: 'POST',
-    body: JSON.stringify({ action, params, confirm, adminPassword: 'session' })
+    body: JSON.stringify({ action, params, confirm })
   });
 }

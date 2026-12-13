@@ -143,8 +143,7 @@ async function submitIssue(): Promise<void> {
       domain: issueDomain.value.trim().toLowerCase(),
       altNames: issueAlt.value,
       accountId: issueAccount.value,
-      site: issueSite.value || undefined,
-      adminPassword: 'session'
+      site: issueSite.value || undefined
     });
     ui.toast('证书申请完成', 'ok');
     issueOpen.value = false;
@@ -176,8 +175,7 @@ async function submitUpload(): Promise<void> {
       altNames: uploadAlt.value,
       site: uploadSite.value || undefined,
       cert: uploadCert.value,
-      key: uploadKey.value,
-      adminPassword: 'session'
+      key: uploadKey.value
     });
     ui.toast('证书已上传并安装', 'ok');
     uploadOpen.value = false;
@@ -205,8 +203,7 @@ async function submitSelfSign(): Promise<void> {
       domain: selfDomain.value.trim().toLowerCase(),
       altNames: selfAlt.value,
       days: Number(selfDays.value) || 365,
-      site: selfSite.value || undefined,
-      adminPassword: 'session'
+      site: selfSite.value || undefined
     });
     ui.toast('自签证书已生成', 'ok');
     selfOpen.value = false;
@@ -476,7 +473,7 @@ async function startAdopt(): Promise<void> {
   if (!ok) return;
   pending.value = 'adopt';
   try {
-    await runCertAction('adopt', { confirm: 'APPLY', adminPassword: 'session' });
+    await runCertAction('adopt', { confirm: 'APPLY' });
     ui.toast('证书接管任务已启动', 'ok');
     adoptStatus.value = { state: 'running' };
     adoptTimer = window.setInterval(() => void pollAdopt(), 2000);
