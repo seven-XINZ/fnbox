@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞私密报告
+    url: https://github.com/seven-XINZ/fnbox/security/advisories/new
+    about: 如发现可被利用的安全问题，请优先通过 GitHub 私密安全公告报告；不要在公开 Issue 中粘贴密钥、令牌、Cookie、内网地址或可直接复现的利用细节。
+  - name: 安全策略与披露说明
+    url: https://github.com/seven-XINZ/fnbox/security/policy
+    about: 查看 fnbox 的安全披露、响应边界和私密报告流程。

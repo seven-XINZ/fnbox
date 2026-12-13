@@ -1,0 +1,114 @@
+name: 缺陷报告
+description: 报告 fnbox 现有功能不符合预期、报错、页面异常或升级后回归。
+title: "[Bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 缺陷报告
+
+        请先确认已升级到最新正式版本，并在提交前脱敏日志、截图、域名、IP、用户名、密钥和令牌。若问题涉及数据删除、容器重建、媒体移动或备份恢复，请先说明是否已备份。
+  - type: input
+    id: version
+    attributes:
+      label: fnbox 版本
+      placeholder: 例如 1.5.0
+    validations:
+      required: true
+  - type: dropdown
+    id: arch
+    attributes:
+      label: 设备架构
+      options:
+        - x86_64
+        - ARM64
+        - 两者都出现
+        - 不确定
+    validations:
+      required: true
+  - type: input
+    id: fnos_version
+    attributes:
+      label: fnOS 版本
+      placeholder: 例如 fnOS 1.3.1102
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: 问题模块
+      options:
+        - 仪表盘/总览
+        - Docker/Compose
+        - 媒体联动库
+        - 备份/restic
+        - 防火墙/IP 地图
+        - 文件管理
+        - 证书/网站
+        - 任务/日志/告警
+        - SSH 终端
+        - 应用中心/fnpack 源
+        - 安装/升级/卸载
+        - 前端 UI/交互
+        - 服务端 API
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 按操作顺序描述，尽量包含页面路径、按钮名称、输入值类型和触发条件。
+      placeholder: |
+        1. 进入 /media-library
+        2. 打开某个容器配置引导
+        3. 点击某个按钮
+        4. 页面出现报错/无响应/数据错误
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+      validations:
+        required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 包含错误提示、状态码、页面表现、接口返回摘要或截图说明。
+      validations:
+        required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图
+      description: 可粘贴脱敏后的服务端日志、浏览器 Console、网络请求状态码或截图；不要粘贴密钥和令牌。
+  - type: dropdown
+    id: data_impact
+    attributes:
+      label: 数据影响
+      options:
+        - 仅读取/展示异常
+        - 可能写入 fnbox 配置
+        - 涉及容器/Compose 配置
+        - 涉及媒体文件或目录
+        - 涉及备份/恢复/数据库
+        - 不确定
+    validations:
+      required: true
+  - type: input
+    id: regression_version
+    attributes:
+      label: 最近正常版本（如知道）
+      placeholder: 例如 1.4.2；首次出现可留空
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 提交确认
+      options:
+        - label: 我已脱敏日志、截图、域名、IP、用户名、密钥和令牌。
+          required: true
+        - label: 涉及容器、媒体、备份或数据库的操作前，我已确认备份或可恢复方案。
+        - label: 我愿意补充复现环境、截图或脱敏日志。

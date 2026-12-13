@@ -1,0 +1,104 @@
+name: UI/UX 问题与体验优化
+description: 报告布局、交互、响应式、可访问性、文案、导航、动效、主题或性能体验问题。
+title: "[UI/UX] "
+labels: ["ui-ux", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## UI/UX 反馈
+
+        请尽量提供页面路由、设备视口、浏览器和截图/录屏。截图中如包含 NAS 域名、IP、用户名、密钥或个人文件，请先脱敏。
+  - type: input
+    id: page
+    attributes:
+      label: 页面或路由
+      placeholder: 例如 /media-library、/docker、/firewall/access-map
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: 设备类型
+      options:
+        - 桌面端
+        - 移动端
+        - 平板
+        - 多端均出现
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器与版本
+      placeholder: 例如 Chrome 142 / Safari 18 / 飞牛内置浏览器
+  - type: dropdown
+    id: issue_type
+    attributes:
+      label: 问题类型
+      multiple: true
+      options:
+        - 视觉样式/主题
+        - 布局错位/溢出
+        - 交互反馈/状态不清
+        - 响应式/移动端适配
+        - 可访问性/键盘/对比度
+        - 文案/信息架构
+        - 导航/路由/命令面板
+        - 动效/加载/空状态
+        - 前端性能/卡顿
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 进入某页面
+        2. 调整窗口宽度或点击某操作
+        3. 观察到的界面状态
+      validations:
+        required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望体验
+      validations:
+        required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际表现
+      validations:
+        required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截图、录屏或设计参考
+      description: 可直接粘贴图片；请标注视口宽度、浏览器和关键操作位置。
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: 出现频率
+      options:
+        - 必现
+        - 高频
+        - 偶发
+        - 仅特定数据/权限下出现
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 建议方案
+      description: 如有参考产品、草图、交互流程或文案建议，请填写；没有可留空。
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 提交确认
+      options:
+        - label: 我已确认问题在最新正式版本中仍可复现。
+          required: true
+        - label: 我已脱敏截图和录屏中的域名、IP、用户名、密钥与个人数据。
+          required: true

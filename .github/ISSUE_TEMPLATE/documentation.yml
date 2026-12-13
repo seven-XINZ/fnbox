@@ -1,0 +1,66 @@
+name: 文档 / 配置引导
+description: 报告 README、docs、OpenAPI、安装升级、安全模型或容器配置引导中的缺失、错误和歧义。
+title: "[文档] "
+labels: ["documentation", "needs-triage"]
+body:
+  - type: dropdown
+    id: doc_type
+    attributes:
+      label: 文档类型
+      multiple: true
+      options:
+        - README
+        - 安装/升级/卸载
+        - 安全模型
+        - 媒体联动配置引导
+        - 备份/restic
+        - 防火墙/IP 地图
+        - SSH 终端
+        - fnpack 应用源
+        - UI/UX 规范
+        - OpenAPI/接口
+        - 变更记录
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: 文档位置
+      placeholder: 例如 docs/guide-moviepilot-stack-containers-1.5.0.md#moviepilot
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题描述
+      description: 说明哪里缺失、过时、错误、难以理解，或与当前版本行为不一致。
+      validations:
+        required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 建议修改或补充
+      description: 可给出建议文案、官方文档链接、截图或示例配置；不要提交真实密钥。
+  - type: dropdown
+    id: audience
+    attributes:
+      label: 目标读者
+      options:
+        - 新用户/首次安装
+        - NAS 运维用户
+        - 媒体联动用户
+        - 开发者/二次开发
+        - 审核/安全人员
+        - 其他
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 提交确认
+      options:
+        - label: 我已查阅 README、docs、CHANGELOG 和相关页面，确认不是重复问题。
+          required: true
+        - label: 我提供的配置示例不包含真实密钥、令牌或个人数据。
+          required: true

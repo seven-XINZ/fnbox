@@ -238,6 +238,19 @@ manifest/               FPK 清单与应用元数据
 - [UI 设计规范](docs/ui-design-system.md)：fnbox 专用高密度 NAS 管理面板设计规范。
 - [变更记录](CHANGELOG.md)：版本变更与 UI 工程化记录。
 
+## 社区反馈与 Issue 模板
+
+fnbox 的反馈按场景结构化沉淀，提交前请尽量填写版本、架构、fnOS 版本、复现步骤、预期/实际行为和脱敏日志：
+
+- **安全相关**：使用“安全相关”模板；可直接利用的问题请优先通过[私密安全公告](https://github.com/seven-XINZ/fnbox/security/advisories/new)报告，不要在公开 Issue 粘贴密钥或利用细节。
+- **能力缺口**：使用“能力缺口 / 功能建议”模板，写清目标场景、当前替代方案、验收标准、权限与数据边界。
+- **UI/UX**：使用“UI/UX 问题与体验优化”模板，附页面路由、设备视口、浏览器和脱敏截图。
+- **缺陷与部署**：普通功能异常使用“缺陷报告”，FPK 安装/升级/卸载和 fnOS 兼容性使用“NAS 安装 / 升级 / 部署”。
+- **媒体联动**：MoviePilot、Emby、Jellyfin、Plex、qBittorrent、小米音响等联动问题使用“媒体联动 / 第三方服务”。
+- **文档、性能与咨询**：分别使用文档、性能/稳定性和使用咨询模板。
+
+完整分类、标签约定和提交要求见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。
+
 ## 许可
 
 本项目基于 [MIT License](LICENSE) 开源。隐私与本地数据处理说明见 [PRIVACY.md](PRIVACY.md)。

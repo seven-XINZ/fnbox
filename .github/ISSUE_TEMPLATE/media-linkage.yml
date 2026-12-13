@@ -1,0 +1,110 @@
+name: 媒体联动 / 第三方服务
+description: 报告 MoviePilot、Emby、Jellyfin、Plex、qBittorrent、Jackett、FlareSolverr、SubFinderPro、飞牛影视或小米音响等联动问题。
+title: "[媒体联动] "
+labels: ["media-library", "integration", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 媒体联动反馈
+
+        本模板用于结构化沉淀媒体库、下载、字幕、影视库刷新和音响投放等联动问题。请只提供端口、挂载路径、镜像标签和脱敏配置；不要粘贴 API Key、Token、密码、Cookie 或完整环境变量。
+
+        fnbox 的只读巡检不会启动/停止容器、改写 Compose、移动媒体文件或清理字幕；如问题涉及写操作，请在“数据安全确认”中说明备份和预期影响。
+  - type: dropdown
+    id: integration
+    attributes:
+      label: 联动项目
+      multiple: true
+      options:
+        - MoviePilot V3
+        - Emby
+        - Jellyfin
+        - Plex
+        - qBittorrent
+        - Jackett
+        - FlareSolverr
+        - SubFinderPro
+        - 飞牛影视
+        - 小米音响 / 小爱音箱
+        - Sonarr / Radarr / Prowlarr
+        - 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: deploy_method
+    attributes:
+      label: 部署方式
+      options:
+        - Docker / Compose
+        - 飞牛应用中心
+        - 宿主直接安装
+        - 虚拟机/其他 NAS
+        - 不确定
+    validations:
+      required: true
+  - type: input
+    id: version_image
+    attributes:
+      label: 版本或镜像标签
+      placeholder: 例如 moviepilot/moviepilot:latest、linuxserver/emby:latest、小米音响型号/固件版本
+  - type: dropdown
+    id: feature_area
+    attributes:
+      label: 问题能力
+      multiple: true
+      options:
+        - 联动巡检
+        - 容器配置引导
+        - 容器/挂载/端口快照
+        - 媒体目录扫描
+        - Compose 预览/写入/启动
+        - 硬链接/复制整理
+        - 影视库刷新
+        - API Key 配置/小眼睛查看
+        - 第三方镜像目录
+        - 小米音响/DLNA/妙播投放
+        - 字幕/下载链路
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 现象与复现步骤
+      description: 说明从哪个页面进入、看到的容器状态/链路状态、期望联动行为和实际结果。
+      validations:
+        required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望联动行为
+      placeholder: 例如：巡检应识别六个容器、五个链路，并明确提示未运行容器；不自动启动或修改配置。
+    validations:
+      required: true
+  - type: textarea
+    id: network_mounts
+    attributes:
+      label: 脱敏网络、端口与挂载信息
+      description: 可写容器名、端口映射、挂载目录和网络模式；不要写环境变量中的密钥、Token 或密码。
+      placeholder: |
+        容器：moviepilot
+        端口：3000:3000
+        挂载：/vol1/media:/media
+        网络：bridge / 自定义网络名
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志或截图
+      description: 可包含 fnbox 巡检结果、容器状态、浏览器网络请求或第三方服务日志；请删除密钥和个人媒体路径中的敏感名称。
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 数据安全确认
+      options:
+        - label: 我未在 Issue 中粘贴 API Key、Token、密码、Cookie 或完整环境变量。
+          required: true
+        - label: 我理解 fnbox 只读巡检不会自动启停容器、修改 Compose、移动媒体或清理字幕。
+          required: true
+        - label: 如已执行写操作，我已备份 Compose、媒体库配置和相关数据库。
+        - label: 我愿意提供脱敏 Compose、端口/挂载清单或巡检截图。
