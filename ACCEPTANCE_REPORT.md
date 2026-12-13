@@ -140,31 +140,38 @@
 - **不得混入**：IMP-005（审计保留清理）、IMP-006（前端路由守卫/403 空态）、IMP-007（Cookie 名漂移）、IMP-008（审计哈希链自检）、IMP-011（通用 /ws CSRF）。
 - **Git 纪律**：不 `git push`；不执行 NAS/SSH 操作；不进入 `/home/user/Doubao/chats/90371666548994/fnbox-v2-fpk-fix` worktree；不 add 29 张 png、`tests/reports/*.log`、dist/node_modules；每轮只做 IMP-004a，不合并 IMP-004b。
 
-### 1.8 AC 映射（22 行，详见根 `ACCEPTANCE.md` 第三节）
+### 1.8 AC 映射（C3 修订为 29 行 = 13 AC + 9 AC-SEC + 7 RG，详见根 `ACCEPTANCE.md` 第三节；C2 初版为 22 行，拆分过程见 §3.8）
 
 | 分组 | 行 ID | 覆盖点 |
 |---|---|---|
-| 范围与链路 | AC-001 | 最小 diff、零新依赖、不碰 004b/IMP-005+、不 push、不提交 png/log |
-| 域全链路 | AC-002 | tasks 三动作计划预览→确认→apply；计划生成零副作用；delete 红级 |
-| 域全链路 | AC-003 | backups 两动作计划预览→apply；预览零副作用 |
-| 成功路径 | AC-004 | 五动作响应字段、持久化、GET 一致、无敏感泄露 |
-| 前端兼容 | AC-005 | web 两步计划流适配、build:web、test:ui、契约 token、静态扫描 |
-| 静态收敛 | AC-006 | 五路由片段不得直调域写函数；仅 plans.ts applyPlan 可调用；零依赖 |
+| 范围与纪律 | AC-001 | 最小 diff、零新依赖、不碰 004b 与 tasks/run、不碰 IMP-005+、不 push、不提交 png/log |
+| tasks 端点链路 | AC-002-TC | task.create 计划预览→apply；生成阶段零副作用；黄级无 APPLY |
+| tasks 端点链路 | AC-002-TU | task.update 计划预览→正确版本 apply；乐观锁 |
+| tasks 端点链路 | AC-002-TD | task.delete 红级 APPLY→apply 删除；无级联删 task-runs 历史 |
+| backups 端点链路 | AC-003-BC | backup.create 计划预览→apply；生成阶段零副作用 |
+| backups 端点链路 | AC-003-BV | backup.verify 绿级计划预览→apply；校验行持久化 |
+| 成功契约 | AC-004-TC | task.create 响应 Task 字段、tasks.json/GET 一致、无敏感泄露 |
+| 成功契约 | AC-004-TU | task.update 响应更新后 Task、持久化一致 |
+| 成功契约 | AC-004-TD | task.delete 响应 `{deleted:id}`、tasks.json 移除、GET 不可见 |
+| 成功契约 | AC-004-BC | backup.create 响应 BackupRecord、backups.json/目录/GET 一致 |
+| 成功契约 | AC-004-BV | backup.verify 响应校验行、verifications.json/GET 一致 |
+| 前端兼容 | AC-005 | 五动作 create+apply 函数体级静态断言、delete 带 APPLY、summary/impacts 引用、旧直写负向锁、build:web 仅打包、test:ui、契约 token |
+| 静态收敛 | AC-006 | 五路由负向禁直调 + 正向均调 createPlan；仅 plans.ts applyPlan 可调用；import 清零；security-static；零依赖 |
 | 安全红线 | AC-SEC-001 | 未认证 401 且无副作用（五端点） |
 | 安全红线 | AC-SEC-002 | 非管理员 403、计划不新增、数据不变 |
 | 安全红线 | AC-SEC-003 | 缺/错 CSRF 403、审计与数据零变化 |
 | 安全红线 | AC-SEC-004 | 错误/过期 resourceVersion 409/412 无副作用；正确版本成功 |
 | 安全红线 | AC-SEC-005 | task.delete 红级 APPLY；黄/绿确认策略与风险等级一致 |
 | 安全红线 | AC-SEC-006 | plan.apply 审计哈希链连续、actor、失败无成功审计、store.ts 零 diff |
-| 安全红线 | AC-SEC-007 | changes 账本成功写/失败不写、字段完整、路由不绕过 |
-| 安全红线 | AC-SEC-008 | Idempotency-Key 复用；重复 apply 幂等无重复副作用 |
-| 安全红线 | AC-SEC-009 | 非法参数/缺失备份/域失败/损坏备份明确失败或如实 fail，不伪造成功 |
-| 回归 | RG-001 | `npm run test:unit`（基线 119 + 新增静态用例） |
+| 安全红线 | AC-SEC-007 | changes 账本成功写/失败不写（含 backup.create 域失败）、字段完整、路由不绕过 |
+| 安全红线 | AC-SEC-008 | Idempotency-Key 复用（含五路由兼容入口透传）；重复 apply 幂等无重复副作用 |
+| 安全红线 | AC-SEC-009 | 非法参数/缺失备份/backup.create 域失败 fixed 契约/损坏备份如实 fail，不伪造成功 |
+| 回归 | RG-001 | `npm run test:unit`（基线 119 + 两个新增静态单测文件） |
 | 回归 | RG-002 | `npm run test:contract`（8/8，TasksPage token） |
-| 回归 | RG-003 | `npm run test:integration`（基线 31 + 新增 IMP-004a 用例） |
+| 回归 | RG-003 | `npm run test:integration`（基线 31 + 新增 IMP-004a 端点用例） |
 | 回归 | RG-004 | `npm run test:ui`（29 PASS/0 FAIL/0 WARN） |
-| 回归 | RG-005 | `npm run typecheck`（error TS=0） |
-| 回归 | RG-006 | `npm run build`（含 build:web 与产物） |
+| 回归 | RG-005 | `npm run typecheck`（仅 src，error TS=0；web 不参与） |
+| 回归 | RG-006 | `npm run build`（含 build:web 打包与产物；build:web 非 web 类型验收） |
 | 回归 | RG-007 | `npm test`（基线 158 + 增量，全绿） |
 
 ---
@@ -173,7 +180,7 @@
 
 ### 2.1 格式与机器可判定性
 
-- 根 `ACCEPTANCE.md` 第三节为 **22 个数据行、10 列**（验收ID/功能/子功能/前置条件/操作步骤/预期结果/验证命令断言/证据要求/状态/证据）；经脚本校验每行恰为 10 列（11 个竖线分隔符），**单元格内无 ASCII 竖线 `|`**（AC-005 初稿 grep 正则中的 `\|` 已改为 `grep -e` 多模式）。
+- 根 `ACCEPTANCE.md` 第三节在 C2 初版为 **22 个数据行、10 列**（验收ID/功能/子功能/前置条件/操作步骤/预期结果/验证命令断言/证据要求/状态/证据）；经脚本校验每行恰为 10 列（11 个竖线分隔符），**单元格内无 ASCII 竖线 `|`**（AC-005 初稿 grep 正则中的 `\|` 已改为 `grep -e` 多模式）。**C3 按 B7 初审 M7-03 拆分为 29 行（13 AC + 9 AC-SEC + 7 RG），最新结构以 §1.8 与 §3.8 及根 `ACCEPTANCE.md` 为准；本节为 C2 提交时自检快照。**
 - 状态列 22 行全部为“未开始”，未出现“通过/待验收”等自签状态；证据列全部留空，待 B7 第 6 步回填。
 - 每条均给出完整可复现命令（`npm run typecheck/build/test:unit/test:contract/test:integration/test:ui/test`、过滤运行 `node --test --test-name-pattern="IMP-004a ..." tests/integration.test.mjs`、`node --test tests/unit/imp-004a-plan-convergence.test.mjs`、`git diff`/`grep`/`fs` 断言）、退出码与关键断言/输出、日志路径 `tests/reports/imp-004a-<ID>-acceptance.log`（B7）与 `-selfcheck.log`（A 第 5 步）。
 - 无法自动判定的子功能未放入矩阵；前端交互以 build:web + test:ui + 零依赖静态扫描 + 后端集成测试作为自动证据，不依赖人工“看起来正常”。
@@ -195,15 +202,105 @@
 
 ## 3. 第 4 步矩阵复审（待全新独立验收代理 B7）
 
-> 以下由 B7 在第 4 步独立填写，实施代理 A 不代笔、不预判结论。复审要点（依据 `AI_AGENT.md` 第 3、4 节与第 14 节）：
-> 1. 每条 AC 是否机器可判定、证据要求是否明确、日志路径是否规范；
-> 2. 是否覆盖 tasks/backups 两域全部子功能与“计划强制 + 预览→确认→apply 全链路”；
-> 3. AC-SEC 写路径红线是否强验证（401/403/CSRF/确认词/版本/审计哈希链/账本/幂等/失败降级），tasks 与 backups 是否分别覆盖；
-> 4. RG-001~007 是否完整、基线计数与增量口径是否清楚；
-> 5. 范围边界是否干净（不碰 004b、不混 IMP-005+、零新依赖、无迁移、不 push、不提交 png/log）；
-> 6. 选定方案 C 与响应形状变更/前端适配 AC-005 是否可执行、可验收；若认为应改为方案 B 或拆分 web 适配为后续 AC，请出具阻塞/修订意见，由 A 在 C3 修订矩阵，B7 不得自行修改验收标准。
->
-> **B7 复审通过前，A 不得进入第 5 步实施；复审不通过时，A 仅按 B7 意见修订本矩阵与本报告第 1~3 节，不得开始写实现代码。**
+> 复审代理：全新独立验收代理 B7（只读源码/测试/文档/验收标准；未修改 src/web/tests 与 ACCEPTANCE.md，未 commit/push）。
+> 复审时间：2026-12-13（Asia/Shanghai）。
+> 复审对象：根 `ACCEPTANCE.md`（C2=`28ef6a9`，22 数据行 = AC-001~006 + AC-SEC-001~009 + RG-001~007，状态全“未开始”）与 `ACCEPTANCE_REPORT.md` 第 1~2 节（A 侦察与方案 C）。
+
+### 3.1 审核范围与实际核对命令/证据
+
+- **Git 核验（只读）**：`git status --short`（仅 29 张未跟踪 `docs/assets/task-b-nas-*.png`，tracked 树干净，未动）；`git log --oneline -3`（`28ef6a9` docs(imp-004a)… / `a7e1138` merge FPK / `78fc299` docs(fpk)）；`git rev-parse HEAD`=`28ef6a98ab886fff97feff335a74e0067c8db748`；`git branch --show-current`=`ai/improve-imp-004a`。
+- **矩阵机械校验（node 只读脚本解析）**：22 个数据行每行恰 10 列（11 个分隔符），单元格内无 ASCII `|`；状态列 22/22 为“未开始”，证据列全空；每行均含 `tests/reports/imp-004a-<ID>-acceptance.log` 与 `-selfcheck.log` 路径；无“看起来正常/大概通过”等不可复现表述。
+- **基线只读复跑（HEAD=`28ef6a9`，仅读 dist、写 /tmp，未写仓库）**：
+  - `npm run test:unit` EXIT=0，`# tests 119 / # pass 119 / # fail 0`；
+  - `npm run test:contract` EXIT=0，`# tests 8 / # pass 8 / # fail 0`；
+  - `npm run test:integration` EXIT=0，`# tests 31 / # pass 31 / # fail 0`；
+  - `npm run test:ui` EXIT=0，29 个 `[PASS]`、0 FAIL（`grep -c "add('PASS'" scripts/ui-audit.mjs`=29）；
+  - `npm run typecheck` EXIT=0，无 `error TS`；
+  - 未运行 `npm run build`/`npm test`（会写 `app/server/dist`、`web/dist`；全量第 6 步由 B8 执行）；`npm test` 基线 158 = 119+8+31，与 `acceptance/ACCEPTANCE_REPORT-IMP-003.md` RG-007（158/158）一致。
+- **FPK 合并影响面**：`git diff --name-only 3008ae0 a7e1138 -- src tests web` 输出为空（EXIT=0），`--stat` 为空，矩阵抬头“src/tests/web 零 diff”属实。
+- **独立 Read 源码/测试/前端**：`src/server.ts`（:143-145 `mobile`、:909-944 五路由、:925-931 `tasks/run`、:1184-1188 API 入口 `principalOf` 失败即 401）；`src/domain/plans.ts`（:41-101 RISK/resourceVersion、:103-135 createPlan、:192-358 applyPlan 全闸门与 :284-293 五动作分支、:353-356 persist/change/audit）；`src/domain/tasks.ts:12-37`；`src/domain/backups.ts:12-58`；`src/core/store.ts:39-57`；`src/core/identity.ts:43-103`；`src/core/errors.ts:4-35`；`web/src/api/tasks-backups.ts:58-88`；`web/src/api/files.ts:53-65`；`web/src/pages/TasksPage.vue:11-22,119-221`；`tests/contract.test.mjs`（8 个 test，不枚举 tasks/backups 写路由，仅 :135-138 锁 TasksPage 三 token）；`tests/integration.test.mjs`（:19-40 夹具、:457-485 审计助手、:599-627 哈希链/412 范例）；`tests/unit/security-static.test.mjs`（语句级扫描+白名单）；`openapi.json`（`/api/v1/tasks`、`/api/v1/backups` 路径数为 0，无 Task/Backup schema）；`tsconfig.json`（include 仅 `src/**/*.ts`，web 不参与 typecheck）。
+
+### 3.2 逐类结论
+
+1. **格式与机器可判定：通过（文本层）**。10 列、状态枚举、日志路径、命令与 `package.json` scripts（test:unit/test:contract/test:integration/test:ui/typecheck/build/test/build:web）一致；过滤运行 `node --test --test-name-pattern=... tests/integration.test.mjs` 与单文件 `node --test tests/unit/...` 均可复现；无模糊表述。
+2. **子功能覆盖：覆盖完整但粒度不合规（见 M7-03）**。五端点（task.create/update/delete、backup.create/verify）在 AC-002/003/004 与 AC-SEC-001~009 中均有覆盖，无域遗漏；计划强制（生成阶段零副作用 AC-002/003 + 静态锁 AC-006）、预览→确认→apply（AC-002/003 + AC-SEC-005）、乐观锁（AC-SEC-004）、CSRF（AC-SEC-003）、管理员授权（AC-SEC-002）、审计哈希链（AC-SEC-006）、变更账本（AC-SEC-007，失败语义见 M7-02）、幂等（AC-SEC-008）、失败/降级不伪造（AC-SEC-009）、前端两步流（AC-005，断言强度见 M7-01）、静态收敛锁（AC-006）均有对应条目。问题在 AC-002/003/004 把多个端点子功能合并进同一验收行/命令/日志，违反 §3.3。
+3. **安全红线强验证（§5.4）：基本充分，一处账本/审计失败语义缺口（M7-02）**。401（入口 `server.ts:1186` 先于路由）、非管理员 403（`identity.ts:101-103`）、缺/错 CSRF 403（`identity.ts:79-84`，管理员会话夹具）、错版本 412/过期 409（`plans.ts:195-196`）、task.delete 红级 APPLY（`plans.ts:204-207`）、审计哈希链（`store.ts:39-51`，AC-SEC-006 锁 store.ts 零 diff）、幂等（`plans.ts:108-112,194`）、失败不伪造（AC-SEC-009 故障注入可行：`tmp/var/backups` 置普通文件使 mkdir 失败落 `status:'failed'` 记录 `backups.ts:34-38`；损坏/空目录 verify 返回 `result:'fail'` `backups.ts:53-57`）均有可执行断言。本域五端点域函数仅做 fs 读写（`tasks.ts`/`backups.ts` 无 child_process/shell 拼接），无新增外部命令面；AC-006 第 4 项复用既有 `security-static.test.mjs` 语句级扫描足够。
+4. **回归覆盖：通过**。RG-001~007 齐全，命令/退出码/计数/日志路径齐备；基线 119/8/31/29/0/0 已由 B7 本轮独立复跑一致（见 3.1），`npm test` 158 口径 119+8+31 与 IMP-003 终态一致；FPK 合并区间对 src/tests/web 零 diff 已核实。RG-002 对 contract 8 子测试与 TasksPage 三 token 的描述与 `tests/contract.test.mjs` 实际一致。
+5. **范围边界：通过（tasks/run 处理合规，附非阻塞加固建议）**。004b 四组路由（ssh/hosts、settings/theme、settings/dashboard、reports/run）在 AC-001 第 4 项有零 diff 片段锁；IMP-005/006/007/008/011 明确排除；零新依赖（AC-001 package.json/package-lock.json 零 diff）、无数据迁移、不 push、不提交 29 张 png/log/dist。`tasks/run`（`server.ts:925-931`，`task.run` 绿级 RISK 且 `plans.ts:348-351` 已接通，但 HTTP 路由仍直调 `runTask`）本轮不设 AC、不改路由：符合 §0.6“每轮只做一项”、§6.7“不顺手扩大”，且 `IMPROVEMENTS.md:11` IMP-004 原始证据行仅列五端点与 004b、未含 :925-931，矩阵抬头（ACCEPTANCE.md 第 7 行）与报告 §1.7 已显式登记为相邻遗留，**不构成“遗漏本域写路径”**。条件：第 6 步报告不得宣称 tasks 域已全部收敛；建议在 AC-001 第 4 项把 tasks/run 片段一并纳入零 diff 锁，并在第 8 步 PROGRESS/IMPROVEMENTS 登记后续批次（见 3.5 建议 1）。
+6. **方案 C 与公共接口变更批准充分性：方案与既有机制一致、批准覆盖充分；矩阵断言强度有 M7-01/M7-02**。独立核对 `plans.ts`：五动作 kind/risk/resourceVersion/确认词与矩阵方案表完全一致（task.create/update=yellow、task.delete=red 必须 APPLY、backup.create=yellow、backup.verify=green；rv 分别为 new/任务 updatedAt/备份 at，`plans.ts:95-98`）；apply 分支 :284-293 与返回形状（task.delete `{deleted:id}` :289、backup.verify 行 `backups.ts:41-57`）与 AC-004 字段清单一致。`backup.verify` 实际向 verifications.json 追加写（`backups.ts:55`），矩阵按写操作处理（green 风险、走 apply、AC-003/AC-SEC-005）正确；`backup.create` 域失败不抛错而落 failed 记录（`backups.ts:34-38`），AC-SEC-009 第 4 项要求 apply 不得伪装 applied 正确，但账本/审计语义待补（M7-02）。公共接口行为变更（五路由响应体由领域对象变 Plan 信封）已获用户原则批准，矩阵 AC-002/003/004/005 明确覆盖响应形状与同轮前端适配，满足 §0.8/§6.5“矩阵明确覆盖+已批准”。前端调用面独立核查：`web/src/api/tasks-backups.ts` 五写函数仅被 `web/src/pages/TasksPage.vue` 引用（grep 全 web/src 无其他调用方），AC-005 覆盖该唯一消费者；`openapi.json` 未收录这五路径（实测 0 命中）、`tests/contract.test.mjs` 不枚举其写路由，故无 openapi/契约测试破坏面，AC-001 白名单不含 openapi.json 合理。AC-006 静态收敛锁为路由片段级提取+反向锚定+import 清零+security-static+package diff，明确禁止文件级 grep 误报，可机器判定，吸取 IMP-003 M5-01 教训，**通过**。
+7. **验收标准强度（不迁就实现）：总体强，无“只断言 200”式弱化**。AC-002/003 要求计划生成阶段 tasks.json/backups.json/审计/账本零变化、apply 后落盘+GET 双证；AC-004 要求字段清单+文件/GET 一致+无口令散列；AC-SEC 行均要求 status/error.code+快照/哈希链/计数；AC-SEC-009 故障注入带 finally 清理。未发现以“整体测试通过”代替子功能验收（除 M7-03 粒度问题）。注意 `npm run typecheck` 仅覆盖 `src/**/*.ts`（tsconfig include 实测），`build:web` 为 vite 构建不做类型检查，故前端返回类型由 Task 变 Plan 的类型漂移不会被 build:web/typecheck 捕获，AC-005 的静态扫描与集成测试是主要锁，更应按 M7-01 收紧。
+
+### 3.3 总判：【阻塞】
+
+矩阵文本格式、基线、范围、方案方向与安全红线框架均成立，但存在 3 项必须在 C3 修订的矩阵缺陷（M7-01~03）。**B7 初审不通过：A 不得进入第 5 步实施**；A 仅可修订 `ACCEPTANCE.md` 矩阵与 `ACCEPTANCE_REPORT.md` 第 1~3 节，修订后重新提交全新独立验收代理复审。B7 未修改 ACCEPTANCE.md 状态列（22 行仍全“未开始”），未修改任何 src/web/tests，未 commit/push。
+
+### 3.4 必须修改项（M7）
+
+**M7-01｜AC-005 第 6 项：前端两步流“apply/确认词”静态断言不足，存在“只建计划不 apply”即可过检的缺口**
+
+- 位置：`ACCEPTANCE.md` AC-005「验证命令/断言」第 6 项（`tests/unit/imp-004a-plan-convergence.test.mjs` 扫描口径）；关联 AC-005 操作步骤 2 与预期“预览-确认-apply 闭环”。
+- 问题：现表述“写动作经 `/api/v1/plans`，且无直写旧 URL”未区分 create 与 apply；若实现仅新增 `createXxxPlan`（POST `/api/v1/plans`）而 TasksPage 未调用 `/api/v1/plans/:id/apply`、未对 task.delete 传 `confirm:'APPLY'`，朴素子串扫描仍可能通过；而 `build:web`（vite/esbuild）不做 web 类型检查、`test:ui` 为静态体检、仓库无浏览器 E2E，前端“确认→apply”半环将无机器断言。
+- 违反条款：`AI_AGENT.md` §3.2（验收必须机器可判定）、§3.3（每条验收独立、子功能可验）、§3.6（无法自动判定须重设计或阻塞）、§16（UI 交互自动映射）。
+- 可执行修改建议（不得降低标准）：在 AC-005 第 6 项把静态断言细化为函数体/标识符级（零依赖 node:test+fs，参照 AC-006 片段提取器）：(a) `tasks-backups.ts` 为五动作各导出 create 与 apply 两个函数，create 命中 `POST /api/v1/plans`、apply 命中 `/api/v1/plans/${...}/apply`（或等价模板）；(b) `TasksPage.vue` 对五动作均调用对应 apply 函数，且 task.delete 的 apply 调用实参含 `confirm: 'APPLY'`（源码文本/调用片段断言，禁止仅文件级 grep）；(c) 页面在 apply 前引用计划 `summary`/`impacts`（或等价预览数据）；(d) 保留“无对 `/api/v1/tasks`、`/api/v1/backups` 的 POST/PATCH/DELETE 直写（GET 与 `/run` 豁免）”负向断言；(e) 断言失败时测试非 0 并打印缺失符号。断言须纳入 `npm run test:unit` 通配与 RG-001/RG-007 增量计数。
+
+**M7-02｜AC-SEC-009 第 4 项 + AC-SEC-007 第 3 项：backup.create 域失败时账本/plan.apply 审计语义未固定，存在“失败仍写成功账本/审计”的歧义**
+
+- 位置：`ACCEPTANCE.md` AC-SEC-009 步骤 4（`status:'failed'` 故障注入）与 AC-SEC-007 步骤 3（失败 apply 不写 changes，现仅枚举 412/403/缺确认）；关联 `src/domain/plans.ts:353-356`（当前无条件 `state='applied'` + `change()` + `audit('plan.apply')`）与 `src/domain/backups.ts:34-38`（域失败落 failed 记录但不抛错）。
+- 问题：`createBackup` 域失败返回 `{status:'failed'}` 且不抛异常；若 applyPlan 不拦截，会走到 :353-356 置 `state='applied'` 并写 change 账本与成功 `plan.apply` 审计。AC-SEC-009 第 4 项虽要求“不得 ok=true/state=applied 伪装成功”，但给出“抛 AppError”或“置 state=failed 且 ok=false”两条路线，却未规定两条路线下 changes 账本与 plan.apply 审计的取舍；AC-SEC-007 第 3 项“失败不写账本”未显式覆盖该域失败模式，B8 可能对“failed 备份仍写成功账本”判过或判失败产生争议。
+- 违反条款：`AI_AGENT.md` §3.9（安全红线强验证：审计核心、降级不伪造）、§5.4（审计核心/降级逻辑/变更账本成功写失败不写）、§5.2（降级伪造/审计缺失必须判失败）、§3.5（证据明确）。
+- 可执行修改建议（不得降低标准、不新增依赖）：在 AC-SEC-009 第 4 项与 AC-SEC-007 第 3 项显式固定并断言：(a) backup.create 域失败 apply 响应不得为 `ok:true` 且 `data.state='applied'`；(b) 若采用“抛 AppError”路线：apply 抛错后 `tmp/var/changes/YYYY-MM-DD.jsonl` 前后计数相等（无 change 行）、当日审计无该 planId 的成功 `plan.apply` 行（域内 `backup.create` 审计与 `status:'failed'` 备份记录保留为失败证据）；(c) 若采用“置 `state='failed'` 且响应 `ok=false`”路线：必须在矩阵中明确该 failed 计划是否写 change/plan.apply，并按选定语义逐字段断言（建议失败不写成功 change 账本、不写成功 plan.apply；如保留 failed 审计行则其 `detail`/`state` 必须显式标记 failed 且不得计入成功账本）；(d) AC-SEC-007 第 3 项把“backup.create 域失败（result.status=failed）”与 412/403/缺确认并列为“失败 apply 不新增成功账本”的必测场景。实现仅允许在 `src/domain/plans.ts` 计划通道做失败显式化（AC-001 白名单已含），不得改 `src/core/store.ts` 审计/账本写入格式。
+
+**M7-03｜AC-002/AC-003/AC-004：多个端点子功能被合并进同一验收行/命令/日志，违反“每条验收独立”**
+
+- 位置：`ACCEPTANCE.md` AC-002（子功能单元格合并 task.create/update/delete 三动作，单一 `--test-name-pattern="IMP-004a AC-002"` 与单一 `imp-004a-AC-002-acceptance.log`）、AC-003（合并 backup.create/verify 两动作）、AC-004（合并五动作响应契约）。
+- 问题：协议 §3.3 要求“每条验收必须独立，不得合并多个子功能”，§2.1 禁止实施代理“合并多个子功能为一条验收”，§3.1 要求每个子功能有独立验收条目；五端点是五个可独立失败/独立取证的子功能，合并后 B6 只能对整行判一次、共用一份日志，任一动作失败会掩盖其余动作的独立结论，也不利于第 7 步修复循环定位。覆盖本身无遗漏（AC-SEC 行已逐端点覆盖安全），问题在验收粒度与证据独立性。
+- 违反条款：`AI_AGENT.md` §3.1、§3.3、§2.1、§4 第 4 步（审核是否覆盖子功能、证据是否明确）。
+- 可执行修改建议（不得降低断言强度）：C3 将功能链路按端点拆为独立验收行（推荐 AC-002-TC / AC-002-TU / AC-002-TD 对应 task.create/update/delete，AC-003-BC / AC-003-BV 对应 backup.create/verify，或等价重编号），每行具备：独立子功能描述、独立 `node --test --test-name-pattern="IMP-004a <ID>" tests/integration.test.mjs` 命令与退出码断言、独立 `tests/reports/imp-004a-<ID>-acceptance.log` 证据路径、独立状态列；AC-004 若保留为跨五动作的信封/字段契约行，必须在该行内对五动作分别给出独立断言块与逐动作证据（或拆为五行），确保 B6 可逐端点判 通过/失败/阻塞 并在报告第 4 节逐行记录。拆分后总行数与 RG 编号可相应调整，但 RG-001~007 与 AC-SEC-001~009 不得删除或放宽。
+
+### 3.5 非阻塞建议（A 可在 C3 一并采纳，不影响本次阻塞判定）
+
+1. AC-001 第 4 项零 diff 片段锁建议把 `tasks/run`（`server.ts:925-931`）与 004b 四组并列纳入，防止同文件编辑时顺手改动相邻遗留路由；并在第 8 步 PROGRESS/IMPROVEMENTS 登记 tasks/run 后续批次（收敛或显式保留直写的决定），第 6 步报告不得宣称 tasks 域已全部计划化。
+2. AC-SEC-008 第 1 项允许“五路由计划生成端点或通用 `/api/v1/plans`”二选一；建议明确五路由兼容入口必须透传 `Idempotency-Key`（报告 §1.4 已承诺），并在 AC-002/003 或 AC-SEC-008 增加一条五路由透传幂等头的断言，避免旧 URL 入口丢失幂等。
+3. AC-006 可在现有负向片段锁外补一条正向断言：五路由处理器片段均调用 `createPlan(`（防止路由被清空/改为空响应而负向检查仍过）；行为侧已由 AC-002/003 覆盖，此为加固。
+4. 前端 web 不参与 `npm run typecheck`（tsconfig include 仅 src），建议在 AC-005 证据中明确“build:web 仅证明可打包，类型一致性以静态扫描+集成测试为准”，避免 B8 误把 build:web 当类型验收。
+
+### 3.6 需组织者/用户批准事项
+
+- **公共接口行为变更**（五路由响应体由领域对象改为 Plan 信封、前端同轮适配）：用户已原则批准，矩阵 AC-002/003/004/005 已明确覆盖，**B7 认为批准充分，无需额外批准**。
+- **零新增依赖**：AC-001 硬约束 package.json/package-lock.json 零 diff，**无需批准**；若第 5 步确需新依赖，须按 §0.8 停止并报批。
+- **安全红线核心**（身份/CSRF/审计哈希/受控通道）：本轮矩阵不修改 `src/core/identity.ts`、`src/core/store.ts`、`src/core/fs-safe.ts`，AC-SEC-006 锁 store.ts 零 diff；plans.ts 仅做计划通道错误映射/失败显式化（AC-001 白名单内），**不构成安全红线核心修改，无需额外批准**；若实施中发现必须改上述核心文件才能满足 AC，应立即停止该 AC 并按 §0.8/§8 上报。
+- **数据迁移**：无（plans/idem/audit/changes/tasks/backups/verifications 均既有格式），**无需批准**。
+- M7-01~03 均为矩阵文本/断言粒度修订（C3），不涉及验收标准降级、新依赖、安全核心或数据迁移，**无需组织者/用户额外批准**；修订后由全新独立验收代理复审。
+
+### 3.7 下一步指令
+
+**矩阵总判【阻塞】。A 不得进入第 5 步实施**；仅允许在 C3 修订 `ACCEPTANCE.md` 矩阵（落实 M7-01~03，可采纳 3.5 建议）与 `ACCEPTANCE_REPORT.md` 第 1~3 节，修订提交后重新提交全新独立验收代理第 4 步复审。B7 本轮未改 ACCEPTANCE.md 状态列（22 行保持“未开始”）、未改任何源码/测试、未 commit/push、未碰 NAS 与 `fnbox-v2-fpk-fix` worktree。
+
+### 3.8 A. C3 修订说明（实施代理 A，按 B7 第 4 步初审【阻塞】修订；仅改两 md，未写 src/web/tests，未自签，未 push）
+
+> 本节为实施代理 A 对 B7 第 3.1~3.7 节初审结论的 C3 响应。**B7 第 3.1~3.7 节原文原样保留、未删除未改写**；C3 仅修订根 `ACCEPTANCE.md` 矩阵与本报告第 1~3 节。修订后矩阵 29 行（13 功能 AC + 9 AC-SEC + 7 RG），全部状态仍为“未开始”、证据列空，等待全新独立验收代理第 4 步复审。
+
+#### 3.8.1 必须修复项 M7-01/02/03 落点映射
+
+| B7 条目 | 修订落点（AC ID / 章节） | C3 具体处置 |
+|---|---|---|
+| M7-01 前端两步流静态断言不足 | **AC-005 重写**；新增 `tests/unit/imp-004a-web-plan-flow.test.mjs`；关联 RG-001/RG-005/RG-006 | 断言细化为函数体/标识符级：(a) `tasks-backups.ts` 五动作各导出 create 与 apply 两函数，create 命中 `POST /api/v1/plans`、apply 命中 `/api/v1/plans/.../apply`；(b) `TasksPage.vue` 对五动作均调用对应 apply 函数，task.delete 的 apply 调用片段实参匹配 `confirm:'APPLY'`（正则 `confirm\s*:\s*['"]APPLY['"]`，片段级提取，禁文件级 grep）；(c) apply 前引用计划 `summary`/`impacts`；(d) 保留旧 URL 直写负向锁（GET 与 `/run` 豁免）；(e) 失败非 0 并打印缺失符号。明确 `build:web` 仅证明 vite 可打包（esbuild 不做 web 类型检查）、`test:ui` 为静态体检、本项目无浏览器 E2E；前端“预览→确认→apply”运行时闭环由 AC-002-*/AC-003-*/AC-SEC-005 集成 API 测试与本静态单测共同承载，**不得声称浏览器 E2E 通过**。静态单测纳入 `npm run test:unit` 通配与 RG-001/RG-007 计数。 |
+| M7-02 backup.create 域失败账本/审计语义歧义 | **AC-SEC-009 步骤4**（固定 failed 契约）、**AC-SEC-007 步骤3**（失败不写成功账本必测场景）、**AC-SEC-006 步骤4**（失败无成功审计枚举补域失败）；报告 §二 最小补强 bullet 同步 | 选定**显式 failed 状态路线**（B7 建议的推荐路线）：backup.create 域失败（`result.status==='failed'`，`backups.ts:34-38` 不抛错）经 apply 时逐条断言：响应 `ok=false`、HTTP 500、`error.code='FNBOX_INTERNAL'`（若第 5 步改用既有 4xx 码须在报告第 1 节锁定且不改 errors.ts 核心映射）；计划持久化 `state='failed'`；**不写** `changes/` 成功账本（该 planId 无 change 行、前后行数相等）；**不写**成功 `plan.apply` 审计（成功计数前后相等）；域内 `backup.create` 审计与 `backups.json` 的 `status:'failed'` 记录保留为失败证据；若追加失败审计必须经既有 `audit()` 且显式标记 failed、不计入成功账本/审计；失败后哈希链仍连续。故障注入步骤固定为 `fs.rmSync(tmp/var/backups,{recursive:true,force:true})` 后写普通文件使 mkdir 失败，`finally` 清理。同时区分 backup.verify 损坏返回 `result:'fail'` 是**校验业务结果**（apply 成功、写成功 plan.apply/change，见 AC-003-BV/AC-004-BV/AC-SEC-009 步骤5），不得与域 IO 失败混淆。第 5 步若需小改 `src/domain/plans.ts` apply 失败分支，属本项范围内的写路径计划收敛，将在自检报告说明；不碰 `src/core/store.ts` 审计/账本写入格式。 |
+| M7-03 多子功能合并违反每条独立 | **AC-002-TC/TU/TD、AC-003-BC/BV、AC-004-TC/TU/TD/BC/BV**（原 AC-002/003/004 拆分） | 五端点各自独立 AC 行：task.create/update/delete、backup.create/verify 各有独立子功能描述、独立 `node --test --test-name-pattern="IMP-004a <ID>"` 过滤命令与退出码断言、独立 `tests/reports/imp-004a-<ID>-acceptance.log`、独立状态列。AC-004 成功契约同样按五动作拆五行（AC-004-TC/TU/TD/BC/BV），每行独立命令/日志/判定。AC-005、AC-006 保留；**AC-SEC-001~009 与 RG-001~007 未删除未放宽**（SEC 每行仍覆盖两域五端点）。矩阵总行数 22→29（13 AC + 9 SEC + 7 RG），脚本校验 29 行 ×10 列、ID 与日志路径唯一、状态全“未开始”、证据列空。 |
+
+#### 3.8.2 四条非阻塞建议处置
+
+1. **tasks/run 零 diff 锁（建议 1）——采纳**：AC-001 步骤4 已把 `tasks/run`（`src/server.ts:925-931`）与 004b 四组路由并列纳入零 diff 片段锁，防止同文件编辑顺手改动相邻遗留。第 8 步闭环时在 `PROGRESS.md`/`IMPROVEMENTS.md` 登记 tasks/run 后续批次（收敛或显式保留直写的决定）；本轮 C3 限定只改两 md，不提前写第 8 步文档。第 6 步验收报告不得宣称 tasks 域已全部计划化（矩阵抬头与报告 §1.7 已声明）。
+2. **五路由透传 Idempotency-Key（建议 2）——采纳**：AC-SEC-008 步骤2 新增五路由兼容入口（POST `/api/v1/tasks`、PATCH/DELETE `/api/v1/tasks/:id`、POST `/api/v1/backups`、POST `/api/v1/backups/:id/verify`）带相同 `Idempotency-Key` 两次生成计划返回同一 plan id 的断言，与通用 `POST /api/v1/plans` 幂等断言（步骤1）呼应；报告 §1.4 路由改造要点已承诺透传该头。
+3. **AC-006 补 createPlan 正向断言（建议 3）——采纳**：AC-006 步骤2 在原有负向片段锁（五处理器不得直调域写函数）之外，新增正向断言五处理器片段均调用 `createPlan(`，防止路由被清空/改为空响应而负向检查仍过；行为侧由 AC-002-*/AC-003-* 集成测试覆盖。
+4. **build:web 非 web 类型验收（建议 4）——采纳**：AC-005 步骤4 与证据列、RG-005、RG-006 均明确 `npm run build:web` 仅证明 vite/esbuild 可打包（tsconfig include 仅 `src/**/*.ts`，web 不参与 `npm run typecheck`），web 类型/标识符一致性由 AC-005 新增零依赖静态单测与集成 API 测试承担，避免 B8 误把 build:web 当类型验收。
+
+#### 3.8.3 C3 合规与下一步
+
+- 矩阵仍严格 10 列、单元格内无 ASCII 竖线、29 行状态全“未开始”、证据列全空、每条机器可判定且日志路径唯一（`tests/reports/imp-004a-<ID>-acceptance.log`）。
+- 本轮 C3 仅显式 `git add ACCEPTANCE.md ACCEPTANCE_REPORT.md` 提交；未 add 29 张 png、`tests/reports/*.log`、dist/node_modules；未 `git push`；未执行 NAS/SSH；未进入 `fnbox-v2-fpk-fix` worktree。
+- 本轮仍未写任何 `src/`、`web/`、`tests/` 实现代码，未运行实现测试套件（仅做矩阵机械校验与只读 git 核验）；未自签任何 AC 通过。
+- **C3 提交后停止，等待全新独立验收代理第 4 步复审**；复审通过前 A 不进入第 5 步。若复审仍有阻塞，A 仅继续修订本矩阵与报告第 1~3 节。
 
 ## 4. 第 6 步独立验收报告（待 B7 第 6 步填写）
 
