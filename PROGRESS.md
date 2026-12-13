@@ -1,0 +1,241 @@
+# PROGRESS
+
+## 第 1 轮（第 0~3 步：只读理解 → 自主发现 → 排序 → 验收矩阵）
+
+- 改进项：IMP-001「补齐安全红线自动化强验证测试」（第 2 步排序第 1 名，详见 IMPROVEMENTS.md）
+- 开始时间：2026-12-13（Asia/Shanghai）
+- 分支：`feat/fnbox-ai-batch`（本轮未做任何 git 写操作）
+- 改动文件（仅允许写入的三个根目录文件，均为本轮写入）：
+  - `/home/user/Doubao/chats/90371666548994/fnbox-v2/IMPROVEMENTS.md`（12 个候选 + 前 3 名排序）
+  - `/home/user/Doubao/chats/90371666548994/fnbox-v2/ACCEPTANCE.md`（IMP-001 验收矩阵：AC 10 行、RG 7 行、AC-SEC 9 行）
+  - `/home/user/Doubao/chats/90371666548994/fnbox-v2/PROGRESS.md`（本文件）
+- 未修改任何源码/配置/测试/文档：`src/`、`web/`、`tests/`、`scripts/`、`package.json`、`docs/`、`AI_AGENT.md` 均未改动；未安装依赖；未运行会写 `dist/` 的 build/test 命令（本轮仅 Read/Grep/Glob/Bash 只读列举与 `git status`）。
+- 未触碰 `docs/assets/task-b-nas-*.png` 等未跟踪截图（未提交、未删除、未移动、未修改，未纳入任何产出）。
+
+---
+
+### 第 0 步：只读理解摘要
+
+#### 1. 架构分层
+
+- **前端（`web/src/`，Vue 3 + TS + Vite + Pinia + Vue Router hash 路由）**
+  - 入口 `web/src/main.ts`、`App.vue`；路由 `web/src/router/index.ts`（35 个页面 id，无全局 `beforeEach` 守卫）；导航 `web/src/config/navigation.ts`（`SIDEBAR_HIDDEN_IDS` 隐藏 audit/openapi/native 等入口）。
+  - API 层 `web/src/api/*.ts`（统一经 `web/src/api/client.ts` 拼 `/app/fnbox` 前缀、自动带 `X-Fnbox-Csrf`、`credentials:'same-origin'`）；状态 `web/src/stores/*.ts`（session/theme/docker/ssh/sites 等）；页面 `web/src/pages/**/*.vue`（含 docker、firewall、backups、media-library 等子目录）；自研组件 `web/src/components/`（Modal、CommandPalette、OfflineAccessMap 等）；样式 `web/src/styles/`（main.css + ui-foundation.css）。
+- **后端（`src/`，Node.js + TS，原生 `node:http`，无 Web 框架）**
+  - 入口 `src/index.ts` → `src/server.ts`（`start()` 监听 Unix Socket `app.sock` 与可选 127.0.0.1 端口模式；`handle()` 统一安全头、OPTIONS、健康检查、身份解析、API 路由、静态文件与 SPA fallback；`attachWebSocket()` 挂载 `/ws/ssh`、`/ws/docker-exec`、通用 `/ws`）。
+  - 核心层 `src/core/`：`identity.ts`（网关注入身份、会话、CSRF 双提交、requireAdmin、会话 Cookie）、`fs-safe.ts`（realpath + 授权根校验、跨卷移动/复制）、`store.ts`（JSON/JSONL 原子写、`audit()` 哈希链、`change()` 变更账本）、`plans.ts` 实际位于 `src/domain/plans.ts`（计划/预演/乐观锁/TTL/风险分级/执行）、`capabilities.ts`（T1~T5 探测缓存）、`errors.ts`（错误码→HTTP 状态映射，FNBOX_CAPABILITY=503）、`settings.ts`（0600 落盘、publicSettings 掩码）、`password.ts`、`secrets.ts`、`ip2region.ts`、`metrics.ts`、`ws.ts`、`net-safe.ts`、`config.ts`（环境变量/路径/TTL）。
+  - 适配器 `src/adapters/`：`t1.ts`（飞牛官方 API/Unix Socket）、`t2.ts`（`/proc`、`/sys`、`execFile` 只读采集）、`t3.ts`（Docker socket 与 `execContainer`）、`t4.ts`（实验适配器）、`t5.ts`（OAuth PKCE 授权）、`native.ts`（`fnos-cli` 受控 profile，`execFile` 不经 shell）。
+  - 领域层 `src/domain/`：约 40 个模块（pages 导航/体检、plans 写路径、files、restic-backup、media-library、media-stack-*、sites/certs/acme、fnos-firewall/firewall、access-map/access-aggregation、ssh-*、docker-*、appstore/fnpack-sources、tasks、backups、weather、theme、dashboard-prefs 等）。
+  - AI 层 `src/ai/`：`provider.ts`（主/备模型 fallback）、`tools.ts`。
+- **打包/脚本（`scripts/`）**：`bundle-server.mjs`（tsc 后内联依赖到 `app/server/dist`）、`build-fpk.mjs`（双架构 FPK）、`ui-audit.mjs`（零依赖前端静态体检 U01~U11）。
+- **测试（`tests/`）**：`contract.test.mjs`（导航/体检数量、root/sudo/卷路径静态扫描、fnpack/ipdb/restic/media 契约）、`integration.test.mjs`（spawn 临时服务，覆盖健康头、401、导航、体检、plan 乐观锁/幂等、CSRF 缺失、fnpack、ipdb、restic、media-library）、`unit/*.test.mjs`（34 个文件，导入 `app/server/dist` 编译产物）。
+
+#### 2. 安全边界（据 `docs/security.md`、`docs/capabilities.md`、`docs/ui-design-system.md` 与代码核实）
+
+- **身份**：只信网关注入的 `X-Trim-Userid/X-Trim-Isadmin/X-Trim-Username`（`src/core/identity.ts:43-50`）；无三头且非 `FNBOX_DEV_IDENTITY` 直接 401；`FNBOX_DEV_IDENTITY=1` 仅本地开发。
+- **会话/CSRF**：内存会话，`fnbox_session` HttpOnly、SameSite=Lax（`identity.ts:111-114`）；非 GET 校验 `X-Fnbox-Csrf` 与 `fnbox_csrf` Cookie 双提交且 `timingSafeEqual`（`identity.ts:72-86`）；WebSocket 终端通道用 `verifyWebSocketCsrf`（`ssh-terminal.ts:49`、`docker-exec-terminal.ts:61`）。
+- **写路径**：计划含 summary/diff/impacts/rollback/expiresAt/resourceVersion；apply 必须带 `expectedVersion`（不匹配 412、过期 409）；红级需 `confirm=APPLY`；黑级默认关闭且移动端禁用；幂等键复用计划；创建/执行/失败写审计与变更账本（`src/domain/plans.ts`、`src/core/store.ts:39-57`）。**注意：代码现状与文档存在漂移**——`plans.ts:204-207` 注释表明红级动作不再校验额外应用口令，`adminPassword` 形参未使用，而 `docs/security.md:19`、`README.md:198` 仍声明需要管理员口令（已记为 IMP-003，需批准决策）。
+- **文件路径**：`safePath()` 拒绝 `..`/空字节/非绝对路径，realpath 后校验 `ALLOWED_ROOTS`（`src/core/fs-safe.ts:12-26`、`src/config.ts:43`）；下载/在线编辑/上传均走该校验。
+- **命令执行**：参数数组 + 超时，禁止 shell 字符串拼接；现有 `child_process` 使用点均为 `execFile/execFileSync/spawnSync` 数组形式（`adapters/t2.ts`、`adapters/native.ts`、`domain/restic-backup.ts`、`docker-compose.ts`、`access-map.ts`、`site-extras.ts`、`fnos-firewall.ts`）或 SSH 桥 `client.exec`（`ssh-exec.ts`、`firewall.ts`）；`tests/` 内的 child_process 仅用于测试自身（integration spawn、ui-foundation execFileSync），静态扫描须限定 `src/`。
+- **密钥/浏览器**：`TRIM_API_TOKEN` 仅进程环境；AI Key 落 `etc/settings.json`（0600），公开接口掩码（`settings.ts:52-55`）；CSP、nosniff、Referrer-Policy、Permissions-Policy 由 `securityHeaders()` 统一设置（`server.ts:120-126`，静态文件经 `handle()` 先设置头再 `writeHead`，nosniff 实际生效）。
+- **能力降级**：T1~T5 启动探测并经 `/api/v1/capabilities` 输出 ok/reason/detail；缺失能力返回 `FNBOX_CAPABILITY`（HTTP 503，`errors.ts:7-12`）或页面降级，不使用 mock 数据；存储/电源/重启保持只读。
+- **已知授权缺口（本轮新发现，已记 IMP-002，需批准）**：`/api/v1/audit/export`（`server.ts:1082-1085`）与 `/api/v1/logs/search`（`server.ts:1076-1081`）未加 `requireAdmin`，而 access-map/firewall/ipblocker 等敏感端点均有管理员校验。
+
+#### 3. 现有模块清单（按层）
+
+- 前端页面：Dashboard、Alerts、Guide、AppStore、Docker（含 compose/images/networks/volumes/registry/settings/overview 子组件）、Sites（含 SiteExtras）、Certs、Files、Tasks（含 ResticBackupPanel）、MediaLibrary、Monitor、Databases、Firewall（含 AccessMapTab/AccessCityAggregation/IpdbManager/IpBlockerTab/FnosFirewallTab/PortForwardTab/DockerPortsTab）、Guard、Logs（审计/事件/变更）、Terminal、Settings、DynamicPage、OfflineAccessMap 等。
+- 后端领域：pages、checks、plans、files、tasks/tasks-store、backups、restic-backup、media-library、media-stack-guides、media-stack-inspection、sites、site-extras、certs、acme、firewall、fnos-firewall、access-map、access-aggregation、geoip、ip2region、ssh-hosts/ssh-test/ssh-exec/ssh-terminal/ssh-diagnostics、docker-overview/docker-compose/docker-exec-terminal、databases、appstore、fnpack-sources、fnos-notifications、port-forwards、storage-monitor、shares-monitor、users-monitor、weather、theme、dashboard-prefs、security 相关（guard 走 plans）。
+- 测试：unit 34 个文件 + contract + integration + ui-audit 脚本；无 lint 脚本（`package.json` 仅 typecheck/build/build:web/test:unit/test:contract/test:integration/test:ui/test/build:fpk/fpk/dev/dev:web/start）。
+
+#### 4. 可用验证命令及实际含义（均来自 package.json，本轮未执行）
+
+| 命令 | 实际含义 |
+|---|---|
+| `npm run typecheck` | `tsc -p tsconfig.json --noEmit`，仅检查 `src/**/*.ts`（strict、noUncheckedIndexedAccess、exactOptionalPropertyTypes），不产出文件 |
+| `npm run build` | `tsc` 编译到 `app/server/dist` → `node scripts/bundle-server.mjs` 内联依赖 → `npm run build:web`（vite 构建到 `web/dist`）；会写 dist 产物 |
+| `npm run build:web` | `vite build --config web/vite.config.ts`，仅前端构建 |
+| `npm run test:unit` | `node --test tests/unit/*.test.mjs`；单元测试导入 `app/server/dist`，需先 build |
+| `npm run test:contract` | `node tests/contract.test.mjs`；导航/体检数量、静态安全扫描、四组契约断言，需先 build |
+| `npm run test:integration` | `node tests/integration.test.mjs`；spawn 临时服务（端口 18700+pid%100，临时 TRIM_PKGVAR/TRIM_APPDEST）跑 HTTP 用例，需先 build |
+| `npm run test:ui` | `node scripts/ui-audit.mjs`；零依赖前端静态体检，不依赖 build |
+| `npm test` | `npm run build` + `node scripts/ui-audit.mjs` + `node --test tests/*.test.mjs tests/unit/*.test.mjs`（含 contract/integration/unit） |
+| `npm run build:fpk` / `npm run fpk` | FPK 打包，本轮不需要、不执行 |
+
+---
+
+### 第 1 步：自主发现（12 个候选，详见 IMPROVEMENTS.md 表格）
+
+1. IMP-001 安全红线自动化强验证测试补齐（安全/测试，P0，本轮第 1 名）
+2. IMP-002 审计导出/日志搜索端点缺管理员授权（安全/正确性，P0，触红线需批准）
+3. IMP-003 红色动作管理员口令文档与实现漂移（安全/文档/正确性，P0，触红线需决策）
+4. IMP-004 部分写路由绕过计划/乐观锁/账本双轨（正确性/可维护性，P1，触红线需批准）
+5. IMP-005 审计保留天数无清理执行器（可维护性/性能，P1，涉审计生命周期）
+6. IMP-006 前端路由无管理员守卫与 401/403 统一处理（UX/安全，P2）
+7. IMP-007 README Cookie 名 `fnbox_sid` 与代码 `fnbox_session` 不一致（文档，P2）
+8. IMP-008 审计哈希链无完整性校验/自检（正确性/测试/安全，P1）
+9. IMP-009 OpenAPI 与服务端路由缺全量一致性契约测试（测试/文档，P2）
+10. IMP-010 请求体按字符计数且超限后无 JSON 错误响应（正确性/UX，P1）
+11. IMP-011 通用 `/ws` 通道未做 WebSocket CSRF 校验（安全一致性，P1，触 CSRF 红线）
+12. IMP-012 UI 体检缺无障碍/弹窗角色静态规则（测试/UX，P2）
+
+### 第 2 步：自主排序（前 3 名）
+
+1. **IMP-001（第 1 名）**：安全红线强验证当前在测试层大面积缺失（AI_AGENT.md 3.9/5.4 强制），且仅新增/增强测试、不改红线源码、不新增依赖、不改变公共接口，下一轮可直接小步实施并由独立验收代理逐条机器判定。
+2. **IMP-002（第 2 名）**：真实越权读取缺口，修复小而明确，但修改身份/审计红线并改变公共接口行为，按协议第 0.8/6.3/6.5 节需先批准。
+3. **IMP-003（第 3 名）**：安全预期文档/实现漂移，修复方向需产品/安全决策且触写路径红线，需批准。
+
+### 第 3 步：验收矩阵（仅针对 IMP-001）
+
+- 产出文件：`ACCEPTANCE.md`。
+- 行数统计：AC 功能验收 **10 行**（AC-001 + AC-SEC-001~009）；RG 回归 **7 行**（RG-001~007）；其中 AC-SEC **9 行**（覆盖身份、CSRF 缺失/错误 token、非管理员授权、未计划 apply、路径遍历、审计哈希链、受控通道、降级逻辑）。
+- 阻塞/不可自动验收条目：**0 条**（全部子功能均可机器判定；无“看起来正常”类条目）。
+- 所有行状态均为“未开始”，证据列留空；未把任何条目写成“通过”。
+- 证据目录约定：`tests/reports/imp-001-<验收ID>.log`（独立验收代理验收阶段创建）。
+
+### 子功能完成情况（本轮为规划轮，无代码实施）
+
+- AC-001：未开始（待实施阶段新增 `tests/unit/security-static.test.mjs`）
+- AC-SEC-001~009：未开始（待实施阶段在 `tests/integration.test.mjs` 增补用例/静态扫描）
+- RG-001~007：未开始（回归命令已在矩阵中列明）
+
+### 验收失败与修复
+
+- 本轮未进入实施与独立验收，无失败、无修复次数。
+
+### 冻结项
+
+- 无。IMP-002/IMP-003 等触红线项仅记录候选，未实施、未冻结；待独立验收代理审核 ACCEPTANCE.md（第 4 步）并按协议决定是否批准红线改动。
+
+### 备注
+
+- 本轮严格停止在第 3 步：未进入第 4 步之后的实施；等待独立验收代理审核 `ACCEPTANCE.md`（逐条机器可判定性、证据要求、子功能覆盖、回归覆盖、AC-SEC 强验证）。
+- 未修改任何源码、未做 git 操作、未触碰 `docs/assets/task-b-nas-*.png`；`ACCEPTANCE_REPORT.md` 仍为 0 字节，由独立验收代理填写。
+
+---
+
+## 第 1 轮 · 第 4 步矩阵修订（独立验收代理结论：阻塞 → 实施代理修订矩阵）
+
+- 时间：2026-12-13（Asia/Shanghai）；本轮仍处于 AI_AGENT.md 第 4 步「验收矩阵自动审核不通过 → 实施代理修改验收矩阵」，**未进入第 5 步实施**。
+- 修订原因：独立验收代理出具 `ACCEPTANCE_REPORT.md`（第 4 节 M-01/M-02 为必须修改项，第 5 节 N-01~N-06 为非阻塞建议，第 6 节为只读核验证据）。本轮仅写入 `ACCEPTANCE.md` 与本文件；未修改 `ACCEPTANCE_REPORT.md`（验收代理产物）、`src/`、`web/`、`tests/`、`scripts/`、`package.json`、`docs/`、`AI_AGENT.md`；未做 git 写操作、未安装依赖、未触碰 `docs/assets/task-b-nas-*.png`。
+
+### 必须修改项闭环
+
+- **M-01（AC-SEC-008，关联 AC-001）——选定方案 A（推荐方案，改动最小）**：
+  - 扫描器判定语义已在 AC-001 与 AC-SEC-008 写死为**语句级**：先屏蔽字符串字面量/模板字符串/注释，仅识别 fnbox 本地 `import ... from 'node:child_process'` 与 `require('node:child_process')` 的本地赋值/调用（如 `const cp = require(...)` 后 `cp.execFileSync`）；明确排除字符串字面量内远程脚本载荷、`client.exec(`（SSH 受控桥）、正则 `.exec(`、允许清单 `execFile/execFileSync/spawn/spawnSync`。
+  - 白名单按方案 A 扩为 **12 个文件分三组**：组 L 本地子进程 7 文件（`src/adapters/t2.ts`、`src/adapters/native.ts`、`src/domain/restic-backup.ts`、`src/domain/docker-compose.ts`、`src/domain/access-map.ts`、`src/domain/site-extras.ts`、`src/domain/fnos-firewall.ts`）；组 S SSH 桥 2 文件（`src/domain/ssh-exec.ts`、`src/domain/firewall.ts`，`client.exec` 允许）；组 M SSH 远程只读脚本载荷 3 文件（`src/domain/users-monitor.ts`、`src/domain/storage-monitor.ts`、`src/domain/shares-monitor.ts`，以“无本地 import/require 语句、远程脚本仅经 `execOnPrivilegedSshHost(` + `base64 -d`/`node -` 投递”名义补入，已只读核实 `users-monitor.ts:163,178,188`、`storage-monitor.ts:153,171,181`、`shares-monitor.ts:153,165,175`）。
+  - AC-001 禁止项精确化为：不存在 `node:child_process` 的 `exec`/`execSync`（含 `cp.exec`/`cp.execSync` 命名空间调用）；`client.exec`、正则 `.exec`、`execFile*`、`spawn*` 明确允许。
+  - 保留并强化 AC-SEC-008 既有断言：`src/core/` 零 child_process；`native.ts` 经 `execFile` 调 `--profile fnbox`（`native.ts:40,111`）；SSH 远程命令仅经 `ssh-exec.ts:86`、`firewall.ts:77` 的 `client.exec` 受控桥。
+  - 改动行 ID：**AC-001、AC-SEC-008**（AC-SEC-008 为主要重写，AC-001 同步语义与样本要求）。
+- **M-02（RG-006）**：验证命令改为 `npm run build` 后 `test -s app/server/dist/index.js && test -s app/server/public/index.html`，追加 `test -d app/server/public/assets` 与 `ls -l app/server/dist/index.js app/server/public/index.html`；预期结果改为两产物存在且大小 >0、构建无报错；操作步骤/预期/证据三处已同步删除 `web/dist/index.html` 表述（仅保留一句“不得再引用 `web/dist/index.html`（该目录不存在）”的否定性说明）。已只读核实 `web/vite.config.ts:13` outDir=`app/server/public`、`app/server/public/index.html`+`assets/` 存在、`app/server/dist/index.js` 存在、`web/dist/` 不存在。
+  - 改动行 ID：**RG-006**。
+
+### 建议项 N-01~N-06 处理（全部采纳）
+
+- **N-01（RG-001）采纳**：措辞改为“基线 33 个单元测试文件（`ls tests/unit/*.test.mjs` 实测 33）+ 实施阶段新增 `security-static.test.mjs` 共 34 个文件全部通过”；断言 `# fail 0` 且 `# tests` 计数与 `node -e` 只读计数一致。改动行 ID：RG-001。
+- **N-02（AC-SEC-002/003）采纳**：探针 body 由 `{"theme":"dark"}` 改为合法载荷 `{"mode":"dark"}`（已读 `src/domain/theme.ts:34-44,73-76` 确认 `normalizeUiTheme` 识别 `mode`、`saveUiTheme` 写顶层 `uiTheme` 字段，`src/core/settings.ts:19,52-54` 确认 GET /api/v1/settings 回读 `uiTheme`）；断言改为请求前后 `j.data.uiTheme` 深比较一致，保证唯一拒绝原因是 CSRF。改动行 ID：AC-SEC-002、AC-SEC-003。
+- **N-03（AC-SEC-003）采纳**：审计断言改为“错误 CSRF 请求后当日 audit JSONL 行数与内容哈希无新增（CSRF 失败先于任何写/审计）”，并保留“无 `settings.update` 的 `plan.apply` 成功记录”作为补充；明确注明直接 `/api/v1/settings/theme` 端点走 `saveUiTheme`、不经 `applyPlan`，本就不写 `plan.apply`，避免措辞失真。改动行 ID：AC-SEC-003。
+- **N-04（AC-SEC-006）采纳**：矩阵显式授权实施阶段对 `tests/integration.test.mjs` 的 `before` 钩子（`:27-35`）做**最小 env 增强**——显式 `TRIM_DATA_ACCESSIBLE_PATHS=path.join(tmp,'var')` 并清空 `TRIM_PKGHOME`/`TRIM_DATA_SHARE_PATHS`，确保 `ALLOWED_ROOTS`（`src/config.ts:43`）不含 `/etc`；不得修改既有断言/用例。同时保留备选方案：测试内 `import { ALLOWED_ROOTS } from '../app/server/dist/config.js'` 读取实际根目录后条件分支断言。矩阵范围说明由“仅末尾追加”更新为“末尾追加 + 必要的 before 钩子 env 最小增强”。改动行 ID：AC-SEC-006（另同步更新矩阵顶部范围说明与 RG-003 前置）。
+- **N-05（AC-SEC-009）采纳**：`mode='unavailable'` 分支追加 `runtime.available===false` 联合断言（已核对 `src/domain/restic-backup.ts:43-49` 字段定义），`mode='docker'` 分支断言 `available===true`。改动行 ID：AC-SEC-009。
+- **N-06（AC-001）采纳**：明确合成违规样本自检载体为内存字符串（或 `os.tmpdir()` 临时文件），三类违规样本 `exec('rm '+x)`、`shell: true`、模板字符串首参 `` exec(`rm ${x}`) `` 每类命中计数 ≥1；允许形态负样本（`client.exec(`、正则 `.exec(`、`execFile(`、`spawnSync(`、字符串内 `require('node:child_process')`）命中 0。改动行 ID：AC-001。
+
+### 修订后自检（只读，未跑 build/test）
+
+- 数据行仍为 **17 行**（AC-001 + AC-SEC-001~009 + RG-001~007），ID 唯一无重复；10 列表头齐全，awk 按 `|` 分段均为 12 段（已修复 AC-SEC-008 与 RG-001 单元格内两处字面竖线，改为文字描述/`node -e` 计数，避免破坏表格列）。
+- 17 行状态全部为“未开始”，证据列全部留空；无“通过”字样误写（状态枚举说明行除外）。
+- 无残留 `web/dist/index.html` 正向引用（仅 RG-006 保留一句“不得再引用”的否定说明）；M-01/M-02/N-01~N-06 关键词与断言均已落地。
+- 引用命令均为 `package.json` 真实 scripts（typecheck/build/build:web/test:unit/test:contract/test:integration/test:ui/test）或仓库真实文件/实施阶段新增文件（`tests/unit/security-static.test.mjs`）；未臆造 lint 脚本。
+
+### 未改源码声明与下一步
+
+- 本轮未修改任何源码/测试/脚本/配置/文档（仅写 `ACCEPTANCE.md`、`PROGRESS.md`）；未做 git 写操作；未安装依赖；未运行 build/test（未写 dist）；未触碰 `docs/assets/task-b-nas-*.png`（29 张未跟踪截图原样保留）。
+- 现已停止在第 4 步矩阵修订，等待独立验收代理复审（第 4 步复审）；复审通过前不得进入第 5 步实施。
+
+---
+
+## 第 2 轮 · 第 5 步实施（IMP-001，实施代理自检 → 触发冻结红线，停止于 AC-SEC-008 矩阵分组冲突）
+
+- 时间：2026-12-13（Asia/Shanghai）；本轮依据已通过第 4 步复审的 `ACCEPTANCE.md`（17 行，第 8 节复审通过版）实施 IMP-001。**本轮在静态扫描器（AC-001/AC-SEC-008）自检通过后，因发现 AC-SEC-008 矩阵 prose 分组与源码事实冲突（属冻结红线“验收标准本身需变更”）而停止，未进入集成用例实施，未进入第 6 步验收。**
+
+### 一、本轮改动文件（均在允许写入范围内）
+
+1. **新增 `tests/unit/security-static.test.mjs`**（零依赖，仅 `node:test`/`node:assert`/`node:fs`/`node:path`）：语句级静态扫描器 + 5 个 `node:test` 子测试（AC-001 合成样本、AC-001 src 违规数组为空、AC-SEC-008 core 零用法、AC-SEC-008 白名单三组特征与本地导入集合、AC-SEC-008 native profile）。
+2. **新增 `tests/reports/` 目录与 3 份 `-selfcheck` 日志**（未使用无后缀文件名，避免覆盖独立验收代理第 6 步将写的 `imp-001-<ID>.log`）：
+   - `tests/reports/imp-001-AC-001-selfcheck.log`
+   - `tests/reports/imp-001-AC-SEC-008-selfcheck.log`
+   - `tests/reports/imp-001-RG-001-selfcheck.log`（RG 行本轮仍“未开始”，仅作单元回归补充证据）
+3. **更新 `PROGRESS.md`**（本文件，追加本节）。
+4. **更新 `IMPROVEMENTS.md`**：IMP-001 状态由“待做”改为“进行中（第 5 步实施中冻结：AC-SEC-008 矩阵分组待修订）”。
+5. **更新 `ACCEPTANCE.md`**：仅 AC-001 行状态由“未开始”改为“待验收”并填 selfcheck 证据；**AC-SEC-008 及 AC-SEC-001~007/009、RG-001~007 均保持“未开始”**（AC-SEC-008 因冻结未自签；集成 AC 未实施）。
+
+> 未修改 `tests/integration.test.mjs`（仍为基线 447 行，before 钩子未动）；未修改 `src/`、`web/`（含 `web/src`）、`scripts/`、`package.json`、`package-lock.json`、`docs/`、`AI_AGENT.md`、`ACCEPTANCE_REPORT.md`；未做任何 git 写操作；未安装依赖；未运行 `npm run build`（直接复用现有 `app/server/dist`）；未触碰 `docs/assets/task-b-nas-*.png`。
+
+### 二、子功能自检命令 / 退出码 / 日志
+
+| AC / 子功能 | 自检命令 | 退出码 | 结果摘要 | 日志 |
+|---|---|---|---|---|
+| AC-001（合成样本 + src 违规数组） | `node --test tests/unit/security-static.test.mjs` | 0 | 5/5 子测试 pass、`# fail 0`；AC-001 两类子测试（合成三类违规各命中、五类允许负样本零命中；`src/**/*.ts` 违规数组为空）通过 | `tests/reports/imp-001-AC-001-selfcheck.log` |
+| AC-SEC-008（core/白名单/native） | 同上（同一次运行） | 0 | 5/5 pass；`src/core/` 零 child_process；native.ts 含 `execFile`+`--profile fnbox`；白名单 12 文件存在、三组通道特征断言通过（**分组口径见第三节冻结说明**） | `tests/reports/imp-001-AC-SEC-008-selfcheck.log` |
+| RG-001（单元回归，补充） | `npm run test:unit`（`node --test tests/unit/*.test.mjs`） | 0 | `ls tests/unit/*.test.mjs | wc -l` = **34**（基线 33 + 新增 1）；`# tests 115 / # pass 115 / # fail 0`，新文件被通配纳入且未破坏既有 33 文件 | `tests/reports/imp-001-RG-001-selfcheck.log` |
+
+- 集成类 AC-SEC-001~007、AC-SEC-009：**本轮未实施、未运行**（冻结，见第三节），故无 `imp-001-AC-SEC-*.log`；`npm run test:integration` 未执行，`tests/integration.test.mjs` 零改动，RG-003 既有集成用例不受影响（待恢复后全量回归）。
+
+### 三、冻结原因：AC-SEC-008 矩阵 prose 分组与源码事实冲突（验收标准本身需变更）
+
+- **矩阵现状（第 4 步复审通过版 AC-SEC-008 操作步骤第 2 步）**：把 `src/domain/fnos-firewall.ts` 列入“组 L 本地子进程 7 文件”，并断言其 `cp.execFileSync` 命名空间调用允许；组 M 仅列 users/storage/shares 三个 monitor。
+- **实施时语句级复核的源码事实（只读，未改 src）**：`src/domain/fnos-firewall.ts` 顶层导入（`:1-10`）**不含** `node:child_process`；文件内仅有的 `require('node:child_process')`（`:501`、`:857`）与 `cp.execFileSync`（`:524-526`、`:877-879`）**全部位于** `const jsSource = \`...\`` 远程 SSH 脚本模板字符串内（模板分别起于 `:499`、`:855`，止于 `:595`、`:883`）；随后 `Buffer.from(jsSource,'utf8').toString('base64')`（`:596`、`:884`）并拼 `` `echo ${scriptB64} | base64 -d | node - ${payloadB64}` ``（`:597`、`:885`），经 `execSshCommand`/`execOnPrivilegedSshHost` 投递（`:609`、`:893`，另一构造器在 `:449`、`:451`）。即它与三个 monitor 同属**组 M 远程 SSH 脚本载荷**，而非组 L 本地导入。
+- **语句级真实分组（扫描器实测，`localImport` 集合）**：组 L 本地 **6** 文件 = `adapters/t2.ts`、`adapters/native.ts`、`domain/restic-backup.ts`、`domain/docker-compose.ts`、`domain/access-map.ts`、`domain/site-extras.ts`（均为 `execFile`/`spawnSync` 参数数组形态，已逐个只读核实）；组 S SSH 桥 **2** = `domain/ssh-exec.ts`（`client.exec` 在 `:86`）、`domain/firewall.ts`（`:77`）；组 M 远程载荷 **4** = `domain/users-monitor.ts`、`domain/storage-monitor.ts`、`domain/shares-monitor.ts`、`domain/fnos-firewall.ts`。总数仍为 12。
+- **与矩阵预期的差异**：矩阵 AC-SEC-008 步骤 2/步骤 4 的枚举与计数（组 L 7、组 M 3，且要求 fnos-firewall 有本地导入与 `cp.execFileSync`）与语句级语义及真实文件内容不符；若按字面断言“fnos-firewall 本地导入=true”，扫描器要么误报模板内载荷（违背 M-01“先屏蔽模板/字符串再语句级匹配、避免朴素正则误报”），要么需要修改 `src/`（禁止）。这触发任务书冻结红线“**验收标准本身需变更**”。
+- **已采取的处置（仅测试代码，未改矩阵断言正文）**：扫描器测试按 M-01 要求的语句级真实语义实现并 5/5 自检通过（`tests/unit/security-static.test.mjs` 顶部注释与 test 4 已注明该差异）；但**未把 AC-SEC-008 行标记为“待验收”**（避免自签与批准版矩阵不一致的口径），该行保持“未开始”。
+- **建议的第 4 步矩阵修订（供上层/独立验收代理决策，本轮不自行改 ACCEPTANCE 断言）**：AC-SEC-008 步骤 2 组 L 由 7 改为 6（移除 fnos-firewall），步骤 4 组 M 由 3 改为 4（补入 `src/domain/fnos-firewall.ts`，证据为模板字符串载荷 + `base64 -d`/`node -` + `execSshCommand`/`execOnPrivilegedSshHost` 投递）；AC-001 判定语义与其余断言不变。修订复审通过后，恢复实施集成用例（AC-SEC-001~007、AC-SEC-009）并对 AC-SEC-008 行回填“待验收”。
+
+### 四、扫描器失败与修复记录（均只改测试代码，未改 src；共 4 轮修复，非同一问题重复 3 次）
+
+1. 首跑（`/tmp/sec-static-run.log`，3 pass / 2 fail）：缺陷①把白名单内合法本地 `import` 误计为 AC-001 违规（`violations` 非空）；缺陷②`localImport` 对命名导入（`import { execFile } from 'node:child_process'`）漏判（仅收 default 别名）。修复：import/require 命中只置 `hasLocalImport` 布尔标志、不再 push 违规；返回 `localImport=hasLocalImport`。
+2. 二跑（`/tmp/sec-static-run2.log`，4 pass / 1 fail）：`fnos-firewall.ts` 未出现在本地导入集合——经只读核实其 `require` 位于模板字符串内（本就不应计本地导入），由此暴露第三节矩阵分组错误；测试断言改为语句级真实分组（L=6 / M=4）。
+3. 三跑（`/tmp/sec-static-run3.log`，4 pass / 1 fail）：`adapters/t2.ts` 经 `promisify(execFile)` 包装后以 `run(...)` 调用，无 `execFile(` 直接括号，`hasAllowedCall` 误判 false；修复为代码区出现允许符号（`execFile*`/`spawn*`，含 promisify 引用与命名空间调用）即置 true，禁止调用仍由 `violations` 兜底。
+4. 四跑（`/tmp/sec-static-run4.log`，4 pass / 1 fail）：`domain/ssh-exec.ts` 的 `client.exec(`（`:86`）特性标志基于 `masked` 文本，masker 对模板/引号组合状态失步导致漏判；修复为受控通道**结构特征**（`client.exec`、`execOnPrivilegedSshHost/execOnPreferredSshHost/execSshCommand`、`base64 -d`+`node -`、允许符号）基于原始 `code` 检测，而**违规检测**（exec/execSync/shell:true）仍严格基于 masked 语句级匹配。
+5. 五跑（`/tmp/sec-static-run5.log`）：**5/5 pass、exit 0**。
+
+### 五、待办与状态
+
+- **冻结 IMP-001**：等待上层/用户/独立验收代理就 AC-SEC-008 矩阵 prose 分组（L6/M4）作出决策并完成第 4 步复审修订；恢复后再实施 `tests/integration.test.mjs` 末尾追加 AC-SEC-001~007、AC-SEC-009 及 N-04 授权的 before 钩子最小 env 增强（本轮未动该文件）。
+- AC-001 已自检通过并在 `ACCEPTANCE.md` 标“待验收”（**未写“通过”**，最终由独立验收代理第 6 步判定）；AC-SEC-008 与全部集成 AC、RG 行保持“未开始”。
+- 本轮未运行第 6 步验收（实施代理不得自证通过），未开始 IMP-002/003。
+
+---
+
+## 第 3 轮 · 解除冻结与 AC-SEC-008 矩阵修订（用户批准 L6/M4）+ 本地检查点提交
+
+- 时间：2026-12-13（Asia/Shanghai）；本轮仅做**第 4 步矩阵修订 + 本地检查点提交**，不实施集成用例、不跑第 6 步验收。
+- **批准来源**：用户在第 3 轮指令中明确“所有都批准、全部完成再停”，批准 AC-SEC-008 事实性修订（组 L 7→6 移除 `src/domain/fnos-firewall.ts`；组 M 3→4 补入 `src/domain/fnos-firewall.ts`；组 S 2 不变；白名单总数仍 12），并允许本地 `ai/improve-*` 分支与按轮次提交（**不 push、不提交无关 png**）。
+
+### 一、AC-SEC-008 修订前后差异（矩阵 prose 与测试、源码三者一致）
+
+| 组 | 修订前（第 4 步复审通过版 prose） | 修订后（用户批准版） | 依据 |
+|---|---|---|---|
+| 组 L 本地 | 7 文件（含 `fnos-firewall.ts`，称其 `cp.execFileSync` 允许） | **6 文件**：`adapters/t2.ts`、`adapters/native.ts`、`domain/restic-backup.ts`、`domain/docker-compose.ts`、`domain/access-map.ts`、`domain/site-extras.ts`（均 `execFile`/`spawnSync` 参数数组形态）；**移除 `fnos-firewall.ts`** | 语句级扫描器实测 `localImport` 集合恰为这 6 个；`fnos-firewall.ts` 顶层无 `node:child_process` 导入 |
+| 组 S SSH 桥 | 2 文件：`ssh-exec.ts`、`firewall.ts`（`client.exec`） | **2 文件不变** | `ssh-exec.ts:86`、`firewall.ts:77` 的 `client.exec(` |
+| 组 M 远程载荷 | 3 文件：users/storage/shares-monitor | **4 文件**：users/storage/shares-monitor + **`fnos-firewall.ts`** | `fnos-firewall.ts` 的 `require`（`:501`、`:857`）与 `cp.execFileSync`（`:524-526`、`:877-879`）位于 `const jsSource=\`...\`` 模板内（`:499-595`、`:855-883`），经 `base64 -d` 解码后 `node -` 由 `execSshCommand`/`execOnPrivilegedSshHost` 投递（`:596-597`、`:609`、`:884-885`、`:893`） |
+| 总数 | 12 | **12（L6+S2+M4）** | 白名单并集不变 |
+
+- **稳定特征口径**：组 M 断言改为扫描器实际使用的函数名 + 子串特征（代码区含 `execOnPrivilegedSshHost(`/`execOnPreferredSshHost(`/`execSshCommand(`，且源码含 `base64 -d` 与 `node -` 子串），**不依赖易漂移行号**；矩阵单元格内不书写 ASCII 竖线（已校验 10 列）。
+- **保留断言**：`src/core/` 零 child_process；`native.ts` 经 `execFile` 调白名单 profile（含 `--profile fnbox`）；SSH 远程命令仅经 `ssh-exec.ts`/`firewall.ts` 的 `client.exec` 受控桥；组 L 禁止 `exec/execSync` 字符串调用；`client.exec`、正则 `.exec`、`execFile*`、`spawn*`、字符串/模板内远程载荷均不误报。
+- **测试同步**：`tests/unit/security-static.test.mjs` 顶部注释与分组常量清理为 `GROUP_L_LOCAL`(6)/`GROUP_S`(2)/`GROUP_M_REMOTE`(4)、`WHITELIST = L6+S2+M4`（纯注释/常量重构，断言行为不变）；重跑 `node --test tests/unit/security-static.test.mjs` 仍 **5/5 pass、exit 0**。
+- **AC-001 不变**：判定语义（语句级屏蔽 + 禁止 `exec/execSync`/`shell:true` + 三类合成样本/五类负样本）与合成样本要求保持原样；仅证据列指针补注“第 3 轮解除冻结”。
+
+### 二、状态分布（修订后自检）
+
+- 17 个数据行、10 列、ID 唯一；状态分布：**待验收 1（AC-001，实施自检已过，待独立验收代理第 6 步正式判定）、未开始 16**。
+- **AC-SEC-008 本轮保持“未开始”**（矩阵修订待全新独立验收代理第 4 步复审通过后，下一阶段再置“待验收”）；AC-SEC-001~007/009 与 RG-001~007 均“未开始”；证据列除 AC-001 的 `-selfcheck` 日志外均为空，未写“通过”。
+
+### 三、Git 检查点（仅本地，禁止 push）
+
+- 分支：由 `feat/fnbox-ai-batch` 创建并切换到 **`ai/improve-imp-001`**（若已存在则直接切换）。
+- 仅用显式路径 `git add` 提交：`AI_AGENT.md`、`ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`、`IMPROVEMENTS.md`、`PROGRESS.md`、`tests/unit/security-static.test.mjs`；**未使用 `git add -A`/`git add .`**。
+- 提交信息：`chore(imp-001): 安全红线强验证测试矩阵修订 L6/M4 与静态扫描器`；**未 push**。
+- `docs/assets/task-b-nas-*.png`（31 张截图）未提交；`tests/reports/*.log` 被 `.gitignore` 的 `*.log` 规则忽略，属正常，未强制添加。
+
+### 四、边界声明
+
+- 本轮**未修改** `tests/integration.test.mjs`（仍 447 行基线，集成用例下一阶段实施）；未运行第 6 步验收；未把任何条目标记为“通过”；未开始 IMP-002 及以后；未修改 `src/`、`web/`、`scripts/`、`package.json`、`package-lock.json`、`docs/`；未安装依赖。
+- 现已停止，等待全新独立验收代理对 AC-SEC-008 矩阵修订做第 4 步复审。
