@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -u
-APP_DIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP_DIR="${TRIM_APPDEST:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 # 兼容两种安装布局：
 #   直铺（1.5.0 修复后全新安装）：$APP_DIR/server/dist/index.js
 #   旧嵌套（历史 FPK 仅内嵌 app.tgz，或热更新残留到 app/）：$APP_DIR/app/server/dist/index.js
@@ -43,6 +44,8 @@ ensure_app_files() {
   [ -f "$APP_DIR/app.tgz" ] && candidates+=("$APP_DIR/app.tgz")
   [ -f "$APP_ROOT/app.tgz" ] && candidates+=("$APP_ROOT/app.tgz")
   [ -f "$APP_DIR/app/app.tgz" ] && candidates+=("$APP_DIR/app/app.tgz")
+  [ -f "$SCRIPT_DIR/../app.tgz" ] && candidates+=("$SCRIPT_DIR/../app.tgz")
+  [ -f "$SCRIPT_DIR/app.tgz" ] && candidates+=("$SCRIPT_DIR/app.tgz")
   local archive="" c
   for c in ${candidates[@]+"${candidates[@]}"}; do
     if [ -f "$c" ]; then archive="$c"; break; fi
