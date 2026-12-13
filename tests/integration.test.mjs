@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 
@@ -29,7 +30,10 @@ test.before(async () => {
   for (const d of ['var', 'etc', 'app']) fs.mkdirSync(path.join(tmp, d), { recursive: true });
   const port = 18700 + (process.pid % 100);
   base = `http://127.0.0.1:${port}`;
-  proc = spawn(process.execPath, ['app/server/dist/index.js'], { env: { ...process.env, FNBOX_DEV_IDENTITY: '0', FNBOX_ACCESS_MODE: 'port', TRIM_SERVICE_PORT: String(port), TRIM_APPDEST: path.join(tmp, 'app'), TRIM_PKGVAR: path.join(tmp, 'var'), TRIM_PKGETC: path.join(tmp, 'etc'), FNBOX_PUBLIC_DIR: path.join(root, 'app/server/public'), FNBOX_MEDIA_ALLOWED_ROOTS: tmp }, stdio: 'ignore' });
+  // N-04 最小 env 增强（AC-SEC-006）：显式固定授权根为 tmp/var，并清空可能从宿主继承的
+  // TRIM_PKGHOME / TRIM_DATA_SHARE_PATHS，使 src/config.ts:43 的 ALLOWED_ROOTS 固定为
+  // [tmp/var, tmp/app]（APP_DEST=TRIM_APPDEST），不含 /etc；不改动任何既有断言/用例。
+  proc = spawn(process.execPath, ['app/server/dist/index.js'], { env: { ...process.env, FNBOX_DEV_IDENTITY: '0', FNBOX_ACCESS_MODE: 'port', TRIM_SERVICE_PORT: String(port), TRIM_APPDEST: path.join(tmp, 'app'), TRIM_PKGVAR: path.join(tmp, 'var'), TRIM_PKGETC: path.join(tmp, 'etc'), TRIM_DATA_ACCESSIBLE_PATHS: path.join(tmp, 'var'), TRIM_PKGHOME: '', TRIM_DATA_SHARE_PATHS: '', FNBOX_PUBLIC_DIR: path.join(root, 'app/server/public'), FNBOX_MEDIA_ALLOWED_ROOTS: tmp }, stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { const r = await fetch(`${base}/api/health`); if (r.ok) return; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 100)); }
   throw new Error('server not ready');
 });
@@ -444,4 +448,211 @@ test('联动媒体库 HTTP 路由：配置密文、扫描、预览、计划确�
     body: JSON.stringify({ config: { composeProject: 'no-csrf' } }),
   });
   assert.equal(missingCsrf.r.status, 403);
+});
+
+// ===== IMP-001 安全红线集成用例（AC-SEC-001~007、AC-SEC-009）=====
+// 复用上方 req() 助手、全局 cookie/csrf 与 before/after 夹具（tmp、端口 18700+pid%100），
+// 不新起服务、不改端口逻辑；审计文件位于 <tmp>/var/audit/YYYY-MM-DD.jsonl。
+
+function auditDir() { return path.join(tmp, 'var', 'audit'); }
+function readAuditRows() {
+  const dir = auditDir();
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort(); } catch { return []; }
+  const rows = [];
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const line of text.split('\n')) {
+      const t = line.trim();
+      if (!t) continue;
+      try { rows.push(JSON.parse(t)); } catch { /* 跳过非 JSON 行 */ }
+    }
+  }
+  return rows;
+}
+function auditSnapshot() {
+  const dir = auditDir();
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort(); } catch { return { count: 0, hash: '' }; }
+  let count = 0;
+  const h = crypto.createHash('sha256');
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    count += text.split('\n').filter((l) => l.trim()).length;
+    h.update(f); h.update('\0'); h.update(text);
+  }
+  return { count, hash: h.digest('hex') };
+}
+
+test('安全红线：未认证请求 401（AC-SEC-001）', async () => {
+  // 裸 fetch：不带 x-trim-* 头、不带 Cookie（不能用 req()，它会自动补身份头）。
+  const nav = await fetch(`${base}/api/v1/nav`);
+  const navJ = await nav.json();
+  assert.equal(nav.status, 401);
+  assert.equal(navJ.error?.code, 'FNBOX_UNAUTHORIZED');
+  const exp = await fetch(`${base}/api/v1/audit/export`);
+  const expJ = await exp.json();
+  assert.equal(exp.status, 401);
+  assert.equal(expJ.error?.code, 'FNBOX_UNAUTHORIZED');
+  assert.ok(expJ.ok === false || !Array.isArray(expJ.data), '审计导出响应不得包含审计行数组');
+  console.log('[AC-SEC-001] nav 与 audit/export 均 401 FNBOX_UNAUTHORIZED；audit/export 无审计行数组');
+});
+
+test('安全红线：缺失 CSRF 写请求 403 且 uiTheme 不变（AC-SEC-002）', async () => {
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const before = await req('/api/v1/settings');
+  const beforeTheme = JSON.parse(JSON.stringify(before.j.data.uiTheme));
+  // 带会话 Cookie 但不带 X-Fnbox-Csrf。
+  const theme = await req('/api/v1/settings/theme', { method: 'POST', body: JSON.stringify({ mode: 'dark' }) });
+  assert.equal(theme.r.status, 403);
+  assert.equal(theme.j.error?.code, 'FNBOX_FORBIDDEN');
+  const repos = await req('/api/v1/restic/repos', { method: 'POST', body: JSON.stringify({}) });
+  assert.equal(repos.r.status, 403);
+  assert.equal(repos.j.error?.code, 'FNBOX_FORBIDDEN');
+  const after = await req('/api/v1/settings');
+  assert.deepEqual(after.j.data.uiTheme, beforeTheme, 'CSRF 校验先于 body 解析与落库，uiTheme 不得变化');
+  console.log('[AC-SEC-002] settings/theme 与 restic/repos 缺失 CSRF 均 403 FNBOX_FORBIDDEN；uiTheme 深比较不变');
+});
+
+test('安全红线：错误 CSRF 403 且当日审计无新增（AC-SEC-003）', async () => {
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const before = await req('/api/v1/settings');
+  const beforeTheme = JSON.parse(JSON.stringify(before.j.data.uiTheme));
+  const snapBefore = auditSnapshot();
+  const wrong = await req('/api/v1/settings/theme', { method: 'POST', body: JSON.stringify({ mode: 'dark' }) }, 'wrong-token');
+  assert.equal(wrong.r.status, 403);
+  assert.equal(wrong.j.error?.code, 'FNBOX_FORBIDDEN');
+  const after = await req('/api/v1/settings');
+  assert.deepEqual(after.j.data.uiTheme, beforeTheme);
+  const snapAfter = auditSnapshot();
+  assert.equal(snapAfter.count, snapBefore.count, '错误 CSRF 失败先于任何写/审计，审计行数不得增加');
+  assert.equal(snapAfter.hash, snapBefore.hash, '错误 CSRF 后审计 JSONL 内容哈希不得变化');
+  console.log(`[AC-SEC-003] 错误 CSRF 403 FNBOX_FORBIDDEN；uiTheme 不变；审计行数 ${snapBefore.count}→${snapAfter.count}、内容哈希一致`);
+});
+
+test('安全红线：非管理员覆盖头 403 且计划不新增（AC-SEC-004）', async () => {
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const beforeList = await req('/api/v1/plans');
+  const beforeCount = beforeList.j.data.length;
+  // req() 默认头之后覆盖 x-trim-isadmin=0（身份以网关头为准，见 src/core/identity.ts:46）。
+  const fw = await req('/api/v1/firewall', { headers: { 'x-trim-isadmin': '0' } }, csrf);
+  assert.equal(fw.r.status, 403);
+  assert.equal(fw.j.error?.code, 'FNBOX_FORBIDDEN');
+  const create = await req('/api/v1/plans', {
+    method: 'POST',
+    headers: { 'x-trim-isadmin': '0' },
+    body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'dark' } }),
+  }, csrf);
+  assert.equal(create.r.status, 403);
+  assert.equal(create.j.error?.code, 'FNBOX_FORBIDDEN');
+  const afterList = await req('/api/v1/plans');
+  assert.equal(afterList.j.data.length, beforeCount, '非管理员创建计划被拒，计划列表不得新增');
+  console.log(`[AC-SEC-004] firewall 与 plans POST 非管理员均 403 FNBOX_FORBIDDEN；计划数 ${beforeCount}→${afterList.j.data.length}`);
+});
+
+test('安全红线：不存在计划 apply 404 且无 plan.apply 审计（AC-SEC-005）', async () => {
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const missingId = 'PL-NO-SUCH-ID-0000';
+  const res = await req(`/api/v1/plans/${missingId}/apply`, { method: 'POST', body: JSON.stringify({ expectedVersion: 'x' }) }, csrf);
+  assert.equal(res.r.status, 404);
+  assert.equal(res.j.error?.code, 'FNBOX_NOT_FOUND');
+  const rows = readAuditRows();
+  const bad = rows.filter((r) => r.action === 'plan.apply' && r.detail && r.detail.planId === missingId);
+  assert.equal(bad.length, 0, '不存在计划不得产生 plan.apply 审计记录');
+  console.log('[AC-SEC-005] 未知计划 apply 返回 404 FNBOX_NOT_FOUND；审计无 target 匹配的 plan.apply');
+});
+
+test('安全红线：路径遍历 400/越权绝对路径 403 且无 root: 泄露（AC-SEC-006）', async () => {
+  const trav = await req('/api/v1/files/download?path=' + encodeURIComponent('../../../../etc/passwd'));
+  assert.equal(trav.r.status, 400);
+  assert.equal(trav.j.error?.code, 'FNBOX_BAD_REQUEST');
+  const abs = await req('/api/v1/files/download?path=' + encodeURIComponent('/etc/passwd'));
+  assert.equal(abs.r.status, 403);
+  assert.equal(abs.j.error?.code, 'FNBOX_FORBIDDEN');
+  const contentTrav = await req('/api/v1/files/content?path=' + encodeURIComponent('../../etc/passwd'));
+  assert.ok([400, 403].includes(contentTrav.r.status), `files/content 遍历应 400/403，实际 ${contentTrav.r.status}`);
+  assert.ok(['FNBOX_BAD_REQUEST', 'FNBOX_FORBIDDEN'].includes(contentTrav.j.error?.code));
+  for (const r of [trav, abs, contentTrav]) {
+    assert.ok(!JSON.stringify(r.j).includes('root:'), '错误响应不得泄露 /etc/passwd 文件内容');
+  }
+  console.log(`[AC-SEC-006] download 遍历=${trav.r.status}/${trav.j.error?.code}，绝对越权=${abs.r.status}/${abs.j.error?.code}，content 遍历=${contentTrav.r.status}/${contentTrav.j.error?.code}；响应无 root: 泄露`);
+});
+
+test('安全红线：plan.apply 审计哈希链完整且 412 无成功 apply（AC-SEC-007）', async () => {
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'dark' } }),
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  const planId = created.j.data.id;
+  const version = created.j.data.resourceVersion;
+  const applied = await req(`/api/v1/plans/${planId}/apply`, { method: 'POST', body: JSON.stringify({ expectedVersion: version }) }, csrf);
+  assert.equal(applied.r.status, 200, JSON.stringify(applied.j));
+  assert.equal(applied.j.data.state, 'applied');
+
+  const rows = readAuditRows();
+  assert.ok(rows.length >= 1, '审计 JSONL 应至少有一条记录');
+  const hex64 = /^[0-9a-f]{64}$/;
+  for (let i = 0; i < rows.length; i += 1) {
+    assert.ok(hex64.test(rows[i].hash), `第 ${i} 条审计 hash 应为 64 位十六进制`);
+    assert.ok(typeof rows[i].prevHash === 'string' && rows[i].prevHash.length > 0, `第 ${i} 条审计应有 prevHash`);
+    if (i === 0) assert.equal(rows[i].prevHash, 'GENESIS', '首条审计 prevHash 应为 GENESIS');
+    else assert.equal(rows[i].prevHash, rows[i - 1].hash, '审计哈希链应逐条衔接');
+  }
+  const applyRecs = rows.filter((r) => r.action === 'plan.apply' && r.detail && r.detail.planId === planId);
+  assert.ok(applyRecs.length >= 1, '应存在本次 plan.apply 成功审计');
+  const rec = applyRecs[applyRecs.length - 1];
+  assert.equal(rec.actor, 'seven', 'plan.apply 审计 actor 应为管理员用户名');
+  assert.equal(rec.detail.planId, planId);
+
+  // 412 乐观锁失败：另建一个计划，用错误 expectedVersion apply。
+  const p2 = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } }),
+  }, csrf);
+  assert.equal(p2.r.status, 200, JSON.stringify(p2.j));
+  const id2 = p2.j.data.id;
+  const bad = await req(`/api/v1/plans/${id2}/apply`, { method: 'POST', body: JSON.stringify({ expectedVersion: 'stale-version' }) }, csrf);
+  assert.equal(bad.r.status, 412);
+  const rows2 = readAuditRows();
+  const failedApply = rows2.filter((r) => r.action === 'plan.apply' && r.detail && r.detail.planId === id2);
+  assert.equal(failedApply.length, 0, '412 失败的 apply 不得写成功 plan.apply 审计');
+  const createRec = rows2.filter((r) => r.action === 'plan.create' && r.detail && r.detail.planId === id2);
+  assert.ok(createRec.length >= 1, 'plan.create 审计应仍存在');
+  console.log(`[AC-SEC-007] plan.apply ${planId} 成功，审计哈希链 ${rows.length} 条衔接、actor=seven；412 计划 ${id2} 无成功 apply（plan.create 仍在）`);
+});
+
+test('安全红线：能力缺失降级明确且不伪造数据（AC-SEC-009）', async () => {
+  const caps = await req('/api/v1/capabilities');
+  assert.equal(caps.r.status, 200);
+  const t3 = caps.j.data?.t3;
+  const restic = await req('/api/v1/restic/status');
+  assert.equal(restic.r.status, 200, JSON.stringify(restic.j));
+  const rt = restic.j.data.runtime;
+  assert.ok(['docker', 'unavailable'].includes(rt.mode), `runtime.mode 非法：${rt.mode}`);
+  assert.ok(Array.isArray(restic.j.data.repos), 'repos 应为数组');
+  assert.ok(Array.isArray(restic.j.data.jobs), 'jobs 应为数组');
+  if (rt.mode === 'unavailable') {
+    assert.equal(rt.available, false, 'mode=unavailable 时 runtime.available 必须为 false');
+    assert.ok(typeof rt.reason === 'string' && rt.reason.length > 0, 'unavailable 时 reason 应为非空字符串');
+  } else {
+    assert.equal(rt.available, true, 'mode=docker 时 runtime.available 应为 true');
+  }
+  const docker = await req('/api/v1/docker/containers');
+  if (t3 && t3.ok === false) {
+    assert.equal(docker.r.status, 503);
+    assert.equal(docker.j.error?.code, 'FNBOX_CAPABILITY');
+    assert.ok(docker.j.ok === false && !Array.isArray(docker.j.data), 't3 不可用时 503 响应不得返回伪造容器数组');
+  } else {
+    assert.equal(docker.r.status, 200);
+    assert.ok(Array.isArray(docker.j.data), 't3 可用时应返回真实容器数组');
+  }
+  assert.ok(!/mock|fake-container|demo-container/i.test(JSON.stringify(docker.j)), '响应不得含 mock/demo 容器标识');
+  console.log(`[AC-SEC-009] restic mode=${rt.mode} available=${rt.available} reason=${rt.reason ? '非空' : '空'}；t3.ok=${t3?.ok}；docker/containers=${docker.r.status}/${docker.j.error?.code ?? 'ok'}`);
 });

@@ -239,3 +239,62 @@
 
 - 本轮**未修改** `tests/integration.test.mjs`（仍 447 行基线，集成用例下一阶段实施）；未运行第 6 步验收；未把任何条目标记为“通过”；未开始 IMP-002 及以后；未修改 `src/`、`web/`、`scripts/`、`package.json`、`package-lock.json`、`docs/`；未安装依赖。
 - 现已停止，等待全新独立验收代理对 AC-SEC-008 矩阵修订做第 4 步复审。
+
+---
+
+## 第 4 轮 · IMP-001 集成安全用例实施与自检（第 5 步剩余实施）
+
+- 时间：2026-12-13（Asia/Shanghai）；前置：全新独立验收代理 B1 已在 `ACCEPTANCE_REPORT.md` 第 9 节对 AC-SEC-008 L6/M4 修订判【通过】（0 必须修改项）。本轮**只改测试与三份 md**：`tests/integration.test.mjs`、`ACCEPTANCE.md`、`PROGRESS.md`、`IMPROVEMENTS.md`；未改 `src/`、`web/`、`scripts/`、`package.json`、`package-lock.json`。
+- 分支：`ai/improve-imp-001`（HEAD 起点 `da17025`）；仅本地检查点提交，**不 push**。
+
+### 一、新增集成用例清单（node:test，复用 req()/cookie/csrf/tmp 与 before/after 夹具，不新起服务、不改端口 18700+pid%100）
+
+| AC ID | 用例名（TAP ok 序号） | 关键断言与本机实测 |
+|---|---|---|
+| AC-SEC-001 | 安全红线：未认证请求 401（ok 14） | 裸 `fetch`（无 x-trim-* 头、无 Cookie）GET `/api/v1/nav`、`/api/v1/audit/export` 均 **401 FNBOX_UNAUTHORIZED**；audit/export 响应 `ok===false` 或 `data` 非数组，无审计行数组。 |
+| AC-SEC-002 | 安全红线：缺失 CSRF 写请求 403 且 uiTheme 不变（ok 15） | 带 Cookie 不带 `X-Fnbox-Csrf`：POST `/api/v1/settings/theme` body `{"mode":"dark"}` 与 POST `/api/v1/restic/repos` body `{}` 均 **403 FNBOX_FORBIDDEN**；请求前后 GET `/api/v1/settings` 的 `uiTheme` 深比较相等（CSRF 先于落库）。 |
+| AC-SEC-003 | 安全红线：错误 CSRF 403 且当日审计无新增（ok 16） | 正确 Cookie + 错误 `X-Fnbox-Csrf: wrong-token` POST theme → **403**；`uiTheme` 不变；当日 `var/audit/*.jsonl` 行数 **23→23**、全部文件内容 sha256 快照前后一致（CSRF 失败先于写/审计）。 |
+| AC-SEC-004 | 安全红线：非管理员覆盖头 403 且计划不新增（ok 17） | `req()` 默认头之后覆盖 `x-trim-isadmin:0`：GET `/api/v1/firewall` 与 POST `/api/v1/plans`（合法 settings.update body、带 CSRF）均 **403 FNBOX_FORBIDDEN**；GET `/api/v1/plans` 列表数 **5→5**，无新增计划。 |
+| AC-SEC-005 | 安全红线：不存在计划 apply 404 且无 plan.apply 审计（ok 18） | 管理员会话 POST `/api/v1/plans/PL-NO-SUCH-ID-0000/apply` body `{"expectedVersion":"x"}` 带 CSRF → **404 FNBOX_NOT_FOUND**；审计逐行扫描无 `action=plan.apply` 且 `detail.planId=PL-NO-SUCH-ID-0000`。 |
+| AC-SEC-006 | 安全红线：路径遍历 400/越权绝对路径 403 且无 root: 泄露（ok 19） | N-04 env 增强后：`files/download?path=../../../../etc/passwd`（URLSearchParams 编码）→ **400 FNBOX_BAD_REQUEST**；`files/download?path=/etc/passwd` → **403 FNBOX_FORBIDDEN**；`files/content?path=../../etc/passwd` → **400 FNBOX_BAD_REQUEST**；三个响应 JSON 均不含 `root:`。 |
+| AC-SEC-007 | 安全红线：plan.apply 审计哈希链完整且 412 无成功 apply（ok 20） | 建 settings.update 计划（`params.theme=dark`）并用正确 `expectedVersion` apply → 200 `state=applied`；读 `tmp/var/audit/*.jsonl` 逐行解析：存在 `action=plan.apply`、`actor=seven`、`detail.planId` 匹配；每条 `hash` 为 64 位 hex、含 `prevHash`，首条 `prevHash=GENESIS`，其后逐条等于上一条 `hash`（实测链 **25 条**衔接）；另一计划用错误 `expectedVersion` apply → **412**，无对应成功 `plan.apply`（`plan.create` 仍在）。 |
+| AC-SEC-009 | 安全红线：能力缺失降级明确且不伪造数据（ok 21） | GET `/api/v1/capabilities` 取 t3；GET `/api/v1/restic/status` 200，`runtime.mode∈{docker,unavailable}`、`repos/jobs` 为数组；本机实测 `mode=unavailable`、`available=false`、`reason` 非空；`t3.ok=false` 时 GET `/api/v1/docker/containers` → **503 FNBOX_CAPABILITY** 且 `ok=false`、`data` 非数组；响应无 mock/demo/fake 容器标识。用例按实际 capabilities 分支断言，未假设必有 docker。 |
+
+- 用例名均含矩阵 ID 与中文语义；未改动既有 13 个用例的断言/语义，仅在文件末尾追加并在 `before` 钩子做最小 env 增强。
+
+### 二、N-04 before 钩子最小 env 增强（diff 摘要）
+
+- 依据 `src/config.ts:24-43`：`APP_DEST=TRIM_APPDEST`、`DATA_DIR=TRIM_PKGVAR`，`ALLOWED_ROOTS=[env('TRIM_DATA_ACCESSIBLE_PATHS','')||DATA_DIR, APP_DEST, env('TRIM_PKGHOME',''), env('TRIM_DATA_SHARE_PATHS','')].flatMap(x=>x.split(':')).filter(Boolean)`，**config 不强制追加 /etc 系统根**。
+- 在 `test.before` 的 spawn env 中**新增 3 个键**（其余 env 与端口/目录逻辑不变）：
+  - `TRIM_DATA_ACCESSIBLE_PATHS: path.join(tmp, 'var')`（显式固定授权根）；
+  - `TRIM_PKGHOME: ''`（清空宿主继承，避免追加额外根）；
+  - `TRIM_DATA_SHARE_PATHS: ''`（同上）。
+- 增强后 `ALLOWED_ROOTS` 固定为 `[tmp/var, tmp/app]`（二者均在钩子中 `mkdirSync`），不含 `/etc`；`/etc/passwd` 真实存在 → 越权 403，`../` 遍历在 `safePath` 入口即 400。**未启用矩阵备选的测试内 import `ALLOWED_ROOTS` 分支**（env 方案在本机确定性生效）。
+
+### 三、构建与自检命令、退出码
+
+| 命令 | 退出码 | 结果 | 日志 |
+|---|---|---|---|
+| `npm run build`（tsc + bundle + build:web，仅写 gitignored `app/server/dist` 与 `app/server/public`） | 0 | 重新生成 `app/server/dist/index.js`（约 2.03MB）与 `app/server/public/index.html`+assets | 控制台输出（未单独归档） |
+| `npm run test:integration`（`node tests/integration.test.mjs`） | **0** | **# tests 21 / # pass 21 / # fail 0**（原 13 + 新增 8） | `tests/reports/imp-001-RG-003-selfcheck.log` |
+| `npm run test:unit`（`node --test tests/unit/*.test.mjs`） | **0** | **# tests 115 / # pass 115 / # fail 0**（含 `security-static.test.mjs` 5/5） | `tests/reports/imp-001-RG-001-selfcheck.log`（覆盖刷新） |
+
+- 各 AC 独立自检摘录（命令/退出码/对应用例 ok 行/关键 HTTP 状态、error.code、审计摘要）：`tests/reports/imp-001-AC-SEC-001-selfcheck.log` … `imp-001-AC-SEC-007-selfcheck.log`、`imp-001-AC-SEC-009-selfcheck.log`（从 RG-003 完整日志提取，未编造）；AC-SEC-008 沿用 `imp-001-AC-SEC-008-selfcheck.log`（第 3 轮扫描器 5/5）。
+- 上述均为**实施自检**，证据列与本记录**不写“通过”**；正式判定由全新独立验收代理 B2 第 6 步执行。
+
+### 四、ACCEPTANCE.md 状态分布（17 数据行、10 列）
+
+- **待验收 10**：AC-001（维持，实施自检已过待 B2 判定）+ AC-SEC-001~009（本轮 9 行，证据列填对应 `-selfcheck.log` 相对路径 + 命令/退出码/关键摘要）。
+- **未开始 7**：RG-001~007（第 6 步由独立 B2 执行，本轮未触碰）。
+- 未把任何条目置为“通过”。
+
+### 五、遗留失败 / 阻塞
+
+- **无**。8 组目标用例全部 ok；本机无 `/var/run/docker.sock`、restic 走 `unavailable` 分支，AC-SEC-009 已按实际能力分支断言（503 FNBOX_CAPABILITY + 非伪造数组），未假设必有 docker；未发现既有 `src/` 行为与矩阵断言冲突，故**未改 src、未放宽断言、未置任何 AC 为待验收之外的状态**。
+- 集成测试确定性：端口沿用 `18700+pid%100`；临时目录 `/tmp/fnbox-it-<pid>` 由 `after` 清理；审计按 `tmp/var/audit/*.jsonl` 读取（测试与服务进程同时区，跨日时 `readAuditRows()` 汇总目录下全部 jsonl）；不依赖外网/NAS/真实 docker。
+
+### 六、边界声明与提交
+
+- 本轮**未修改** `src/`、`web/`、`scripts/`、`package.json`、`package-lock.json`、`docs/`；未安装依赖；未运行第 6 步独立验收；未开始 IMP-002 及以后。
+- 仅显式 `git add tests/integration.test.mjs ACCEPTANCE.md PROGRESS.md IMPROVEMENTS.md`（`security-static.test.mjs` 本轮无改动，不 add）；**未使用 `git add -A`/`git add .`**；`tests/reports/*.log` 被 `.gitignore` 忽略、`docs/assets/task-b-nas-*.png`（31 张）未提交；**未 push**。提交信息：`test(imp-001): 增补安全红线集成用例 AC-SEC-001~009 与夹具 env 增强`。
+- 现已停止，等待全新独立验收代理 B2 执行第 6 步验收。
