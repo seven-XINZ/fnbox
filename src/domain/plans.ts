@@ -19,7 +19,7 @@ export interface Plan {
   id: string; kind: string; target: string; params: Record<string, unknown>;
   risk: Risk; summary: string; diff: unknown; impacts: string[]; etaSec: number;
   rollback: string; actor: string; createdAt: string; expiresAt: string; resourceVersion: string; mobile?: boolean;
-  state: 'planned' | 'applied' | 'failed'; result?: unknown;
+  state: 'planned' | 'applied' | 'failed'; result?: unknown; error?: { code: string; message: string };
 }
 const FILE = dataPath('plans.json');
 let plans: Plan[] = readJson<Plan[]>(FILE, []);
@@ -189,6 +189,17 @@ export function getPlan(id: string): Plan {
   return p;
 }
 
+// IMP-004a：tasks/backups 五动作在计划通道内的域错误映射（不改动 tasks.ts/backups.ts 业务语义）。
+// 普通 Error 按消息语义映射为明确 4xx；其余兜底 500，避免被 asAppError 一律吞成 500 伪造成功。
+const TARGET_KINDS = new Set(['task.create', 'task.update', 'task.delete', 'backup.create', 'backup.verify']);
+function mapDomainError(e: unknown): AppError {
+  if (e instanceof AppError) return e;
+  const msg = e instanceof Error ? e.message : String(e);
+  if (msg.includes('不存在')) return new AppError('FNBOX_NOT_FOUND', msg, '刷新列表后重试');
+  if (msg.includes('不能为空') || msg.includes('不支持的任务动作')) return new AppError('FNBOX_BAD_REQUEST', msg, '检查任务名称与动作参数');
+  return new AppError('FNBOX_INTERNAL', msg, '查看应用日志或在“设置 → 诊断包”导出上下文');
+}
+
 export async function applyPlan(id: string, input: { actor: string; expectedVersion: string; confirm?: string; adminPassword?: string }): Promise<Plan> {
   const p = getPlan(id);
   if (p.state === 'applied') return p;
@@ -281,16 +292,40 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
     writeJson(file, rules);
   } else if (p.kind === 'docker.prune') {
     result = await docker.prune();
-  } else if (p.kind === 'task.create') {
-    result = createTask(p.params);
-  } else if (p.kind === 'task.update') {
-    result = updateTask(p.target, p.params);
-  } else if (p.kind === 'task.delete') {
-    deleteTask(p.target); result = { deleted: p.target };
-  } else if (p.kind === 'backup.create') {
-    result = createBackup(String(p.params.name ?? '配置备份'), input.actor);
-  } else if (p.kind === 'backup.verify') {
-    result = verifyBackup(p.target, input.actor);
+  } else if (TARGET_KINDS.has(p.kind)) {
+    // IMP-004a M7b-01：五动作域执行统一捕获失败。域失败（含 backup.create 返回 status='failed'
+    // 且不抛错）时先把计划置 failed 并 persist()，再抛 AppError 由路由 fail() 发错误信封；
+    // 不执行尾部成功路径，故不写成功 change 账本、不写成功 plan.apply 审计。
+    try {
+      if (p.kind === 'task.create') {
+        result = createTask(p.params);
+      } else if (p.kind === 'task.update') {
+        result = updateTask(p.target, p.params);
+      } else if (p.kind === 'task.delete') {
+        if (!listTasks().some((t) => t.id === p.target)) {
+          throw new AppError('FNBOX_NOT_FOUND', '任务不存在', '刷新任务列表后重试');
+        }
+        deleteTask(p.target); result = { deleted: p.target };
+      } else if (p.kind === 'backup.create') {
+        result = createBackup(String(p.params.name ?? '配置备份'), input.actor);
+        const rec = result as { status?: string; error?: string } | null;
+        if (rec && rec.status === 'failed') {
+          // 域 IO 失败不抛错：经既有 audit() 机制如实保留域内 backup.create 失败审计（显式 failed），
+          // 不计入成功 plan.apply；随后抛错使 apply HTTP 响应为 500 错误信封。
+          audit(input.actor, 'backup.create', p.target, { planId: p.id, status: 'failed', error: rec.error ?? '备份创建失败' });
+          throw new AppError('FNBOX_INTERNAL', `备份创建失败：${rec.error ?? '未知错误'}`, '检查应用数据目录权限与磁盘空间');
+        }
+      } else if (p.kind === 'backup.verify') {
+        result = verifyBackup(p.target, input.actor);
+      }
+    } catch (e) {
+      const err = e instanceof AppError ? e : mapDomainError(e);
+      p.state = 'failed';
+      p.result = result;
+      p.error = { code: err.code, message: err.message };
+      persist();
+      throw err;
+    }
   } else if (p.kind.startsWith('files.')) {
     const src = safePath(p.target);
     const destRaw = String(p.params.dest ?? '');

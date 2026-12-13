@@ -21,9 +21,9 @@ import { verifyPassword } from './core/password.js';
 import { safePath, listDir } from './core/fs-safe.js';
 import { listTrash } from './domain/files.js';
 import { ask, AiMessage } from './ai/provider.js';
-import { startTaskScheduler, createTask, updateTask, deleteTask, runTask } from './domain/tasks.js';
+import { startTaskScheduler, runTask } from './domain/tasks.js';
 import { listTasks, listRuns } from './domain/tasks-store.js';
-import { listBackups, createBackup, verifyBackup } from './domain/backups.js';
+import { listBackups } from './domain/backups.js';
 import {
   getResticRuntime, listResticRepos, createResticRepo, updateResticRepo, deleteResticRepo,
   initResticRepo, testResticRepo, listResticJobs, createResticJob, updateResticJob, deleteResticJob,
@@ -909,18 +909,28 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (pathname === '/api/v1/tasks' && method === 'GET') {
     ok(res, { tasks: listTasks(), runs: listRuns() }); return;
   }
+  // IMP-004a：tasks 写路由保留 URL/方法，仅作为 createPlan 计划生成入口；执行统一走 POST /api/v1/plans/:id/apply。
   if (pathname === '/api/v1/tasks' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
-    ok(res, createTask(b)); return;
+    const idem = String(req.headers['idempotency-key'] ?? '');
+    const planInput: { kind: string; target: string; params: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean } = { kind: 'task.create', target: String(b.name ?? ''), params: b as Record<string, unknown>, actor: p.username, mobile };
+    if (idem) planInput.idempotencyKey = idem;
+    ok(res, await createPlan(planInput)); return;
   }
   const taskItem = pathname.match(/^\/api\/v1\/tasks\/([^/]+)$/);
   if (taskItem && method === 'PATCH') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
-    ok(res, updateTask(decodeURIComponent(taskItem[1]!), b)); return;
+    const idem = String(req.headers['idempotency-key'] ?? '');
+    const planInput: { kind: string; target: string; params: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean } = { kind: 'task.update', target: decodeURIComponent(taskItem[1]!), params: b as Record<string, unknown>, actor: p.username, mobile };
+    if (idem) planInput.idempotencyKey = idem;
+    ok(res, await createPlan(planInput)); return;
   }
   if (taskItem && method === 'DELETE') {
     verifyCsrf(req, p); requireAdmin(p);
-    deleteTask(decodeURIComponent(taskItem[1]!)); ok(res, { id: taskItem[1] }); return;
+    const idem = String(req.headers['idempotency-key'] ?? '');
+    const planInput: { kind: string; target: string; params: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean } = { kind: 'task.delete', target: decodeURIComponent(taskItem[1]!), params: {}, actor: p.username, mobile };
+    if (idem) planInput.idempotencyKey = idem;
+    ok(res, await createPlan(planInput)); return;
   }
   const taskRun = pathname.match(/^\/api\/v1\/tasks\/([^/]+)\/run$/);
   if (taskRun && method === 'POST') {
@@ -933,14 +943,21 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (pathname === '/api/v1/backups' && method === 'GET') {
     ok(res, { backups: listBackups(), verifications: readJson<Array<Record<string, unknown>>>(dataPath('verifications.json'), []) }); return;
   }
+  // IMP-004a：backups 写路由保留 URL/方法，仅作为 createPlan 计划生成入口；执行统一走 apply。
   if (pathname === '/api/v1/backups' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
-    ok(res, createBackup(String(b.name ?? ''), p.username)); return;
+    const idem = String(req.headers['idempotency-key'] ?? '');
+    const planInput: { kind: string; target: string; params: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean } = { kind: 'backup.create', target: String(b.name ?? ''), params: { name: String(b.name ?? '') }, actor: p.username, mobile };
+    if (idem) planInput.idempotencyKey = idem;
+    ok(res, await createPlan(planInput)); return;
   }
   const backupVerify = pathname.match(/^\/api\/v1\/backups\/([^/]+)\/verify$/);
   if (backupVerify && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p);
-    ok(res, verifyBackup(decodeURIComponent(backupVerify[1]!), p.username)); return;
+    const idem = String(req.headers['idempotency-key'] ?? '');
+    const planInput: { kind: string; target: string; params: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean } = { kind: 'backup.verify', target: decodeURIComponent(backupVerify[1]!), params: {}, actor: p.username, mobile };
+    if (idem) planInput.idempotencyKey = idem;
+    ok(res, await createPlan(planInput)); return;
   }
 
   if (pathname.startsWith('/api/v1/restic/')) {

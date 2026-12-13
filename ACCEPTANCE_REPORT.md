@@ -375,6 +375,113 @@
 - 矩阵机械自检：29 数据行 ×10 列、单元格无 ASCII 竖线、状态 29/29 为“未开始”、证据列全空、29 条 acceptance 日志与 ID 一一对应且唯一；ID 无重复（13 功能 AC + 9 AC-SEC + 7 RG）。
 - 仍不进入第 5 步；C3.1 提交后停止，等待 B7 对 C3.1 复审。
 
+### 3.11 B7 第4步复审（C3.1，2026-12-13）
+
+> 复审代理 B7（全新独立，只读）。复审对象 C3.1=`041ab15`（父 `399de48`）；`git diff --name-only 399de48 041ab15` 仅 `ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`，未触 `src/web/tests`。本轮未改 ACCEPTANCE.md 状态列/源码/测试，未 commit/push。
+
+#### 3.11.1 机械复核（通过）
+
+- 29 个真实数据行（13 功能 AC + 9 AC-SEC + 7 RG）均为 10 列；单元格无 ASCII `|`（按 `|` 切分恰 10 段，无内部竖线破列）；状态列（第 9 列）29/29 为“未开始”；证据列（第 10 列）全空；29 条 `tests/reports/imp-004a-<ID>-acceptance.log` 路径唯一且与 ID 一一匹配，selfcheck 路径齐备；ID 无重复。
+- 验证命令与 `package.json` scripts 一致；逐 ID `node --test --test-name-pattern="IMP-004a <ID>"` 过滤命令与矩阵声明的测试名一一对应。AC-SEC-001~009 仍每条覆盖两域五端点（SEC-004 版本敏感三动作、SEC-005 红/黄/绿确认词、SEC-006 五动作审计哈希链、SEC-007 成功+失败账本含 backup.create 域失败、SEC-008 通用端点+五路由幂等透传、SEC-009 全失败态与 verify 业务 fail 区分）；RG-001~007 七项命令与基线（119/8/31/29/0/0/158）保留未删弱。
+- 范围边界：C3.1 仅改两个 md；无 IMP-004b（ssh/hosts、settings/theme、settings/dashboard、reports/run）与 IMP-005/006/007/008/011；`tasks/run` 仍由 AC-001 步骤4 零 diff 片段锁；零新依赖、无数据迁移、未碰 `src/core/store.ts`/`identity.ts`/`fs-safe` 安全核心（AC-SEC-006 锁 store.ts 零 diff）。
+
+#### 3.11.2 M7b 闭环判定
+
+- **M7b-01 已解决**：AC-SEC-009 步骤4(a) 改为错误信封断言 `j.ok===false`、HTTP 500、`j.error.code==='FNBOX_INTERNAL'`、`j.error.message` 非空、`j.data===undefined`，错误字段以 `AppError.toJSON()`（`src/core/errors.ts:26-28` = `code/message/hint/retriable`）为准，并明确不得在 apply 响应体断言 `data.state`；(b) 失败计划改经 `GET /api/v1/plans/:id`（`src/server.ts:821` 成功信封 `{ok:true,data:Plan}`）或直接读 `tmp/var/plans.json` 回读 `data.state==='failed'`；(c)~(f) 保留——不写成功 change 账本、不写成功 `plan.apply` 审计、域内 `backup.create` 审计行与 `backups.json` 的 `status:'failed'` 记录保留为失败证据、失败审计若追加须经既有 `audit()` 显式标记 failed 且不计入成功 plan.apply/成功账本、失败后哈希链连续、故障注入 finally 清理。第 5 步最小补强路径明确：applyPlan 域执行分支（约 `plans.ts:284-293`）捕获 backup.create `status:'failed'` 与域函数抛错后，先 `p.state='failed'; p.result=result; persist()` 再抛 `AppError('FNBOX_INTERNAL')`；`Plan.state` 联合类型已含 `'failed'`（`src/domain/plans.ts:22`；矩阵 §二/§3.10.1 引 `:13` 为接口起始行，行号漂移不影响“类型已含 failed”这一事实），plans.json 为 JSON 无 schema 迁移。矩阵契约与真实 `fail()`（`server.ts:79`，错误信封无 `data`）、通用 apply 路由（`server.ts:822-823`）、外层 `handle(...).catch(fail)`（`server.ts:1244`）一致。
+- **M7b-02 已解决**：矩阵抬头新增“C3.1 过滤运行自包含约定（M7b-02）”，写明每次 `--test-name-pattern` 为独立 node 进程、`test.before`（`tests/integration.test.mjs:28-39`）按 `process.pid` 建隔离 tmp 与端口（18700+pid%100）、`test.after` 杀进程并清理、非匹配 `test()` 不执行、跨 AC 已建数据不共享；每个过滤用例须在测试体内自播种（自行 createPlan+apply 或直接写 tmp 夹具）并 finally 清理，全量 `npm run test:integration` 可复用同进程夹具，但 B8 逐 ID 过滤命令必须各自 EXIT=0；测试名与 pattern 一一对应、日志路径唯一。点名行 AC-002-TU/TD、AC-003-BV、AC-004-TC/TU/TD/BC/BV 与 AC-SEC-004/005/006/007/009 前置条件均已逐行写明“过滤运行自包含、不依赖他进程残留”；AC-002-TC/AC-003-BC/AC-SEC-001/002/003/008 仅依赖夹具与自身请求（401/403/幂等），抬头全局约定同样覆盖。
+
+#### 3.11.3 三条非阻塞备注处置（均已落入矩阵/报告）
+
+1. AC-005 步骤2(b) 允许对象参数写法（`confirm:'APPLY'`，正则 `confirm\s*:\s*['"]APPLY['"]`）**或**位置参数等价写法（如 `applyXxxPlan(id, rv, 'APPLY')`，在 delete 调用片段内匹配位置实参 `['"]APPLY['"]`），并要求静态断言与最终真实调用风格对齐（参照 `web/src/api/files.ts:60` 位置参数范式），不把实现绑死单一语法。
+2. AC-002-TD 前置条件与步骤5 改为测试内自行 createPlan+apply 播种任务并自造一条 task-runs 历史（或经 runTask 产生），断言删除后该历史保留（deleteTask 无级联，`src/domain/tasks.ts:35-37`），finally 清理自造数据。
+3. 基线 119/8/31/29/0/0/158 仅为 C2/C3 只读复跑参考；矩阵第三节粒度说明与报告 §3.10.3 明确第 5 步实施后由 B8 第 6 步独立重跑回填实际增量，未重跑计数不得作为通过证据。
+
+#### 3.11.4 总判：【矩阵通过】
+
+C3 的 M7-01/02/03、C3.1 的 M7b-01/02，以及 4 条建议与 3 条备注均已在矩阵中闭环；29 行机械格式、证据/日志、子功能覆盖、安全红线强验证、回归覆盖、范围边界与公共接口行为变更覆盖均满足协议第 4 步要求。**矩阵可进入 A 第 5 步实施。**
+
+#### 3.11.5 第 5 步实施与第 6 步验收提示（不构成阻塞）
+
+1. AC-SEC-009 步骤4(a) 默认固定 HTTP 500/`FNBOX_INTERNAL`；若 A 第 5 步改用既有 4xx 码路线，须先在报告第 1 节锁定实际状态码，并同样以 GET/plans.json 回读 failed 状态，B8 第 6 步按锁定码验收。
+2. AC-005 静态断言须与最终 apply 函数签名/调用风格一致（对象或位置 confirm 落地后，测试正则同步），避免静态测试与实现签名不符。
+3. 矩阵引用的个别源码行号（如 `plans.ts:13` 与 state 实际 `:22`、server.ts 路由行）可能随实现漂移，B8 第 6 步以符号/路由 marker 定位为准。
+4. 第 5 步实施后 RG-001~007 与新增用例计数由 B8 第 6 步独立重跑回填；B7 本轮不运行实现套件（C3.1 仅文档提交，C2 基线复跑结果继续有效）。
+5. B7 本轮仅追加本 §3.11 至 `ACCEPTANCE_REPORT.md` 第 3 节，未改 `ACCEPTANCE.md`（29 行保持“未开始”）、未改 `src/web/tests`、未 commit/push、未碰 NAS 与 `fnbox-v2-fpk-fix` worktree。
+
 ## 4. 第 6 步独立验收报告（待 B7 第 6 步填写）
 
 > 本轮（C2）不写本节。第 5 步实施自检置“待验收”后，由全新 B7 逐条运行 `ACCEPTANCE.md` 命令、记录退出码/关键输出/日志路径，对每条判 通过/失败/阻塞，回填 `ACCEPTANCE.md` 第 9/10 列并在本节输出独立报告、回归结果、失败/阻塞与冻结建议。
+
+---
+
+## 5. 第 5 步实施自检报告（实施代理 A，2026-12-13，C4 待验收）
+
+> 本节为实施代理 A 的第 5 步自检记录，**不代表第 6 步验收结论**。`ACCEPTANCE.md` 29 行（13 功能 AC + 9 AC-SEC + 7 RG）状态列已全部置“待验收”，证据列填自检命令/EXIT/日志路径；**未自签“通过/失败/阻塞”**，通过与否由全新 B8 第 6 步独立重跑判定。本节不写第 4 节（B8 预留），B7 §3.11 原文原样保留。本轮未 push、未碰 NAS 与 `fnbox-v2-fpk-fix` worktree、未 add 29 张 png 与 `tests/reports/*.log`/dist/node_modules。
+
+### 5.1 改动文件清单（均在 AC-001 白名单内，提交时显式 add 9 个路径）
+
+- `src/domain/plans.ts`：① `Plan` 接口新增可选 `error?: { code: string; message: string }`；② 新增 `TARGET_KINDS` 集合（task.create/update/delete、backup.create/verify）与 `mapDomainError()`（“不存在”→`FNBOX_NOT_FOUND` 404；“不能为空/不支持的任务动作”→`FNBOX_BAD_REQUEST` 400；其余兜底 `FNBOX_INTERNAL` 500；`AppError` 原样透传）；③ 五动作合并进 `TARGET_KINDS.has(p.kind)` 分支 try/catch：task.delete 先做存在性检查（缺失抛 404，因 `deleteTask` 对缺失 id 静默 no-op）；backup.create 拿到 `status:'failed'` 记录时先经既有 `audit(actor,'backup.create',target,{planId,status:'failed',error})` 保留失败审计再抛 `FNBOX_INTERNAL`；catch 中先 `p.state='failed'; p.result=result; p.error=...; persist()` 再抛错，从而跳过尾部成功路径（不写成功 change 账本、不写成功 plan.apply 审计）。成功路径（置 applied/persist/change/audit）语义未改。
+- `src/server.ts`：tasks POST/PATCH/DELETE 与 backups POST/verify 五处理器改为组装 `planInput`（kind/target/params/actor=p.username/mobile，透传 `idempotency-key` 头）后 `ok(res, await createPlan(planInput))`；import 收敛为 `startTaskScheduler, runTask` 与 `listBackups`（移除五个域写符号）。`tasks/run`（`taskRun` marker）与两个 GET 路由零改动。
+- `web/src/api/tasks-backups.ts`：保留 `fetchTasks/fetchBackups/runTask`；新增 `TaskPlan` 类型与 10 个函数（五动作各 `createXxxPlan` POST `/api/v1/plans` 与 `applyXxxPlan` POST `/api/v1/plans/:id/apply`，apply 体带 expectedVersion 与可选 confirm）。
+- `web/src/pages/TasksPage.vue`：五动作改为“建计划→`openPlanConfirm` 预览 summary/impacts→Modal 确认→apply→toast/刷新”；task.delete 以位置参数 `'APPLY'` 传确认（对齐 `web/src/api/files.ts` 范式）；新增计划预览 Modal 与样式；保留 `ResticBackupPanel`、`restic 快照备份`、`backupView` 三 token 与 `runTaskNow`（/run 未动）。
+- `tests/integration.test.mjs`：末尾追加 19 个 `test('IMP-004a <ID> ...')`（AC-002-TC/TU/TD、AC-003-BC/BV、AC-004-TC/TU/TD/BC/BV、AC-SEC-001~009），未改 test.before/after 夹具与既有 31 个用例；每个用例自包含自播种（createPlan+apply 或写 tmp 夹具）、finally 清理，测试名与 `--test-name-pattern` 一一对应。
+- `tests/unit/imp-004a-web-plan-flow.test.mjs`：**新增**零依赖静态单测 5 用例（五动作 create/apply 配对 URL/method；页面五 apply 调用且 delete 片段含 APPLY；Modal 引用 summary/impacts；旧 URL 直写负向锁且 GET//run 豁免；保留 fetch/run）。
+- `tests/unit/imp-004a-plan-convergence.test.mjs`：**新增**零依赖静态单测 6 用例（五路由片段负向无直调+正向 createPlan；applyPlan 仍调五域写；server import 锁与 listBackups/runTask 保留；AC-SEC-004 过期 409 分支静态锁定；AC-SEC-007 五路由片段无 `change(`；AC-001 tasks/run 守卫未被误改）。
+- `ACCEPTANCE.md`：29 行状态置“待验收”并填 selfcheck 证据（本提交）。
+- `ACCEPTANCE_REPORT.md`：追加本节；B7 §3.11（此前未提交）原文随 C4 一并提交，未改。
+- **未改/未 add**：`package.json`、`package-lock.json`（零 diff）、`src/core/store.ts`、`src/core/identity.ts`、`src/core/fs-safe.ts`、`scripts/**`、`web/src/router/**`；29 张 `docs/assets/task-b-nas-*.png` 未跟踪且不 add；`tests/reports/*.log` 被 `.gitignore` 忽略仅留盘；`app/server/dist` 与 `app/server/public/assets` 为构建产物（gitignored）。
+
+### 5.2 实现要点与 AC 映射
+
+- **AC-001 范围纪律**：`git diff --name-only a7e1138 -- src tests web package.json package-lock.json` 仅列 `src/domain/plans.ts`、`src/server.ts`、`tests/integration.test.mjs`、`web/src/api/tasks-backups.ts`、`web/src/pages/TasksPage.vue`（两个新增单测为未跟踪，提交时显式 add）；`package.json`/`package-lock.json` 零 diff。用花括号配平脚本对 `tasks/run`（343 字符）与 004b 四组（settings/theme 187、settings/dashboard 202、ssh/hosts 连续区域 1182、reports/run 691）相对 `a7e1138` 逐字比对全部 `EQUAL`；`git diff a7e1138 -- src/server.ts` 仅 3 个 hunk（:21 import 行、:909 五路由 tasks 区域、:933 backups 区域），变更行无 004b/`tasks/run` 路径标记。
+- **AC-002/AC-003 计划全链路**：五端点保留 URL/方法作为 createPlan 入口，计划生成阶段零领域副作用（tasks.json/backups.json/verifications.json 与审计/账本无新增），`GET /api/v1/plans/:id` 预览 summary/impacts/rollback，错误版本 412 无副作用，正确版本 apply 才落库；task.delete 红级须 `confirm:'APPLY'`，黄/绿级免确认。
+- **AC-004 成功契约**：apply 成功响应为 `{ok:true,data:Plan}`，Task/BackupRecord/校验行字段齐全，文件落盘与 `GET /api/v1/tasks|backups` 双证一致，响应无 `adminPasswordHash`。
+- **AC-005 前端两步流（M7-01）**：函数体/标识符级静态断言五动作 create+apply 配对、TasksPage 五处 apply 调用且 delete 调用片段携带 APPLY（允许对象 `confirm:'APPLY'` 或位置参数 `'APPLY'` 等价写法，对齐 files.ts 范式）、预览 Modal 引用 `summary/impacts`、旧 URL 直写被负向静态锁禁止（GET 与 `/run` 豁免）；`build:web` 仅证明 vite 可打包（esbuild 不做 web 类型检查），web 类型/标识符一致性由本静态单测与集成 API 测试承载，**本项目无浏览器 E2E，未声称 E2E 通过**。
+- **AC-006 静态收敛锁**：五路由处理器片段负向断言无 `createTask/updateTask/deleteTask/createBackup/verifyBackup(`、正向断言均调 `createPlan(`；反向断言 `applyPlan` 仍调用五域写；`src/server.ts` 不再 import 五写符号（`listBackups`/`runTask` 保留）；五路由片段不得自行调 `change(`。
+- **AC-SEC-001~003 身份/授权/CSRF**：未认证裸 fetch 五端点 401 `FNBOX_UNAUTHORIZED`；非管理员带正确 CSRF 403 `FNBOX_FORBIDDEN` 且计划数/数据快照不变；缺/错 CSRF 均 403 且审计/数据不变。
+- **AC-SEC-004/005 乐观锁与确认词**：task.update/delete、backup.verify 错版本 412 且无成功 plan.apply/change；正确版本逐条 apply 成功（delete 带 APPLY）；过期 409 语义由静态断言锁定（不等待 TTL）；delete 缺/错 confirm（undefined/NO/YES/apply）一律 412 且任务保留，`APPLY` 成功；黄/绿动作免确认。
+- **AC-SEC-006 审计哈希链**：五动作成功 apply 均写 `plan.apply` 审计（actor=seven、detail.kind/planId 匹配），当日 JSONL 哈希链连续；失败 apply（412 等）不写成功 plan.apply；`src/core/store.ts` 零 diff，审计哈希格式与 GENESIS 首行不变。
+- **AC-SEC-007 变更账本**：成功 apply 写 `changes/YYYY-MM-DD.jsonl`（ts/actor/target/before/after/planId），task.delete 的 after 为 `{deleted:id}`、backup.create 为备份记录、backup.verify 为校验行；412/403/缺确认/backup.create 域失败均无成功 change 行；五路由不自行写账本。
+- **AC-SEC-008 幂等**：通用 `POST /api/v1/plans` 与五路由兼容入口透传 `Idempotency-Key`，同 key 两次返回同一 plan id；已 applied 计划重复 apply 早返回 200 且不重复写记录/审计/账本。
+- **AC-SEC-009 诚实失败（M7-02/M7b-01）**：task.create 空名称→400 `FNBOX_BAD_REQUEST`；task.update/delete 目标缺失→404（delete 须先带 APPLY 过红级确认门）；backup.verify 记录缺失→404；**backup.create 故障注入**（`tmp/var/backups` 被普通文件占位致 ENOTDIR）apply 返回错误信封 `ok=false`、HTTP 500、`error.code=FNBOX_INTERNAL`、**响应体无 `data` 字段**（`fail()` 结构 `{ok:false,error:{code,message,hint,retriable}}`），失败计划经 `GET /api/v1/plans/:id` 回读 `data.state='failed'`（applyPlan 抛错前已 persist），无成功 change 账本与成功 plan.apply 审计，域内 `status:'failed'` 备份记录与 `backup.create` 失败审计保留，哈希链连续，finally 清理；backup.verify 对无可校验文件的损坏目录返回业务 `result:'fail'` 但 apply 成功（state=applied、写成功 plan.apply/change），与域 IO 失败明确区分。
+
+### 5.3 自检命令、退出码与计数（日志均在 `tests/reports/imp-004a-<ID>-selfcheck.log`，*.log 被 gitignore 仅留盘）
+
+| 验收/回归 | 命令 | EXIT | 关键计数/输出 |
+|---|---|---|---|
+| AC-001 | 范围/diff/块比对/typecheck/build（`imp-004a-AC-001-selfcheck.log`） | 0 | 白名单 5 tracked + 2 新单测；pkg 零 diff；tasks/run 与 004b 四块 EQUAL；typecheck error TS=0；build 成功 |
+| AC-002-TC/TU/TD | `node --test --test-name-pattern="IMP-004a AC-002-<ID>" tests/integration.test.mjs` | 0 | 各 1/1 pass |
+| AC-003-BC/BV | 同上 `AC-003-<ID>` | 0 | 各 1/1 pass |
+| AC-004-TC/TU/TD/BC/BV | 同上 `AC-004-<ID>` | 0 | 各 1/1 pass |
+| AC-005 | `node --test tests/unit/imp-004a-web-plan-flow.test.mjs` + build:web + test:ui + token grep | 0 | 静态 5/5；build:web 成功（仅打包）；ui 29 PASS/0/0；三 token 命中 |
+| AC-006 | `node --test tests/unit/imp-004a-plan-convergence.test.mjs` + pkg diff | 0 | 静态 6/6；package 零 diff |
+| AC-SEC-001~009 | `node --test --test-name-pattern="IMP-004a AC-SEC-00<N>" tests/integration.test.mjs` | 0 | 各 1/1 pass（9 个独立进程） |
+| RG-001 | `npm run test:unit` | 0 | **130/130 pass / 0 fail**（IMP-003 基线 119 + 新增 11：web 5 + convergence 6） |
+| RG-002 | `npm run test:contract` | 0 | 8/8 pass / 0 fail |
+| RG-003 | `npm run test:integration` | 0 | **50/50 pass / 0 fail**（基线 31 + 新增 IMP-004a 19） |
+| RG-004 | `npm run test:ui` | 0 | 29 PASS / 0 FAIL / 0 WARN，综合得分 100 |
+| RG-005 | `npm run typecheck` | 0 | error TS=0（web 不参与） |
+| RG-006 | `npm run build` | 0 | tsc+bundle-server+build:web 成功，dist 与 public/assets 齐备 |
+| RG-007 | `npm test` | 0 | **188/188 pass / 0 fail**（130 unit + 8 contract + 50 integration），UI FAIL 0 |
+
+19 个集成 AC 均按矩阵 `--test-name-pattern` 逐 ID 在独立 node 进程过滤运行，各自 EXIT=0、日志路径唯一；全量 `npm run test:integration` 同进程 50/50。
+
+### 5.4 自检中修复的测试夹具/提取器问题（均为测试侧，非实现缺陷）
+
+1. **AC-005(c) 锚点误命中**：初版静态测试用 `planModalOpen` 首现位置提取 Modal 片段，命中 `<script>` 内 ref 声明而非模板；改为锚定模板绑定 `:open="planModalOpen"` 后 5/5 通过。
+2. **convergence 函数体提取器花括号误配**：`applyPlan(id, input: { actor: string; ... })` 参数类型内联对象含 `{}`，旧提取器取函数名后第一个 `{` 误锚参数类型；改为先按括号深度配对参数列表 `()`、再取其后函数体 `{` 做花括号配平，AC-006(3) 恢复通过。
+3. **SEC-002 计划列表结构**：`GET /api/v1/plans` 经 `listPlans()` 直接返回数组（非 `{plans:[]}`），断言改为 `j.data.length`。
+4. **审计链兼容既有合成夹具**：全量集成运行时，IMP-002 既有用例（`tests/integration.test.mjs` 约 :688）向审计 JSONL 注入合成 `seed.marker`（prevHash=GENESIS、hash 为测试自造）用于导出/搜索测试；`impAssertAuditChain()` 对所有真实审计行严格校验 64hex 与逐条衔接，仅豁免该 `actor='seed-admin'` 测试夹具自身的 prevHash 链接（其后真实行仍指向上一原始行 hash）。过滤运行 IMP-004a 时该夹具不执行，链为纯净 GENESIS 起头。
+5. **SEC-009 缺失 task.delete 的确认门顺序**：红级确认词校验先于域执行，缺失目标的 delete 须先带 `confirm:'APPLY'` 通过确认门，才会到达 plans.ts 的存在性检查并返回 404；测试已据此补 APPLY。
+
+### 5.5 偏差、合规说明与待 B8 复核点
+
+1. **计数增量（以 B8 第 6 步独立重跑为准）**：unit 130（基线参考 119，+11）、integration 50（基线 31，+19）、`npm test` 188（基线 158，+30）；contract/ui/typecheck/build 与基线一致。矩阵保留基线参考计数，未把未重跑计数当通过证据。
+2. **失败契约码**：backup.create 域失败按 B7 §3.11.5 提示默认固定 HTTP 500/`FNBOX_INTERNAL`（`fail()` 错误信封无 `data`），失败计划状态经 GET 回读 `failed`；task 域普通 Error 在计划通道映射为 400/404（`mapDomainError`），未改动 tasks.ts/backups.ts 业务语义。
+3. **前端 confirm 写法**：task.delete 采用位置参数 `applyTaskDeletePlan(id, rv, 'APPLY')`（对齐 `web/src/api/files.ts` 位置参数范式）；AC-005 静态断言同时允许对象字面量与位置参数两种等价写法，未把实现绑死单一语法。
+4. **零标准降低/零新依赖/无迁移**：未新增依赖（package.json/package-lock.json 零 diff）；无数据库/文件 schema 迁移，`Plan.error` 为 plans.json 可选 JSON 字段；未碰 `src/core/store.ts` 审计哈希格式、`identity.ts` 身份/CSRF、`fs-safe.ts` 受控通道；审计哈希链与 GENESIS 格式不变。
+5. **AC-001 日志修正**：初版 AC-001 日志因 node `-e` 引号转义问题对 tasks/run 误报 `EQUAL=false`；已改用 `/tmp/imp004a-ac001-check.cjs` 花括号配平提取重生成，tasks/run 与 004b 四组全部 EQUAL、EXIT=0（见 `tests/reports/imp-004a-AC-001-selfcheck.log`）。
+6. **日志仅留盘**：`tests/reports/imp-004a-*-selfcheck.log` 被 `.gitignore` 忽略，不随 C4 提交；B8 第 6 步验收日志同名 `-acceptance.log` 由 B8 写入。
+7. **状态边界**：本轮仅把 29 行置“待验收”，未写任何“通过/失败/阻塞”；报告第 4 节（B8 独立验收）保持占位未写；未进入第 6 步、未 push、未碰 NAS 与 `fnbox-v2-fpk-fix` worktree。
+
+**实施代理 A 自检结论：五写路由 createPlan-only 收敛、plans.ts 失败诚实补强、前端两步流、两个零依赖静态单测与 19 个集成用例均已落地，RG-001~007 与 19 个过滤 AC 自检 EXIT=0；29 行已置“待验收”。是否通过由全新 B8 第 6 步独立判定。**
