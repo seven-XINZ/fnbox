@@ -14,8 +14,8 @@ body:
     attributes:
       label: 你想解决什么问题？
       description: 描述目标、当前操作和卡住的步骤。
-      validations:
-        required: true
+    validations:
+      required: true
   - type: input
     id: version
     attributes:

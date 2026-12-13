@@ -35,8 +35,8 @@ body:
     attributes:
       label: 问题描述
       description: 说明哪里缺失、过时、错误、难以理解，或与当前版本行为不一致。
-      validations:
-        required: true
+    validations:
+      required: true
   - type: textarea
     id: suggestion
     attributes:

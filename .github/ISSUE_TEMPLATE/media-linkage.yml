@@ -73,8 +73,8 @@ body:
     attributes:
       label: 现象与复现步骤
       description: 说明从哪个页面进入、看到的容器状态/链路状态、期望联动行为和实际结果。
-      validations:
-        required: true
+    validations:
+      required: true
   - type: textarea
     id: expected
     attributes:

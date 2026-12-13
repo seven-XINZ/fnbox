@@ -47,8 +47,8 @@ body:
     id: reproduction
     attributes:
       label: 复现步骤
-      validations:
-        required: true
+    validations:
+      required: true
   - type: textarea
     id: metrics
     attributes:
@@ -63,8 +63,8 @@ body:
     id: expected_actual
     attributes:
       label: 预期与实际表现
-      validations:
-        required: true
+    validations:
+      required: true
   - type: textarea
     id: logs
     attributes:

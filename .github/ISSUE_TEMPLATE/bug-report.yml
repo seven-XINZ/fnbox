@@ -71,15 +71,15 @@ body:
     id: expected
     attributes:
       label: 预期行为
-      validations:
-        required: true
+    validations:
+      required: true
   - type: textarea
     id: actual
     attributes:
       label: 实际行为
       description: 包含错误提示、状态码、页面表现、接口返回摘要或截图说明。
-      validations:
-        required: true
+    validations:
+      required: true
   - type: textarea
     id: logs
     attributes:

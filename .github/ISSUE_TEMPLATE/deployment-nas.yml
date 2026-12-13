@@ -76,8 +76,8 @@ body:
     attributes:
       label: 复现步骤
       description: 包含安装方式、选择的访问模式、向导步骤、命令和退出码；不要粘贴密码。
-      validations:
-        required: true
+    validations:
+      required: true
   - type: textarea
     id: logs
     attributes:
