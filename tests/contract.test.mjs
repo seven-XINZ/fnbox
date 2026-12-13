@@ -254,3 +254,26 @@ test('凭据中心：加密存储、管理员限时查看、审计与前端入�
   const settingsPage = fs.readFileSync('web/src/pages/SettingsPage.vue', 'utf8');
   assert.ok(settingsPage.includes("to=\"/credentials\""));
 });
+
+test('AI 只读工具闭环：注册表、模型工具循环、SSE 时间线与会话留痕', () => {
+  const registry = fs.readFileSync('src/ai/tool-registry.ts', 'utf8');
+  for (const token of ['listAiToolDefinitions', 'executeAiToolCall', "name: 'metrics.read'", "name: 'containers.read'", "name: 'alerts.read'", 'L0 只读工具']) {
+    assert.ok(registry.includes(token), `AI 工具注册表缺少 ${token}`);
+  }
+  assert.ok(!/docker\.container\.(start|stop|restart)/.test(registry), 'AI 工具注册表不得包含容器写操作');
+
+  const provider = fs.readFileSync('src/ai/provider.ts', 'utf8');
+  for (const token of ['AiToolExecutor', 'runOpenAiWithTools', 'tool_calls', "role: 'tool'", 'toolCalls']) {
+    assert.ok(provider.includes(token), `AI provider 缺少工具循环 ${token}`);
+  }
+
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const token of ['listAiToolDefinitions()', 'executeAiToolCall(call, aiContext)', 'event: tool', 'toolCalls:r.toolCalls ?? []', 'toolCount']) {
+    assert.ok(server.includes(token), `AI 路由缺少工具闭环 ${token}`);
+  }
+
+  const panel = fs.readFileSync('web/src/pages/AiAssistantPanel.vue', 'utf8');
+  for (const token of ['AiToolCallTrace', "event === 'tool'", 'tool-call-list', 'toolCall.name', 'toolCall.summary']) {
+    assert.ok(panel.includes(token), `AI 面板缺少工具时间线 ${token}`);
+  }
+});

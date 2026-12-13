@@ -18,6 +18,17 @@ interface AiEvidence {
   excerpt: string;
 }
 
+interface AiToolCallTrace {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+  status: 'ok' | 'error';
+  summary: string;
+  evidence?: AiEvidence[];
+  at: string;
+  durationMs: number;
+}
+
 interface AiSession {
   id: string;
   at: string;
@@ -26,12 +37,14 @@ interface AiSession {
   model?: string;
   provider?: string;
   evidence?: AiEvidence[];
+  toolCalls?: AiToolCallTrace[];
 }
 
 interface ChatMessage {
   role: 'user' | 'ai';
   content: string;
   evidence?: AiEvidence[];
+  toolCalls?: AiToolCallTrace[];
   model?: string;
   provider?: string;
   loading?: boolean;
@@ -136,7 +149,7 @@ function loadSession(item: AiSession): void {
   activeSessionId.value = item.id;
   messages.value = [
     { role: 'user', content: item.question },
-    { role: 'ai', content: item.answer, evidence: item.evidence ?? [], model: item.model, provider: item.provider }
+    { role: 'ai', content: item.answer, evidence: item.evidence ?? [], toolCalls: item.toolCalls ?? [], model: item.model, provider: item.provider }
   ];
   error.value = '';
 }
@@ -147,7 +160,7 @@ async function send(): Promise<void> {
   sending.value = true;
   error.value = '';
   messages.value.push({ role: 'user', content: question });
-  const answer: ChatMessage = { role: 'ai', content: '', loading: true };
+  const answer: ChatMessage = { role: 'ai', content: '', loading: true, toolCalls: [] };
   messages.value.push(answer);
   input.value = '';
 
@@ -177,10 +190,14 @@ async function send(): Promise<void> {
         const parsed = JSON.parse(data) as unknown;
         if (event === 'delta') answer.content += String(parsed);
         if (event === 'evidence' && Array.isArray(parsed)) answer.evidence = parsed as AiEvidence[];
+        if (event === 'tool' && parsed && typeof parsed === 'object') {
+          answer.toolCalls = [...(answer.toolCalls ?? []), parsed as AiToolCallTrace];
+        }
         if (event === 'done' && parsed && typeof parsed === 'object') {
           const doneData = parsed as Record<string, unknown>;
           answer.model = String(doneData.model ?? '');
           answer.provider = String(doneData.provider ?? '');
+          if (Array.isArray(doneData.toolCalls)) answer.toolCalls = doneData.toolCalls as AiToolCallTrace[];
           activeSessionId.value = String(doneData.id ?? '');
         }
       }
@@ -236,6 +253,14 @@ onMounted(() => void loadAll());
           <article v-for="(message, index) in messages" :key="index" class="chat-message" :class="message.role">
             <header><b>{{ message.role === 'user' ? '你' : 'fnbox AI' }}</b><small v-if="message.model">{{ message.model }} · {{ message.provider }}</small></header>
             <p class="message-content">{{ message.content || (message.loading ? '正在分析本机证据…' : '') }}</p>
+            <div v-if="message.toolCalls?.length" class="tool-call-list">
+              <div v-for="toolCall in message.toolCalls" :key="toolCall.id" class="tool-call-row" :class="toolCall.status">
+                <span class="state-pill" :class="toolCall.status === 'ok' ? 'ok' : 'bad'">{{ toolCall.status === 'ok' ? '只读工具' : '工具失败' }}</span>
+                <code>{{ toolCall.name }}</code>
+                <small>{{ toolCall.summary }}</small>
+                <em>{{ toolCall.durationMs }}ms</em>
+              </div>
+            </div>
             <div v-if="message.evidence?.length" class="evidence-list">
               <div v-for="(evidence, evidenceIndex) in message.evidence" :key="evidenceIndex" class="evidence-row">
                 <span class="evidence-type">{{ evidenceLabel(evidence.type) }}</span>
@@ -313,6 +338,12 @@ onMounted(() => void loadAll());
 .chat-message header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .chat-message header small { color: var(--muted); font-size: 11px; }
 .message-content { margin: 0; white-space: pre-wrap; line-height: 1.7; font-size: 13px; }
+.tool-call-list { display: grid; gap: 7px; margin-top: 10px; }
+.tool-call-row { display: grid; grid-template-columns: 72px minmax(130px, auto) 1fr auto; gap: 8px; align-items: start; padding: 8px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.tool-call-row.error { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.tool-call-row code { font-size: 11px; color: var(--accent); word-break: break-all; }
+.tool-call-row small { color: var(--text-soft); font-size: 12px; line-height: 1.5; }
+.tool-call-row em { color: var(--muted); font-size: 11px; font-style: normal; white-space: nowrap; }
 .evidence-list { display: grid; gap: 7px; margin-top: 10px; }
 .evidence-row { display: grid; grid-template-columns: 52px minmax(120px, auto) 1fr; gap: 8px; align-items: start; padding: 8px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
 .evidence-type { font-size: 11px; color: var(--accent); font-weight: 700; }
@@ -339,6 +370,7 @@ onMounted(() => void loadAll());
 @media (max-width: 980px) {
   .ai-layout { grid-template-columns: 1fr; }
   .messages { max-height: 48vh; }
-  .evidence-row { grid-template-columns: 1fr; gap: 4px; }
+  .evidence-row, .tool-call-row { grid-template-columns: 1fr; gap: 4px; }
+  .tool-call-row em { justify-self: start; }
 }
 </style>

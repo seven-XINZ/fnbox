@@ -32,6 +32,7 @@ import {
   deleteResticSnapshot, restoreResticSnapshot, listResticRuns, listResticRestores, detectBackrest,
 } from './domain/restic-backup.js';
 import { AI_TOOLS } from './ai/tools.js';
+import { listAiToolDefinitions, executeAiToolCall, type AiToolContext } from './ai/tool-registry.js';
 import { startAuthorization, finishAuthorization, status as t5Status, revoke as t5Revoke, systemInfo as t5SystemInfo } from './adapters/t5.js';
 import { status as nativeStatus, readDomain, listActions, execute as nativeExecute, DOMAINS as NATIVE_DOMAINS } from './adapters/native.js';
 import { appStoreData, appDetail, appAction, addSource, removeSource, readSources, uploadedDir, installGithub } from './domain/appstore.js';
@@ -1183,12 +1184,14 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     verifyCsrf(req, p); const b = await body(req);
     const question = String(b.question ?? '').trim(); if (!question) throw new AppError('FNBOX_BAD_REQUEST','问题为空','输入一个具体问题');
     const caps = await probe(); const summaryNow = summary();
-    const [containerResult, alertResult, taskResult, backupResult, checkResult] = await Promise.allSettled([
+    const [containerResult, alertResult, taskResult, backupResult, checkResult, siteResult, certificateResult] = await Promise.allSettled([
       caps.t3.ok ? docker.containers() : Promise.resolve([] as Array<Record<string, unknown>>),
       Promise.resolve(readJson<Array<Record<string, unknown>>>(dataPath('alerts.json'), [])),
       Promise.resolve(listTasks()),
       Promise.resolve(listBackups()),
-      runChecks(p.uid)
+      runChecks(p.uid),
+      caps.t3.ok ? openRestySnapshot(false) : Promise.resolve({ sites: [] }),
+      Promise.resolve(managedCertificates()).catch(() => [] as Array<Record<string, unknown>>)
     ]);
     const evidence: Array<{ type: string; ref: string; excerpt: string }> = [
       { type:'metric', ref:'metrics/latest', excerpt: summaryNow ? `CPU ${summaryNow.cpu.toFixed(1)}%，内存 ${summaryNow.mem.toFixed(1)}%，温度 ${summaryNow.temp ?? '不可用'}` : '暂无指标' },
@@ -1222,15 +1225,47 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       const issues = report.checks.filter((c) => c.level === 'bad' || c.level === 'warn').slice(0, 6);
       evidence.push({ type:'check', ref:'checks', excerpt:`健康分 ${report.score}，覆盖率 ${report.coverage}%，bad ${report.summary.bad}，warn ${report.summary.warn}；优先项：${issues.map((c) => `${c.domain}:${c.title}`).join('；') || '无'}` });
     }
-    const r = await ask([{ role:'user', content:question }], evidence);
+    const aiContext: AiToolContext = {
+      actor: p.username,
+      uid: p.uid,
+      metrics: summaryNow,
+      checks: checkResult.status === 'fulfilled' ? checkResult.value : null,
+      containers: containerResult.status === 'fulfilled' ? containerResult.value as unknown[] : [],
+      alerts: alertResult.status === 'fulfilled' ? alertResult.value : [],
+      tasks: taskResult.status === 'fulfilled' ? taskResult.value as unknown[] : [],
+      backups: backupResult.status === 'fulfilled' ? backupResult.value as unknown[] : [],
+      sites: siteResult.status === 'fulfilled' ? siteResult.value : { sites: [] },
+      certificates: certificateResult.status === 'fulfilled' ? certificateResult.value as unknown[] : [],
+    };
+    const toolDefinitions = listAiToolDefinitions();
+    const r = await ask([{ role:'user', content:question }], evidence, {
+      tools: toolDefinitions,
+      executeTool: (call) => executeAiToolCall(call, aiContext),
+    });
     const sessions = readJson<Array<Record<string, unknown>>>(dataPath('ai-sessions.json'), []);
-    const row = { id:`AI-${Date.now()}`, at:new Date().toISOString(), question, model:r.model, provider:r.provider, answer:r.answer, evidence:r.evidence, tools: AI_TOOLS.map((t) => ({ name:t.name, risk:t.risk })) };
-    sessions.push(row); writeJson(dataPath('ai-sessions.json'), sessions.slice(-200)); audit(p.username,'ai.ask',row.id,{model:r.model});
+    const row = {
+      id:`AI-${Date.now()}`,
+      at:new Date().toISOString(),
+      question,
+      model:r.model,
+      provider:r.provider,
+      answer:r.answer,
+      evidence:r.evidence,
+      toolCalls:r.toolCalls ?? [],
+      tools: AI_TOOLS.map((t) => ({ name:t.name, risk:t.risk })),
+    };
+    sessions.push(row); writeJson(dataPath('ai-sessions.json'), sessions.slice(-200));
+    audit(p.username,'ai.ask',row.id,{
+      model:r.model,
+      toolCount:r.toolCalls?.length ?? 0,
+      tools:(r.toolCalls ?? []).map((tool) => tool.name),
+    });
     if ((req.headers.accept ?? '').includes('text/event-stream')) {
       res.writeHead(200, { 'content-type':'text/event-stream; charset=utf-8', 'cache-control':'no-store', connection:'keep-alive' });
       res.write(`event: evidence\ndata: ${JSON.stringify(r.evidence)}\n\n`);
+      for (const toolCall of r.toolCalls ?? []) res.write(`event: tool\ndata: ${JSON.stringify(toolCall)}\n\n`);
       for (const part of r.answer.match(/.{1,120}/gs) ?? []) res.write(`event: delta\ndata: ${JSON.stringify(part)}\n\n`);
-      res.write(`event: done\ndata: ${JSON.stringify({ id:row.id, model:r.model, provider:r.provider })}\n\n`);
+      res.write(`event: done\ndata: ${JSON.stringify({ id:row.id, model:r.model, provider:r.provider, toolCalls:r.toolCalls ?? [] })}\n\n`);
       res.end(); return;
     }
     ok(res, row); return;

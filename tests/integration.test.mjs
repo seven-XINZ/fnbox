@@ -117,6 +117,50 @@ test('AI 主模型失败自动切换备用模型', async () => {
     await new Promise((resolve) => mock.close(resolve));
   }
 });
+test('AI 助手模型工具调用：只读工具执行、证据回灌与会话留痕', async () => {
+  const port = 19920 + (process.pid % 50);
+  const requests = [];
+  const mock = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (chunk) => { raw += chunk; });
+    req.on('end', () => {
+      const payload = JSON.parse(raw || '{}');
+      requests.push(payload);
+      const hasToolMessage = (payload.messages ?? []).some((message) => message.role === 'tool');
+      res.writeHead(200, { 'content-type': 'application/json' });
+      if (!hasToolMessage) {
+        res.end(JSON.stringify({
+          choices: [{ message: { role: 'assistant', content: null, tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'metrics.read', arguments: '{"limit":3}' } }] } }],
+        }));
+      } else {
+        res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: '工具结果已汇总：CPU 正常。' } }] }));
+      }
+    });
+  });
+  await new Promise((resolve) => mock.listen(port, '127.0.0.1', resolve));
+  try {
+    const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
+    const params = {
+      aiEnabled: true, aiProvider: 'openai-compatible', aiName: '工具模型', aiBaseUrl: `http://127.0.0.1:${port}/v1`, aiModel: 'tool-model', aiApiKey: 'x',
+      fallbackEnabled: false,
+    };
+    const plan = await req('/api/v1/plans', { method: 'POST', body: JSON.stringify({ kind: 'settings.update', target: 'settings', params }) }, csrf);
+    await req(`/api/v1/plans/${plan.j.data.id}/apply`, { method: 'POST', body: JSON.stringify({ expectedVersion: plan.j.data.resourceVersion }) }, csrf);
+    const { j } = await req('/api/v1/ai/ask', { method: 'POST', body: JSON.stringify({ question: '检查指标' }) }, csrf);
+    assert.equal(j.ok, true, JSON.stringify(j));
+    assert.equal(j.data.answer, '工具结果已汇总：CPU 正常。');
+    assert.equal(j.data.toolCalls.length, 1);
+    assert.equal(j.data.toolCalls[0].name, 'metrics.read');
+    assert.equal(j.data.toolCalls[0].status, 'ok');
+    assert.match(j.data.toolCalls[0].summary, /CPU/);
+    assert.equal(requests.length, 2);
+    assert.ok(requests[1].messages.some((message) => message.role === 'tool' && message.tool_call_id === 'call_1'));
+    const sessions = await req('/api/v1/ai/sessions');
+    assert.equal(sessions.j.data[0].toolCalls.length, 1);
+  } finally {
+    await new Promise((resolve) => mock.close(resolve));
+  }
+});
 test('Idempotency-Key 复用同一计划', async () => {
   const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
   const body = JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } });
