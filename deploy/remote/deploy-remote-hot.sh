@@ -22,11 +22,22 @@ log() { printf '\n[deploy-hot] %s\n' "$*"; }
 [ -d "$APP" ] || { echo "缺少线上应用目录：$APP" >&2; exit 1; }
 [ -f "$FPK" ] || { echo "缺少 FPK：$FPK" >&2; exit 1; }
 
-log "解包 FPK 到 $STAGE"
+log "解包 FPK 到 $OUTER/fpk"
 mkdir -p "$OUTER/fpk" "$STAGE" "$BACKUP_DIR"
 tar -xzf "$FPK" -C "$OUTER/fpk"
-[ -f "$OUTER/fpk/app.tgz" ] || { echo "FPK 根目录缺少 app.tgz" >&2; exit 1; }
-tar -xzf "$OUTER/fpk/app.tgz" -C "$STAGE"
+# 兼容两种 FPK 布局：
+#   直铺（1.5.0 修复后全新安装包）：FPK 根直接含 server/，直接以解包目录作为暂存；
+#   旧嵌套：FPK 根仅含 app.tgz，解包到 $STAGE 后再覆盖。
+if [ -f "$OUTER/fpk/server/dist/index.js" ]; then
+  STAGE="$OUTER/fpk"
+  log "检测到直铺 FPK 布局，暂存目录=$STAGE"
+elif [ -f "$OUTER/fpk/app.tgz" ]; then
+  tar -xzf "$OUTER/fpk/app.tgz" -C "$STAGE"
+  log "检测到旧嵌套 FPK 布局，已解包 app.tgz 到 $STAGE"
+else
+  echo "FPK 既无根级 server/ 也无 app.tgz，无法热更新：$FPK" >&2
+  exit 1
+fi
 [ -f "$STAGE/server/dist/index.js" ] || { echo "暂存服务端缺少 dist/index.js" >&2; exit 1; }
 [ -f "$STAGE/server/public/index.html" ] || { echo "暂存前端缺少 index.html" >&2; exit 1; }
 [ -f "$STAGE/server/bin/linux-x64/fnos-cli" ] || { echo "暂存原生引擎缺失" >&2; exit 1; }
