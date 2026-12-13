@@ -3,7 +3,7 @@
 - 分支：`fix/fpk-1.5.0-startup`（从 `feat/fnbox-ai-batch@33452da` 切出，仅本地提交，**未 push**）
 - 适用版本：fnbox 1.5.2 x86_64 已完成 Web 应用中心真机升级验证；1.5.0/1.5.1 为历史修复包与失败对照包。
 - 修复日期：2026-12-13
-- 最新状态：2026-12-13 22:11–22:16（UTC+8）已在用户 x86_64 NAS 通过 Web 应用中心从 1.5.0 升级到 1.5.2，进程、Unix Socket、`/app/fnbox/api/health` 与飞牛桌面 iframe 仪表盘均验证通过（见第 0、8.8 节）。本次仍是**已安装升级场景**，未执行卸载后的干净全新安装、容器重建或宿主系统写操作；1.5.2 ARM 包尚未构建，ARM 真机验证仍待 aarch64 NAS。
+- 最新状态：2026-12-13 22:11–22:16（UTC+8）已在用户 x86_64 NAS 通过 Web 应用中心从 1.5.0 升级到 1.5.2，进程、Unix Socket、`/app/fnbox/api/health` 与飞牛桌面 iframe 仪表盘均验证通过（见第 0、8.8 节）。2026-12-13 23:17–23:25 已完成 x86/ARM 双架构 fnpack 签名、本地核验并提交开发者中心审核（见第 0.7 节）。本次仍是**已安装升级场景**，未执行卸载后的干净全新安装、容器重建或宿主系统写操作；ARM 签名包仅完成本地结构/架构校验，ARM 真机验证仍待 aarch64 NAS。
 
 ---
 
@@ -63,8 +63,19 @@ Socket：/vol1/@appcenter/fnbox/app.sock、/vol1/@appdata/fnbox/app.sock 均存�
 ### 0.6 仍未覆盖的验证
 
 - **干净全新安装**：当前 NAS 是 1.5.0 → 1.5.2 升级；审核驳回的干净安装场景仍需在备份并获得明确授权后卸载（保留数据）再安装 1.5.2。
-- **ARM 真机**：1.5.2 尚未构建 `fnbox_1.5.2_arm.fpk`，aarch64 上的 `linux-arm64/fnos-cli` 动态库依赖与应用中心行为仍待验证。
-- **开发者中心提交**：需要 1.5.2 双架构包、官方 CA 签名、审核说明与真机/模拟证据；私钥不得输出、提交或上传 NAS。
+- **ARM 真机**：1.5.2 ARM 签名包已构建并提交，但 aarch64 上的 `linux-arm64/fnos-cli` 动态库依赖与应用中心安装/启动行为仍待真机验证。
+- **开发者中心提交**：已完成双架构签名包上传与审核提交（见第 0.7 节）；私钥仅在本机使用，未输出、提交或上传 NAS。
+
+### 0.7 1.5.2 双架构签名与开发者中心提交（2026-12-13 23:17–23:25）
+
+- 证书核验：`/home/user/Downloads/developer.crt` 的 subject、序列号与 SHA-256 指纹和开发者中心截图一致（证书 ID `3923376296`，开发者 ID `dev_caf3accbb2`，有效期至 2027-12-08），并与本地 RSA 私钥公钥哈希匹配；私钥仅在本机使用，未输出、提交或上传 NAS。
+- 签名工具：官方 fnpack `1.3.4 linux-amd64`（`https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64`），执行 `fnpack cert import -key ... -crt ...` 后使用 `fnpack build --key ... --cert ...` 签名。
+- 签名产物：
+  - `dist/fnbox_1.5.2_x86_signed.fpk`：8,011,853 bytes，SHA256 `a3670bab1bba4e1c37e5842b4b5457b1b7df56108c4a2e623896842bb5c66cdb`。
+  - `dist/fnbox_1.5.2_arm_signed.fpk`：7,869,751 bytes，SHA256 `8bc4bb086a924556a2958e097c411f2befc79b9cc30157531669139067ddfe8c`。
+- 包内均含 `META-INF/signature.json`、`META-INF/checksums.json`、`META-INF/developer.crt`；签名算法为 `RSA-SHA256`，证书指纹 `2b35bcca0802e9bbe5d00bf9acff7982c538fd1cb5b845a75b2a086fe8af982a`。本地校验 manifest `checksum` 与内层 `app.tgz` MD5 一致、checksums 与外层文件 SHA256 一致；签名包内层 121 个运行时文件与未签名构建载荷内容一致，fnpack 额外注入 `config/privilege`、`config/resource`。x86 原生 CLI ELF machine=`62`，ARM machine=`183`（aarch64）。
+- 开发者中心：应用 `app_be6dca5a1b745d91` 的“新版本”页上传两个签名包，均提示“解析完成”；上传 1 张 1920×1080 商店截图；审核说明 345/500 字；勾选“审核通过后自动进入官方内测通道”后提交。页面随后显示“正在审核中 / 版本已提交审核”，证据截图见 `docs/assets/developer-center-1.5.2-submitted.png`，商店截图见 `docs/assets/fnbox-1.5.2-store-dashboard-1920x1080.png`。
+- 边界：提交审核不等于审核通过；ARM 真机与干净全新安装仍未验证。审核说明已如实写明 x86 升级证据、ARM 本地校验，并请审核重点复核全新安装、控制面板入口及 ARM 架构。
 
 ---
 
@@ -414,7 +425,7 @@ b5c1cd2dcc97f541280c4ca58c130cfbf26e53a88b9997a9774396b8d3d65fb2  /vol1/@appcent
 ## 9. 边界与未完成项
 
 1. **NAS 写操作边界（2026-12-13 22:16 更新）**：已执行 SSH 只读盘点、加法备份（`/vol1/1000/backups/`）、包上传与 sha 校验、`/tmp` 隔离冒烟；并在用户接管浏览器后，通过飞牛 Web 应用中心完成 1.5.0 → 1.5.2 正常升级（应用中心生命周期会写 `/vol1/@appcenter/fnbox` 与 `/vol1/@appdata/fnbox`）。**未**执行卸载后的干净全新安装，未重建/重启 Docker 容器、未移动媒体、未改宿主 nginx/iptables/systemd。干净全新安装与 ARM 真机验证仍待明确授权和对应设备。
-2. **ARM 未真机验证**：1.5.2 目前仅构建并验证 x86_64 包；历史 `fnbox_1.5.0_arm.fpk` 仅在 x86_64 VM 交叉打包并通过结构/语法/模拟（模拟使用 x86 载荷）。aarch64 1.5.2 构建、`linux-arm64/fnos-cli` 动态库依赖与飞牛应用中心 ARM 行为必须在 ARM NAS 确认。
-3. **Git 状态**：`fix/fpk-1.5.0-startup` 上的 1.5.2 打包修复与真机证据仅做本地提交，**未 `git push`**；推送前需用户单独确认。主仓库 `ai/improve-imp-004a` 分支的 IMP 后台线与本 worktree 相互独立，提交前需再次 `git status/log` 核验。
+2. **ARM 未真机验证**：1.5.2 ARM 签名包已构建、签名并提交开发者中心，本地完成 ELF 架构、`META-INF`、checksum 与载荷一致性校验；但尚未在 aarch64 NAS 验证 `linux-arm64/fnos-cli` 动态库依赖和飞牛应用中心安装/启动行为。
+3. **Git 状态**：`fix/fpk-1.5.0-startup` 上的 1.5.2 打包修复、真机证据与签名提交记录仅做本地提交，**未 `git push`**；推送前需用户单独确认。`dist/` 签名产物被 gitignore，不入库。主仓库 `ai/improve-imp-004a` 分支的 IMP 后台线与本 worktree 相互独立，提交前需再次 `git status/log` 核验。
 4. `dist/`、`node_modules/`、`tests/reports/*.log`、`docs/assets/task-b-nas-*.png` 均被 gitignore，未纳入提交；`tests/reports/` 日志仅留盘作为本地验证证据。
 5. 本次未改 `src/server.ts` 运行时安全逻辑；若真机启动仍有缺陷，应先保留 `var/logs/app.log` 与 `lifecycle.log` 再单独排查，不在本修复线擅自改动安全/鉴权代码。
