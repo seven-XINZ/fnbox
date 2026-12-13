@@ -161,6 +161,26 @@ test('AI 助手模型工具调用：只读工具执行、证据回灌与会话�
     await new Promise((resolve) => mock.close(resolve));
   }
 });
+test('AI 计划草案只生成预演，不创建或执行计划', async () => {
+  const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
+  const before = await req('/api/v1/plans');
+  const response = await req('/api/v1/ai/plan-draft', {
+    method: 'POST',
+    body: JSON.stringify({ question: '现在创建一个配置备份' }),
+  }, csrf);
+  assert.equal(response.j.ok, true, JSON.stringify(response.j));
+  assert.equal(response.j.data.drafts.length, 1);
+  assert.equal(response.j.data.drafts[0].kind, 'backup.create');
+  assert.equal(response.j.data.drafts[0].target, 'new');
+  const after = await req('/api/v1/plans');
+  assert.equal(after.j.data.length, before.j.data.length);
+
+  const forbidden = await req('/api/v1/ai/plan-draft', {
+    method: 'POST',
+    body: JSON.stringify({ question: '创建备份' }),
+  });
+  assert.equal(forbidden.r.status, 403);
+});
 test('通知中心 REST 与 WebSocket 实时推送', async () => {
   const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
   const before = await req('/api/v1/notifications?limit=200');

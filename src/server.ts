@@ -36,6 +36,7 @@ import {
 } from './domain/restic-backup.js';
 import { AI_TOOLS } from './ai/tools.js';
 import { listAiToolDefinitions, executeAiToolCall, type AiToolContext } from './ai/tool-registry.js';
+import { generateAiPlanDrafts } from './ai/plan-draft.js';
 import { startAuthorization, finishAuthorization, status as t5Status, revoke as t5Revoke, systemInfo as t5SystemInfo } from './adapters/t5.js';
 import { status as nativeStatus, readDomain, listActions, execute as nativeExecute, DOMAINS as NATIVE_DOMAINS } from './adapters/native.js';
 import { appStoreData, appDetail, appAction, addSource, removeSource, readSources, uploadedDir, installGithub } from './domain/appstore.js';
@@ -1301,6 +1302,31 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       res.end(); return;
     }
     ok(res, row); return;
+  }
+  if (pathname === '/api/v1/ai/plan-draft' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const b = await body(req);
+    const question = String(b.question ?? '').trim();
+    if (!question) throw new AppError('FNBOX_BAD_REQUEST', '问题为空', '输入需要预演的运维操作');
+    const caps = await probe();
+    const [containerResult, alertResult, taskResult, backupResult] = await Promise.allSettled([
+      caps.t3.ok ? docker.containers() : Promise.resolve([] as Array<Record<string, unknown>>),
+      Promise.resolve(readJson<Array<Record<string, unknown>>>(dataPath('alerts.json'), [])),
+      Promise.resolve(listTasks()),
+      Promise.resolve(listBackups()),
+    ]);
+    const draft = generateAiPlanDrafts({
+      question,
+      containers: containerResult.status === 'fulfilled' ? containerResult.value : [],
+      alerts: alertResult.status === 'fulfilled' ? alertResult.value : [],
+      tasks: taskResult.status === 'fulfilled' ? taskResult.value : [],
+      backups: backupResult.status === 'fulfilled' ? backupResult.value : [],
+    });
+    audit(p.username, 'ai.plan-draft', 'ai', {
+      count: draft.drafts.length,
+      kinds: draft.drafts.map((item) => item.kind),
+    });
+    ok(res, draft); return;
   }
   if (pathname === '/api/v1/ai/sessions' && method === 'GET') { ok(res, readJson(dataPath('ai-sessions.json'), []).slice(-50).reverse()); return; }
   if (pathname === '/api/v1/notifications' && method === 'GET') {

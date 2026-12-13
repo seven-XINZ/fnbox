@@ -404,3 +404,6 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
 
 export function listPlans(): Plan[] { return plans.slice(-100).reverse(); }
 export function planKinds(): Array<{ kind: string; risk: Risk; implemented: boolean }> { return [...KINDS].map((kind) => ({ kind, risk: RISK[kind]!.risk, implemented: RISK[kind]!.implemented })); }
+export function describePlan(kind: string, target: string): { summary: string; impacts: string[]; rollback: string } {
+  return { summary: summaryOf(kind, target), impacts: impactsOf(kind, target), rollback: rollbackOf(kind, target) };
+}

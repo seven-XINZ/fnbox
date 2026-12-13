@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api/client';
 import { useSessionStore } from '../stores/session';
+import { useUiStore } from '../stores/ui';
 
 interface AiTool {
   name: string;
@@ -50,6 +51,38 @@ interface ChatMessage {
   loading?: boolean;
 }
 
+interface AiPlanDraft {
+  id: string;
+  kind: string;
+  target: string;
+  params: Record<string, unknown>;
+  risk: 'green' | 'yellow' | 'red' | 'black';
+  implemented: boolean;
+  title: string;
+  reason: string;
+  evidence: string[];
+  impacts: string[];
+  rollback: string;
+  confidence: 'high' | 'medium' | 'low';
+  requiresConfirm: boolean;
+  blockedByExperimental: boolean;
+}
+
+interface AiPlanDraftResult {
+  generator: string;
+  generatedAt: string;
+  summary: string;
+  drafts: AiPlanDraft[];
+}
+
+interface CreatedPlan {
+  id: string;
+  resourceVersion: string;
+  state: string;
+  summary?: string;
+  risk?: string;
+}
+
 interface PublicAiSettings {
   enabled?: boolean;
   provider?: string;
@@ -60,6 +93,7 @@ interface PublicAiSettings {
 }
 
 const sessionStore = useSessionStore();
+const ui = useUiStore();
 const tools = ref<AiTool[]>([]);
 const sessions = ref<AiSession[]>([]);
 const settings = ref<PublicAiSettings | null>(null);
@@ -69,6 +103,10 @@ const input = ref('');
 const messages = ref<ChatMessage[]>([]);
 const activeSessionId = ref('');
 const error = ref('');
+const draftLoading = ref(false);
+const draftError = ref('');
+const planDrafts = ref<AiPlanDraft[]>([]);
+const applyingDraftId = ref('');
 
 const prompts = [
   '今天有哪些风险需要先处理？',
@@ -88,6 +126,14 @@ const providerLabel = computed(() => {
 const fallbackLabel = computed(() => {
   const fallback = settings.value?.fallback;
   return fallback?.enabled ? `${fallback.name || '备用模型'} / ${fallback.model || '未配置'}` : '未启用';
+});
+
+const lastUserQuestion = computed(() => {
+  for (let index = messages.value.length - 1; index >= 0; index -= 1) {
+    const message = messages.value[index];
+    if (message?.role === 'user') return message.content;
+  }
+  return '';
 });
 
 function riskLabel(risk: AiTool['risk']): string {
@@ -213,6 +259,63 @@ async function send(): Promise<void> {
   }
 }
 
+async function generatePlanDraft(): Promise<void> {
+  const question = input.value.trim() || lastUserQuestion.value.trim();
+  if (!question || draftLoading.value) return;
+  draftLoading.value = true;
+  draftError.value = '';
+  try {
+    const result = await api<AiPlanDraftResult>('/api/v1/ai/plan-draft', {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    });
+    planDrafts.value = result.drafts;
+    if (!result.drafts.length) draftError.value = result.summary;
+  } catch (e) {
+    planDrafts.value = [];
+    draftError.value = e instanceof Error ? e.message : 'AI 计划草案生成失败';
+  } finally {
+    draftLoading.value = false;
+  }
+}
+
+async function applyPlanDraft(draft: AiPlanDraft): Promise<void> {
+  if (applyingDraftId.value) return;
+  const risky = draft.requiresConfirm;
+  const confirmed = await ui.confirmAction({
+    title: `确认执行 AI 计划：${draft.title}`,
+    detail: `风险等级：${draft.risk}。影响：${draft.impacts.join('；') || '按当前目标执行'}。回滚：${draft.rollback || '无自动回滚点'}。`,
+    confirmLabel: risky ? '确认 APPLY' : '确认执行',
+    tone: risky ? 'danger' : 'warn',
+  });
+  if (!confirmed) return;
+  applyingDraftId.value = draft.id;
+  try {
+    const plan = await api<CreatedPlan>('/api/v1/plans', {
+      method: 'POST',
+      body: JSON.stringify({ kind: draft.kind, target: draft.target, params: draft.params }),
+    });
+    const applied = await api<CreatedPlan>(`/api/v1/plans/${encodeURIComponent(plan.id)}/apply`, {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion: plan.resourceVersion, confirm: risky ? 'APPLY' : 'YES' }),
+    });
+    ui.toast(`AI 计划已执行：${applied.state}`, 'ok');
+    planDrafts.value = planDrafts.value.filter((item) => item.id !== draft.id);
+    await loadAll();
+  } catch (e) {
+    ui.toast(e instanceof Error ? e.message : 'AI 计划执行失败', 'bad');
+  } finally {
+    applyingDraftId.value = '';
+  }
+}
+
+function draftRiskLabel(risk: AiPlanDraft['risk']): string {
+  if (risk === 'green') return '低风险';
+  if (risk === 'yellow') return '需计划';
+  if (risk === 'red') return '高危确认';
+  return '黑级默认关闭';
+}
+
 onMounted(() => void loadAll());
 </script>
 
@@ -275,9 +378,58 @@ onMounted(() => void loadAll());
           <textarea v-model="input" rows="3" placeholder="输入问题，例如：检查 Docker 异常并给出处理顺序" @keydown.ctrl.enter="send" @keydown.meta.enter="send"></textarea>
           <div class="composer-actions">
             <small v-if="error" class="error-text">{{ error }}</small>
-            <button class="btn primary" type="submit" :disabled="sending || !input.trim()">{{ sending ? '分析中…' : '发送' }}</button>
+            <div class="composer-buttons">
+              <button class="btn ghost" type="button" :disabled="draftLoading || (!input.trim() && !lastUserQuestion)" @click="generatePlanDraft">
+                {{ draftLoading ? '预演中…' : '生成执行预演' }}
+              </button>
+              <button class="btn primary" type="submit" :disabled="sending || !input.trim()">{{ sending ? '分析中…' : '发送' }}</button>
+            </div>
           </div>
         </form>
+
+        <section v-if="draftLoading || planDrafts.length || draftError" class="draft-panel">
+          <header class="draft-header">
+            <div>
+              <h4>AI 执行预演</h4>
+              <small>草案不会直接执行；创建计划后仍需确认，并写入审计与变更账本。</small>
+            </div>
+            <button class="btn ghost mini" type="button" :disabled="draftLoading" @click="generatePlanDraft">重新预演</button>
+          </header>
+          <div v-if="draftLoading" class="draft-empty">正在匹配本机证据与已接通计划类型…</div>
+          <div v-else-if="draftError" class="draft-empty warn">{{ draftError }}</div>
+          <article v-for="draft in planDrafts" :key="draft.id" class="draft-card">
+            <div class="draft-title-row">
+              <div>
+                <b>{{ draft.title }}</b>
+                <code>{{ draft.kind }} · {{ draft.target }}</code>
+              </div>
+              <span class="state-pill" :class="draft.risk === 'green' ? 'ok' : draft.risk === 'yellow' ? 'warn' : 'bad'">{{ draftRiskLabel(draft.risk) }}</span>
+            </div>
+            <p class="draft-reason">{{ draft.reason }}</p>
+            <ul v-if="draft.evidence.length" class="draft-evidence">
+              <li v-for="(item, evidenceIndex) in draft.evidence" :key="evidenceIndex">{{ item }}</li>
+            </ul>
+            <div class="draft-grid">
+              <div>
+                <b>执行影响</b>
+                <ul>
+                  <li v-for="(item, impactIndex) in draft.impacts" :key="impactIndex">{{ item }}</li>
+                </ul>
+              </div>
+              <div>
+                <b>回滚说明</b>
+                <p>{{ draft.rollback }}</p>
+              </div>
+            </div>
+            <p v-if="draft.blockedByExperimental" class="draft-blocked">黑级操作默认关闭；需在设置页显式开启实验能力后才能创建执行计划。</p>
+            <div class="draft-actions">
+              <span>置信度：{{ draft.confidence }}</span>
+              <button class="btn primary mini" type="button" :disabled="applyingDraftId === draft.id || draft.blockedByExperimental" @click="applyPlanDraft(draft)">
+                {{ applyingDraftId === draft.id ? '执行中…' : '创建计划并执行' }}
+              </button>
+            </div>
+          </article>
+        </section>
       </div>
 
       <aside class="ai-side">
@@ -352,7 +504,27 @@ onMounted(() => void loadAll());
 .chat-composer { display: grid; gap: 8px; }
 .chat-composer textarea { width: 100%; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); color: var(--text); padding: 12px; font: inherit; resize: vertical; }
 .composer-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.composer-buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .error-text { color: var(--bad); font-size: 12px; }
+.draft-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); }
+.draft-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.draft-header h4 { margin: 0 0 4px; font-size: 14px; }
+.draft-header small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.draft-empty { padding: 12px; border-radius: 12px; background: var(--panel); color: var(--muted); font-size: 12px; }
+.draft-empty.warn { color: var(--warn); }
+.draft-card { display: grid; gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+.draft-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.draft-title-row div { display: grid; gap: 4px; min-width: 0; }
+.draft-title-row b { font-size: 13px; line-height: 1.5; }
+.draft-title-row code { color: var(--accent); font-size: 11px; word-break: break-all; }
+.draft-reason { margin: 0; color: var(--text-soft); font-size: 12px; line-height: 1.6; }
+.draft-evidence, .draft-grid ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--text-soft); font-size: 12px; line-height: 1.5; }
+.draft-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.draft-grid b { display: block; margin-bottom: 5px; font-size: 12px; }
+.draft-grid p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.draft-blocked { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--bad) 10%, var(--panel)); color: var(--bad); font-size: 12px; }
+.draft-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.draft-actions span { color: var(--muted); font-size: 11px; }
 .ai-side { display: grid; gap: 14px; }
 .side-card { display: grid; gap: 10px; }
 .side-card .refresh { justify-self: start; }
@@ -372,5 +544,9 @@ onMounted(() => void loadAll());
   .messages { max-height: 48vh; }
   .evidence-row, .tool-call-row { grid-template-columns: 1fr; gap: 4px; }
   .tool-call-row em { justify-self: start; }
+  .draft-grid { grid-template-columns: 1fr; }
+  .draft-title-row, .draft-actions { align-items: flex-start; flex-direction: column; }
+  .composer-buttons { width: 100%; }
+  .composer-buttons .btn { flex: 1; }
 }
 </style>

@@ -278,6 +278,21 @@ test('AI 只读工具闭环：注册表、模型工具循环、SSE 时间线与�
   }
 });
 
+test('AI 执行预演：草案生成、计划确认、执行与审计入口契约', () => {
+  const draft = fs.readFileSync('src/ai/plan-draft.ts', 'utf8');
+  for (const token of ['generateAiPlanDrafts', 'docker.container.restart', 'backup.create', 'guard.add', 'requiresConfirm', 'blockedByExperimental']) {
+    assert.ok(draft.includes(token), `AI 计划草案缺少 ${token}`);
+  }
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const token of ['/api/v1/ai/plan-draft', 'generateAiPlanDrafts({', "audit(p.username, 'ai.plan-draft'"]) {
+    assert.ok(server.includes(token), `服务端缺少 AI 计划草案路由 ${token}`);
+  }
+  const panel = fs.readFileSync('web/src/pages/AiAssistantPanel.vue', 'utf8');
+  for (const token of ['/api/v1/ai/plan-draft', 'generatePlanDraft', 'applyPlanDraft', 'planDrafts', 'confirmAction', '/api/v1/plans/${encodeURIComponent(plan.id)}/apply']) {
+    assert.ok(panel.includes(token), `AI 面板缺少执行预演闭环 ${token}`);
+  }
+});
+
 test('通知中心：面板通知、WebSocket 推送、已读删除与顶栏入口进入契约', () => {
   const domain = fs.readFileSync('src/domain/notifications.ts', 'utf8');
   for (const token of ['listNotifications', 'createNotification', 'markNotificationRead', 'markAllNotificationsRead', 'deleteNotification', 'broadcastWs']) {
