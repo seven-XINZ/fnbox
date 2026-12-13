@@ -408,9 +408,93 @@ C3 的 M7-01/02/03、C3.1 的 M7b-01/02，以及 4 条建议与 3 条备注均�
 4. 第 5 步实施后 RG-001~007 与新增用例计数由 B8 第 6 步独立重跑回填；B7 本轮不运行实现套件（C3.1 仅文档提交，C2 基线复跑结果继续有效）。
 5. B7 本轮仅追加本 §3.11 至 `ACCEPTANCE_REPORT.md` 第 3 节，未改 `ACCEPTANCE.md`（29 行保持“未开始”）、未改 `src/web/tests`、未 commit/push、未碰 NAS 与 `fnbox-v2-fpk-fix` worktree。
 
-## 4. 第 6 步独立验收报告（待 B7 第 6 步填写）
+## 4. 第 6 步独立验收报告（B8）
 
-> 本轮（C2）不写本节。第 5 步实施自检置“待验收”后，由全新 B7 逐条运行 `ACCEPTANCE.md` 命令、记录退出码/关键输出/日志路径，对每条判 通过/失败/阻塞，回填 `ACCEPTANCE.md` 第 9/10 列并在本节输出独立报告、回归结果、失败/阻塞与冻结建议。
+> 验收代理：全新独立验收代理 **B8**（非实施代理 A）。对象：分支 `ai/improve-imp-004a`，HEAD=`13e71876d71003e02cbf999b5f4f1f5965d8e39e`（父 `041ab15`）。时间：2026-12-13（Asia/Shanghai）。
+> 方法：只读 `src/ tests/ web/ docs/ ACCEPTANCE.md ACCEPTANCE_REPORT.md`；以 `ACCEPTANCE.md` 每行“验证命令/断言”为准，在仓库根**逐条独立进程复跑**并落盘 `tests/reports/imp-004a-<ID>-acceptance.log`；Read 全部 19 个新增集成测试体（`tests/integration.test.mjs:955-1614`）确认其真实校验审计行/账本/落盘/状态码/错误信封/回读等副作用，而非仅断言 200；另起临时 `DATA_DIR`/端口用 curl 做独立活探针（`tests/reports/imp-004a-B8-probe.log`）。
+> 纪律：未修改 `src/web/tests` 任何源码与测试、未改 `ACCEPTANCE.md` 第 1~8 列验收条目与预期；仅写 `ACCEPTANCE.md` 第 9/10 列与本节；**未 git commit、未 push**；未碰 NAS/SSH 与 `fnbox-v2-fpk-fix` worktree；29 张 `docs/assets/task-b-nas-*.png` 未跟踪且未动。
+
+### 4.1 总判：**全部通过（29/29）**
+
+13 个功能 AC + 9 个 AC-SEC + 7 个 RG 全部判 **通过**；RG-001~RG-007 真实 EXIT 均为 0；**无失败项、无阻塞项**。A 第 5 步自检参考计数（unit 130 / contract 8 / integration 50 / ui 29 / typecheck 0 / build 0 / npm test 188）与 B8 独立复跑**完全一致**。**无需进入第 7 步修复循环；可进入 A 第 8 步归档/提交/本地合并。**
+
+### 4.2 逐行结果表（13 功能 AC + 9 AC-SEC）
+
+| 验收ID | 子功能 | 状态 | 证据（命令 / EXIT / 关键输出 / 日志） |
+|---|---|---|---|
+| AC-001 | 范围与纪律、零依赖、零越界 | 通过 | `git diff --name-only a7e1138..13e7187 -- src tests web package.json package-lock.json` 仅 7 文件且全在白名单；package.json/package-lock.json 零 diff；store.ts/identity.ts/fs-safe.ts 零 diff；server.ts 变更行无 004b 四组与 tasks/run 标记，独立花括号配平五块全 EQUAL；`npm run typecheck` EXIT=0（error TS=0）、`npm run build` EXIT=0。日志 `tests/reports/imp-004a-AC-001-acceptance.log` |
+| AC-002-TC | task.create 计划全链路 | 通过 | 过滤 `node --test --test-name-pattern="IMP-004a AC-002-TC" tests/integration.test.mjs` EXIT=0，1/1 pass；planned/yellow、计划阶段 tasks.json 零新增、预览 summary/impacts/rollback、错版本 412 无副作用、正确版本 apply applied 并落盘+GET 可见。日志 `imp-004a-AC-002-TC-acceptance.log` |
+| AC-002-TU | task.update 计划全链路 | 通过 | EXIT=0，1/1；rv=任务 updatedAt、apply 前字段不变、412 无副作用、正确版本 apply 后 enabled 翻转并持久化。日志 `imp-004a-AC-002-TU-acceptance.log` |
+| AC-002-TD | task.delete 红级全链路+无级联 | 通过 | EXIT=0，1/1；red 计划、APPLY 后 result={deleted:id}、tasks.json/GET 移除、task-runs 历史保留。日志 `imp-004a-AC-002-TD-acceptance.log` |
+| AC-003-BC | backup.create 计划全链路 | 通过 | EXIT=0，1/1；yellow、计划阶段 backups.json/目录零新增、412、apply success 含 id/files/bytes/path、目录+JSON+GET 三证。日志 `imp-004a-AC-003-BC-acceptance.log` |
+| AC-003-BV | backup.verify 计划全链路 | 通过 | EXIT=0，1/1；green、rv=备份 at、apply 前 verifications 不增、412、apply result=pass 并追加校验行+GET 可见。日志 `imp-004a-AC-003-BV-acceptance.log` |
+| AC-004-TC | task.create 成功契约 | 通过 | EXIT=0，1/1；Plan 9 字段+Task 7 字段齐全、tasks.json 与 GET 一致、无 adminPasswordHash。日志 `imp-004a-AC-004-TC-acceptance.log` |
+| AC-004-TU | task.update 成功契约 | 通过 | EXIT=0，1/1；更新后 Task 持久化、文件/GET 一致、无敏感字段。日志 `imp-004a-AC-004-TU-acceptance.log` |
+| AC-004-TD | task.delete 成功契约 | 通过 | EXIT=0，1/1；result 严格 {deleted:id}、JSON/GET 移除、task-runs 保留、无敏感字段。日志 `imp-004a-AC-004-TD-acceptance.log` |
+| AC-004-BC | backup.create 成功契约 | 通过 | EXIT=0，1/1；BackupRecord 7 字段 status=success、backups.json/目录/GET 一致。日志 `imp-004a-AC-004-BC-acceptance.log` |
+| AC-004-BV | backup.verify 成功契约 | 通过 | EXIT=0，1/1；校验行 6 字段、result=pass、verifications.json 与 GET 一致。日志 `imp-004a-AC-004-BV-acceptance.log` |
+| AC-005 | 前端两步流静态断言+兼容 | 通过 | `node --test tests/unit/imp-004a-web-plan-flow.test.mjs` EXIT=0，5/5；`npm run test:unit` 130/130；`npm run build:web` EXIT=0（vite built，仅打包非 web 类型验收）；`npm run test:ui` 29 PASS/0 FAIL/0 WARN、100 分；ResticBackupPanel/restic 快照备份/backupView 三 token 命中。日志 `imp-004a-AC-005-acceptance.log` |
+| AC-006 | 写路径静态收敛锁+零依赖 | 通过 | `node --test tests/unit/imp-004a-plan-convergence.test.mjs` EXIT=0，6/6；五路由片段负向无直调+正向 createPlan、applyPlan 仍调五域写、server 不 import 五写符号（listBackups/runTask 保留）、片段无 change(；test:unit 130/130；package 零 diff。日志 `imp-004a-AC-006-acceptance.log` |
+| AC-SEC-001 | 未认证 401 零副作用 | 通过 | 过滤 EXIT=0，1/1；五端点裸 fetch 均 401 FNBOX_UNAUTHORIZED；impDataSnapshot 前后 deepEqual（tasks/backups/verifs/changes/audits 零变化）。日志 `imp-004a-AC-SEC-001-acceptance.log` |
+| AC-SEC-002 | 非管理员 403 零副作用 | 通过 | EXIT=0，1/1；五端点 403 FNBOX_FORBIDDEN、GET /api/v1/plans 计数不增、数据快照不变。日志 `imp-004a-AC-SEC-002-acceptance.log` |
+| AC-SEC-003 | 缺/错 CSRF 403 | 通过 | EXIT=0，1/1；缺 token 与 wrong-token 五端点均 403；审计与数据快照相等。日志 `imp-004a-AC-SEC-003-acceptance.log` |
+| AC-SEC-004 | 乐观锁 412/409 无副作用 | 通过 | EXIT=0，1/1；update/delete/verify 错版本均 412 且无成功 plan.apply/change，正确版本逐条 apply 成功；过期 409 分支由 AC-006 静态用例锁定。日志 `imp-004a-AC-SEC-004-acceptance.log` |
+| AC-SEC-005 | 红级确认词/黄绿免确认 | 通过 | EXIT=0，1/1；delete 缺/NO/YES/apply 均 412 且任务保留，APPLY 成功；黄/绿动作免 confirm 成功。日志 `imp-004a-AC-SEC-005-acceptance.log` |
+| AC-SEC-006 | 审计哈希链 | 通过 | EXIT=0，1/1；五动作 plan.apply 审计 actor=seven、detail.kind/planId 匹配；64hex+prevHash 逐条衔接连续；412 失败无成功审计；store.ts 零 diff。日志 `imp-004a-AC-SEC-006-acceptance.log` |
+| AC-SEC-007 | 变更账本成功写/失败不写 | 通过 | EXIT=0，1/1；成功 change 行字段齐全，delete after={deleted:id}、backup.create/verify after 含对应结果；412/403/缺确认/backup 域失败均无 change；五路由片段无 change(。日志 `imp-004a-AC-SEC-007-acceptance.log` |
+| AC-SEC-008 | 幂等与重复提交 | 通过 | EXIT=0，1/1；通用端点+五路由同 Idempotency-Key 返回同一 plan id；已 applied 重复 apply 200 且记录/审计/账本计数不变。日志 `imp-004a-AC-SEC-008-acceptance.log` |
+| AC-SEC-009 | 失败/降级诚实语义 | 通过 | EXIT=0，1/1；task 校验 400、缺失 update/delete/verify 404；backup.create 故障注入 500 错误信封无 data、GET 回读 failed、无成功 change/plan.apply 但域内 failed 记录与 backup.create 失败审计保留且链连续；backup.verify 业务 result=fail 但 apply 成功。日志 `imp-004a-AC-SEC-009-acceptance.log` |
+
+### 4.3 RG 回归表（RG-001~007，B8 独立复跑，EXIT 必须为 0）
+
+| 回归ID | 命令 | EXIT | B8 真实计数 | 日志 |
+|---|---|---|---|---|
+| RG-001 | `npm run test:unit` | 0 | # tests 130 / # pass 130 / # fail 0（基线 119 + 新增 11：web 5 + convergence 6，ok 52-62） | `imp-004a-RG-001-acceptance.log` |
+| RG-002 | `npm run test:contract` | 0 | # tests 8 / # pass 8 / # fail 0；TasksPage 三 token 断言通过 | `imp-004a-RG-002-acceptance.log` |
+| RG-003 | `npm run test:integration` | 0 | # tests 50 / # pass 50 / # fail 0（基线 31 + 新增 IMP-004a 19，日志 19 条 `ok - IMP-004a`） | `imp-004a-RG-003-acceptance.log` |
+| RG-004 | `npm run test:ui` | 0 | 29 [PASS] / 0 [FAIL] / 0 [WARN]，综合得分 100/100 | `imp-004a-RG-004-acceptance.log` |
+| RG-005 | `npm run typecheck` | 0 | tsc 无任何 error TS（web 不参与） | `imp-004a-RG-005-acceptance.log` |
+| RG-006 | `npm run build` | 0 | tsc+bundle-server+build:web 成功；`app/server/dist/index.js`（2032604 bytes）、`app/server/public/index.html`、`public/assets/`（47 文件）齐备 | `imp-004a-RG-006-acceptance.log` |
+| RG-007 | `npm test` | 0 | # tests 188 / # pass 188 / # fail 0（130 unit + 8 contract + 50 integration），UI FAIL 0/WARN 0；IMP-004a 用例被通配纳入 | `imp-004a-RG-007-acceptance.log` |
+
+> 计数与 A 第 5 步自检参考值（130/8/50/29/0/0/188）逐项一致；以上均为 B8 本会话独立进程复跑所得，非引用 A 日志。
+
+### 4.4 安全红线副作用级强验证（Read 断言确认，非仅 200）
+
+- **身份/授权/CSRF（AC-SEC-001/002/003）**：测试体分别用裸 `fetch`（无 `x-trim-*`/Cookie）、`x-trim-isadmin:0` 覆盖、缺/错 `x-fnbox-csrf` 打五端点，并以 `impDataSnapshot()`（tasks/backups/verifications/changes/audits 计数与 JSON 序列化）与 `GET /api/v1/plans` 计数断言**零写入/零建计划**；B8 另以 curl 活探针复现 401/403/403。
+- **乐观锁/确认词（AC-SEC-004/005）**：错版本 apply 断言 412 且 `readAuditRows()` 无该 planId 的成功 `plan.apply`、`impReadChanges()` 无该 planId 账本；delete 缺/错 confirm 断言 412 且任务仍在，APPLY 后才删除；黄/绿动作免确认。
+- **审计哈希链（AC-SEC-006）**：`impAssertAuditChain()` 对全部真实审计行校验 64hex hash、首行 GENESIS、其余 `prevHash` 等于上一行 hash；五动作成功 apply 均有 `plan.apply` 且 `actor=seven`、`detail.kind/planId` 匹配；失败 apply 无成功审计；`git diff -- src/core/store.ts` 为空。
+- **变更账本（AC-SEC-007）**：成功 apply 后逐字段断言 change 行（ts/actor/target/before/after/planId），并对 delete/backup.create/backup.verify 的 `after` 形状做精确断言；412/403/缺确认/backup.create 域失败四类路径断言无该 planId change 行；五路由处理器片段经 AC-006 静态锁确认无 `change(` 绕过。
+- **幂等（AC-SEC-008）**：通用端点与五路由兼容入口同 `Idempotency-Key` 两次返回同一 plan id；已 applied 计划重复 apply 后 tasks 记录数、审计行数、change 行数三者前后相等。
+- **失败不伪造（AC-SEC-009）**：backup.create 故障注入（`tmp/var/backups` 被普通文件占位致 ENOTDIR）断言 apply HTTP 500、`ok=false`、`error.code=FNBOX_INTERNAL`、响应体 `data===undefined`；失败计划经 `GET /api/v1/plans/:id` 回读 `state=failed`（而非在错误响应体断言 data.state）；无成功 change/plan.apply，但域内 `status:'failed'` 备份记录与 `action=backup.create/detail.status=failed` 审计保留、哈希链连续；backup.verify 损坏目录走业务 `result:'fail'` 但 apply `state=applied` 并写成功 plan.apply/change，与域 IO 失败明确区分。
+
+### 4.5 独立活探针摘要（B8-probe，真实 HTTP + curl）
+
+- 方式：临时 `DATA_DIR=/tmp/fnbox-b8-probe-<pid>`（var/etc/app）、独立端口 **18923**、`FNBOX_ACCESS_MODE=port` 起 `node app/server/dist/index.js`，curl + cookie jar + `x-fnbox-csrf` 打真实服务；结束 `trap` 杀进程并 `rm -rf` 临时目录（已确认端口释放、无残留进程/目录）。
+- 结果：**FAILS=0、PROBE_EXIT=0**，覆盖：未认证 401（tasks/backups）、非管理员 403、缺/错 CSRF 403；task.create 计划预览（summary/impacts/rollback）→ 错版本 412 → 正确 apply applied → GET 可见；task.delete 缺/错 confirm 412 → APPLY 200 `{deleted:id}` → GET 消失；同 `Idempotency-Key` 两次同一 plan id、重复 apply 不增任务；backup.create 域故障 500 `FNBOX_INTERNAL` 无 data + GET 回读 failed + 无成功 change/审计；backup.verify 业务 fail 但 apply applied。
+- 透明说明：探针首跑因**探针脚本自身**漏带网关身份头（`x-trim-userid/username/isadmin`）导致鉴权层 401（非产品缺陷，恰反向印证身份层生效）；修正 `call()` 按 jar 注入身份头后重跑 FAILS=0。完整命令与响应摘要见 `tests/reports/imp-004a-B8-probe.log`（gitignored，仅留盘）。
+
+### 4.6 范围与边界核对（AC-001 独立复核）
+
+- `git diff a7e1138..13e7187 --stat` 仅 9 个文件：`ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`、`src/domain/plans.ts`、`src/server.ts`、`tests/integration.test.mjs`、`tests/unit/imp-004a-plan-convergence.test.mjs`、`tests/unit/imp-004a-web-plan-flow.test.mjs`、`web/src/api/tasks-backups.ts`、`web/src/pages/TasksPage.vue`；其中代码/测试/Web 7 文件全部落在 AC-001 白名单。
+- `package.json`/`package-lock.json` 零 diff（零新依赖）；`src/core/store.ts`、`src/core/identity.ts`、`src/core/fs-safe.ts` 零 diff（审计哈希格式、身份/CSRF、受控通道核心未改）；无数据迁移（`Plan.error` 仅为 plans.json 可选 JSON 字段）。
+- `tasks/run`（`taskRun` marker）与 IMP-004b 四组（ssh/hosts、settings/theme、settings/dashboard、reports/run）相对 `a7e1138` 在 `git diff -- src/server.ts` 中**无任何增删行**，独立花括号配平五块逐字 EQUAL；`tasks/run` 仍走 `runTask`（AC-006 守卫用例锁定）。
+- `git status` 无暂存内容；29 张 `docs/assets/task-b-nas-*.png` 仍为未跟踪且未被 add；`tests/reports/*.log`、`dist/`、`node_modules/` 均未被跟踪；未 push。
+
+### 4.7 失败/阻塞项：实际 vs 预期与影响面
+
+**无失败项、无阻塞项。** 29 行命令 EXIT 均为 0、断言成立、证据完整；RG-001~007 全绿；安全红线均有副作用级断言与独立探针旁证。A 自检参考计数与 B8 复跑一致，未发现回归或越界。本轮不存在“实际 vs 预期”偏差，故无影响面扩散需要评估。
+
+### 4.8 冻结建议与下一步
+
+- **不进入第 7 步修复循环**（无失败/阻塞可修）。
+- **可进入 A 第 8 步归档/提交/本地合并**：由实施代理 A 统一 `git add` 白名单路径（`ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`、`src/domain/plans.ts`、`src/server.ts`、`tests/integration.test.mjs`、`tests/unit/imp-004a-plan-convergence.test.mjs`、`tests/unit/imp-004a-web-plan-flow.test.mjs`、`web/src/api/tasks-backups.ts`、`web/src/pages/TasksPage.vue`），**不得** add 29 张 png、`tests/reports/*.log`、`dist/`；提交与本地合并由 A 在第 8 步执行，B8 未 commit/push。
+- 相邻遗留（不在本轮）：`tasks/run` 已接通绿级 `task.run` 但未纳入本轮计划化清单，按矩阵抬头约定留待后续批次；IMP-004b 四组（ssh/hosts、settings/theme、settings/dashboard、reports/run）同样留待 004b 先补风险表与审计。
+
+### 4.9 需用户/组织者批准事项
+
+- **无新增需批准事项。** 零新依赖；未改审计/身份/CSRF/受控通道安全核心；无数据迁移；验收标准（ACCEPTANCE.md 第 1~8 列）未被 B8 修改。
+- 既有公共接口行为变更（五路由响应体由领域对象变为 Plan 信封、执行统一走 `POST /api/v1/plans/:id/apply`）已在 IMP-004a 矩阵方案 C 与 B7 第 4 步复审（§3.11）中明确覆盖并获原则批准，B8 仅按该既定契约验收，未发现越界。
 
 ---
 
