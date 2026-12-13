@@ -528,3 +528,44 @@
 - 提交链（分支 `ai/improve-imp-003`，均本地未 push）：C2=`38603033fbf5fdc9a2e24ac5cb0c35a9012d16fc`（第 0~3 步矩阵）→ C3=`ff1a1d9c29796f0846c4a69993def69623b35b78`（B5 阻塞后修订、复审通过）→ C4=`ebfd186f4c69dae880f16c82fa67368c3f5bb793`（第 5 步实施 + 自检）→ **C5=本轮第 8 步闭环提交**。
 - 本地合并回基线（用户已批准，**禁止 push**）：`feat/fnbox-ai-batch`（合并前 HEAD=`33452da7a1c099f79ded64cc9f0f7173c08ed024`，即 IMP-003 分支 merge-base、feat 无分叉提交）执行 `git merge --no-ff ai/improve-imp-003`，预期无冲突；合并提交 M3 hash 与 `git log --oneline -8`/`git status`/`git branch -vv` 见最终回复。
 - 本轮闭环**未改 B6 判定与证据**；未 push；`docs/assets/task-b-nas-*.png`（29 张未跟踪）与 `tests/reports/*.log`（gitignore，仅留盘）均未提交；未进入兄弟 worktree `fnbox-v2-fpk-fix`（`fix/fpk-1.5.0-startup` 待组织者确认后另行合并）；未开始 IMP-004~008，等待下一步指令。
+
+---
+
+## 第 10 轮 · IMP-004a 第 1~8 步闭环（tasks/backups 写路径计划收敛；C2→C3→C3.1→C4→B7→B8→C5→M4，B8 29/29 通过）
+
+> 范围严格限定 IMP-004a：仅收敛 **tasks**（`POST/PATCH/DELETE /api/v1/tasks`）与 **backups**（`POST /api/v1/backups`、`POST /api/v1/backups/:id/verify`）两域共五路由；ssh/hosts、settings/theme、settings/dashboard、reports/run 四组无 RISK 条目路由明确拆为 **IMP-004b（待做，串行下一项）**，本轮不碰。分支 `ai/improve-imp-004a`，基线 feat HEAD=`a7e1138`；全程本地提交、**未 push**、未碰 NAS 与 `fnbox-v2-fpk-fix` worktree。
+
+### 一、提交链与各轮要点（均本地，未 push）
+
+- **C2=`28ef6a9`（第 0~3 步）**：只读侦察 + 建 29 行十列验收矩阵（13 功能 AC + 9 AC-SEC + 7 RG）与报告第 1~3 节；仅改两 md，未写 src/web/tests。
+- **C3=`399de48`（B7 第 4 步初审【阻塞】修订）**：按 M7-01（AC-005 前端细化为函数体/标识符级静态断言，明确无浏览器 E2E）、M7-02（AC-SEC-009/007 固定 backup.create 域失败诚实契约）、M7-03（五端点拆独立 AC 行、独立测试名/日志/状态列）修订矩阵，并采纳 4 条非阻塞建议（tasks/run 零 diff 锁、五路由 Idempotency-Key 透传、AC-006 createPlan 正向断言、build:web 仅构建非类型验收）。
+- **C3.1=`041ab15`（B7 复审 C3 后澄清）**：按 M7b-01 把 apply 失败响应改为错误信封（`fail()` 无 `data`，HTTP 500/`FNBOX_INTERNAL`），失败计划状态改由 `GET /api/v1/plans/:id` 回读 `state='failed'`；按 M7b-02 明确过滤运行独立进程、自包含自播种、跨 AC 数据不共享；采纳 3 条备注（delete confirm 允许对象/位置参数、AC-002-TD 自造 run 记录、基线计数仅参考由 B8 重跑）。B7 §3.11 总判【矩阵通过】（该节当时未提交，随 C4 一并入库，原文未改）。
+- **C4=`13e71876d71003e02cbf999b5f4f1f5965d8e39e`（第 5 步实施 + 自检，状态置“待验收”）**：
+  - 后端 `src/server.ts` 五路由改 createPlan-only（保留 URL/方法，执行统一走 `POST /api/v1/plans/:id/apply`），import 收敛（移除五域写符号，保留 `runTask`/`listBackups`）；`tasks/run` 与 GET 路由零改动。
+  - `src/domain/plans.ts` 最小补强：`TARGET_KINDS` + `mapDomainError`（400/404/500），apply 域失败先 `state='failed'`+`persist()` 再抛错（不写成功 change/plan.apply 审计），backup.create 域失败补写显式 failed 审计；成功路径语义不变。
+  - 前端 `web/src/api/tasks-backups.ts` 新增 10 个 create/apply 函数；`web/src/pages/TasksPage.vue` 改两步流（建计划→预览 summary/impacts→Modal 确认→apply），task.delete 位置参数 `'APPLY'`，保留三 restic token 与 /run。
+  - 新增零依赖静态单测 `tests/unit/imp-004a-web-plan-flow.test.mjs`（5 用例）、`tests/unit/imp-004a-plan-convergence.test.mjs`（6 用例）；`tests/integration.test.mjs` 追加 19 个 `IMP-004a <ID>` 用例（自包含、finally 清理、可 `--test-name-pattern` 过滤）。
+  - 自检 RG 全绿：unit 130（基线119+11）/contract 8/integration 50（31+19）/ui 29 PASS/0/0/typecheck 0/build 0/`npm test` 188；19 个过滤 AC 独立进程 EXIT=0；日志落 `tests/reports/imp-004a-*-selfcheck.log`（gitignore 仅留盘）。
+- **B8 第 6 步独立验收（未 commit，由 B8 回填）**：**29/29 全部通过**，ACCEPTANCE.md 第 9 列全“通过”、第 10 列证据回填；ACCEPTANCE_REPORT.md 新增 §4 第 6 步报告（4.1 总判、4.2 逐行表、4.3 RG 表）；RG-001~007 独立复跑 EXIT=0（unit130/contract8/integration50/ui29/typecheck0/build0/npm test188，与 A 自检一致）；独立活探针 `tests/reports/imp-004a-B8-probe.log` FAILS=0；无 M8 失败/阻塞，无需第 7 步。B8 未改代码/测试/web（C4 起零改动），仅改两 md。
+- **C5=本轮第 8 步归档提交**（hash 见 `git log`/最终回复）：复制终态到 `acceptance/ACCEPTANCE-IMP-004a.md`、`acceptance/ACCEPTANCE_REPORT-IMP-004a.md`（沿用 IMP-001/002/003 复制手法，根文件保留），更新 PROGRESS.md 与 IMPROVEMENTS.md（IMP-004a 完成、IMP-004b 待做）。
+- **M4=本地合并回 `feat/fnbox-ai-batch`**（`git merge --no-ff ai/improve-imp-004a`，合并前 feat HEAD=`a7e1138` 即 merge-base、无分叉，预期无冲突；合并 hash 见最终回复）。**禁止 push**。
+
+### 二、B8 独立验收证据（第 6 步）
+
+- 29 份逐 AC 独立验收日志：`tests/reports/imp-004a-<ID>-acceptance.log`（13 功能 AC + 9 AC-SEC + 7 RG，路径唯一）。
+- B8 独立活探针：`tests/reports/imp-004a-B8-probe.log`（临时 DATA_DIR/端口 curl，FAILS=0）。
+- 关键契约独立复核：backup.create 故障注入（`tmp/var/backups` 被普通文件占位）apply 返回 500 错误信封且无 `data`、GET 回读 `state='failed'`、无成功 change/plan.apply 但域内 failed 记录与 backup.create 审计保留、哈希链连续；backup.verify 业务 `result='fail'` 但 apply 成功；五路由 Idempotency-Key 同 key 同一 plan id；审计哈希链与 change 账本成功/失败语义；前端函数体级静态断言与 build:web/test:ui 边界（无浏览器 E2E）。
+
+### 三、第 8 步闭环动作与合规
+
+1. 只读复核：`git status --short` 仅 `ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md` 被 B8 修改（+29 张未跟踪 png）；`git diff --stat` 仅两 md；代码/测试/web 自 C4 起零改动。
+2. 归档 29/29 通过终态快照到 `acceptance/`（根文件保留，同 IMP-001/002/003 先例）：`acceptance/ACCEPTANCE-IMP-004a.md`（80 行，逐字复制）、`acceptance/ACCEPTANCE_REPORT-IMP-004a.md`（571 行，含 B7 §3.11、A 第 5 节、B8 §4）。
+3. 更新 `IMPROVEMENTS.md`：IMP-004 行标注 **IMP-004a 已完成（B8 29/29，C5 归档）**，并新增 **IMP-004b** 行（ssh/hosts、settings/theme、settings/dashboard、reports/run 四组无 RISK 条目路由，P1 待做，串行下一项，须先补风险表与审计）。
+4. 显式路径提交 C5（**禁止 `git add -A`/`.`**；不 add 29 张 png、`tests/reports/*.log`、dist/node_modules）：`ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`、`acceptance/ACCEPTANCE-IMP-004a.md`、`acceptance/ACCEPTANCE_REPORT-IMP-004a.md`、`PROGRESS.md`、`IMPROVEMENTS.md`。
+5. 切 `feat/fnbox-ai-batch` 执行 `git merge --no-ff ai/improve-imp-004a`（M4）；若冲突立即停止报告，不强推/重置。
+
+### 四、IMP-004a 最终状态
+
+- **已完成（B8 独立验收 29/29 通过，本地合并 M4）**：tasks/backups 五写路由计划收敛（createPlan-only + 统一 apply）、前端同轮两步流、失败不伪装成功语义、审计/账本/幂等/乐观锁/CSRF/授权全覆盖；零新增依赖、无数据迁移、未碰 `src/core/store.ts` 审计哈希格式与 identity/fs-safe 核心。
+- 提交链（分支 `ai/improve-imp-004a`，均本地未 push）：C2=`28ef6a9` → C3=`399de48` → C3.1=`041ab15` → C4=`13e7187` → **C5=本轮归档**；合并 M4 到 `feat/fnbox-ai-batch`。
+- 本轮未改 B8 判定与证据；未 push；29 张 `docs/assets/task-b-nas-*.png` 与 `tests/reports/*.log`（gitignore）均未提交；未进入 `fnbox-v2-fpk-fix` worktree；**IMP-004b 待组织者另行派发新实施代理，本轮不启动**。

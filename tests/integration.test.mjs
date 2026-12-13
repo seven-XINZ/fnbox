@@ -951,3 +951,664 @@ test('IMP-003 AC-SEC-003：fnpack 安装口令门默认关闭、播种后缺/错
     fs.rmSync(settingsFile, { force: true });
   }
 });
+
+// ===== IMP-004a 集成用例（第5步实施自检）=====
+// 每个 test 独立可被 `node --test --test-name-pattern="IMP-004a <ID>"` 过滤；
+// 过滤运行是独立进程，test.before 按 process.pid 建隔离 tmp/端口，故每个用例自包含自播种。
+function impReadJson(rel) {
+  try { return JSON.parse(fs.readFileSync(path.join(tmp, 'var', rel), 'utf8')); } catch { return null; }
+}
+function impWriteJson(rel, obj) {
+  const f = path.join(tmp, 'var', rel);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify(obj, null, 2));
+}
+function impReadChanges() {
+  const dir = path.join(tmp, 'var', 'changes');
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort(); } catch { return []; }
+  const rows = [];
+  for (const f of files) {
+    for (const line of fs.readFileSync(path.join(dir, f), 'utf8').split('\n')) {
+      const t = line.trim();
+      if (t) { try { rows.push(JSON.parse(t)); } catch { /* skip */ } }
+    }
+  }
+  return rows;
+}
+async function impCsrf() {
+  const s = await req('/api/v1/session');
+  assert.equal(s.r.status, 200, JSON.stringify(s.j));
+  return s.j.data.csrf;
+}
+async function impCreatePlan(csrf, url, body, headers = {}) {
+  return req(url, { method: 'POST', headers, body: JSON.stringify(body) }, csrf);
+}
+async function impApply(csrf, planId, expectedVersion, extra = {}) {
+  return req(`/api/v1/plans/${encodeURIComponent(planId)}/apply`, {
+    method: 'POST', body: JSON.stringify({ expectedVersion, ...extra })
+  }, csrf);
+}
+// 自播种：createPlan + apply 成功一个 task.create，返回 applied 计划（data.result=Task）。
+async function impSeedTask(csrf, body = {}) {
+  const payload = { name: `IMP-004a 任务 ${Date.now()}`, action: 'checks', intervalMinutes: 60, enabled: true, ...body };
+  const c = await impCreatePlan(csrf, '/api/v1/tasks', payload);
+  assert.equal(c.r.status, 200, `seed task createPlan: ${JSON.stringify(c.j)}`);
+  const p = c.j.data;
+  const a = await impApply(csrf, p.id, p.resourceVersion);
+  assert.equal(a.r.status, 200, `seed task apply: ${JSON.stringify(a.j)}`);
+  return a.j.data;
+}
+// 自播种：createPlan + apply 成功一个 backup.create，返回 applied 计划（data.result=BackupRecord）。
+async function impSeedBackup(csrf, name = `IMP-004a 备份 ${Date.now()}`) {
+  const c = await impCreatePlan(csrf, '/api/v1/backups', { name });
+  assert.equal(c.r.status, 200, `seed backup createPlan: ${JSON.stringify(c.j)}`);
+  const p = c.j.data;
+  const a = await impApply(csrf, p.id, p.resourceVersion);
+  assert.equal(a.r.status, 200, `seed backup apply: ${JSON.stringify(a.j)}`);
+  return a.j.data;
+}
+async function impRaw(method, url, body) {
+  const r = await fetch(`${base}${url}`, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let j = null;
+  try { j = await r.json(); } catch { /* non-json */ }
+  return { r, j };
+}
+
+test('IMP-004a AC-002-TC task.create 计划强制全链路', async () => {
+  const csrf = await impCsrf();
+  const beforeCount = (impReadJson('tasks.json') ?? []).length;
+  const c = await impCreatePlan(csrf, '/api/v1/tasks', { name: 'IMP-004a-TC', action: 'checks', intervalMinutes: 60, enabled: true });
+  assert.equal(c.r.status, 200, JSON.stringify(c.j));
+  const p = c.j.data;
+  assert.equal(p.state, 'planned');
+  assert.equal(p.kind, 'task.create');
+  assert.equal(p.risk, 'yellow');
+  assert.ok(p.resourceVersion, 'resourceVersion 非空');
+  assert.equal((impReadJson('tasks.json') ?? []).length, beforeCount, '计划生成阶段不得落 tasks.json');
+  const g = await req(`/api/v1/plans/${p.id}`);
+  assert.equal(g.r.status, 200);
+  assert.ok(g.j.data.summary && g.j.data.impacts && g.j.data.rollback, '预览含 summary/impacts/rollback');
+  const bad = await impApply(csrf, p.id, 'stale-version');
+  assert.equal(bad.r.status, 412);
+  assert.equal((impReadJson('tasks.json') ?? []).length, beforeCount, '错误版本 apply 无副作用');
+  const ok = await impApply(csrf, p.id, p.resourceVersion);
+  assert.equal(ok.r.status, 200, JSON.stringify(ok.j));
+  assert.equal(ok.j.data.state, 'applied');
+  assert.ok(ok.j.data.result.id);
+  assert.equal(ok.j.data.result.name, 'IMP-004a-TC');
+  const list = await req('/api/v1/tasks');
+  assert.ok(list.j.data.tasks.some((t) => t.id === ok.j.data.result.id), 'GET /api/v1/tasks 可见');
+  const persisted = (impReadJson('tasks.json') ?? []).find((t) => t.id === ok.j.data.result.id);
+  assert.ok(persisted && persisted.name === 'IMP-004a-TC', 'tasks.json 持久化');
+  console.log('[AC-002-TC] planned/yellow → 预览 → 412 无副作用 → apply applied 落盘且 GET 可见');
+});
+
+test('IMP-004a AC-002-TU task.update 计划强制全链路', async () => {
+  const csrf = await impCsrf();
+  const seeded = await impSeedTask(csrf, { name: 'IMP-004a-TU' });
+  const taskId = seeded.result.id;
+  const before = (await req('/api/v1/tasks')).j.data.tasks.find((t) => t.id === taskId);
+  const c = await req(`/api/v1/tasks/${taskId}`, { method: 'PATCH', body: JSON.stringify({ enabled: !before.enabled }) }, csrf);
+  assert.equal(c.r.status, 200, JSON.stringify(c.j));
+  const p = c.j.data;
+  assert.equal(p.kind, 'task.update');
+  assert.equal(p.risk, 'yellow');
+  assert.equal(p.state, 'planned');
+  assert.equal(p.resourceVersion, before.updatedAt, 'resourceVersion 等于任务 updatedAt');
+  const mid = (await req('/api/v1/tasks')).j.data.tasks.find((t) => t.id === taskId);
+  assert.equal(mid.enabled, before.enabled, 'apply 前字段不变');
+  const g = await req(`/api/v1/plans/${p.id}`);
+  assert.equal(g.r.status, 200);
+  const bad = await impApply(csrf, p.id, 'stale-version');
+  assert.equal(bad.r.status, 412);
+  const ok = await impApply(csrf, p.id, p.resourceVersion);
+  assert.equal(ok.r.status, 200, JSON.stringify(ok.j));
+  assert.equal(ok.j.data.state, 'applied');
+  assert.equal(ok.j.data.result.enabled, !before.enabled);
+  const after = (await req('/api/v1/tasks')).j.data.tasks.find((t) => t.id === taskId);
+  assert.equal(after.enabled, !before.enabled);
+  const persisted = (impReadJson('tasks.json') ?? []).find((t) => t.id === taskId);
+  assert.equal(persisted.enabled, !before.enabled);
+  console.log('[AC-002-TU] PATCH 计划 rv=updatedAt → 预览/412 → apply 更新 enabled 并持久化');
+});
+
+test('IMP-004a AC-002-TD task.delete 计划强制全链路且无级联删历史', async () => {
+  const csrf = await impCsrf();
+  const seeded = await impSeedTask(csrf, { name: 'IMP-004a-TD' });
+  const taskId = seeded.result.id;
+  // 经 /run 产生一条真实运行历史（自播种，不依赖其他用例）。
+  const run = await req(`/api/v1/tasks/${taskId}/run`, { method: 'POST', body: '{}' }, csrf);
+  assert.equal(run.r.status, 200, JSON.stringify(run.j));
+  const runsBefore = impReadJson('task-runs.json') ?? [];
+  assert.ok(runsBefore.some((r) => r.taskId === taskId), '应已产生 task-runs 历史');
+  const before = (await req('/api/v1/tasks')).j.data.tasks.find((t) => t.id === taskId);
+  const c = await req(`/api/v1/tasks/${taskId}`, { method: 'DELETE' }, csrf);
+  assert.equal(c.r.status, 200, JSON.stringify(c.j));
+  const p = c.j.data;
+  assert.equal(p.kind, 'task.delete');
+  assert.equal(p.risk, 'red');
+  assert.equal(p.state, 'planned');
+  assert.ok(p.resourceVersion);
+  const mid = (await req('/api/v1/tasks')).j.data.tasks.find((t) => t.id === taskId);
+  assert.ok(mid, 'apply 前任务仍在');
+  const g = await req(`/api/v1/plans/${p.id}`);
+  assert.equal(g.r.status, 200);
+  const ok = await impApply(csrf, p.id, p.resourceVersion, { confirm: 'APPLY' });
+  assert.equal(ok.r.status, 200, JSON.stringify(ok.j));
+  assert.equal(ok.j.data.state, 'applied');
+  assert.deepEqual(ok.j.data.result, { deleted: taskId });
+  const afterList = (await req('/api/v1/tasks')).j.data.tasks;
+  assert.ok(!afterList.some((t) => t.id === taskId), 'GET 不再可见');
+  assert.ok(!(impReadJson('tasks.json') ?? []).some((t) => t.id === taskId), 'tasks.json 已移除');
+  const runsAfter = impReadJson('task-runs.json') ?? [];
+  assert.ok(runsAfter.some((r) => r.taskId === taskId), 'deleteTask 无级联，task-runs 历史保留');
+  console.log('[AC-002-TD] red 计划 → APPLY apply → 删除并保留 task-runs 历史');
+});
+
+test('IMP-004a AC-003-BC backup.create 计划强制全链路', async () => {
+  const csrf = await impCsrf();
+  const beforeCount = (impReadJson('backups.json') ?? []).length;
+  const c = await impCreatePlan(csrf, '/api/v1/backups', { name: 'IMP-004a-BC' });
+  assert.equal(c.r.status, 200, JSON.stringify(c.j));
+  const p = c.j.data;
+  assert.equal(p.state, 'planned');
+  assert.equal(p.kind, 'backup.create');
+  assert.equal(p.risk, 'yellow');
+  assert.equal((impReadJson('backups.json') ?? []).length, beforeCount, '计划生成阶段不写 backups.json');
+  const g = await req(`/api/v1/plans/${p.id}`);
+  assert.equal(g.r.status, 200);
+  const bad = await impApply(csrf, p.id, 'stale-version');
+  assert.equal(bad.r.status, 412);
+  const ok = await impApply(csrf, p.id, p.resourceVersion);
+  assert.equal(ok.r.status, 200, JSON.stringify(ok.j));
+  assert.equal(ok.j.data.state, 'applied');
+  const rec = ok.j.data.result;
+  assert.equal(rec.status, 'success');
+  assert.ok(rec.id && rec.files >= 0 && typeof rec.bytes === 'number' && rec.path);
+  assert.ok(fs.existsSync(path.join(tmp, 'var', 'backups', rec.id)), '备份目录存在');
+  const list = await req('/api/v1/backups');
+  assert.ok(list.j.data.backups.some((b) => b.id === rec.id), 'GET /api/v1/backups 可见');
+  console.log('[AC-003-BC] backup.create planned/yellow → 预览/412 → apply success 落盘且目录存在');
+});
+
+test('IMP-004a AC-003-BV backup.verify 计划强制全链路', async () => {
+  const csrf = await impCsrf();
+  const seeded = await impSeedBackup(csrf, 'IMP-004a-BV');
+  const backupId = seeded.result.id;
+  const beforeV = (impReadJson('verifications.json') ?? []).length;
+  const c = await req(`/api/v1/backups/${backupId}/verify`, { method: 'POST' }, csrf);
+  assert.equal(c.r.status, 200, JSON.stringify(c.j));
+  const p = c.j.data;
+  assert.equal(p.kind, 'backup.verify');
+  assert.equal(p.risk, 'green');
+  assert.equal(p.state, 'planned');
+  assert.equal(p.resourceVersion, seeded.result.at, 'resourceVersion 等于备份 at');
+  assert.equal((impReadJson('verifications.json') ?? []).length, beforeV, 'apply 前不写校验行');
+  const g = await req(`/api/v1/plans/${p.id}`);
+  assert.equal(g.r.status, 200);
+  const bad = await impApply(csrf, p.id, 'stale-version');
+  assert.equal(bad.r.status, 412);
+  const ok = await impApply(csrf, p.id, p.resourceVersion);
+  assert.equal(ok.r.status, 200, JSON.stringify(ok.j));
+  assert.equal(ok.j.data.state, 'applied');
+  assert.equal(ok.j.data.result.result, 'pass');
+  const verifs = impReadJson('verifications.json') ?? [];
+  assert.ok(verifs.some((v) => v.backupId === backupId), 'verifications.json 追加校验行');
+  const list = await req('/api/v1/backups');
+  assert.ok(list.j.data.verifications.some((v) => v.backupId === backupId), 'GET 校验可见');
+  console.log('[AC-003-BV] backup.verify green 计划 → apply pass 并追加 verifications');
+});
+
+test('IMP-004a AC-004-TC task.create 成功响应契约与持久化', async () => {
+  const csrf = await impCsrf();
+  const applied = await impSeedTask(csrf, { name: 'IMP-004a-004TC' });
+  for (const k of ['id', 'kind', 'target', 'risk', 'state', 'resourceVersion', 'result', 'actor', 'createdAt']) {
+    assert.ok(applied[k] !== undefined, `Plan 缺字段 ${k}`);
+  }
+  assert.equal(applied.state, 'applied');
+  const t = applied.result;
+  for (const k of ['id', 'name', 'action', 'intervalMinutes', 'enabled', 'createdAt', 'updatedAt']) {
+    assert.ok(t[k] !== undefined, `Task 缺字段 ${k}`);
+  }
+  const fileTask = (impReadJson('tasks.json') ?? []).find((x) => x.id === t.id);
+  assert.ok(fileTask && fileTask.name === t.name, 'tasks.json 与响应一致');
+  const getTask = (await req('/api/v1/tasks')).j.data.tasks.find((x) => x.id === t.id);
+  assert.ok(getTask && getTask.name === t.name, 'GET 与响应一致');
+  assert.ok(!/adminPasswordHash/.test(JSON.stringify(applied)), '响应不得含口令散列');
+  console.log('[AC-004-TC] apply 信封/Task 字段齐全，文件与 GET 一致，无敏感泄露');
+});
+
+test('IMP-004a AC-004-TU task.update 成功响应契约与持久化', async () => {
+  const csrf = await impCsrf();
+  const seeded = await impSeedTask(csrf, { name: 'IMP-004a-004TU' });
+  const taskId = seeded.result.id;
+  const c = await req(`/api/v1/tasks/${taskId}`, { method: 'PATCH', body: JSON.stringify({ intervalMinutes: 30 }) }, csrf);
+  const p = c.j.data;
+  const applied = await impApply(csrf, p.id, p.resourceVersion);
+  assert.equal(applied.r.status ?? 200, 200);
+  const plan = applied.j.data;
+  assert.equal(plan.state, 'applied');
+  assert.equal(plan.result.intervalMinutes, 30);
+  assert.ok(plan.result.updatedAt);
+  const fileTask = (impReadJson('tasks.json') ?? []).find((x) => x.id === taskId);
+  assert.equal(fileTask.intervalMinutes, 30);
+  const getTask = (await req('/api/v1/tasks')).j.data.tasks.find((x) => x.id === taskId);
+  assert.equal(getTask.intervalMinutes, 30);
+  assert.ok(!/adminPasswordHash/.test(JSON.stringify(plan)));
+  console.log('[AC-004-TU] 更新后 Task 字段持久化，文件/GET 一致');
+});
+
+test('IMP-004a AC-004-TD task.delete 成功响应契约与持久化', async () => {
+  const csrf = await impCsrf();
+  const seeded = await impSeedTask(csrf, { name: 'IMP-004a-004TD' });
+  const taskId = seeded.result.id;
+  await req(`/api/v1/tasks/${taskId}/run`, { method: 'POST', body: '{}' }, csrf);
+  const c = await req(`/api/v1/tasks/${taskId}`, { method: 'DELETE' }, csrf);
+  const p = c.j.data;
+  const applied = await impApply(csrf, p.id, p.resourceVersion, { confirm: 'APPLY' });
+  assert.equal(applied.r.status, 200, JSON.stringify(applied.j));
+  assert.deepEqual(applied.j.data.result, { deleted: taskId });
+  assert.ok(!(impReadJson('tasks.json') ?? []).some((t) => t.id === taskId));
+  assert.ok(!(await req('/api/v1/tasks')).j.data.tasks.some((t) => t.id === taskId));
+  assert.ok((impReadJson('task-runs.json') ?? []).some((r) => r.taskId === taskId), '历史保留');
+  assert.ok(!/adminPasswordHash/.test(JSON.stringify(applied.j)));
+  console.log('[AC-004-TD] result={deleted:id}，tasks.json/GET 移除，task-runs 保留');
+});
+
+test('IMP-004a AC-004-BC backup.create 成功响应契约与持久化', async () => {
+  const csrf = await impCsrf();
+  const applied = await impSeedBackup(csrf, 'IMP-004a-004BC');
+  const rec = applied.result;
+  for (const k of ['id', 'name', 'at', 'path', 'bytes', 'files', 'status']) {
+    assert.ok(rec[k] !== undefined, `BackupRecord 缺字段 ${k}`);
+  }
+  assert.equal(rec.status, 'success');
+  const fileRec = (impReadJson('backups.json') ?? []).find((b) => b.id === rec.id);
+  assert.ok(fileRec && fileRec.path === rec.path, 'backups.json 与响应一致');
+  assert.ok(fs.existsSync(rec.path), '备份目录存在');
+  const getRec = (await req('/api/v1/backups')).j.data.backups.find((b) => b.id === rec.id);
+  assert.ok(getRec && getRec.name === rec.name, 'GET 与响应一致');
+  assert.ok(!/adminPasswordHash/.test(JSON.stringify(applied)));
+  console.log('[AC-004-BC] BackupRecord 字段齐全，backups.json/目录/GET 三证一致');
+});
+
+test('IMP-004a AC-004-BV backup.verify 成功响应契约与持久化', async () => {
+  const csrf = await impCsrf();
+  const seeded = await impSeedBackup(csrf, 'IMP-004a-004BV');
+  const backupId = seeded.result.id;
+  const c = await req(`/api/v1/backups/${backupId}/verify`, { method: 'POST' }, csrf);
+  const p = c.j.data;
+  const applied = await impApply(csrf, p.id, p.resourceVersion);
+  assert.equal(applied.r.status, 200, JSON.stringify(applied.j));
+  const row = applied.j.data.result;
+  for (const k of ['id', 'backupId', 'target', 'result', 'detail', 'at']) {
+    assert.ok(row[k] !== undefined, `校验行缺字段 ${k}`);
+  }
+  assert.equal(row.result, 'pass');
+  assert.ok((impReadJson('verifications.json') ?? []).some((v) => v.id === row.id));
+  assert.ok((await req('/api/v1/backups')).j.data.verifications.some((v) => v.id === row.id));
+  assert.ok(!/adminPasswordHash/.test(JSON.stringify(applied.j)));
+  console.log('[AC-004-BV] 校验行字段齐全，verifications.json 与 GET 一致');
+});
+
+function impDataSnapshot() {
+  return {
+    tasks: JSON.stringify(impReadJson('tasks.json')),
+    backups: JSON.stringify(impReadJson('backups.json')),
+    verifs: JSON.stringify(impReadJson('verifications.json')),
+    changes: impReadChanges().length,
+    audits: readAuditRows().length
+  };
+}
+const IMP_FIVE = [
+  ['POST', '/api/v1/tasks', { name: 'IMP-004a-SEC', action: 'checks', intervalMinutes: 60, enabled: true }],
+  ['PATCH', '/api/v1/tasks/T-imp004a', { enabled: false }],
+  ['DELETE', '/api/v1/tasks/T-imp004a', null],
+  ['POST', '/api/v1/backups', { name: 'IMP-004a-SEC' }],
+  ['POST', '/api/v1/backups/BK-imp004a/verify', null]
+];
+
+test('IMP-004a AC-SEC-001 五端点未认证 401 且零写入', async () => {
+  const before = impDataSnapshot();
+  for (const [method, url, body] of IMP_FIVE) {
+    const r = await impRaw(method, url, body);
+    assert.equal(r.r.status, 401, `${method} ${url} 应 401，实得 ${r.r.status}`);
+    assert.equal(r.j?.error?.code, 'FNBOX_UNAUTHORIZED');
+  }
+  const after = impDataSnapshot();
+  assert.deepEqual(after, before, '未认证不得产生任何数据/审计/账本写入');
+  console.log('[AC-SEC-001] 五端点未认证均 401 FNBOX_UNAUTHORIZED，快照零变化');
+});
+
+test('IMP-004a AC-SEC-002 五端点非管理员 403 且零写入', async () => {
+  const csrf = await impCsrf();
+  const before = impDataSnapshot();
+  const planCountBefore = (await req('/api/v1/plans')).j.data.length;
+  for (const [method, url, body] of IMP_FIVE) {
+    const r = await req(url, { method, headers: { 'x-trim-isadmin': '0' }, body: body ? JSON.stringify(body) : undefined }, csrf);
+    assert.equal(r.r.status, 403, `${method} ${url} 应 403，实得 ${r.r.status}`);
+    assert.equal(r.j?.error?.code, 'FNBOX_FORBIDDEN');
+  }
+  const after = impDataSnapshot();
+  assert.deepEqual(after, before, '非管理员不得产生写入');
+  const planCountAfter = (await req('/api/v1/plans')).j.data.length;
+  assert.equal(planCountAfter, planCountBefore, '非管理员不得创建计划');
+  console.log('[AC-SEC-002] 五端点非管理员均 403 FNBOX_FORBIDDEN，计划数与数据快照不变');
+});
+
+test('IMP-004a AC-SEC-003 五端点缺/错 CSRF 403 且零写入', async () => {
+  const csrf = await impCsrf();
+  const before = impDataSnapshot();
+  for (const [method, url, body] of IMP_FIVE) {
+    const missing = await req(url, { method, body: body ? JSON.stringify(body) : undefined }, '');
+    assert.equal(missing.r.status, 403, `${method} ${url} 缺 CSRF 应 403`);
+    assert.equal(missing.j?.error?.code, 'FNBOX_FORBIDDEN');
+    const wrong = await req(url, { method, body: body ? JSON.stringify(body) : undefined }, 'wrong-csrf-token');
+    assert.equal(wrong.r.status, 403, `${method} ${url} 错 CSRF 应 403`);
+    assert.equal(wrong.j?.error?.code, 'FNBOX_FORBIDDEN');
+  }
+  const after = impDataSnapshot();
+  assert.deepEqual(after, before, 'CSRF 失败不得产生写入');
+  console.log('[AC-SEC-003] 五端点缺/错 CSRF 均 403，审计与数据快照不变');
+});
+
+test('IMP-004a AC-SEC-004 五端点 resourceVersion 乐观锁与过期语义', async () => {
+  const csrf = await impCsrf();
+  const taskUp = await impSeedTask(csrf, { name: 'IMP-004a-SEC004-U' });
+  const taskDel = await impSeedTask(csrf, { name: 'IMP-004a-SEC004-D' });
+  const backup = await impSeedBackup(csrf, 'IMP-004a-SEC004-B');
+  const planUp = (await req(`/api/v1/tasks/${taskUp.result.id}`, { method: 'PATCH', body: JSON.stringify({ enabled: false }) }, csrf)).j.data;
+  const planDel = (await req(`/api/v1/tasks/${taskDel.result.id}`, { method: 'DELETE' }, csrf)).j.data;
+  const planVer = (await req(`/api/v1/backups/${backup.result.id}/verify`, { method: 'POST' }, csrf)).j.data;
+  // 错误版本 → 412，且无成功 plan.apply 审计/账本。
+  const staleUp = await impApply(csrf, planUp.id, 'stale');
+  const staleDel = await impApply(csrf, planDel.id, 'stale', { confirm: 'APPLY' });
+  const staleVer = await impApply(csrf, planVer.id, 'stale');
+  assert.equal(staleUp.r.status, 412);
+  assert.equal(staleDel.r.status, 412);
+  assert.equal(staleVer.r.status, 412);
+  const audits = readAuditRows();
+  for (const pid of [planUp.id, planDel.id, planVer.id]) {
+    assert.ok(!audits.some((a) => a.action === 'plan.apply' && a.detail?.planId === pid), `失败版本不得写成功 plan.apply：${pid}`);
+    assert.ok(!impReadChanges().some((c) => c.planId === pid), `失败版本不得写 change：${pid}`);
+  }
+  // 正确版本逐条 apply 成功（delete 带 APPLY）。
+  const okUp = await impApply(csrf, planUp.id, planUp.resourceVersion);
+  assert.equal(okUp.r.status, 200, JSON.stringify(okUp.j));
+  const okDel = await impApply(csrf, planDel.id, planDel.resourceVersion, { confirm: 'APPLY' });
+  assert.equal(okDel.r.status, 200, JSON.stringify(okDel.j));
+  const okVer = await impApply(csrf, planVer.id, planVer.resourceVersion);
+  assert.equal(okVer.r.status, 200, JSON.stringify(okVer.j));
+  console.log('[AC-SEC-004] 三动作错误版本 412 无副作用，正确版本逐条 apply 成功');
+});
+
+test('IMP-004a AC-SEC-005 红级确认词与黄/绿级免确认', async () => {
+  const csrf = await impCsrf();
+  // task.delete 红级：缺/错确认词一律拒绝，任务保留。
+  const delTask = await impSeedTask(csrf, { name: 'IMP-004a-SEC005-D' });
+  const delPlan = (await req(`/api/v1/tasks/${delTask.result.id}`, { method: 'DELETE' }, csrf)).j.data;
+  for (const confirm of [undefined, 'NO', 'YES', 'apply']) {
+    const r = await impApply(csrf, delPlan.id, delPlan.resourceVersion, confirm === undefined ? {} : { confirm });
+    assert.equal(r.r.status, 412, `confirm=${JSON.stringify(confirm)} 应 412`);
+    assert.ok((await req('/api/v1/tasks')).j.data.tasks.some((t) => t.id === delTask.result.id), '拒绝后任务仍在');
+  }
+  const okDel = await impApply(csrf, delPlan.id, delPlan.resourceVersion, { confirm: 'APPLY' });
+  assert.equal(okDel.r.status, 200, JSON.stringify(okDel.j));
+  // 黄级 task.create / task.update 与绿级 backup.verify、黄级 backup.create 免确认。
+  const tc = await impCreatePlan(csrf, '/api/v1/tasks', { name: 'IMP-004a-SEC005-TC', action: 'checks', intervalMinutes: 60, enabled: true });
+  assert.equal((await impApply(csrf, tc.j.data.id, tc.j.data.resourceVersion)).r.status, 200);
+  const upTask = await impSeedTask(csrf, { name: 'IMP-004a-SEC005-TU' });
+  const upPlan = (await req(`/api/v1/tasks/${upTask.result.id}`, { method: 'PATCH', body: JSON.stringify({ enabled: false }) }, csrf)).j.data;
+  assert.equal((await impApply(csrf, upPlan.id, upPlan.resourceVersion)).r.status, 200);
+  const bc = await impCreatePlan(csrf, '/api/v1/backups', { name: 'IMP-004a-SEC005-BC' });
+  assert.equal((await impApply(csrf, bc.j.data.id, bc.j.data.resourceVersion)).r.status, 200);
+  const bvBackup = await impSeedBackup(csrf, 'IMP-004a-SEC005-BV');
+  const bvPlan = (await req(`/api/v1/backups/${bvBackup.result.id}/verify`, { method: 'POST' }, csrf)).j.data;
+  assert.equal((await impApply(csrf, bvPlan.id, bvPlan.resourceVersion)).r.status, 200);
+  console.log('[AC-SEC-005] delete 缺/错确认 412 且保留，APPLY 成功；黄/绿动作免确认成功');
+});
+
+function impAssertAuditChain() {
+  const rows = readAuditRows();
+  assert.ok(rows.length > 0, '审计行非空');
+  // 全量 npm run test:integration 时，IMP-002 既有用例（tests/integration.test.mjs 约 :688）
+  // 会向审计 JSONL 注入一条合成 seed.marker 夹具（prevHash=GENESIS、hash 为测试自造），
+  // 用于审计导出/搜索测试；它不是产品 audit() 写入。这里对所有真实审计行严格校验哈希格式与
+  // 逐条衔接，仅豁免该测试夹具自身的 prevHash 链接；其后真实行的 prevHash 仍指向上一原始行 hash。
+  const isSeedFixture = (a) => a.action === 'seed.marker' && a.actor === 'seed-admin';
+  let prevRawHash = null;
+  for (let i = 0; i < rows.length; i += 1) {
+    const a = rows[i];
+    assert.match(String(a.hash), /^[0-9a-f]{64}$/, `第 ${i} 条审计 hash 应为 64hex`);
+    assert.ok(typeof a.prevHash === 'string' && a.prevHash.length > 0, `第 ${i} 条审计应有 prevHash`);
+    if (i === 0) {
+      assert.ok(a.prevHash === 'GENESIS' || /^0{64}$/.test(String(a.prevHash)), '首行 prevHash 应为创世标记');
+    } else if (!isSeedFixture(a)) {
+      assert.equal(a.prevHash, prevRawHash, `审计链断裂于 ${a.action}@${a.ts}`);
+    }
+    prevRawHash = a.hash;
+  }
+  return rows;
+}
+
+test('IMP-004a AC-SEC-006 五动作成功审计哈希链与失败不写成功审计', async () => {
+  const csrf = await impCsrf();
+  // 逐条成功 apply 五动作。
+  const tc = await impSeedTask(csrf, { name: 'IMP-004a-SEC006-TC' });
+  const tuTask = await impSeedTask(csrf, { name: 'IMP-004a-SEC006-TU' });
+  const tuPlan = (await req(`/api/v1/tasks/${tuTask.result.id}`, { method: 'PATCH', body: JSON.stringify({ enabled: false }) }, csrf)).j.data;
+  const tu = await impApply(csrf, tuPlan.id, tuPlan.resourceVersion);
+  assert.equal(tu.r.status, 200);
+  const tdTask = await impSeedTask(csrf, { name: 'IMP-004a-SEC006-TD' });
+  const tdPlan = (await req(`/api/v1/tasks/${tdTask.result.id}`, { method: 'DELETE' }, csrf)).j.data;
+  const td = await impApply(csrf, tdPlan.id, tdPlan.resourceVersion, { confirm: 'APPLY' });
+  assert.equal(td.r.status, 200);
+  const bc = await impSeedBackup(csrf, 'IMP-004a-SEC006-BC');
+  const bvPlan = (await req(`/api/v1/backups/${bc.result.id}/verify`, { method: 'POST' }, csrf)).j.data;
+  const bv = await impApply(csrf, bvPlan.id, bvPlan.resourceVersion);
+  assert.equal(bv.r.status, 200);
+  const rows = impAssertAuditChain();
+  for (const [kind, pid] of [
+    ['task.create', tc.id], ['task.update', tuPlan.id], ['task.delete', tdPlan.id],
+    ['backup.create', bc.id], ['backup.verify', bvPlan.id]
+  ]) {
+    const hit = rows.find((a) => a.action === 'plan.apply' && a.detail?.planId === pid && a.detail?.kind === kind);
+    assert.ok(hit, `缺少成功 plan.apply 审计：${kind} ${pid}`);
+    assert.equal(hit.actor, 'seven');
+  }
+  // 失败 apply（错误版本 412）不得写成功 plan.apply。
+  const failPlan = (await impCreatePlan(csrf, '/api/v1/tasks', { name: 'IMP-004a-SEC006-FAIL', action: 'checks', intervalMinutes: 60, enabled: true })).j.data;
+  const failApply = await impApply(csrf, failPlan.id, 'stale');
+  assert.equal(failApply.r.status, 412);
+  const rows2 = readAuditRows();
+  assert.ok(!rows2.some((a) => a.action === 'plan.apply' && a.detail?.planId === failPlan.id), '失败 apply 不得写成功 plan.apply 审计');
+  impAssertAuditChain();
+  console.log('[AC-SEC-006] 五动作 plan.apply 审计齐全且 actor=seven，哈希链连续；412 失败无成功审计');
+});
+
+test('IMP-004a AC-SEC-007 change 账本成功/失败字段与零绕过', async () => {
+  const csrf = await impCsrf();
+  // 成功路径写账本。
+  const tc = await impSeedTask(csrf, { name: 'IMP-004a-SEC007-TC' });
+  const tdTask = await impSeedTask(csrf, { name: 'IMP-004a-SEC007-TD' });
+  const tdPlan = (await req(`/api/v1/tasks/${tdTask.result.id}`, { method: 'DELETE' }, csrf)).j.data;
+  const td = await impApply(csrf, tdPlan.id, tdPlan.resourceVersion, { confirm: 'APPLY' });
+  assert.equal(td.r.status, 200);
+  const bc = await impSeedBackup(csrf, 'IMP-004a-SEC007-BC');
+  const bvPlan = (await req(`/api/v1/backups/${bc.result.id}/verify`, { method: 'POST' }, csrf)).j.data;
+  const bv = await impApply(csrf, bvPlan.id, bvPlan.resourceVersion);
+  assert.equal(bv.r.status, 200);
+  const changes = impReadChanges();
+  const byPlan = (pid) => changes.find((c) => c.planId === pid);
+  for (const pid of [tc.id, tdPlan.id, bc.id, bvPlan.id]) {
+    const row = byPlan(pid);
+    assert.ok(row, `成功 apply 缺 change 账本：${pid}`);
+    assert.ok(row.ts && row.actor === 'seven' && row.target && row.before !== undefined && row.after !== undefined, '账本字段不全');
+  }
+  assert.deepEqual(byPlan(tdPlan.id).after, { deleted: tdTask.result.id });
+  assert.ok(byPlan(bc.id).after && byPlan(bc.id).after.id === bc.result.id);
+  assert.ok(byPlan(bvPlan.id).after && byPlan(bvPlan.id).after.result === 'pass');
+  // 失败路径不写账本：412 版本不符。
+  const stalePlan = (await impCreatePlan(csrf, '/api/v1/tasks', { name: 'IMP-004a-SEC007-S', action: 'checks', intervalMinutes: 60, enabled: true })).j.data;
+  assert.equal((await impApply(csrf, stalePlan.id, 'stale')).r.status, 412);
+  assert.ok(!impReadChanges().some((c) => c.planId === stalePlan.id));
+  // 失败路径：非管理员 403（路由中间件，根本不进 applyPlan）。
+  const before403 = impReadChanges().length;
+  const r403 = await req('/api/v1/tasks', { method: 'POST', headers: { 'x-trim-isadmin': '0' }, body: JSON.stringify({ name: 'x', action: 'checks' }) }, csrf);
+  assert.equal(r403.r.status, 403);
+  assert.equal(impReadChanges().length, before403);
+  // 失败路径：delete 缺确认词 412。
+  const badDelTask = await impSeedTask(csrf, { name: 'IMP-004a-SEC007-DD' });
+  const badDelPlan = (await req(`/api/v1/tasks/${badDelTask.result.id}`, { method: 'DELETE' }, csrf)).j.data;
+  assert.equal((await impApply(csrf, badDelPlan.id, badDelPlan.resourceVersion)).r.status, 412);
+  assert.ok(!impReadChanges().some((c) => c.planId === badDelPlan.id));
+  // 失败路径：backup.create 域失败（故障注入）不写成功账本。
+  const backupsDir = path.join(tmp, 'var', 'backups');
+  fs.rmSync(backupsDir, { recursive: true, force: true });
+  fs.writeFileSync(backupsDir, 'imp-004a-fault');
+  let faultPid = null;
+  try {
+    const fp = (await impCreatePlan(csrf, '/api/v1/backups', { name: 'IMP-004a-SEC007-FAULT' })).j.data;
+    faultPid = fp.id;
+    const fa = await impApply(csrf, fp.id, fp.resourceVersion);
+    assert.equal(fa.r.status, 500);
+    assert.ok(!impReadChanges().some((c) => c.planId === faultPid), '域失败不得写成功 change 账本');
+  } finally {
+    fs.rmSync(backupsDir, { force: true });
+  }
+  console.log('[AC-SEC-007] 成功 apply 账本字段齐全；412/403/缺确认/域失败均无成功账本');
+});
+
+test('IMP-004a AC-SEC-008 Idempotency-Key 五端点幂等与重复 apply', async () => {
+  const csrf = await impCsrf();
+  // 通用 POST /api/v1/plans 同 key 两次返回同一 plan id。
+  const genericKey = `idem-generic-${Date.now()}`;
+  const genericBody = { kind: 'task.create', target: 'idem-generic', params: { name: 'IMP-004a-IDEM-G', action: 'checks', intervalMinutes: 60, enabled: true } };
+  const g1 = await req('/api/v1/plans', { method: 'POST', headers: { 'Idempotency-Key': genericKey }, body: JSON.stringify(genericBody) }, csrf);
+  const g2 = await req('/api/v1/plans', { method: 'POST', headers: { 'Idempotency-Key': genericKey }, body: JSON.stringify(genericBody) }, csrf);
+  assert.equal(g1.r.status, 200);
+  assert.equal(g2.r.status, 200);
+  assert.equal(g1.j.data.id, g2.j.data.id, '通用计划同 key 必须返回同一 plan id');
+  // 五路由透传 Idempotency-Key，同 key 两次同一 plan id。
+  const cases = [
+    ['POST', '/api/v1/tasks', { name: 'IMP-004a-IDEM-TC', action: 'checks', intervalMinutes: 60, enabled: true }],
+    ['PATCH', '/api/v1/tasks/T-idem', { enabled: false }],
+    ['DELETE', '/api/v1/tasks/T-idem', null],
+    ['POST', '/api/v1/backups', { name: 'IMP-004a-IDEM-BC' }],
+    ['POST', '/api/v1/backups/BK-idem/verify', null]
+  ];
+  for (const [method, url, body] of cases) {
+    const key = `idem-${method}-${url}-${Date.now()}`;
+    const opt = { method, headers: { 'Idempotency-Key': key }, body: body ? JSON.stringify(body) : undefined };
+    const r1 = await req(url, opt, csrf);
+    const r2 = await req(url, opt, csrf);
+    assert.equal(r1.r.status, 200, `${method} ${url} 首次应 200：${JSON.stringify(r1.j)}`);
+    assert.equal(r2.r.status, 200, `${method} ${url} 二次应 200`);
+    assert.equal(r1.j.data.id, r2.j.data.id, `${method} ${url} 同 key 必须同一 plan id`);
+  }
+  // 已 applied 计划重复 apply：200 且不重复落记录/审计/账本。
+  const seeded = await impSeedTask(csrf, { name: 'IMP-004a-IDEM-REAPPLY' });
+  const tasksBefore = (impReadJson('tasks.json') ?? []).length;
+  const auditsBefore = readAuditRows().length;
+  const changesBefore = impReadChanges().length;
+  const re = await impApply(csrf, seeded.id, seeded.resourceVersion);
+  assert.equal(re.r.status, 200);
+  assert.equal(re.j.data.state, 'applied');
+  assert.equal((impReadJson('tasks.json') ?? []).length, tasksBefore);
+  assert.equal(readAuditRows().length, auditsBefore, '重复 apply 不得重复写 plan.apply 审计');
+  assert.equal(impReadChanges().length, changesBefore, '重复 apply 不得重复写 change 账本');
+  console.log('[AC-SEC-008] 通用+五路由同 key 幂等同一 plan id；applied 重复 apply 无重复副作用');
+});
+
+test('IMP-004a AC-SEC-009 失败/降级诚实语义与 backup 故障注入', async () => {
+  const csrf = await impCsrf();
+  // 步骤1：task.create 域校验失败（空名称）→ 400，plan failed，无成功审计/账本。
+  const tc = (await impCreatePlan(csrf, '/api/v1/tasks', { name: '', action: 'checks', intervalMinutes: 60, enabled: true })).j.data;
+  const tcApply = await impApply(csrf, tc.id, tc.resourceVersion);
+  assert.equal(tcApply.r.status, 400);
+  assert.equal(tcApply.j.error.code, 'FNBOX_BAD_REQUEST');
+  const tcGet = await req(`/api/v1/plans/${tc.id}`);
+  assert.equal(tcGet.j.data.state, 'failed');
+  assert.ok(!(impReadJson('tasks.json') ?? []).some((t) => t.name === ''));
+  assert.ok(!readAuditRows().some((a) => a.action === 'plan.apply' && a.detail?.planId === tc.id));
+  assert.ok(!impReadChanges().some((c) => c.planId === tc.id));
+  // 步骤2：task.update / task.delete 目标不存在 → 404，plan failed。
+  const miss = `T-missing-${Date.now()}`;
+  const tu = (await req(`/api/v1/tasks/${miss}`, { method: 'PATCH', body: JSON.stringify({ enabled: false }) }, csrf)).j.data;
+  const tuApply = await impApply(csrf, tu.id, tu.resourceVersion);
+  assert.equal(tuApply.r.status, 404);
+  assert.equal((await req(`/api/v1/plans/${tu.id}`)).j.data.state, 'failed');
+  const td = (await req(`/api/v1/tasks/${miss}`, { method: 'DELETE' }, csrf)).j.data;
+  // delete 为红级：先带 APPLY 通过确认门，才会到达域内“任务不存在”检查并返回 404。
+  const tdApply = await impApply(csrf, td.id, td.resourceVersion, { confirm: 'APPLY' });
+  assert.equal(tdApply.r.status, 404);
+  assert.equal((await req(`/api/v1/plans/${td.id}`)).j.data.state, 'failed');
+  // 步骤3：backup.verify 备份记录缺失 → 404，verifications 不增。
+  const bvBefore = (impReadJson('verifications.json') ?? []).length;
+  const bv = (await req(`/api/v1/backups/BK-missing-${Date.now()}/verify`, { method: 'POST' }, csrf)).j.data;
+  const bvApply = await impApply(csrf, bv.id, bv.resourceVersion);
+  assert.equal(bvApply.r.status, 404);
+  assert.equal((await req(`/api/v1/plans/${bv.id}`)).j.data.state, 'failed');
+  assert.equal((impReadJson('verifications.json') ?? []).length, bvBefore);
+  // 步骤4：backup.create 故障注入（backups 目录被普通文件占位 → ENOTDIR）。
+  const backupsDir = path.join(tmp, 'var', 'backups');
+  fs.rmSync(backupsDir, { recursive: true, force: true });
+  fs.writeFileSync(backupsDir, 'imp-004a-fault');
+  const faultPid = `BK-fault-${Date.now()}`;
+  let faultPlanId = null;
+  try {
+    const fc = (await impCreatePlan(csrf, '/api/v1/backups', { name: 'IMP-004a-FAULT' })).j.data;
+    faultPlanId = fc.id;
+    const fa = await impApply(csrf, fc.id, fc.resourceVersion);
+    // apply 错误信封：ok=false、HTTP 500、error.code=FNBOX_INTERNAL、无 data 字段（fail() 结构）。
+    assert.equal(fa.r.status, 500);
+    assert.equal(fa.j.ok, false);
+    assert.equal(fa.j.error.code, 'FNBOX_INTERNAL');
+    assert.equal(fa.j.data, undefined, '错误信封不得带 data.state');
+    // 失败计划状态经 GET 回读断言（apply 响应体无 data）。
+    const fg = await req(`/api/v1/plans/${fc.id}`);
+    assert.equal(fg.r.status, 200);
+    assert.equal(fg.j.data.state, 'failed');
+    assert.ok(fg.j.data.error && fg.j.data.error.code === 'FNBOX_INTERNAL');
+    // 不写成功 change 账本 / 成功 plan.apply 审计。
+    assert.ok(!impReadChanges().some((c) => c.planId === fc.id));
+    assert.ok(!readAuditRows().some((a) => a.action === 'plan.apply' && a.detail?.planId === fc.id));
+    // 域内 failed 备份记录与 backup.create 失败审计保留。
+    const recs = impReadJson('backups.json') ?? [];
+    assert.ok(recs.some((r) => r.status === 'failed'), '域内 failed 备份记录保留');
+    assert.ok(readAuditRows().some((a) => a.action === 'backup.create' && a.detail?.status === 'failed'), 'backup.create 失败审计保留');
+    impAssertAuditChain();
+  } finally {
+    fs.rmSync(backupsDir, { force: true });
+  }
+  // 步骤5：backup.verify 业务 result='fail'（目录无可校验文件）但 apply 成功。
+  const badId = `BK-bad-${Date.now()}`;
+  const badDir = path.join(tmp, 'var', 'backups', badId);
+  fs.mkdirSync(badDir, { recursive: true });
+  fs.writeFileSync(path.join(badDir, 'readme.txt'), 'no-json');
+  const existingBackups = impReadJson('backups.json') ?? [];
+  impWriteJson('backups.json', [...existingBackups, { id: badId, name: 'bad', at: new Date().toISOString(), path: badDir, bytes: 0, files: 0, status: 'success' }]);
+  try {
+    const vc = (await req(`/api/v1/backups/${badId}/verify`, { method: 'POST' }, csrf)).j.data;
+    const va = await impApply(csrf, vc.id, vc.resourceVersion);
+    assert.equal(va.r.status, 200, JSON.stringify(va.j));
+    assert.equal(va.j.data.state, 'applied');
+    assert.equal(va.j.data.result.result, 'fail', '业务校验失败不得伪装成域异常');
+    assert.ok((impReadJson('verifications.json') ?? []).some((v) => v.backupId === badId && v.result === 'fail'));
+    assert.ok(readAuditRows().some((a) => a.action === 'plan.apply' && a.detail?.planId === vc.id));
+    assert.ok(impReadChanges().some((c) => c.planId === vc.id));
+  } finally {
+    fs.rmSync(badDir, { recursive: true, force: true });
+    const cur = impReadJson('backups.json') ?? [];
+    impWriteJson('backups.json', cur.filter((b) => b.id !== badId));
+  }
+  // 步骤6：故障注入可复现并已清理（backups 目录可重建）。
+  fs.mkdirSync(backupsDir, { recursive: true });
+  assert.ok(fs.existsSync(backupsDir) && fs.statSync(backupsDir).isDirectory());
+  console.log('[AC-SEC-009] 域失败 400/404/500 诚实信封+GET 回读 failed；backup 故障注入保留域记录/审计且哈希链连续；verify 业务 fail 但 apply 成功');
+});

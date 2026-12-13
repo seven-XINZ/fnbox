@@ -5,18 +5,24 @@ import ResticBackupPanel from './backups/ResticBackupPanel.vue';
 import { useUiStore } from '../stores/ui';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
 import {
-  createBackup,
-  createTask,
-  deleteTask,
+  applyBackupCreatePlan,
+  applyBackupVerifyPlan,
+  applyTaskCreatePlan,
+  applyTaskDeletePlan,
+  applyTaskUpdatePlan,
+  createBackupPlan,
+  createBackupVerifyPlan,
+  createTaskDeletePlan,
+  createTaskPlan,
+  createTaskUpdatePlan,
   fetchBackups,
   fetchTasks,
   runTask,
-  updateTask,
-  verifyBackup,
   type BackupRecord,
   type BackupVerification,
   type Task,
   type TaskAction,
+  type TaskPlan,
   type TaskRun
 } from '../api/tasks-backups';
 
@@ -41,6 +47,38 @@ const taskSaving = ref(false);
 const backupModalOpen = ref(false);
 const backupName = ref('');
 const backupSaving = ref(false);
+
+// IMP-004a：五动作统一“创建计划 → 预览 summary/impacts → 确认 → apply”两步流。
+interface PendingPlan {
+  plan: TaskPlan;
+  title: string;
+  confirmLabel: string;
+  danger: boolean;
+  apply: () => Promise<void>;
+}
+const planModalOpen = ref(false);
+const pendingPlan = ref<PendingPlan | null>(null);
+const planApplying = ref(false);
+
+function openPlanConfirm(plan: TaskPlan, opts: { title: string; confirmLabel: string; danger?: boolean; apply: () => Promise<void> }): void {
+  pendingPlan.value = { plan, title: opts.title, confirmLabel: opts.confirmLabel, danger: opts.danger ?? false, apply: opts.apply };
+  planModalOpen.value = true;
+}
+
+async function confirmPendingPlan(): Promise<void> {
+  const pending = pendingPlan.value;
+  if (!pending) return;
+  planApplying.value = true;
+  try {
+    await pending.apply();
+    planModalOpen.value = false;
+    pendingPlan.value = null;
+  } catch (e) {
+    ui.toast(e instanceof Error ? e.message : '计划执行失败', 'bad');
+  } finally {
+    planApplying.value = false;
+  }
+}
 
 const actionLabels: Record<TaskAction, string> = {
   checks: '健康体检',
@@ -123,14 +161,31 @@ async function submitTask(): Promise<void> {
   taskSaving.value = true;
   try {
     if (editingTask.value) {
-      await updateTask(editingTask.value.id, { ...taskForm.value, name });
-      ui.toast('任务已更新', 'ok');
+      const id = editingTask.value.id;
+      const plan = await createTaskUpdatePlan(id, { ...taskForm.value, name });
+      openPlanConfirm(plan, {
+        title: `确认更新任务「${name}」？`,
+        confirmLabel: '保存修改',
+        apply: async () => {
+          await applyTaskUpdatePlan(plan.id, plan.resourceVersion);
+          ui.toast('任务已更新', 'ok');
+          taskModalOpen.value = false;
+          await loadTasks();
+        }
+      });
     } else {
-      await createTask({ ...taskForm.value, name });
-      ui.toast('任务已创建', 'ok');
+      const plan = await createTaskPlan({ ...taskForm.value, name });
+      openPlanConfirm(plan, {
+        title: '确认创建计划任务？',
+        confirmLabel: '创建任务',
+        apply: async () => {
+          await applyTaskCreatePlan(plan.id, plan.resourceVersion);
+          ui.toast('任务已创建', 'ok');
+          taskModalOpen.value = false;
+          await loadTasks();
+        }
+      });
     }
-    taskModalOpen.value = false;
-    await loadTasks();
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '保存任务失败', 'bad');
   } finally {
@@ -140,9 +195,16 @@ async function submitTask(): Promise<void> {
 
 async function toggleTask(task: Task): Promise<void> {
   try {
-    await updateTask(task.id, { enabled: !task.enabled });
-    ui.toast(task.enabled ? '任务已停用' : '任务已启用', 'ok');
-    await loadTasks();
+    const plan = await createTaskUpdatePlan(task.id, { enabled: !task.enabled });
+    openPlanConfirm(plan, {
+      title: task.enabled ? `确认停用任务「${task.name}」？` : `确认启用任务「${task.name}」？`,
+      confirmLabel: task.enabled ? '停用' : '启用',
+      apply: async () => {
+        await applyTaskUpdatePlan(plan.id, plan.resourceVersion);
+        ui.toast(task.enabled ? '任务已停用' : '任务已启用', 'ok');
+        await loadTasks();
+      }
+    });
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '状态更新失败', 'bad');
   }
@@ -166,17 +228,19 @@ async function runTaskNow(task: Task): Promise<void> {
 }
 
 async function removeTask(task: Task): Promise<void> {
-  const confirmed = await ui.confirmAction({
-    title: `确认删除任务「${task.name}」？`,
-    detail: '删除后不会再按计划执行；历史运行记录保留在本地。',
-    tone: 'danger',
-    confirmLabel: '确认删除'
-  });
-  if (!confirmed) return;
   try {
-    await deleteTask(task.id);
-    ui.toast('任务已删除', 'ok');
-    await loadTasks();
+    const plan = await createTaskDeletePlan(task.id);
+    openPlanConfirm(plan, {
+      title: `确认删除任务「${task.name}」？`,
+      confirmLabel: '确认删除',
+      danger: true,
+      apply: async () => {
+        // 红级动作：apply 必须携带 APPLY 确认词（对象或位置参数等价写法，此处用位置参数）。
+        await applyTaskDeletePlan(plan.id, plan.resourceVersion, 'APPLY');
+        ui.toast('任务已删除', 'ok');
+        await loadTasks();
+      }
+    });
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '删除失败', 'bad');
   }
@@ -190,19 +254,20 @@ function openCreateBackup(): void {
 async function submitBackup(): Promise<void> {
   const name = backupName.value.trim();
   if (!name) return ui.toast('请填写备份名称', 'bad');
-  const confirmed = await ui.confirmAction({
-    title: '确认创建配置备份？',
-    detail: '会复制应用数据目录中的 JSON/JSONL 配置与审计索引，不包含媒体文件。',
-    tone: 'warn',
-    confirmLabel: '创建备份'
-  });
-  if (!confirmed) return;
   backupSaving.value = true;
   try {
-    const record = await createBackup(name);
-    ui.toast(record.status === 'success' ? `备份完成：${record.files} 个文件` : '备份失败', record.status === 'success' ? 'ok' : 'bad');
-    backupModalOpen.value = false;
-    await loadBackups();
+    const plan = await createBackupPlan(name);
+    openPlanConfirm(plan, {
+      title: '确认创建配置备份？',
+      confirmLabel: '创建备份',
+      apply: async () => {
+        const applied = await applyBackupCreatePlan(plan.id, plan.resourceVersion);
+        const record = applied.result as BackupRecord | undefined;
+        ui.toast(record?.status === 'success' ? `备份完成：${record.files} 个文件` : '备份已执行', 'ok');
+        backupModalOpen.value = false;
+        await loadBackups();
+      }
+    });
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '备份失败', 'bad');
   } finally {
@@ -212,9 +277,17 @@ async function submitBackup(): Promise<void> {
 
 async function verifyBackupNow(backup: BackupRecord): Promise<void> {
   try {
-    const result = await verifyBackup(backup.id);
-    ui.toast(result.result === 'pass' ? `校验通过：${result.detail}` : `校验失败：${result.detail}`, result.result === 'pass' ? 'ok' : 'bad');
-    await loadBackups();
+    const plan = await createBackupVerifyPlan(backup.id);
+    openPlanConfirm(plan, {
+      title: `确认校验备份「${backup.name}」？`,
+      confirmLabel: '开始校验',
+      apply: async () => {
+        const applied = await applyBackupVerifyPlan(plan.id, plan.resourceVersion);
+        const row = applied.result as BackupVerification | undefined;
+        ui.toast(row?.result === 'pass' ? `校验通过：${row.detail}` : `校验失败：${row?.detail ?? ''}`, row?.result === 'pass' ? 'ok' : 'bad');
+        await loadBackups();
+      }
+    });
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '校验失败', 'bad');
   }
@@ -373,6 +446,20 @@ onMounted(() => void load());
         <button class="btn primary" :disabled="backupSaving" @click="submitBackup">{{ backupSaving ? '备份中…' : '创建备份' }}</button>
       </div>
     </Modal>
+
+    <Modal :open="planModalOpen" :title="pendingPlan?.title ?? '确认执行计划'" width="520px" @close="planModalOpen = false">
+      <div v-if="pendingPlan" class="plan-preview">
+        <p class="plan-summary">{{ pendingPlan.plan.summary }}</p>
+        <ul class="plan-impacts">
+          <li v-for="(impact, index) in pendingPlan.plan.impacts" :key="index">{{ impact }}</li>
+        </ul>
+        <p class="muted small">风险等级：{{ pendingPlan.plan.risk }}；资源版本：{{ pendingPlan.plan.resourceVersion }}</p>
+        <div class="modal-actions">
+          <button class="btn ghost" @click="planModalOpen = false">取消</button>
+          <button class="btn primary" :class="{ danger: pendingPlan.danger }" :disabled="planApplying" @click="confirmPendingPlan">{{ planApplying ? '执行中…' : pendingPlan.confirmLabel }}</button>
+        </div>
+      </div>
+    </Modal>
   </section>
 </template>
 
@@ -404,6 +491,10 @@ onMounted(() => void load());
 .form-field input, .form-field select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .check-field { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text); margin-bottom: 12px; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.plan-preview { display: grid; gap: 12px; }
+.plan-summary { margin: 0; font-weight: 700; font-size: 14px; }
+.plan-impacts { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--text); font-size: 13px; line-height: 1.6; }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 
 
 .mobile-item { gap: 9px; padding: 13px 14px; border-bottom: 1px solid var(--line); }
