@@ -302,6 +302,79 @@
 - 本轮仍未写任何 `src/`、`web/`、`tests/` 实现代码，未运行实现测试套件（仅做矩阵机械校验与只读 git 核验）；未自签任何 AC 通过。
 - **C3 提交后停止，等待全新独立验收代理第 4 步复审**；复审通过前 A 不进入第 5 步。若复审仍有阻塞，A 仅继续修订本矩阵与报告第 1~3 节。
 
+### 3.9 B7 第4步复审（C3，2026-12-13）
+
+> 复审代理 B7（全新独立，只读）。复审对象 C3=`399de48`（父 `28ef6a9`）；`git show --stat 399de48` 确认 C3 仅改 `ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`，未触 `src/web/tests`。C3 为文档提交，C2 复跑基线（unit 119 / contract 8 / integration 31 / ui 29 / typecheck 0）在代码零改动下继续有效，本轮未重复运行实现套件。
+
+#### 3.9.1 机械与边界核对（通过）
+
+- 脚本解析：29 个数据行 = 13 功能 AC（AC-001 + AC-002-TC/TU/TD + AC-003-BC/BV + AC-004-TC/TU/TD/BC/BV + AC-005 + AC-006）+ 9 AC-SEC + 7 RG；每行恰 10 列、单元格内无 ASCII `|`；状态 29/29 为“未开始”、证据列全空；29 个验收日志路径唯一且与 ID 一一匹配，selfcheck 路径齐备；ID 无重复。
+- 命令与 `package.json` scripts 一致；新增 `tests/unit/imp-004a-web-plan-flow.test.mjs`（AC-005）与 `tests/unit/imp-004a-plan-convergence.test.mjs`（AC-006）均在 AC-001 白名单与 RG-001/RG-007 通配口径内。
+- 范围：004b 四组与 `tasks/run` 均在 AC-001 步骤4 零 diff 片段锁；无 IMP-005/006/007/008/011；无新依赖（package.json/package-lock.json 零 diff 约束）、无数据迁移、无安全核心改动（AC-SEC-006 仍锁 `src/core/store.ts` 零 diff）；C3 未 commit/push、未碰 NAS 与 `fnbox-v2-fpk-fix` worktree。
+
+#### 3.9.2 M7 闭环判定
+
+- **M7-01 已解决**：AC-005 重写为函数体/标识符级断言 (a)~(e)：五动作 create（`POST /api/v1/plans`）+ apply（`/api/v1/plans/.../apply`，POST）配对；TasksPage 五动作均调用对应 apply；task.delete 的 apply 调用片段匹配 `confirm\s*:\s*['"]APPLY['"]`；apply 前引用计划 `summary`/`impacts`；旧 URL POST/PATCH/DELETE 负向锁（GET 与 `/run` 豁免）；失败非 0 并打印缺失符号。新增 web-plan-flow 单测有独立命令/日志/状态。`build:web` 仅打包、`test:ui` 为静态体检、无浏览器 E2E 的口径在 AC-005 步骤4-5、RG-005、RG-006 明确。可行性与 `web/src/api/files.ts:53-65` 范式、`web/src/pages/TasksPage.vue:119-221` 现有调用面对应。
+- **M7-02 契约层已解决（残留读取通道见 M7b-01）**：AC-SEC-009 步骤4 固定 backup.create 域失败诚实契约（`ok=false`/HTTP 500/`FNBOX_INTERNAL`、plan `failed`、不写成功 change 账本、不写成功 plan.apply 审计、域内 failed 备份记录与 `backup.create` 审计保留、哈希链连续、故障注入 finally 清理）；AC-SEC-007 步骤3 与 AC-SEC-006 步骤4 已把该域失败纳入“失败不写成功账本/审计”；步骤5 明确 backup.verify 的 `result:'fail'` 属业务校验失败但 apply 成功（写成功 plan.apply/change），与域 IO 失败区分。
+- **M7-03 已解决**：AC-002 拆 TC/TU/TD、AC-003 拆 BC/BV、AC-004 拆 TC/TU/TD/BC/BV，每行独立 `--test-name-pattern` 过滤命令、退出码断言、唯一 acceptance 日志与独立状态列（机械校验通过）；AC-SEC-001~009 仍每条覆盖两域五端点，RG-001~007 七项命令与基线（119/8/31/29/0/0/158）未删弱。
+- **4 条建议全部落点可执行**：tasks/run 零 diff 锁入 AC-001 步骤4；五路由 Idempotency-Key 透传断言入 AC-SEC-008 步骤2；AC-006 步骤2 补 createPlan 正向断言；build:web 非类型验收口径入 AC-005/RG-005/RG-006。
+
+#### 3.9.3 总判：【阻塞】（仅余 2 处矩阵文本澄清；M7-01/02/03 与 4 条建议均已闭环）
+
+**M7b-01｜AC-SEC-009 步骤4(a)(b)：HTTP 500 错误响应与 `data.state='failed'` 读取通道自相矛盾**
+
+- 位置：AC-SEC-009 步骤4(a) 要求 apply 响应 `j.ok===false`、HTTP 500、`error.code='FNBOX_INTERNAL'`；(b) 要求“计划持久化 `data.state='failed'`”；该行动证据列亦把 `data.state` 与 status/error.code 并列为响应断言。
+- 问题：通用 apply 路由 `src/server.ts:822-823` 为 `ok(res, await applyPlan(...))`，applyPlan 抛错后由 `handle(...).catch(fail)` 处理，而 `fail()`（`src/server.ts:79`）只发送 `{ ok:false, error:e.toJSON() }`，**错误信封不含 `data`**。因此 500 响应体上的 `j.data.state` 为 `undefined`；若 (a) 与 (b) 都指 apply HTTP 响应体则不可同时满足。“持久化”本应经回读验证，但矩阵未指定通道，B8 第 6 步可能产生判定争议。
+- 违反条款：`AI_AGENT.md` §3.2（机器可判定/命令可复现）、§3.5（证据明确）、§5.3（验收断言不明确必须判阻塞）。
+- 修改建议（仅改矩阵文本，不降级、不改 errors.ts 核心映射）：在 AC-SEC-009 步骤4 明确——apply 响应为错误信封（`ok:false`/`error.code`，无 `data`）；applyPlan 在 backup.create 域失败分支先 `p.state='failed'; p.result=result; persist()` 再抛 `AppError('FNBOX_INTERNAL')`（plans.ts 白名单内），失败计划经 `GET /api/v1/plans/:id`（或读 `plans.json`）断言 `data.state='failed'`；(c)(d)(e)(f) 的账本/审计/哈希链/清理断言保持不变。若 A 第 5 步改用既有 4xx 码路线，须按矩阵括号要求先在报告第 1 节锁定状态码，并同样指定失败计划的回读通道。
+
+**M7b-02｜AC-002-TU/TD、AC-003-BV、AC-004-TC/TU/TD/BC/BV 前置条件：独立过滤运行下跨 AC 数据不共享，须明确自包含自播种**
+
+- 位置：AC-003-BV 前置“先经 AC-003-BC 成功路径准备一个合法备份”；AC-004-TC/TU/TD/BC/BV 前置“AC-002-*/AC-003-* 用例可复用夹具与已建数据”；结合矩阵第 8 行“分别过滤运行、分别取证、分别判定”。
+- 问题：B8 按每行独立命令 `node --test --test-name-pattern="IMP-004a <ID>" tests/integration.test.mjs` 运行时，每次是独立 node 进程；`test.before`（`tests/integration.test.mjs:28-39`）按 `process.pid` 建 `/tmp/fnbox-it-<pid>` 并在 `test.after` 清理，非匹配 `test()` 不执行。故 AC-004-* 无法复用另一过滤进程中 AC-002-*/AC-003-* 已建数据，AC-003-BV 单独过滤运行时 AC-003-BC 用例也不执行；若测试依赖跨用例残留数据，B8 逐 ID 命令会失败，违背“每条独立可复现”。
+- 违反条款：`AI_AGENT.md` §3.2（命令可复现）、§3.3（每条验收独立）、§4 第 4 步（证据/覆盖明确）。
+- 修改建议（仅澄清，不降低断言）：在矩阵第 8 行或相关 AC 前置条件明确——每个被 `--test-name-pattern` 单独过滤的集成用例必须自包含：测试体内自行经 createPlan+apply（或直接写 tmp 夹具）准备所需任务/备份/校验数据并在 finally 清理，不得依赖另一 AC 过滤进程的残留；`npm run test:integration` 全量运行时可复用同进程夹具，但 B8 逐 ID 过滤命令必须各自 EXIT=0。
+
+#### 3.9.4 非阻塞实施备注（不影响本次判定，供 A 第 5 步参考）
+
+1. AC-005 步骤2(b) 正则 `confirm\s*:\s*['"]APPLY['"]` 要求 task.delete 的 apply 调用片段含对象字面量 `confirm:'APPLY'`；而 `web/src/api/files.ts:60` 范式是位置参数 `applyFilePlan(id, rv, confirm)`。A 设计 tasks-backups.ts 的 apply 签名与 TasksPage 调用时，须让 delete 调用点出现 `confirm:` 标记（如对象参数），否则静态断言会失败；五动作 create/apply 配对与 URL/method 断言同理需与最终签名一致。
+2. AC-002-TD 步骤5 的 task-runs.json 历史保留为“若夹具可造”的条件断言，建议 A 在测试内自行造一条 run 记录以稳定覆盖 deleteTask 无级联（`src/domain/tasks.ts:35-37`）。
+3. 本轮 C3 未改 src/web/tests，C2 基线复跑结果继续有效；第 5 步实施后 RG-001~007 与新增用例计数由 B8 第 6 步独立重跑回填。
+
+#### 3.9.5 下一步指令
+
+**矩阵总判【阻塞】（M7b-01、M7b-02 为 C3.1 文本澄清；M7-01/02/03 与 4 条建议均已闭环）。A 不得进入第 5 步实施**；仅可继续修订 `ACCEPTANCE.md` 矩阵与 `ACCEPTANCE_REPORT.md` 第 1~3 节，修订后重新提交全新独立验收代理第 4 步复审。B7 本轮未改 ACCEPTANCE.md 状态列（29 行保持“未开始”）、未改任何源码/测试/验收预期、未 commit/push、未碰 NAS 与 `fnbox-v2-fpk-fix` worktree。
+
+### 3.10 A. C3.1 修订说明（实施代理，2026-12-13）
+
+> 本轮为 B7 第 4 步复审（§3.9，C3=`399de48`）后的 C3.1 文本澄清，**仅改 `ACCEPTANCE.md` 与本报告第 1~3 节**；未进入第 5 步、未写 src/web/tests 实现代码、未自签通过、未 push。B7 §3.9 原文（§3.9.1~3.9.5）原样保留，未删改其结论。矩阵行数不变：仍 29 个数据行（13 功能 AC + 9 AC-SEC + 7 RG），每行 10 列、单元格无 ASCII 竖线、状态全“未开始”、证据列全空、29 条 acceptance 日志路径唯一。
+
+#### 3.10.1 M7b-01 落点：失败计划 HTTP 错误信封与回读契约（AC-SEC-009 步骤4(a)(b)、证据列、§二最小补强）
+
+- 取证（只读，未改码）：通用 apply 路由 `src/server.ts:822-823` 成功走 `ok(res, await applyPlan(...))`（`{ok:true,data:Plan}`）；applyPlan 抛错由 `src/server.ts:1244` 的 `handle(...).catch((e) => fail(res, asAppError(e)))` 处理；`fail()`（`src/server.ts:79`）只发 `{ok:false,error:e.toJSON()}`，`AppError.toJSON()`（`src/core/errors.ts:26-28`）字段为 `code/message/hint/retriable`，**错误信封无 `data`**。故原 (b) 在 apply HTTP 响应体断言 `data.state='failed'` 不成立，已删除该响应体断言。
+- 修订后契约（AC-SEC-009 步骤4）：
+  1. (a) apply HTTP 响应按错误信封断言：`j.ok===false`、HTTP 500、`j.error.code==='FNBOX_INTERNAL'`、`j.error.message` 非空、`j.data===undefined`（无 data）；错误字段名以 `error.toJSON()` 实际结构为准，不臆造 `data`。
+  2. (b) 失败计划状态改为**回读断言**：apply 抛错后用管理员会话 `GET /api/v1/plans/:id`（`src/server.ts:821`，成功信封 `{ok:true,data:Plan}`）或直接读 `tmp/var/plans.json`，断言 `data.state==='failed'`。
+  3. (c)~(f) 保持不变：不写成功 change 账本（planId 无 change 行、apply 前后行数相等）、不写成功 `plan.apply` 审计（成功 plan.apply 计数前后相等）、域内 `backup.create` 审计行与 `backups.json` 的 `status:'failed'` 记录保留为失败证据、失败审计若追加须经既有 `audit()` 机制并显式标记 failed 且不计入成功 plan.apply/成功账本、失败后哈希链连续、故障注入 finally 清理。
+- 第 5 步允许的最小补强（本域写路径收敛范围内，不新增依赖、不碰 `src/core/store.ts` 审计格式、identity、fs-safe 与受控通道）：现 `applyPlan`（`src/domain/plans.ts:353-356`）仅在成功路径无条件 `p.state='applied'; p.result=result; persist(); change(); audit(); return p`；域函数抛错会直接越过 :353（计划停留内存态、不 persist），而 backup.create 域失败（`result.status==='failed'` 且不抛错，`src/domain/backups.ts:34-38`）会被误置 applied。第 5 步须在 plans.ts 域执行分支（约 :284-293）捕获 backup.create 的 `status:'failed'` 结果与域函数抛错：先 `p.state='failed'; p.result=result; persist()`（可加可选 `error` 字段；`Plan.state` 联合类型已含 `'failed'`，`src/domain/plans.ts:13`，plans.json 为 JSON 无数据迁移），再抛 `AppError('FNBOX_INTERNAL', ...)` 由 `fail()` 发 500 错误信封。对应集成测试断言即 AC-SEC-009 步骤4(a)(b)(c)(d)(e)(f)。若第 5 步改用既有 4xx 码路线，须先在报告第 1 节锁定状态码并同样指定失败计划回读通道（矩阵 (a) 已保留该括号要求）。
+
+#### 3.10.2 M7b-02 落点：过滤运行用例自包含（矩阵抬头全局约定 + 点名行前置条件）
+
+- 矩阵抬头新增“C3.1 过滤运行自包含约定（M7b-02）”：`--test-name-pattern` 每次为独立 node 进程；`test.before`（`tests/integration.test.mjs:28-39`）按 `process.pid` 建隔离 tmp 与端口（18700+pid%100）、`test.after` 杀进程并 `fs.rmSync` 清理；非匹配 `test()` 不执行，跨 AC 已建数据不共享；每个过滤用例须在测试体内自播种（自行 createPlan+apply 或直接写 tmp 夹具）并在 finally 清理，不得依赖另一过滤进程残留；全量 `npm run test:integration` 可复用同进程夹具，但 B8 逐 ID 过滤命令必须各自 EXIT=0；测试名与 `--test-name-pattern` 过滤命令一一对应、日志路径唯一。
+- 点名行前置条件已逐行改为自包含：AC-002-TU、AC-002-TD、AC-003-BV、AC-004-TC/TU/TD/BC/BV；并同步强化 AC-SEC-004/005/006/007/009（AC-SEC-006/007 原“完成 AC-002-*/AC-003-* 成功 apply”“同 AC-SEC-006”等跨 AC 依赖，改为测试体内自行成功 apply、自行做 backup.create 故障注入）。AC-002-TC、AC-003-BC、AC-SEC-001/002/003/008 本就只依赖夹具与自身请求，抬头全局约定同样覆盖。
+
+#### 3.10.3 三条非阻塞实施备注处置
+
+1. **AC-005 静态正则不绑死单一语法（采纳，落 AC-005 步骤2(b)）**：改为允许对象参数写法（`confirm:'APPLY'`，正则 `confirm\s*:\s*['"]APPLY['"]`）**或**位置参数等价写法（如 `applyXxxPlan(id, rv, 'APPLY')`，在 delete 调用片段内匹配位置实参 `['"]APPLY['"]`），并注明静态断言须与最终真实调用风格对齐（参照 `web/src/api/files.ts:60` 位置参数范式），避免把实现绑死到对象字面量。
+2. **AC-002-TD 测试内自造 run/task 记录（采纳，落 AC-002-TD 前置条件与步骤5）**：前置改为测试体内自行 createPlan+apply 播种任务并自行写一条 task-runs 历史（或经 runTask 产生）；步骤5 由“若存在 `tmp/var/task-runs.json` 则断言”改为“断言测试自造的 `tmp/var/task-runs.json` 中该任务运行历史在删除后保留（deleteTask 无级联，`src/domain/tasks.ts:35-37`），finally 清理自造数据”，稳定覆盖无级联。
+3. **基线计数仅参考、B8 第 6 步重跑回填（采纳，落矩阵第三节粒度说明与本说明）**：119/8/31/29/0/0/158 为 C2/C3 只读复跑参考（B7 §3.1/§3.9），第 5 步实施后由 B8 第 6 步独立重跑回填实际增量，未重跑计数不得作为通过证据；本报告不把基线计数当作通过结论。
+
+#### 3.10.4 边界与提交
+
+- 本轮仅显式 `git add ACCEPTANCE.md ACCEPTANCE_REPORT.md` 提交 C3.1；未 add png/log/dist/node_modules，未 push，未碰 NAS 与 `fnbox-v2-fpk-fix` worktree。
+- 矩阵机械自检：29 数据行 ×10 列、单元格无 ASCII 竖线、状态 29/29 为“未开始”、证据列全空、29 条 acceptance 日志与 ID 一一对应且唯一；ID 无重复（13 功能 AC + 9 AC-SEC + 7 RG）。
+- 仍不进入第 5 步；C3.1 提交后停止，等待 B7 对 C3.1 复审。
+
 ## 4. 第 6 步独立验收报告（待 B7 第 6 步填写）
 
 > 本轮（C2）不写本节。第 5 步实施自检置“待验收”后，由全新 B7 逐条运行 `ACCEPTANCE.md` 命令、记录退出码/关键输出/日志路径，对每条判 通过/失败/阻塞，回填 `ACCEPTANCE.md` 第 9/10 列并在本节输出独立报告、回归结果、失败/阻塞与冻结建议。
