@@ -49,5 +49,5 @@ export const MIGRATED_PAGE_IDS = new Set<string>([
   'media', 'medialib', 'files',
   'storage', 'shares', 'network', 'monitor', 'map', 'logs',
   'users', 'security', 'guard', 'firewall', 'audit', 'access',
-  'terminal', 'hardware', 'settings'
+  'terminal', 'hardware', 'credentials', 'settings'
 ]);

@@ -5,6 +5,7 @@ import { dataPath, readJson, writeJson, audit, change } from '../core/store.js';
 import { probe, clearCapabilityCache } from '../core/capabilities.js';
 import { docker } from '../adapters/t3.js';
 import { getSettings, saveSettings, publicSettings, Settings } from '../core/settings.js';
+import { migrateAiCredentials, upsertCredential } from './credentials.js';
 import { hashPassword, verifyPassword } from '../core/password.js';
 import { t1 } from '../adapters/t1.js';
 import { safePath, movePath, copyPath } from '../core/fs-safe.js';
@@ -236,20 +237,23 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
     if (raw.density === 'comfortable' || raw.density === 'compact') patch.density = raw.density;
     if (raw.accessMode === 'gateway' || raw.accessMode === 'port') patch.accessMode = raw.accessMode;
     if (typeof raw.port === 'number' && raw.port >= 1024 && raw.port <= 65535) patch.port = raw.port;
+    migrateAiCredentials(input.actor);
     const curAi = getSettings().ai;
-    const ai: Settings['ai'] = { ...curAi, fallback: { ...curAi.fallback } };
+    const ai: Settings['ai'] = { ...curAi, apiKey: '', fallback: { ...curAi.fallback, apiKey: '' } };
+    let primaryCredentialSecret = '';
+    let fallbackCredentialSecret = '';
     if (typeof raw.aiProvider === 'string' && ['none','local','openai-compatible'].includes(raw.aiProvider)) ai.provider = raw.aiProvider as typeof ai.provider;
     if (typeof raw.aiName === 'string') ai.name = raw.aiName.trim().slice(0, 80);
     if (typeof raw.aiBaseUrl === 'string') ai.baseUrl = raw.aiBaseUrl.trim().slice(0, 500);
     if (typeof raw.aiModel === 'string') ai.model = raw.aiModel.trim().slice(0, 120);
-    if (typeof raw.aiApiKey === 'string' && raw.aiApiKey && !raw.aiApiKey.includes('•')) ai.apiKey = raw.aiApiKey.trim().slice(0, 500);
+    if (typeof raw.aiApiKey === 'string' && raw.aiApiKey && !raw.aiApiKey.includes('•')) primaryCredentialSecret = raw.aiApiKey.trim().slice(0, 500);
     if (raw.aiEnabled !== undefined) ai.enabled = raw.aiEnabled === true || raw.aiEnabled === 'true' || raw.aiEnabled === 'on';
     const fb = ai.fallback;
     if (raw.fallbackEnabled !== undefined) fb.enabled = raw.fallbackEnabled === true || raw.fallbackEnabled === 'true' || raw.fallbackEnabled === 'on';
     if (typeof raw.fallbackName === 'string') fb.name = raw.fallbackName.trim().slice(0, 80);
     if (typeof raw.fallbackBaseUrl === 'string') fb.baseUrl = raw.fallbackBaseUrl.trim().slice(0, 500);
     if (typeof raw.fallbackModel === 'string') fb.model = raw.fallbackModel.trim().slice(0, 120);
-    if (typeof raw.fallbackApiKey === 'string' && raw.fallbackApiKey && !raw.fallbackApiKey.includes('•')) fb.apiKey = raw.fallbackApiKey.trim().slice(0, 500);
+    if (typeof raw.fallbackApiKey === 'string' && raw.fallbackApiKey && !raw.fallbackApiKey.includes('•')) fallbackCredentialSecret = raw.fallbackApiKey.trim().slice(0, 500);
     patch.ai = ai;
     if (raw.metricsDays !== undefined) patch.retention = { ...getSettings().retention, metricsDays: Math.max(1, Math.min(365, Number(raw.metricsDays) || 7)) };
     if (raw.auditDays !== undefined) patch.retention = { ...getSettings().retention, auditDays: Math.max(1, Math.min(3650, Number(raw.auditDays) || 30)) };
@@ -272,6 +276,12 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
     if (typeof raw.t5Endpoint === 'string' || raw.t5Tier !== undefined) helperT5(raw, patch);
     result = publicSettings();
     saveSettings(patch);
+    if (primaryCredentialSecret) {
+      upsertCredential({ id: 'ai-primary', kind: 'ai-primary', label: ai.name || 'AI 主模型', secret: primaryCredentialSecret }, input.actor);
+    }
+    if (fallbackCredentialSecret) {
+      upsertCredential({ id: 'ai-fallback', kind: 'ai-fallback', label: fb.name || 'AI 备用模型', secret: fallbackCredentialSecret }, input.actor);
+    }
     clearCapabilityCache();
     result = publicSettings();
   } else if (p.kind.startsWith('alerts.rule.')) {

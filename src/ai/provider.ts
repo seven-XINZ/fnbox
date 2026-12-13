@@ -3,6 +3,7 @@ import dns from 'node:dns/promises';
 import https from 'node:https';
 import { URL } from 'node:url';
 import { getSettings } from '../core/settings.js';
+import { resolveAiCredential } from '../domain/credentials.js';
 import { AppError } from '../core/errors.js';
 
 export interface AiMessage { role: 'system' | 'user' | 'assistant'; content: string }
@@ -82,7 +83,7 @@ export async function ask(messages: AiMessage[], evidence: Array<{ type: string;
     const r = await postJson(`${base}/api/chat`, { model: s.ai.model || 'qwen2.5:7b', stream: false, messages: input }, {}) as { message?: { content?: string } };
     return { answer: r.message?.content ?? '模型未返回内容', model: s.ai.model, evidence, provider: 'local' };
   }
-  const primary: AiEndpoint = { name: s.ai.name || '主模型', baseUrl: s.ai.baseUrl, model: s.ai.model, apiKey: s.ai.apiKey, local: loopbackBase(s.ai.baseUrl) };
+  const primary: AiEndpoint = { name: s.ai.name || '主模型', baseUrl: s.ai.baseUrl, model: s.ai.model, apiKey: resolveAiCredential('primary'), local: loopbackBase(s.ai.baseUrl) };
   try {
     const r = await callOpenAi(primary, input);
     return { ...r, evidence };
@@ -91,7 +92,7 @@ export async function ask(messages: AiMessage[], evidence: Array<{ type: string;
     const fb = s.ai.fallback;
     if (!fb.enabled || !fb.baseUrl || !fb.model) throw new AppError('FNBOX_CAPABILITY', `主模型不可用：${first}`, '修正主模型，或启用备用模型');
     try {
-      const r = await callOpenAi({ name: fb.name || '备用模型', baseUrl: fb.baseUrl, model: fb.model, apiKey: fb.apiKey, local: loopbackBase(fb.baseUrl) }, input);
+      const r = await callOpenAi({ name: fb.name || '备用模型', baseUrl: fb.baseUrl, model: fb.model, apiKey: resolveAiCredential('fallback'), local: loopbackBase(fb.baseUrl) }, input);
       return { ...r, evidence };
     } catch (err2) {
       const second = err2 instanceof AppError ? `${err2.message}（${err2.hint}）` : String(err2);

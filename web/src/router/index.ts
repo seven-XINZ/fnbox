@@ -37,6 +37,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/automate', name: 'automate', component: () => import('../pages/TasksPage.vue'), props: { initialTab: 'tasks' }, meta: { title: '自动化编排', group: 'AI' } },
   { path: '/terminal', name: 'terminal', component: () => import('../pages/TerminalPage.vue'), meta: { title: '终端', group: '系统与设置' } },
   { path: '/settings', name: 'settings', component: () => import('../pages/SettingsPage.vue'), meta: { title: '外观与主题', group: '系统与设置' } },
+  { path: '/credentials', name: 'credentials', component: () => import('../pages/CredentialsPage.vue'), meta: { title: '凭据中心', group: '系统与设置' } },
   ...dynamicRoutes,
   { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
 ];

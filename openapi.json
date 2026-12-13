@@ -693,6 +693,51 @@
           "apiKey": { "type": "string", "description": "管理员临时查看的明文 API Key，响应不缓存" }
         }
       },
+      "Credential": {
+        "type": "object",
+        "required": ["id", "kind", "label", "hasSecret", "masked", "createdAt", "updatedAt", "revealCount"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["ai-primary", "ai-fallback", "ssh", "media", "webhook", "channel", "other"] },
+          "label": { "type": "string" },
+          "username": { "type": "string" },
+          "hasSecret": { "type": "boolean" },
+          "masked": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "lastRevealedAt": { "type": ["string", "null"], "format": "date-time" },
+          "revealCount": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "CredentialInput": {
+        "type": "object",
+        "required": ["kind", "label"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["ai-primary", "ai-fallback", "ssh", "media", "webhook", "channel", "other"] },
+          "label": { "type": "string", "maxLength": 80 },
+          "username": { "type": "string", "maxLength": 120 },
+          "secret": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "CredentialReveal": {
+        "type": "object",
+        "required": ["id", "secret", "expiresInSec", "revealedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "secret": { "type": "string", "description": "管理员临时查看的明文，前端 30 秒后清除" },
+          "expiresInSec": { "type": "integer", "minimum": 1, "maximum": 300 },
+          "revealedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CredentialMigrationResult": {
+        "type": "object",
+        "required": ["migrated", "skipped"],
+        "properties": {
+          "migrated": { "type": "integer", "minimum": 0 },
+          "skipped": { "type": "integer", "minimum": 0 }
+        }
+      },
       "MediaLibraryConfig": {
         "type": "object",
         "required": ["schema", "downloadRoots", "libraryRoots", "tempRoots", "composeProject", "composeDir", "services", "catalog", "workflow"],
@@ -920,6 +965,44 @@
     }
   },
   "paths": {
+    "/api/v1/config/credentials": {
+      "get": {
+        "tags": ["credentials"],
+        "summary": "列出凭据元数据（不返回密文）",
+        "security": [{ "gateway": [] }],
+        "responses": { "200": { "description": "凭据列表" } }
+      },
+      "post": {
+        "tags": ["credentials"],
+        "summary": "新建或更新凭据（AES-256-GCM 加密）",
+        "security": [{ "gateway": [] }],
+        "responses": { "200": { "description": "保存后的凭据元数据" } }
+      }
+    },
+    "/api/v1/config/credentials/migrate-ai": {
+      "post": {
+        "tags": ["credentials"],
+        "summary": "将 settings.json 中的旧 AI Key 迁移到凭据密文库",
+        "security": [{ "gateway": [] }],
+        "responses": { "200": { "description": "迁移计数" } }
+      }
+    },
+    "/api/v1/config/credentials/{id}": {
+      "delete": {
+        "tags": ["credentials"],
+        "summary": "删除凭据",
+        "security": [{ "gateway": [] }],
+        "responses": { "200": { "description": "删除结果" } }
+      }
+    },
+    "/api/v1/config/credentials/{id}/reveal": {
+      "post": {
+        "tags": ["credentials"],
+        "summary": "管理员单条限时查看凭据明文并写审计",
+        "security": [{ "gateway": [] }],
+        "responses": { "200": { "description": "临时明文，响应不缓存" } }
+      }
+    },
     "/api/v1/media-library/status": {
       "get": {
         "tags": ["media-library"],

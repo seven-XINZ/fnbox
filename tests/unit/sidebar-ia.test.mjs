@@ -25,14 +25,14 @@ const migratedIds = extractQuotedIds(navigationSource, 'export const MIGRATED_PA
 const hiddenIds = extractQuotedIds(navigationSource, 'export const SIDEBAR_HIDDEN_IDS', ']);');
 
 test('侧边栏收纳重复、占位和高级入口，但不删除路由与导航契约', () => {
-  assert.equal(navIds.length, 35);
+  assert.equal(navIds.length, 36);
   assert.equal(hiddenIds.length, 11);
   assert.equal(new Set(hiddenIds).size, hiddenIds.length);
   for (const id of hiddenIds) {
     assert.ok(navIds.includes(id), `${id} 必须仍是后端导航页面`);
     assert.ok(migratedIds.includes(id), `${id} 必须保留 Vue 外壳/路由迁移集合`);
   }
-  assert.equal(navIds.filter((id) => !hiddenIds.includes(id)).length, 24);
+  assert.equal(navIds.filter((id) => !hiddenIds.includes(id)).length, 25);
 });
 
 test('AppShell 只渲染可见分组，命令面板继续搜索全部页面', () => {

@@ -17,6 +17,7 @@ import { disk as t2Disk, memory as t2Memory, load as t2Load, uptime as t2Uptime,
 import { docker, execContainer } from './adapters/t3.js';
 import { dataPath, readJson, writeJson, readJsonl, listJsonlFiles, audit } from './core/store.js';
 import { getSettings, publicSettings, saveSettings } from './core/settings.js';
+import { listCredentials, upsertCredential, deleteCredential, revealCredential, migrateAiCredentials } from './domain/credentials.js';
 import { verifyPassword } from './core/password.js';
 import { safePath, listDir } from './core/fs-safe.js';
 import { listTrash } from './domain/files.js';
@@ -1107,6 +1108,33 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     const rows = listJsonlFiles('audit').flatMap((f) => readJsonl<Record<string, unknown>>(dataPath('audit', f), 500));
     send(res, 200, { ok: true, data: rows }, { 'content-type': 'application/json; charset=utf-8' }); return;
   }
+  if (pathname === '/api/v1/config/credentials' && method === 'GET') {
+    requireAdmin(p);
+    ok(res, listCredentials());
+    return;
+  }
+  if (pathname === '/api/v1/config/credentials' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    ok(res, upsertCredential(b as unknown as Parameters<typeof upsertCredential>[0], p.username));
+    return;
+  }
+  if (pathname === '/api/v1/config/credentials/migrate-ai' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    ok(res, migrateAiCredentials(p.username));
+    return;
+  }
+  const credentialRevealMatch = pathname.match(/^\/api\/v1\/config\/credentials\/([^/]+)\/reveal$/);
+  if (credentialRevealMatch && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    ok(res, revealCredential(decodeURIComponent(credentialRevealMatch[1]!), p.username));
+    return;
+  }
+  const credentialMatch = pathname.match(/^\/api\/v1\/config\/credentials\/([^/]+)$/);
+  if (credentialMatch && method === 'DELETE') {
+    verifyCsrf(req, p); requireAdmin(p);
+    ok(res, deleteCredential(decodeURIComponent(credentialMatch[1]!), p.username));
+    return;
+  }
   if (pathname === '/api/v1/settings' && method === 'GET') { ok(res, publicSettings()); return; }
   if (pathname === '/api/v1/settings/theme' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
@@ -1285,6 +1313,7 @@ function attachWebSocket(server: http.Server, prefix: string): void {
 
 function start(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  migrateAiCredentials('system');
   void initIpdb();
   startCollector(METRICS_INTERVAL_MS);
   startTaskScheduler();

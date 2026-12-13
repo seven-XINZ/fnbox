@@ -36,7 +36,7 @@ export const PAGE_GROUPS: Array<{ name: string; pages: string[] }> = [
   { name: '媒体与文件', pages: ['media', 'medialib', 'files'] },
   { name: '基础设施', pages: ['storage', 'shares', 'network', 'monitor', 'map', 'logs'] },
   { name: '安全', pages: ['users', 'security', 'guard', 'firewall', 'audit', 'access'] },
-  { name: '系统与设置', pages: ['terminal', 'hardware', 'settings'] },
+  { name: '系统与设置', pages: ['terminal', 'hardware', 'credentials', 'settings'] },
 ];
 const TITLE: Record<string, string> = {
   dashboard: '仪表盘', alerts: '告警中心', guide: '体检与闭环', assistant: '对话助手', insight: '诊断与洞察',
@@ -44,7 +44,7 @@ const TITLE: Record<string, string> = {
   openapi: '开放能力', native: '原生能力', docker: 'Docker', sites: '站点管理', tasks: '计划任务', backups: '备份同步',
   media: '媒体中心', medialib: '媒体库', files: '文件管理', storage: '存储与硬盘', shares: '共享与协议',
   network: '网络', monitor: '系统监控', map: 'IP 访问地图', logs: '日志', users: '用户与权限', security: '安全态势',
-  guard: '防护名单', firewall: '宿主防火墙', audit: '审计', access: '接入与令牌', terminal: '终端', hardware: '系统与硬件', settings: '设置',
+  guard: '防护名单', firewall: '宿主防火墙', audit: '审计', access: '接入与令牌', terminal: '终端', hardware: '系统与硬件', credentials: '凭据中心', settings: '设置',
   databases: '数据库管理',
 };
 const CAP: Partial<Record<string, Array<keyof Capabilities>>> = {
@@ -936,6 +936,17 @@ async function pageBody(id: string, caps: Capabilities, uid: string, query: URLS
       { type: 'text', title: '电源、重启与更新边界', content: '本页只展示启动时间、运行时长、systemd 状态和最近重启/关机记录；不提供关机、重启、系统升级或电源策略写操作。系统更新、驱动与公告在飞牛原生入口处理。' }
     );
     return sections;
+  }
+  if (id === 'credentials') {
+    return [
+      { type: 'stats', title: '凭据安全', items: [
+        { label: '存储方式', value: 'AES-256-GCM', state: 'ok', hint: '密文保存在应用数据目录' },
+        { label: '查看权限', value: '管理员', state: 'ok', hint: 'CSRF + 审计 + 30 秒前端限时' },
+        { label: '明文落盘', value: '不允许', state: 'ok', hint: 'AI Key 迁移后从 settings.json 移除' },
+      ] },
+      { type: 'text', title: '凭据中心', content: '统一管理 AI 主备 Key、SSH、媒体、Webhook 与渠道凭据。列表只显示掩码；单条查看会写入审计并在 30 秒后自动隐藏，前端不持久化明文。' },
+      { type: 'actions', title: '进入管理', items: [{ label: '打开凭据中心', page: 'credentials', tone: 'primary' }] },
+    ];
   }
   if (id === 'settings') {
     const pub = publicSettings(); const ai = pub.ai as Settings['ai']; const roles = settings.roles;

@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import { PAGE_DEFS, PAGE_GROUPS } from '../app/server/dist/domain/pages.js';
 import { CHECK_DEFS } from '../app/server/dist/domain/checks.js';
 
-test('35 页、8 组且 id 唯一', () => {
-  assert.equal(PAGE_DEFS.length, 35);
+test('36 页、8 组且 id 唯一', () => {
+  assert.equal(PAGE_DEFS.length, 36);
   assert.equal(PAGE_GROUPS.length, 8);
-  assert.equal(new Set(PAGE_DEFS.map((p) => p.id)).size, 35);
-  const expected = ['dashboard','alerts','guide','assistant','insight','reports','automate','governance','appstore','apps','openapi','native','docker','databases','sites','tasks','backups','media','medialib','files','storage','shares','network','monitor','map','logs','users','security','guard','firewall','audit','access','terminal','hardware','settings'];
+  assert.equal(new Set(PAGE_DEFS.map((p) => p.id)).size, 36);
+  const expected = ['dashboard','alerts','guide','assistant','insight','reports','automate','governance','appstore','apps','openapi','native','docker','databases','sites','tasks','backups','media','medialib','files','storage','shares','network','monitor','map','logs','users','security','guard','firewall','audit','access','terminal','hardware','credentials','settings'];
   assert.deepEqual(PAGE_DEFS.map((p) => p.id).sort(), expected.sort());
 });
 test('10 域 46 项体检', () => {
@@ -205,4 +205,52 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
   assert.ok(hiddenBlock, '缺少 SIDEBAR_HIDDEN_IDS');
   assert.ok(!hiddenBlock[1].includes("'medialib'"), 'medialib 不应继续隐藏');
   assert.ok(!/id:\s*'medialib'/.test(navigation), 'medialib 必须使用显式 Vue 路由，不能再注册动态占位路由');
+});
+
+test('凭据中心：加密存储、管理员限时查看、审计与前端入口进入契约', () => {
+  const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
+  const expected = [
+    ['/api/v1/config/credentials', ['get', 'post']],
+    ['/api/v1/config/credentials/migrate-ai', ['post']],
+    ['/api/v1/config/credentials/{id}', ['delete']],
+    ['/api/v1/config/credentials/{id}/reveal', ['post']],
+  ];
+  for (const [path, methods] of expected) {
+    assert.ok(spec.paths[path], `缺少 OpenAPI 路径 ${path}`);
+    for (const method of methods) assert.ok(spec.paths[path][method], `缺少 ${method} ${path}`);
+  }
+  for (const schema of ['Credential', 'CredentialInput', 'CredentialReveal', 'CredentialMigrationResult']) {
+    assert.ok(spec.components.schemas[schema], `缺少 schema ${schema}`);
+  }
+
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const token of [
+    '/api/v1/config/credentials',
+    'credentialRevealMatch',
+    'credentialMatch',
+    'listCredentials',
+    'upsertCredential',
+    'revealCredential',
+    'migrateAiCredentials',
+  ]) assert.ok(server.includes(token), `服务端缺少凭据中心实现 ${token}`);
+
+  const domain = fs.readFileSync('src/domain/credentials.ts', 'utf8');
+  for (const token of ['seal(', 'openSealed(', 'audit(', 'expiresInSec: 30', 'resolveAiCredential', 'migrateAiCredentials']) {
+    assert.ok(domain.includes(token), `凭据领域层缺少 ${token}`);
+  }
+
+  const page = fs.readFileSync('web/src/pages/CredentialsPage.vue', 'utf8');
+  for (const token of ['凭据中心', 'AES-256-GCM', 'revealCredential', 'migrateAiCredentials', '30 秒']) {
+    assert.ok(page.includes(token), `凭据页面缺少 ${token}`);
+  }
+  const api = fs.readFileSync('web/src/api/credentials.ts', 'utf8');
+  for (const fn of ['listCredentials', 'saveCredential', 'deleteCredential', 'revealCredential', 'migrateAiCredentials']) {
+    assert.ok(api.includes(fn), `前端 API 缺少 ${fn}`);
+  }
+  const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
+  assert.ok(router.includes("path: '/credentials'") && router.includes('CredentialsPage.vue'));
+  const navigation = fs.readFileSync('web/src/config/navigation.ts', 'utf8');
+  assert.ok(navigation.includes("'credentials'"));
+  const settingsPage = fs.readFileSync('web/src/pages/SettingsPage.vue', 'utf8');
+  assert.ok(settingsPage.includes("to=\"/credentials\""));
 });

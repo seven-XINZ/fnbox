@@ -41,6 +41,15 @@ function copyTheme(): void {
 
     <section class="card">
       <div class="card-head">
+        <h2>凭据与密钥</h2>
+        <span class="muted">AES-256-GCM 加密、掩码展示、限时查看与审计</span>
+      </div>
+      <p class="help-text">AI 主备 Key、SSH、媒体、Webhook 与外部渠道凭据统一在凭据中心管理；列表不返回明文，查看动作写入审计。</p>
+      <router-link class="btn primary" to="/credentials">打开凭据中心</router-link>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
         <h2>仪表盘显示</h2>
         <span class="muted">问候语与天气可独立开关</span>
       </div>

@@ -49,9 +49,9 @@ test('未认证请求被拒绝', async () => {
   const r = await fetch(`${base}/api/v1/nav`);
   assert.equal(r.status, 401);
 });
-test('35 页导航与每页可渲染', async () => {
+test('36 页导航与每页可渲染', async () => {
   const { j } = await req('/api/v1/nav');
-  assert.equal(j.data.pages.length, 35);
+  assert.equal(j.data.pages.length, 36);
   for (const p of j.data.pages) {
     const { r, j: pg } = await req(`/api/v1/pages/${p.id}`);
     assert.equal(r.status, 200, p.id); assert.equal(pg.data.id, p.id); assert.ok(pg.data.sections.length >= 1, p.id);
