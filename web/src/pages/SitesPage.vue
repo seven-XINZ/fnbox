@@ -26,6 +26,7 @@ import {
   type SiteLogsResponse
 } from '../api/sites';
 import { parseSiteConfigSummary } from '../utils/siteConfig';
+import { fetchCertBundle, runCertAction, type ManagedCert } from '../api/certs';
 
 const store = useSitesStore();
 const ui = useUiStore();
@@ -65,6 +66,15 @@ const createPort = ref('80');
 const createUpstream = ref('http://127.0.0.1:8096');
 const createRoot = ref('/www/sites/new-site');
 const createTemplateConfig = ref('');
+const createCerts = ref<ManagedCert[]>([]);
+const createCertsLoading = ref(false);
+const createHttps = ref(false);
+const createCertMode = ref<'existing' | 'upload'>('existing');
+const createCertDomain = ref('');
+const createCertCert = ref('');
+const createCertKey = ref('');
+const createHttpsPort = ref('4444');
+const createProxyProtocol = ref(true);
 
 const accessOpen = ref(false);
 const accessLoading = ref(false);
@@ -90,6 +100,8 @@ const pagesNotFound = ref('');
 const currentRows = computed<SiteInfo[]>(() => tab.value === 'sites' ? store.sites : store.globals);
 const typeOptions = computed(() => [...new Set(currentRows.value.map((row) => row.type))]);
 const configSummary = computed(() => parseSiteConfigSummary(configContent.value));
+const createSelectedCert = computed(() => createCerts.value.find((cert) => cert.domain === createCertDomain.value) ?? null);
+const createTemplateOverridden = computed(() => Boolean(createTemplateConfig.value.trim()));
 
 const filtered = computed(() => {
   const keyword = query.value.trim().toLowerCase();
@@ -361,14 +373,56 @@ function openMenu(row: SiteInfo): void {
   menuOpen.value = true;
 }
 
+function detectCreatePort(ssl: boolean): string {
+  for (const row of store.sites) {
+    const segments = String(row.listen ?? '').split(/[;；]/);
+    for (const segment of segments) {
+      const match = segment.match(/(\d+)/);
+      if (!match) continue;
+      const isSsl = /\bssl\b/i.test(segment);
+      if (ssl === isSsl) return match[1];
+    }
+  }
+  return ssl ? '443' : '80';
+}
+
+function detectCreateProxyProtocol(): boolean {
+  return store.sites.some((row) => /proxy_protocol/i.test(String(row.listen ?? '')));
+}
+
+async function loadCreateCerts(): Promise<void> {
+  createCertsLoading.value = true;
+  try {
+    const bundle = await fetchCertBundle();
+    createCerts.value = bundle.certificates;
+    if (!createCertDomain.value && createCerts.value.length) {
+      createCertDomain.value = createCerts.value[0]!.domain;
+    }
+  } catch (error) {
+    createCerts.value = [];
+    ui.toast(error instanceof Error ? `证书列表加载失败：${error.message}` : '证书列表加载失败', 'bad');
+  } finally {
+    createCertsLoading.value = false;
+  }
+}
+
 function openCreate(): void {
   createOpen.value = true;
   createType.value = 'proxy';
   createDomain.value = '';
-  createPort.value = '80';
+  createPort.value = detectCreatePort(false);
   createUpstream.value = 'http://127.0.0.1:8096';
   createRoot.value = '/www/sites/new-site';
   createTemplateConfig.value = '';
+  createCerts.value = [];
+  createHttps.value = false;
+  createCertMode.value = 'existing';
+  createCertDomain.value = '';
+  createCertCert.value = '';
+  createCertKey.value = '';
+  createHttpsPort.value = detectCreatePort(true);
+  createProxyProtocol.value = detectCreateProxyProtocol();
+  void loadCreateCerts();
 }
 
 function applyTemplate(config: string): void {
@@ -376,40 +430,74 @@ function applyTemplate(config: string): void {
   createTemplateConfig.value = config;
 }
 
-function buildConfig(): { file: string; content: string } {
+function buildConfig(cert?: { certPath: string; keyPath: string }): { file: string; content: string } {
   const domain = createDomain.value.trim().toLowerCase();
   const base = domain.replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '') || 'site';
-  const port = Number(createPort.value) || 80;
+  const httpPort = Number(createPort.value) || 80;
+  const httpsPort = Number(createHttpsPort.value) || 443;
+  const ipv6 = store.sites.some((row) => /\[::\]/.test(String(row.listen ?? '')));
+  const useHttps = createHttps.value && Boolean(cert);
+  const samePort = useHttps && httpPort === httpsPort;
+  const listenLines = [`listen ${httpPort};`];
+  if (ipv6 && !samePort) listenLines.push(`listen [::]:${httpPort};`);
+  if (useHttps) {
+    const proxyProtocol = createProxyProtocol.value ? ' proxy_protocol' : '';
+    listenLines.push(`listen ${httpsPort} ssl${proxyProtocol};`);
+    if (ipv6) listenLines.push(`listen [::]:${httpsPort} ssl${proxyProtocol};`);
+  }
+  const realIp = useHttps && createProxyProtocol.value
+    ? 'set_real_ip_from 127.0.0.1;\n    real_ip_header proxy_protocol;\n'
+    : '';
+  const sslBlock = useHttps && cert
+    ? [
+        `ssl_certificate ${cert.certPath};`,
+        `ssl_certificate_key ${cert.keyPath};`,
+        'ssl_protocols TLSv1.3 TLSv1.2;',
+        'ssl_prefer_server_ciphers off;',
+        'ssl_session_cache shared:SSL:10m;',
+        'ssl_session_timeout 10m;'
+      ].join('\n    ')
+    : '';
+  const forwardedProto = useHttps ? 'https' : '$scheme';
+  const acmeLocation = `location ^~ /.well-known/acme-challenge/ {
+        allow all;
+        root /usr/share/nginx/html;
+    }
+`;
+
   if (createType.value === 'proxy') {
     let upstream = createUpstream.value.trim();
     if (!/^https?:\/\//i.test(upstream)) upstream = `http://${upstream}`;
     return {
       file: `${base}.conf`,
       content: `server {
-    listen ${port};
+    ${listenLines.join('\n    ')}
     server_name ${domain};
-
+    ${useHttps ? 'http2 on;\n    ' : ''}${realIp}${sslBlock ? `    ${sslBlock}\n` : ''}
+    ${acmeLocation}
     location / {
         proxy_pass ${upstream};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto ${forwardedProto};
     }
 }
 `
     };
   }
+
   const root = createRoot.value.trim() || `/www/sites/${base}`;
   return {
     file: `${base}.conf`,
     content: `server {
-    listen ${port};
+    ${listenLines.join('\n    ')}
     server_name ${domain};
+    ${useHttps ? 'http2 on;\n    ' : ''}${realIp}${sslBlock ? `    ${sslBlock}\n` : ''}
     root ${root};
     index index.html;
-
+    ${acmeLocation}
     location / {
         try_files $uri $uri/ /index.html;
     }
@@ -424,10 +512,45 @@ async function createSite(): Promise<void> {
     ui.toast('请输入合法域名，例如 app.example.com', 'bad');
     return;
   }
+  if (createHttps.value && createTemplateOverridden.value) {
+    ui.toast('高级模板已覆盖表单，请直接在模板中配置 SSL 证书', 'bad');
+    return;
+  }
+
+  let cert: { certPath: string; keyPath: string } | undefined;
+  if (createHttps.value) {
+    if (createCertMode.value === 'existing') {
+      const selected = createSelectedCert.value;
+      if (!selected) {
+        ui.toast('请选择已有证书，或切换到上传新证书', 'bad');
+        return;
+      }
+      cert = { certPath: selected.certPath, keyPath: selected.keyPath };
+    } else {
+      if (!createCertCert.value.includes('BEGIN CERTIFICATE') || !createCertKey.value.includes('PRIVATE KEY')) {
+        ui.toast('请粘贴完整证书链和私钥 PEM', 'bad');
+        return;
+      }
+      try {
+        const uploaded = await runCertAction('upload', {
+          domain,
+          altNames: '',
+          cert: createCertCert.value,
+          key: createCertKey.value
+        });
+        cert = { certPath: String(uploaded.certPath ?? ''), keyPath: String(uploaded.keyPath ?? '') };
+        if (!cert.certPath || !cert.keyPath) throw new Error('证书安装返回缺少路径');
+      } catch (error) {
+        ui.toast(error instanceof Error ? error.message : '证书上传失败', 'bad');
+        return;
+      }
+    }
+  }
+
   const base = domain.replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '') || 'site';
   const generated = createTemplateConfig.value.trim()
     ? { file: `${base}.conf`, content: createTemplateConfig.value.trim() }
-    : buildConfig();
+    : buildConfig(cert);
   const exists = [...store.sites, ...store.globals].some((row) => row.file === generated.file);
   if (exists) {
     ui.toast(`配置 ${generated.file} 已存在，请直接编辑现有站点`, 'bad');
@@ -853,9 +976,38 @@ onMounted(() => void store.load());
         <label class="form-field span-2"><span>域名</span><input v-model="createDomain" placeholder="app.example.com" /></label>
         <label v-if="createType === 'proxy'" class="form-field span-2"><span>上游地址</span><input v-model="createUpstream" placeholder="http://127.0.0.1:8096" /></label>
         <label v-else class="form-field span-2"><span>网站目录</span><input v-model="createRoot" placeholder="/www/sites/app.example.com" /></label>
+        <label class="form-field span-2 checkbox-field">
+          <input v-model="createHttps" type="checkbox" :disabled="createTemplateOverridden" />
+          <span>启用 HTTPS（创建时绑定证书）</span>
+        </label>
+        <template v-if="createHttps">
+          <label class="form-field"><span>HTTPS 端口</span><input v-model="createHttpsPort" inputmode="numeric" :disabled="createTemplateOverridden" placeholder="4444" /></label>
+          <label class="form-field checkbox-field">
+            <input v-model="createProxyProtocol" type="checkbox" :disabled="createTemplateOverridden" />
+            <span>PROXY protocol</span>
+          </label>
+          <label class="form-field span-2"><span>证书来源</span>
+            <select v-model="createCertMode" :disabled="createTemplateOverridden">
+              <option value="existing">选择已有证书</option>
+              <option value="upload">上传新证书</option>
+            </select>
+          </label>
+          <label v-if="createCertMode === 'existing'" class="form-field span-2"><span>已有证书</span>
+            <select v-model="createCertDomain" :disabled="createCertsLoading || createTemplateOverridden">
+              <option value="" disabled>{{ createCertsLoading ? '证书加载中…' : '请选择证书' }}</option>
+              <option v-for="cert in createCerts" :key="cert.domain" :value="cert.domain">
+                {{ cert.domain }} · {{ cert.source }} · 到期 {{ cert.expiresAt ? new Date(cert.expiresAt).toLocaleDateString('zh-CN') : '—' }}
+              </option>
+            </select>
+          </label>
+          <template v-else>
+            <label class="form-field span-2"><span>证书链 PEM</span><textarea v-model="createCertCert" rows="4" :disabled="createTemplateOverridden" placeholder="-----BEGIN CERTIFICATE-----"></textarea></label>
+            <label class="form-field span-2"><span>私钥 PEM</span><textarea v-model="createCertKey" rows="4" :disabled="createTemplateOverridden" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></label>
+          </template>
+        </template>
         <label class="form-field span-2"><span>模板 / 高级 server 配置（可选，填写后覆盖上方表单生成结果）</span><textarea v-model="createTemplateConfig" class="template-create-editor" spellcheck="false" placeholder="可从模板库套用，或直接粘贴完整 server { ... } 配置"></textarea></label>
       </div>
-      <p class="help-text">当前先创建 HTTP 配置；HTTPS 证书可在证书中心申请/上传后，通过编辑配置绑定。</p>
+      <p class="help-text">{{ createTemplateOverridden ? '高级模板会覆盖表单生成结果；SSL 请直接写在模板中。' : 'HTTP 配置会先通过 nginx -t；启用 HTTPS 后自动写入证书路径、TLS 参数和 PROXY protocol 真实 IP。' }}</p>
       <div class="modal-actions">
         <button class="btn ghost" @click="createOpen = false">取消</button>
         <button class="btn primary" :disabled="createSaving" @click="createSite">{{ createSaving ? '创建中…' : '创建并检查' }}</button>
@@ -985,6 +1137,9 @@ onMounted(() => void store.load());
 .form-field input, .form-field select, .form-field textarea { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; color: var(--text); font-weight: 400; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .span-2 { grid-column: span 2; }
+.form-field.checkbox-field { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.form-field.checkbox-field input { width: auto; min-width: 16px; height: 16px; padding: 0; }
+.form-field.checkbox-field > span { margin: 0; font-weight: 500; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .access-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .default-page-editor { width: 100%; min-height: 220px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 12px; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }

@@ -67,7 +67,7 @@ function buildOne(platform) {
   fs.writeFileSync(path.join(DIST, appTgzName), payloadTgz);
 
   // 组装 FPK 根目录：飞牛应用中心会先把外层 FPK 解到
-  // /vol1/appcenter-downloads/<app>-<version>-tpk/，并在安装向导阶段打开根级 app.tgz。
+  // 系统数据卷下的 appcenter-downloads/<app>-<version>-tpk/，并在安装向导阶段打开根级 app.tgz。
   // 因此外层必须保留 app.tgz；server/ui/package.json 等运行时文件只放在 app.tgz 内。
   const pkg = path.join(DIST, '.stage', platform);
   fs.rmSync(pkg, { recursive: true, force: true });

@@ -22,7 +22,8 @@ const filtered = computed(() => {
   const keyword = query.value.trim().toLowerCase();
   return store.volumes.filter((volume) => {
     if (!keyword) return true;
-    return `${volume.name} ${volume.driver} ${volume.mountpoint}`.toLowerCase().includes(keyword);
+    const containerText = volume.containers.map((container) => `${container.name} ${container.state} ${container.destination}`).join(' ');
+    return `${volume.name} ${volume.driver} ${volume.mountpoint} ${containerText}`.toLowerCase().includes(keyword);
   });
 });
 
@@ -101,6 +102,7 @@ onMounted(() => void store.load('volumes'));
               <th>名称</th>
               <th>驱动</th>
               <th>挂载点</th>
+              <th>挂载容器</th>
               <th>创建时间</th>
               <th class="actions-col">操作</th>
             </tr>
@@ -110,6 +112,20 @@ onMounted(() => void store.load('volumes'));
               <td><div class="cell-main">{{ row.name }}</div></td>
               <td>{{ row.driver }}</td>
               <td class="mono">{{ row.mountpoint }}</td>
+              <td>
+                <div v-if="row.containers.length" class="volume-container-list">
+                  <span
+                    v-for="container in row.containers"
+                    :key="`${container.name}-${container.destination}`"
+                    class="volume-container-chip"
+                    :title="`${container.destination || '卷挂载点'} · ${container.state || '未知状态'}${container.readOnly ? ' · 只读' : ''}`"
+                  >
+                    {{ container.name }}
+                    <small>{{ container.state || '未知' }}</small>
+                  </span>
+                </div>
+                <span v-else class="muted">未挂载</span>
+              </td>
               <td class="mono">{{ row.created }}</td>
               <td>
                 <div class="resource-row-actions">
@@ -119,7 +135,7 @@ onMounted(() => void store.load('volumes'));
               </td>
             </tr>
             <tr v-if="!filtered.length">
-              <td colspan="5" class="resource-empty">{{ store.loading.volumes ? '正在读取数据卷…' : '没有符合条件的数据卷' }}</td>
+              <td colspan="6" class="resource-empty">{{ store.loading.volumes ? '正在读取数据卷…' : '没有符合条件的数据卷' }}</td>
             </tr>
           </tbody>
         </table>
@@ -135,6 +151,7 @@ onMounted(() => void store.load('volumes'));
           </div>
           <div class="resource-card-meta">
             <span>挂载点：{{ row.mountpoint }}</span>
+            <span>挂载容器：{{ row.containers.length ? row.containers.map((c) => c.name).join('、') : '未挂载' }}</span>
           </div>
           <div class="resource-row-actions">
             <button class="btn mini" @click="openDetail(row)">详情</button>
@@ -163,6 +180,21 @@ onMounted(() => void store.load('volumes'));
     </Modal>
 
     <Modal :open="detailOpen" :title="`数据卷详情 · ${detailRow?.name ?? ''}`" width="760px" @close="detailOpen = false">
+      <div class="volume-detail-summary">
+        <div><b>挂载容器</b></div>
+        <div v-if="detailRow?.containers.length" class="volume-container-list">
+          <span
+            v-for="container in detailRow.containers"
+            :key="`detail-${container.name}-${container.destination}`"
+            class="volume-container-chip"
+            :title="`${container.destination || '卷挂载点'} · ${container.state || '未知状态'}${container.readOnly ? ' · 只读' : ''}`"
+          >
+            {{ container.name }}
+            <small>{{ container.state || '未知' }} · {{ container.destination || '未知挂载点' }}{{ container.readOnly ? ' · 只读' : '' }}</small>
+          </span>
+        </div>
+        <p v-else class="muted">当前没有容器挂载该数据卷。</p>
+      </div>
       <pre class="resource-json">{{ JSON.stringify(detailRow?.raw ?? {}, null, 2) }}</pre>
     </Modal>
   </section>
@@ -170,4 +202,21 @@ onMounted(() => void store.load('volumes'));
 
 <style scoped>
 .docker-volumes-tab { display: grid; gap: 16px; }
+.volume-container-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.volume-container-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-soft);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.volume-container-chip small { color: var(--muted); font-size: 11px; }
+.volume-detail-summary { display: grid; gap: 8px; margin-bottom: 12px; }
+.volume-detail-summary p { margin: 0; }
 </style>

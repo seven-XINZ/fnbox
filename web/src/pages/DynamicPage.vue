@@ -6,6 +6,7 @@ import { api } from '../api/client';
 import { useUiStore } from '../stores/ui';
 import { useSessionStore } from '../stores/session';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
+import AiAssistantPanel from './AiAssistantPanel.vue';
 
 interface PageSection {
   type: string;
@@ -501,6 +502,10 @@ onMounted(() => void load());
             <div class="bar-top"><b>{{ item.label }}</b><span>{{ item.detail ?? `${item.value} / ${item.max}` }}</span></div>
             <div class="bar-track"><div class="bar-fill" :class="toneClass(item.state)" :style="{ width: `${barWidth(item)}%` }"></div></div>
           </div>
+        </div>
+
+        <div v-else-if="section.type === 'ai-assistant'" class="ai-assistant-block">
+          <AiAssistantPanel />
         </div>
 
         <div v-else-if="section.type === 'chat'" class="chat-block">

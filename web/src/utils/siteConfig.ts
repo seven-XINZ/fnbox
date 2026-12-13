@@ -16,7 +16,11 @@ export interface SiteConfigSummary {
 }
 
 function allMatches(text: string, pattern: RegExp): string[] {
-  return [...text.matchAll(pattern)].map((match) => (match[1] ?? '').trim()).filter(Boolean);
+  // matchAll requires a global regex; callers may pass a non-global pattern for firstMatch.
+  const globalPattern = pattern.flags.includes('g')
+    ? pattern
+    : new RegExp(pattern.source, `${pattern.flags}g`);
+  return [...text.matchAll(globalPattern)].map((match) => (match[1] ?? '').trim()).filter(Boolean);
 }
 
 function firstMatch(text: string, pattern: RegExp): string {

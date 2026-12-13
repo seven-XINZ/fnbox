@@ -50,6 +50,7 @@ import { handleSshUpgrade } from './domain/ssh-terminal.js';
 import { handleDockerExecUpgrade, normalizeOnceExec } from './domain/docker-exec-terminal.js';
 import { readComposeFile, saveComposeFile, upgradeComposeProject } from './domain/docker-compose.js';
 import { getDockerOverview } from './domain/docker-overview.js';
+import { attachVolumeContainers } from './domain/docker-volumes.js';
 import { listDatabaseInstances, executeDatabaseQuery } from './domain/databases.js';
 import { detectFirewall, addFirewallRule, deleteFirewallRule } from './domain/firewall.js';
 import { getFnosFirewallSnapshot, getFnosIpBlockerSnapshot, deleteFnosDenyIps, deleteFnosAllowIps, addFnosDenyIps, addFnosAllowIps, saveFnosAutoBlockRule, validateIpList, setFnosFirewallEnabled, addFnosFirewallRule, probeFnosSecurityViaSsh } from './domain/fnos-firewall.js';
@@ -385,8 +386,8 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
           ok(res, { q, items: list.map((x) => ({
             name: String(x.id ?? x.name ?? ''),
             description: String(x.short_description ?? ''),
-            stars: Number(x.star_count ?? 0),
-            pulls: Number(x.pull_count ?? 0),
+            stars: Number(x.star_count ?? x.stars ?? 0) || 0,
+            pulls: Number(x.pull_count ?? x.pulls ?? 0) || 0,
             official: String((x.publisher as { name?: string } | undefined)?.name ?? '') === 'library' || x.is_official === true,
             owner: String((x.publisher as { name?: string } | undefined)?.name ?? x.namespace ?? 'library'),
             kind: 'registry'
@@ -693,7 +694,11 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     const what = pathname.split('/')[4] ?? '';
     if (what === 'containers') { ok(res, await docker.containers()); return; }
     if (what === 'images') { ok(res, await docker.images()); return; }
-    if (what === 'volumes') { ok(res, await docker.volumes()); return; }
+    if (what === 'volumes') {
+      const [volumeResponse, containers] = await Promise.all([docker.volumes(), docker.containers()]);
+      ok(res, attachVolumeContainers(volumeResponse, containers));
+      return;
+    }
     if (what === 'networks') { ok(res, await docker.networks()); return; }
     if (what === 'stacks') {
       const cs = await docker.containers();
@@ -1133,10 +1138,45 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     verifyCsrf(req, p); const b = await body(req);
     const question = String(b.question ?? '').trim(); if (!question) throw new AppError('FNBOX_BAD_REQUEST','问题为空','输入一个具体问题');
     const caps = await probe(); const summaryNow = summary();
-    const evidence = [
+    const [containerResult, alertResult, taskResult, backupResult, checkResult] = await Promise.allSettled([
+      caps.t3.ok ? docker.containers() : Promise.resolve([] as Array<Record<string, unknown>>),
+      Promise.resolve(readJson<Array<Record<string, unknown>>>(dataPath('alerts.json'), [])),
+      Promise.resolve(listTasks()),
+      Promise.resolve(listBackups()),
+      runChecks(p.uid)
+    ]);
+    const evidence: Array<{ type: string; ref: string; excerpt: string }> = [
       { type:'metric', ref:'metrics/latest', excerpt: summaryNow ? `CPU ${summaryNow.cpu.toFixed(1)}%，内存 ${summaryNow.mem.toFixed(1)}%，温度 ${summaryNow.temp ?? '不可用'}` : '暂无指标' },
-      { type:'event', ref:'capabilities', excerpt: `T1 ${caps.t1.ok?'可用':'受限'}，T2 ${caps.t2.ok?'可用':'受限'}，T3 ${caps.t3.ok?'可用':'受限'}，T4 ${caps.t4.ok?'可用':'受限'}` },
+      { type:'event', ref:'capabilities', excerpt: `T1 ${caps.t1.ok?'可用':'受限'}，T2 ${caps.t2.ok?'可用':'受限'}，T3 ${caps.t3.ok?'可用':'受限'}，T4 ${caps.t4.ok?'可用':'受限'}` }
     ];
+    if (containerResult.status === 'fulfilled' && Array.isArray(containerResult.value)) {
+      const containers = containerResult.value as Array<Record<string, unknown>>;
+      const running = containers.filter((c) => String(c.State ?? '').toLowerCase() === 'running').length;
+      const stopped = containers.length - running;
+      const abnormal = containers
+        .filter((c) => ['exited', 'dead', 'restarting', 'paused'].includes(String(c.State ?? '').toLowerCase()) || /restarting|unhealthy/i.test(String(c.Status ?? '')))
+        .slice(0, 8)
+        .map((c) => `${String(Array.isArray(c.Names) ? c.Names[0] : c.Name ?? '容器').replace(/^\//, '')}(${String(c.State ?? c.Status ?? '未知')})`);
+      evidence.push({ type:'container', ref:'docker/containers', excerpt:`共 ${containers.length} 个容器，运行 ${running}，停止/其他 ${stopped}；需关注：${abnormal.join('、') || '无'}` });
+    }
+    if (alertResult.status === 'fulfilled') {
+      const openAlerts = alertResult.value.filter((a) => !['closed', 'resolved'].includes(String(a.status ?? '').toLowerCase()));
+      evidence.push({ type:'alert', ref:'alerts.json', excerpt:`未关闭告警 ${openAlerts.length} 条；${openAlerts.slice(0, 5).map((a) => `${String(a.title ?? a.message ?? a.id ?? '告警')}(${String(a.level ?? a.severity ?? '未分级')})`).join('；') || '无'}` });
+    }
+    if (taskResult.status === 'fulfilled') {
+      const tasks = taskResult.value as unknown as Array<Record<string, unknown>>;
+      const failed = tasks.filter((t) => ['failed', 'error'].includes(String(t.lastStatus ?? t.status ?? '').toLowerCase()));
+      evidence.push({ type:'task', ref:'tasks', excerpt:`计划任务 ${tasks.length} 个，失败/异常 ${failed.length} 个；${failed.slice(0, 5).map((t) => String(t.name ?? t.id ?? '任务')).join('、') || '无'}` });
+    }
+    if (backupResult.status === 'fulfilled') {
+      const backups = backupResult.value as unknown as Array<Record<string, unknown>>;
+      evidence.push({ type:'backup', ref:'backups', excerpt:`最近备份：${backups.slice(0, 3).map((b) => `${String(b.name ?? b.id ?? '备份')}@${String(b.at ?? b.createdAt ?? '')}`).join('；') || '暂无'}` });
+    }
+    if (checkResult.status === 'fulfilled') {
+      const report = checkResult.value;
+      const issues = report.checks.filter((c) => c.level === 'bad' || c.level === 'warn').slice(0, 6);
+      evidence.push({ type:'check', ref:'checks', excerpt:`健康分 ${report.score}，覆盖率 ${report.coverage}%，bad ${report.summary.bad}，warn ${report.summary.warn}；优先项：${issues.map((c) => `${c.domain}:${c.title}`).join('；') || '无'}` });
+    }
     const r = await ask([{ role:'user', content:question }], evidence);
     const sessions = readJson<Array<Record<string, unknown>>>(dataPath('ai-sessions.json'), []);
     const row = { id:`AI-${Date.now()}`, at:new Date().toISOString(), question, model:r.model, provider:r.provider, answer:r.answer, evidence:r.evidence, tools: AI_TOOLS.map((t) => ({ name:t.name, risk:t.risk })) };

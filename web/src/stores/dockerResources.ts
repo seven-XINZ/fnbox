@@ -13,11 +13,19 @@ export interface DockerImageRow {
   raw: Record<string, unknown>;
 }
 
+export interface DockerVolumeContainer {
+  name: string;
+  state: string;
+  destination: string;
+  readOnly: boolean;
+}
+
 export interface DockerVolumeRow {
   name: string;
   driver: string;
   mountpoint: string;
   created: string;
+  containers: DockerVolumeContainer[];
   raw: Record<string, unknown>;
 }
 
@@ -96,11 +104,23 @@ function normalizeImage(raw: Record<string, unknown>): DockerImageRow {
 }
 
 function normalizeVolume(raw: Record<string, unknown>): DockerVolumeRow {
+  const containers = Array.isArray(raw.containers)
+    ? raw.containers.map((item) => {
+        const container = asRecord(item);
+        return {
+          name: String(container.name ?? '—'),
+          state: String(container.state ?? ''),
+          destination: String(container.destination ?? ''),
+          readOnly: container.readOnly === true
+        };
+      })
+    : [];
   return {
     name: String(raw.Name ?? '—'),
     driver: String(raw.Driver ?? 'local'),
     mountpoint: String(raw.Mountpoint ?? '—'),
     created: formatIsoTime(raw.CreatedAt),
+    containers,
     raw
   };
 }
