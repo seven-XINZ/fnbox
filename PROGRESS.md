@@ -448,3 +448,42 @@
 - 遗留问题：无；9 个新增用例与 IMP-001 21 用例全部通过，无失败 AC。
 - 合规：未改 `web/`、`scripts/`、`package.json`、`package-lock.json`；零新增依赖；未 push；`docs/assets/task-b-nas-*.png` 与 `tests/reports/*.log` 未提交；`test.after` 已 kill 服务，`ss` 确认无 1870x 监听、无残留 `node app/server/dist/index.js` 进程。
 - 提交：显式 `git add src/server.ts tests/integration.test.mjs ACCEPTANCE.md ACCEPTANCE_REPORT.md PROGRESS.md IMPROVEMENTS.md`（ACCEPTANCE_REPORT.md 含 B3 第 3 节原文，一并提交不改写），提交信息 `feat(imp-002): 审计导出/日志搜索/pages-audit 管理员授权与GET守卫+集成测试`（hash 见最终回复 C4）。提交后停止，等待全新独立验收代理 B4 第 6 步。
+
+---
+
+## 第 8 轮 · 第 6 步独立验收（B4）与第 8 步闭环（IMP-002 完成）
+
+- 时间：2026-12-13（Asia/Shanghai）；分支 `ai/improve-imp-002`，闭环起点 HEAD=`16b93d2`（C4，本地提交，未 push）。
+- **第 6 步独立验收结果：18/18 行全部「通过」**（AC-001、AC-002、AC-SEC-001~009、RG-001~007），由全新验收代理 B4 独立重跑并回填 `ACCEPTANCE.md` 状态/证据列；完整报告见 `ACCEPTANCE_REPORT.md` 第 4 节（`## 4. 第 6 步独立验收报告（全新验收代理 B4，2026-12-13）`）。实施代理**未改 B4 任何判定与证据内容**，仅做只读复核与闭环归档。
+
+### 一、RG-001~007 回归命令 / 退出码 / 关键计数（B4 独立运行，均 exit 0，日志在 `tests/reports/`）
+
+| RG | 命令 | 退出码 | 关键计数 / 产物 | 证据日志 |
+|---|---|---|---|---|
+| RG-001 | `npm run test:unit` | 0 | `# tests 115`/`# pass 115`/`# fail 0` | `tests/reports/imp-002-RG-001-acceptance.log` |
+| RG-002 | `npm run test:contract` | 0 | `# tests 8`/`# pass 8`/`# fail 0`（8/8 子测试） | `tests/reports/imp-002-RG-002-acceptance.log` |
+| RG-003 | `npm run test:integration` | 0 | `# tests 30`/`# pass 30`/`# fail 0`（IMP-001 21 + IMP-002 9） | `tests/reports/imp-002-RG-003-acceptance.log` |
+| RG-004 | `npm run test:ui` | 0 | U01~U29 共 29 `[PASS]`、`[FAIL] 0`、`[WARN] 0` | `tests/reports/imp-002-RG-004-acceptance.log` |
+| RG-005 | `npm run typecheck` | 0 | `tsc -p tsconfig.json --noEmit`，error TS 计数 0 | `tests/reports/imp-002-RG-005-acceptance.log` |
+| RG-006 | `npm run build` + 产物检查 | 0 | `EXIT_BUILD=0`；`app/server/dist/index.js`、`app/server/public/index.html`、`assets/` 齐备 | `tests/reports/imp-002-RG-006-acceptance.log` |
+| RG-007 | `npm test` | 0 | `# tests 153`/`# pass 153`/`# fail 0`（115 unit + 30 integration + 8 contract） | `tests/reports/imp-002-RG-007-acceptance.log` |
+
+- AC 级证据 11 份（均 exit 0）：`tests/reports/imp-002-AC-001-acceptance.log`、`imp-002-AC-002-acceptance.log`、`imp-002-AC-SEC-001-acceptance.log` … `imp-002-AC-SEC-009-acceptance.log`；连同 RG-001~007 共 **18 份规范 `<ID>-acceptance.log` 全部存在**。
+- B4 独立活探针：`tests/reports/imp-002-B4-independent-probe.log`，**20 PASS / 0 FAIL（PROBE_FAILURES=0）**，覆盖未认证 401、非管理员 403、管理员 200、pages/audit 两区块、events 分级、未知 source 400、POST 404 等真实 HTTP 行为。
+
+### 二、第 8 步闭环动作（复刻 IMP-001 第 8 步先例，commit 0f412a4）
+
+1. 只读复核：`git status --short` 仅 `ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md` 修改（B4 回填）+ 未跟踪 `docs/assets/task-b-nas-*.png`（29 张）；awk 核对 18 个数据行状态列均为「通过」（表头图例与历史 prose 中的枚举词非当前状态列）。
+2. 归档 18/18 通过终态快照到 `acceptance/`（与 IMP-001 同目录）：
+   - `acceptance/ACCEPTANCE-IMP-002.md`（复制自根 `ACCEPTANCE.md`，18 行全「通过」终态）；
+   - `acceptance/ACCEPTANCE_REPORT-IMP-002.md`（复制自根 `ACCEPTANCE_REPORT.md`，含 B3 第 2/3 节与 B4 第 4 节，最终结论 18/18 通过）。
+3. 根目录 `ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md` **保留**（同 IMP-001 先例：C1 未删除/未重置根文件，而是随闭环提交 B2 回填终态），与归档副本一并提交。
+4. 更新 `IMPROVEMENTS.md`：IMP-002 状态置为「已完成（B4 第 6 步 18/18 通过）」，保留历史摘要。
+5. 显式路径提交（**禁止 `git add -A`/`git add .`**；不 add 任何 png、不 add `tests/reports/*.log`）：`ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`、`acceptance/ACCEPTANCE-IMP-002.md`、`acceptance/ACCEPTANCE_REPORT-IMP-002.md`、`PROGRESS.md`、`IMPROVEMENTS.md`；提交信息 `chore(imp-002): 第8步闭环 归档验收矩阵/报告并更新PROGRESS/IMPROVEMENTS`（commit hash 见 git log / 最终回复 C5）。
+
+### 三、IMP-002 最终状态、提交链与本地合并
+
+- **IMP-002 已完成（独立验收通过）**：审计导出 `/api/v1/audit/export`、日志搜索 `/api/v1/logs/search`（audit/changes 敏感源）与并行路径 `/api/v1/pages/audit` 补齐管理员授权（CWE-862），logs/search 收敛为 GET；events 对已认证用户开放并以源隔离负向断言锁死；最小 diff 仅 `src/server.ts`（+6/-2）与 `tests/integration.test.mjs`（+233，9 用例），未改 `web/`、`scripts/`、`package.json`、`package-lock.json`，零新增依赖，未触碰审计写入/哈希链/CSRF/路径校验/降级。
+- 提交链（分支 `ai/improve-imp-002`，均本地未 push）：C2=`253d845ce62fe8ecbd004cd976015a117c1426bb`（第 0~3 步矩阵）→ C3=`67f737e044c5d435685c5ff5371067730677fa09`（B3 复审修订）→ C4=`16b93d2950e37959f9a6787acf146ba3d85707c8`（第 5 步实施+自检）→ **C5=本轮第 8 步闭环提交**。
+- 本地合并回基线（用户已原则批准，**禁止 push**）：`feat/fnbox-ai-batch`（HEAD=`0a84a6b`）此前不含 IMP-001（`git branch --contains 0f412a4` 仅 `ai/improve-imp-001`、`ai/improve-imp-002`），且 `0a84a6b` 即两 ai 分支的 merge-base、feat 无分叉提交；故先 `git merge --no-ff ai/improve-imp-001` 再 `git merge --no-ff ai/improve-imp-002` 到 `feat/fnbox-ai-batch`，预期无冲突；合并提交 hash 与 `git log --oneline -8`/`git status`/`git branch -vv` 见最终回复。
+- 本轮闭环**未改 B4 判定与证据**；未 push；`docs/assets/task-b-nas-*.png`（29 张未跟踪）与 `tests/reports/*.log`（gitignore，仅留盘）均未提交；未开始 IMP-003，等待下一步指令。

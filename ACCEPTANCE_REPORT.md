@@ -188,3 +188,106 @@
 - 未执行第 6 步验收命令（未运行 `npm test`/`test:integration`/`test:unit`/`test:contract`/`test:ui`/`typecheck`/`build`；仅使用 Read/Grep、只读 `git log/show/diff/status`、`python3` 解析矩阵与 `date`）。
 - 未 `git add/commit/push`，未安装任何依赖，未操作 NAS/SSH，未触碰未跟踪的 `docs/assets/task-b-nas-*.png`。
 - 下一步：可恢复 IMP-002 实施——第 5 步由实施代理 A 按 AC-001/AC-002/AC-SEC-001~009/RG-001~007 改 `src/server.ts`（audit/export 与 logs/search 敏感源 requireAdmin、pages/audit 在 getPage 前守卫、logs/search 限定 GET）并追加集成测试，自检通过后置“待验收”；第 6 步由全新独立验收代理 B2 逐条执行并出具报告。
+
+## 4. 第 6 步独立验收报告（全新验收代理 B4，2026-12-13）
+
+> 本节由**全新独立验收代理 B4**（未参与 IMP-002 矩阵编写与实施；按组织者委派执行第 6 步独立验收）追加。上方第 3 节脚手架中“B2 待追加”为历史占位，本轮以任务书指定的 B4 身份与本节标题为准。B4 未修改任何源码、测试、脚本、`package.json`、`package-lock.json`、`AI_AGENT.md` 与验收预期列；仅写 `ACCEPTANCE.md` 的“状态/证据”两列与本报告，并在 `tests/reports/` 生成独立验收日志（`*.log` 被 gitignore）。
+
+### 4.1 元信息
+
+| 项 | 内容 |
+|---|---|
+| 验收代理 | 全新独立验收代理 B4（只读源码/测试/验收标准，独立运行命令并判定） |
+| 验收时间 | 2026-12-13 17:55–18:04 +08:00（Asia/Shanghai） |
+| 仓库/分支 | `/home/user/Doubao/chats/90371666548994/fnbox-v2`，分支 `ai/improve-imp-002` |
+| 实施 HEAD | `16b93d2950e37959f9a6787acf146ba3d85707c8`（feat(imp-002)，本地未 push；分支累积含 IMP-001 全部成果） |
+| 验收对象 | 活跃矩阵 `ACCEPTANCE.md`（IMP-002，18 数据行：AC-001、AC-002、AC-SEC-001~009、RG-001~007） |
+| 环境 | Node v22.23.4 / npm 10.9.9；`node_modules` 已存在（未安装依赖）；本地构建产物 `app/server/dist`、`app/server/public` 由本轮 `npm run build` 重新生成（gitignored） |
+| 验收方式 | 逐条独立执行矩阵“验证命令/断言”，完整命令+退出码+关键输出落 `tests/reports/imp-002-<ID>-acceptance.log`；另用仓库外独立 node 探针直连 freshly built dist 做只读 HTTP 复核（`tests/reports/imp-002-B4-independent-probe.log`，20/20 PASS） |
+| 本轮写入 | `ACCEPTANCE.md` 18 行状态/证据两列；本文件第 4 节；`tests/reports/imp-002-*-acceptance.log`（18 份）+ `imp-002-B4-independent-probe.log`（补充）。未 `git add/commit/push` |
+
+### 4.2 18 行结论汇总表
+
+| ID | 状态 | 命令退出码 | 证据日志 | 一句话依据 |
+|---|---|---|---|---|
+| AC-001 | 通过 | typecheck 0；build 0；diff 0 | `tests/reports/imp-002-AC-001-acceptance.log` | `src/server.ts` 仅三处守卫+method（:1075/:1079/:1084），零依赖，红线文件与 web/scripts diff 全空 |
+| AC-002 | 通过 | web diff 0；test:ui 0；build:web 0 | `tests/reports/imp-002-AC-002-acceptance.log` | `web/` 零 diff；UI 100/100、29 PASS/0 FAIL；build:web 成功 |
+| AC-SEC-001 | 通过 | test:integration 0（30/30） | `tests/reports/imp-002-AC-SEC-001-acceptance.log` | 5 端点（含 pages/audit）裸 fetch 均 401 `FNBOX_UNAUTHORIZED`，无数据/sections |
+| AC-SEC-002 | 通过 | test:integration 0（30/30） | `tests/reports/imp-002-AC-SEC-002-acceptance.log` | 非管理员 audit/export 与 logs audit/changes 均 403 `FNBOX_FORBIDDEN`，无 prevHash/行数组 |
+| AC-SEC-003 | 通过 | test:integration 0（30/30） | `tests/reports/imp-002-AC-SEC-003-acceptance.log` | 管理员三源 200、未知 source 400；非管理员 audit/changes 403 由同套件 ok23 覆盖 |
+| AC-SEC-004 | 通过 | test:integration 0（30/30） | `tests/reports/imp-002-AC-SEC-004-acceptance.log` | events 分级开放且 marker 源隔离负向断言成立，audit/changes 三态正确 |
+| AC-SEC-005 | 通过 | test:integration 0（30/30） | `tests/reports/imp-002-AC-SEC-005-acceptance.log` | 管理员 export/三源 200 数组，audit hash 64hex、prevHash 字符串，logs ≤200 |
+| AC-SEC-006 | 通过 | test:integration 0（30/30） | `tests/reports/imp-002-AC-SEC-006-acceptance.log` | pages/audit 非管理员 403 无区块/敏感键，管理员 200 两 table 区块；logs/map/dashboard/access 200 |
+| AC-SEC-007 | 通过 | test:integration 0（30/30） | `tests/reports/imp-002-AC-SEC-007-acceptance.log` | 4 个 403 请求前后 audit/changes 目录行数与 sha256 恒等（零写入） |
+| AC-SEC-008 | 通过 | test:integration 0；test:unit 0 | `tests/reports/imp-002-AC-SEC-008-acceptance.log` | IMP-001 安全用例全过；CSRF/非管理员 403/路径遍历 400 保持；红线源码 diff 空 |
+| AC-SEC-009 | 通过 | test:integration 0（30/30） | `tests/reports/imp-002-AC-SEC-009-acceptance.log` | POST logs/search 落 404 `FNBOX_NOT_FOUND` 无数据，GET events 仍 200 |
+| RG-001 | 通过 | `npm run test:unit` 0（115/115，34 文件） | `tests/reports/imp-002-RG-001-acceptance.log` | TAP `# tests 115/# pass 115/# fail 0`，含 security-static 5 用例 |
+| RG-002 | 通过 | `npm run test:contract` 0（8/8） | `tests/reports/imp-002-RG-002-acceptance.log` | 35 页/8 组、10 域 46 项、root/卷路径等 8 子测试全过 |
+| RG-003 | 通过 | `npm run test:integration` 0（30/30） | `tests/reports/imp-002-RG-003-acceptance.log` | 既有 21 + IMP-002 新增 9 用例全过，before 钩子仅最小 env 增强 |
+| RG-004 | 通过 | `npm run test:ui` 0（29 PASS） | `tests/reports/imp-002-RG-004-acceptance.log` | 综合 100/100、`FAIL: 0`、`WARN: 0`，U01–U29 全 PASS |
+| RG-005 | 通过 | `npm run typecheck` 0（0 error TS） | `tests/reports/imp-002-RG-005-acceptance.log` | `tsc -p tsconfig.json --noEmit` 无诊断 |
+| RG-006 | 通过 | `npm run build` 0 + 三产物检查 0 | `tests/reports/imp-002-RG-006-acceptance.log` | index.js(2029640B)/index.html(1039B)/assets(47 文件) 齐备 |
+| RG-007 | 通过 | `npm test` 0（153/153） | `tests/reports/imp-002-RG-007-acceptance.log` | build+UI+全量 node --test 全过，日志可见 IMP-002 ok30–38 与 security-static |
+
+**18/18 全部通过，无失败、无阻塞。**
+
+### 4.3 各 AC 逐条独立证据
+
+- **AC-001（实现/最小改动）通过**：独立 Read `git diff feat/fnbox-ai-batch...HEAD -- src/server.ts`（日志 [5] 段）确认仅 4 增 2 删、三处授权+method：① `src/server.ts:1075` 通用 pages 路由在 `getPage` 调用前 `if (page[1] === 'audit') requireAdmin(p)`（先于 `probe(uid)` 与 `src/domain/pages.ts:901-902` 读文件）；② `src/server.ts:1076` logs/search 路由条件补 `&& method === 'GET'`，并在 `:1078` source 白名单之后、`:1080` 读取之前 `:1079 if (src !== 'events') requireAdmin(p)`（events 开放、audit/changes 管理员）；③ `src/server.ts:1084` audit/export 在 `:1085` 读取前 `requireAdmin(p)`。`npm run typecheck` EXIT=0、`npm run build` EXIT=0；`package.json`/`package-lock.json` 工作区与分支累积 diff 均空（零新增依赖）；`src/core/identity.ts`、`store.ts`、`fs-safe.ts`、`src/domain/ssh-exec.ts`、`firewall.ts`、`restic-backup.ts` 及 `web/`、`scripts/` diff 均空。授权原语复用既有 `requireAdmin`（`src/core/identity.ts:101-103` → `FNBOX_FORBIDDEN`），未改审计写入/哈希链、CSRF、路径校验、受控通道与降级。
+- **AC-002（web 零改动）通过**：`git diff --name-only feat/fnbox-ai-batch...HEAD -- web/` 与 `git diff --name-only HEAD -- web/` 均输出 `<EMPTY>`（EXIT=0）；`npm run test:ui` EXIT=0，`综合得分：100 / 100 | FAIL: 0 | WARN: 0`，U01–U29 共 29 条 `[PASS]`、0 `[FAIL]`；`npm run build:web` EXIT=0（vite built 2.20s）。管理员 200 流程由 AC-SEC-005 自动化断言覆盖；本轮未做按钮隐藏、`router.beforeEach`、403 空态 UX（归 IMP-006），`pages.ts:827` 仅为 href 链接且目标 `/api/v1/audit/export` 已加管理员守卫。
+- **AC-SEC-001（未认证 401）通过**：`npm run test:integration` EXIT=0、30/30、`# fail 0`；TAP `ok 22 - IMP-002 AC-SEC-001`。用例以裸 `fetch`（无 Cookie、无 `x-trim-*` 头）依次请求 audit/export、logs/search?source=audit|changes|events、pages/audit 共 5 端点，逐断言 `status===401`、`j.error.code==='FNBOX_UNAUTHORIZED'`、`j.ok===false || !Array.isArray(j.data)` 且无 `data.sections`。代码侧全局身份中间件 `src/server.ts:1185-1188` 对 `/api/` 路由在 `principalOf` 失败时先抛 401，新授权逻辑位于其后，未绕过。
+- **AC-SEC-002（非管理员导出 403 无数据）通过**：`ok 23 - IMP-002 AC-SEC-002`。`req('/api/v1/session')` 建会话后以 `headers:{'x-trim-isadmin':'0'}` 覆盖默认管理员头（范式 `tests/integration.test.mjs:19-26,716`），GET audit/export 断言 403/`FNBOX_FORBIDDEN`、`!Array.isArray(j.data)`、`JSON.stringify(j)` 不含 `prevHash`；logs/search?source=audit|changes 同样 403、data 非数组、无 prevHash。授权在导出读取前抛错，无导出副作用。
+- **AC-SEC-003（敏感 source 403 / 未知 source 400）通过**：`ok 24 - IMP-002 AC-SEC-003`。管理员 audit/export 与 logs/search 三源均 200 数组；未知 `source=bogus` 返回 400 `FNBOX_BAD_REQUEST`（白名单 `src/server.ts:1078` 先于 `:1079` 授权，不泄露授权差异）。矩阵预期的“非管理员 audit/changes 403 且无行数组”由同一 `npm run test:integration` 套件内 `ok 23`（AC-SEC-002）显式断言，断言无缺失（跨用例覆盖，见 4.6 观察项 O-1）。
+- **AC-SEC-004（events 分级 + 源隔离）通过**：`ok 26 - IMP-002 AC-SEC-004`。测试在 `tmp/var/events|audit|changes/YYYY-MM-DD.jsonl` 确定性播种 `evt-marker-<pid>`/`audit-marker-<pid>`/`change-marker-<pid>`（audit 行字段按 `store.ts:47-50`、hash 为 64hex，changes 按 `:54-56`，after 随 tmp 清理）。isadmin=0 与 1 的 events 均 200/`ok=true`/数组，逐行断言不含 `prevHash/hash/actor/action/target/deviceUser/before/after/planId` 键，响应文本含 evt-marker 但不含 audit/change marker；非管理员 audit/changes 403 且无对应 marker，管理员 audit/changes 200 且含 marker；bogus 400。源隔离由 `listJsonlFiles(src)` 仅列 `dataPath(src)`（`store.ts:74-80`）与 source 白名单共同保证。
+- **AC-SEC-005（管理员结构不变）通过**：`ok 25 - IMP-002 AC-SEC-005`。管理员 audit/export 200/`ok=true`/数组，逐行断言 `ts/actor/action` 为字符串、`hash` 匹配 `^[0-9a-f]{64}$`、`prevHash` 为字符串（与 `src/core/store.ts:47-50` 一致）；logs/search 三源均 200/`ok=true`/数组且 `length<=200`（`src/server.ts:1080` `slice(-200).reverse()`），信封 `{ok,data}` 不变；审计写入与哈希链未改。
+- **AC-SEC-006（pages/audit 三态 + id 级精确回归）通过**：`ok 27 - IMP-002 AC-SEC-006`。isadmin=0 GET pages/audit → 403 `FNBOX_FORBIDDEN`，响应不含“操作审计/变更回放”标题、不含 `prevHash/hash/actor/action/before/after/planId/deviceUser`、无 `data.sections`；管理员 → 200 且 `data.sections` 含两个 `type=table` 区块（标题含“操作审计”“变更回放”，不硬编码行数）；isadmin=0 GET pages/logs、pages/map、pages/dashboard、pages/access 均 200 且 `data.id` 匹配，证明仅 audit 页被拦、非一刀切（logs/map 为 events-only，dashboard/access 经只读核对不读 audit/changes）。
+- **AC-SEC-007（失败安全/零写入不变量）通过**：`ok 28 - IMP-002 AC-SEC-007`。isadmin=0 对 audit/export、logs audit/changes、pages/audit 共 4 个 403 请求，前后用 `imp002JsonlSnapshot` 对 `tmp/var/audit`、`tmp/var/changes` 做行数与 sha256 内容哈希快照，断言 `count` 与 `hash` 均恒等（GET 只读 + `requireAdmin` 先于读取，预期零写入；不硬编码固定条数）。授权位置经代码审查位于 `src/server.ts:1075`（getPage 前）、`:1079`（logs 读取前）、`:1084`（export 读取前）。
+- **AC-SEC-008（既有安全回归不削弱）通过**：`npm run test:integration` EXIT=0、30/30（IMP-001 安全用例 ok22–29 与 IMP-002 ok30–38 同套件通过）；`npm run test:unit` EXIT=0、115/115（含 `tests/unit/security-static.test.mjs` 5 用例：合成违规样本命中、src 扫描违规数组为空、src/core 零 child_process 本地用法、白名单 12 文件三组特征、native.ts execFile 白名单 profile）。IMP-002 用例 `ok 37` 断言未认证 nav 401、缺失 CSRF 的 settings/theme POST 403、非管理员 firewall 403、路径遍历 files/download 400 均保持；`git diff` 确认 `identity.ts/store.ts/fs-safe.ts/ssh-exec.ts/firewall.ts/restic-backup.ts` 改动为空，授权增量仅在 `src/server.ts`。
+- **AC-SEC-009（method 收敛 N-04）通过**：`ok 38 - IMP-002 AC-SEC-009`。管理员 `POST /api/v1/logs/search`（带 Cookie/CSRF 与 JSON body）返回 404 `FNBOX_NOT_FOUND`、`!Array.isArray(j.data)`（method 不匹配落入 `src/server.ts:1193` 既有 404 兜底；框架无统一 405）；同会话 GET `source=events` 仍 200 数组。前端 `web/src/api/logs.ts:6-14` 仅以 GET 调用，无回归；加固仅限 logs/search，未扩大到其他端点。
+
+### 4.4 RG-001~007 回归结论
+
+| 回归 ID | 命令 | 退出码 | 关键计数/产物 | 结论 |
+|---|---|---|---|---|
+| RG-001 | `npm run test:unit` | 0 | `# tests 115 / # pass 115 / # fail 0`；`tests/unit/*.test.mjs` 共 34 个文件（含 security-static 5 用例） | 通过（IMP-002 未新增单测，计数与基线 115 一致） |
+| RG-002 | `npm run test:contract` | 0 | `# tests 8 / # pass 8 / # fail 0`；ok1 35 页/8 组、ok2 10 域 46 项体检、ok3 root/卷路径静态扫描，余 5 子测试全过 | 通过（**本轮已补跑**，基线契约不变） |
+| RG-003 | `npm run test:integration` | 0 | `# tests 30 / # pass 30 / # fail 0`；IMP-001 既有 21 + IMP-002 新增 9（ok22–30） | 通过（before 钩子仅固定 `TRIM_PKGVAR=tmp/var` 等最小 env 增强，未改既有断言） |
+| RG-004 | `npm run test:ui` | 0 | 综合 100/100、`FAIL: 0`、`WARN: 0`、U01–U29 共 29 `[PASS]` | 通过（本轮 web/ 零改动） |
+| RG-005 | `npm run typecheck` | 0 | `error TS` 计数 0 | 通过 |
+| RG-006 | `npm run build` + 产物检查 | 0 | `test -s app/server/dist/index.js`（2029640B）、`test -s app/server/public/index.html`（1039B）、`test -d app/server/public/assets`（47 文件）均通过 | 通过 |
+| RG-007 | `npm test` | 0 | build 成功 → UI 100/100 → `node --test tests/*.test.mjs tests/unit/*.test.mjs` 合计 `# tests 153 / # pass 153 / # fail 0`；日志可见 IMP-001 ok22–29 与 IMP-002 ok30–38 | 通过（**本轮已补跑全量**，未以整体通过替代各 AC 判定） |
+
+### 4.5 安全红线结论（AI_AGENT.md 第 5.4 节）
+
+- **身份校验（未认证拒绝）**：通过。全局中间件 `src/server.ts:1185-1188` 对 `/api/` 无 principal 即抛 401 `FNBOX_UNAUTHORIZED`；AC-SEC-001 对 audit/export、logs 三源、pages/audit 共 5 端点裸 fetch 全部 401；B4 独立活探针 5/5 复现 401。新授权逻辑未绕过认证层。
+- **CSRF**：通过。`src/core/identity.ts:72-86` 未改（GET/HEAD/OPTIONS 放行、写请求校验 session+双 token）；本轮仅在 GET 只读端点加授权，未触碰 CSRF 代码。AC-SEC-008 缺失 CSRF 的 settings/theme POST 仍 403 `FNBOX_FORBIDDEN`；IMP-001 CSRF 用例（ok23/24）随 RG-003/RG-007 通过。
+- **管理员授权（IMP-002 增量核心，CWE-862 修复）**：通过。三处增量均复用 `requireAdmin`（`identity.ts:101-103` → 403 `FNBOX_FORBIDDEN`）：audit/export（`server.ts:1084` 读取前）、logs/search 敏感源 audit/changes（`:1079` 白名单后读取前，events 按 B3 锁定分级开放）、**并行读取路径 pages/audit（`server.ts:1075` 在 `getPage` 前守卫，先于 `probe(uid)` 与 `pages.ts:901-902` 文件读取）**。非管理员对上述端点均 403 且响应无审计/变更行、无 sections、无 `prevHash/hash/actor/action/before/after/planId/deviceUser`；B4 独立活探针 20/20 PASS 复现三态。
+- **审计核心（哈希链/写入格式/零写入）**：通过。`src/core/store.ts:39-51` 审计哈希链与 `:53-57` changes 快照未改（diff 空）；AC-SEC-005 管理员 export 行 `hash` 为 64hex、`prevHash` 为字符串，格式不变；AC-SEC-007 证明 403 授权失败批次 audit/changes 目录行数与 sha256 内容哈希恒等（GET 只读、授权先于读取、零写入）；IMP-001 plan.apply 哈希链完整与 412 无成功 apply 用例（RG-003/RG-007 ok28）持续通过。
+- **文件路径校验**：通过。`src/core/fs-safe.ts` 未改（diff 空）；AC-SEC-008 路径遍历 `files/download?path=../../../../etc/passwd` 仍 400 `FNBOX_BAD_REQUEST`；IMP-001 越权绝对路径 403 用例（ok27）随套件通过。
+- **受控通道（禁止 shell 拼接/绕过）**：通过。`src/domain/ssh-exec.ts`、`firewall.ts`、`restic-backup.ts` diff 为空；security-static 5 用例（含 `src/core` 零 `child_process` 本地用法、白名单 12 文件三组特征、`native.ts` 仅经 `execFile` 调用白名单 profile `fnbox`）随 RG-001/RG-007 通过；IMP-001 防火墙特权写命令保留 `fw.conf` 权限/备份/重启（ok77）。
+- **降级逻辑（明确降级、不伪造）**：通过。本轮未触碰降级代码；IMP-001 能力缺失降级用例（ok29）随 RG-003/RG-007 通过；AC-SEC-004 明确空 events 目录返回 `[]` 合法、不伪造数据。
+- **方法收敛（N-04）与源隔离**：通过。logs/search 限定 GET，非 GET 落 404 `FNBOX_NOT_FOUND` 且无数据（AC-SEC-009 + 独立探针）；events/audit/changes 目录隔离（`store.ts:74-80`）+ source 白名单，AC-SEC-004 marker 负向断言锁死跨源读取。
+- **pages/audit 并行路径闭环（M4-01）**：通过。B3 初审指出的 `/api/v1/pages/audit` 越权读取 audit+changes 并行路径已在 `server.ts:1075` 于 `getPage` 前闭环；AC-SEC-006 覆盖非管理员 403 无区块/敏感键、管理员 200 两 table 区块、logs/map/dashboard/access 四普通页 id 级精确 200；B4 独立活探针再次复现（管理员 sections 标题为 `["操作审计","变更回放","导出"]`，非管理员 403 且无 sections）。
+
+### 4.6 问题与观察项
+
+- **失败项：无。** 18 行全部通过，无阻塞。
+- **O-1（非阻塞，测试组织观察，不影响判定）**：AC-SEC-003 命名用例 `ok 24` 主体断言管理员 200 与未知 source 400；矩阵该条预期中的“非管理员 audit/changes 403 且无行数组”由同一 `npm run test:integration` 套件内 AC-SEC-002 用例 `ok 23` 显式断言。验证命令本就是整个集成套件，断言集合完整且全部通过，故判通过；建议后续轮次在 AC-SEC-003 用例体内补显式非管理员断言以使用例与 AC 一一对应（本轮不得改测试，仅记录建议）。
+- **O-2（非阻塞，文档历史占位）**：`ACCEPTANCE_REPORT.md` 第 3 节脚手架保留“B2 待追加”占位标题，`ACCEPTANCE.md:33` 历史措辞含“第 4 步复审时点状态全未开始”等时点描述；均为过程文档历史痕迹，不影响本轮 18 行机器判定。本轮按任务书在文件末尾追加第 4 节，未改写既有章节。
+- 未发现新的高优先级安全问题；本轮授权增量为安全默认收紧（非管理员 200→403），属矩阵明确批准的公共接口行为变更，未扩大到其他端点。
+
+### 4.7 最终总结论
+
+# **【IMP-002 全部通过：18/18】**
+
+- AC-001、AC-002、AC-SEC-001~009 共 11 条功能/安全验收全部**通过**；RG-001~007 共 7 条回归全部**通过**（含本轮补跑的 `test:contract` 8/8 与全量 `npm test` 153/153）。
+- 实施改动最小且安全：`src/server.ts` 仅三处 `requireAdmin` 守卫 + logs/search 的 `method==='GET'` 收敛（4 增 2 删），零新增依赖，未改审计链/CSRF/路径校验/受控通道/降级，`web/`、`scripts/`、`package.json`、`package-lock.json` 零改动；`tests/integration.test.mjs` 末尾追加 9 个实质断言用例（非空转）。
+- 安全红线（未认证、CSRF、管理员授权、审计链、路径、受控通道、降级、方法收敛、源隔离、pages/audit 并行路径）均有自动强验证证据。
+- **IMP-002 可进入第 8 步闭环：合并回 `feat/fnbox-ai-batch` 并进入 IMP-003 轮次。** 本轮无失败项，无需进入第 7 步修复循环。
+
+### 4.8 合规声明
+
+- B4 未修改任何源码（`src/`）、测试（`tests/`，含 `tests/integration.test.mjs`、`tests/unit/`）、`web/`、`scripts/`、`package.json`、`package-lock.json`、`AI_AGENT.md`；仅更新 `ACCEPTANCE.md` 的“状态”“证据”两列（18 行，前 8 列经脚本与 `git show HEAD:ACCEPTANCE.md` 逐格比对完全一致，仍为 10 列、无破坏表格的裸 ASCII 竖线），并在本文件末尾追加第 4 节。
+- 未执行 `git add`/`git commit`/`git push`；未安装任何依赖（`node_modules` 已存在，未运行 `npm install`）；未操作 NAS/SSH/远程主机；未触碰未跟踪的 `docs/assets/task-b-nas-*.png`；未删除任何既有日志（IMP-001 与 IMP-002 selfcheck 日志均保留）。
+- 本轮新增 `tests/reports/imp-002-<ID>-acceptance.log`（18 份，完整命令+退出码+关键输出）与补充证据 `tests/reports/imp-002-B4-independent-probe.log`；`*.log` 被 `.gitignore` 忽略。仓库外临时脚本 `/tmp/b4-probe.mjs`、`/tmp/b4-fill-acceptance.py` 仅用于本轮只读探针与矩阵回填，不在仓库内。
+- `npm run build`/`npm test` 重新生成的 `app/server/dist`、`app/server/public` 为 gitignored 构建产物，非源码改动；验收所用服务均由测试夹具或 B4 临时探针在本机回环端口启动并在结束后清理，未依赖 NAS/docker/外部端口。
