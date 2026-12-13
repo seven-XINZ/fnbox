@@ -381,3 +381,26 @@
 
 - 本轮（第 0~3 步）**仅写文档/矩阵**：未改 `src/`、`web/`、`tests/`、`scripts/`、`package.json`、`package-lock.json`；未安装依赖；未运行第 4 步复审或第 6 步验收；未开始 IMP-002 实施；未 push；`docs/assets/task-b-nas-*.png` 与 `tests/reports/*.log` 未提交。
 - 现已停止，等待全新独立验收代理对 IMP-002 矩阵做第 4 步复审。
+
+### 六、B3 第 4 步复审【阻塞】与矩阵修订（C3，仅文档/矩阵，未实施）
+
+- 时间：2026-12-13；分支 `ai/improve-imp-002`，修订基线 HEAD=`253d845`（C2）。全新独立验收代理 B3 第 4 步复审结论【阻塞】，报告见 `ACCEPTANCE_REPORT.md` 第 2 节（§2.1~2.9，原文随 C3 一并提交，未改写）。
+- **M4-01（必须，pages/audit 并行泄露路径确定纳入，删除“不适用”退路）**：B3 独立证实 `server.ts:1074-1075` 通用 pages 路由无 requireAdmin → `pages.ts:900-908` 返回 audit+changes（含 before/after），`getPage`（`pages.ts:994-1002`）无管理员判定。修订落点：
+  - AC-SEC-006 重写为确定性三态：isadmin=0 GET `/api/v1/pages/audit` → 403 `FNBOX_FORBIDDEN` 且响应无“操作审计/变更回放”区块、无 `prevHash/hash/actor/action/target/before/after/planId/deviceUser`；isadmin=1 → 200 且按 getPage 实际 `sections`/type=table/title 断言两区块（不硬编码行数）。
+  - id 级精确回归：非管理员 `/api/v1/pages/logs`、`/api/v1/pages/map` 仍 200（events-only，`pages.ts:812-829`），并只读核对后把 `dashboard`（`pages.ts:180-213`，能力降级不影响 200）、`access`（`pages.ts:909-915`，静态文本）列入“仍 200”清单，证明非一刀切。
+  - AC-SEC-001 无条件包含 pages/audit 未认证 401；AC-SEC-007 无条件包含 pages/audit 403 无敏感数据。
+  - AC-001 写清首选最小实现：在 `server.ts:1074-1075` 调 `getPage` **之前**对 `page[1]==='audit'` 前置 `requireAdmin(p)`，授权先于 `probe`/读文件，不得在 getPage 内事后过滤；断言以 HTTP 三态+无泄露为准，不强制具体代码行。
+  - pages.ts:827 导出链接采用最小零 web 方案：pages/audit 非管理员在 getPage 前即 403，其 `:906` 导出动作不渲染；`/api/v1/audit/export` 另有 requireAdmin 双保险；logs 页 `:827` 链接仅为 href、目标端点 403，本轮不服务端隐藏（隐藏须改 pages.ts 另立 AC）；前端按钮隐藏/路由守卫/403 空态归 IMP-006。AC-002 已消除“按钮隐藏”措辞矛盾（N-01），明确 web/ 零 diff、后端 403 兜底。
+- **M4-02（必须，events 分级开放写死源隔离与负向断言）**：events 写入器 `store.ts:59-63` 全仓零调用、events 目录与 audit/changes 隔离（`store.ts:74-80`）、当前非敏感，“已认证可读取 events”在补断言后可接受；但 logs/search 对 events 返回整行原始 JSON（`server.ts:1079-1080`）。AC-SEC-004 重写为：
+  - 测试在临时数据目录（`TRIM_PKGVAR=tmp/var`）播种一条良性 events 行（唯一 marker `evt-marker-<pid>`，schema `{ts,kind,message,...data}`），并各播种 audit（`audit-marker-<pid>`，字段按 `store.ts:47-50`）与 changes（`change-marker-<pid>`，按 `store.ts:54-56`）标记行；实施阶段优先用既有审计/变更产生路径，直接写 JSONL 须字段齐全。
+  - 管理员与非管理员 `source=events` → 200 数组；每条 events 记录不得出现 `prevHash/hash/actor/before/after/planId` 等键，响应不含 audit/changes 播种 marker（源隔离负向断言）。
+  - 非管理员 audit/changes → 403 且不含对应 marker；管理员三源 → 200 结构不变；未知 source → 400 保留。
+  - 矩阵第二节锁定 events 当前非敏感依据（零写入调用方、目录隔离、固定 schema、`pages.ts:812-826` 仅展示 ts/kind/message），残余 `...data` 整行展开风险由负向断言锁死；未来 event() 写入敏感载荷必须重新评审授权。
+- **N 建议采纳情况**：
+  - N-01（AC-002 措辞矛盾）：**采纳**，改为 web/ 零 diff、后端 403 兜底、UX 归 IMP-006，并说明 :827 链接不服务端隐藏的裁决。
+  - N-02（人工步骤）：**采纳**，删除 AC-002 人工开页步骤，管理员 200 由 AC-SEC-005 集成用例自动断言；本轮无人工步骤。
+  - N-03（证据列退出码+关键输出）：**采纳**，每条 AC/RG 证据要求显式写明退出码与 `# tests/# pass/# fail` 或 HTTP 状态+error.code+结构/marker。
+  - N-04（logs/search method 守卫）：**采纳并纳入 AC-001/新增 AC-SEC-009**。只读确认框架逐路由判定 method、无统一 405，未匹配在 `server.ts:1171` 抛 404 `FNBOX_NOT_FOUND`；故实施时给 logs/search（`:1076`）补 `&& method==='GET'`，非 GET 落 404，AC-SEC-009 断言 POST 404 且不返回数据、GET 仍 200；前端 `web/src/api/logs.ts:6-10` 仅 GET 无回归。
+  - N-05（AC-SEC-007 审计行数不得硬编码）：**采纳**，改为非管理员 403 请求前后 audit/changes 目录行数与 sha256 内容哈希恒等（零写入不变量），不硬编码固定条数；哈希链衔接/字段完整/目标 planId/412 无成功 apply 等不变量由 IMP-001 RG-003 集成用例持续覆盖，本 AC 不重复硬编码。
+- **矩阵变更**：17 行 → **18 行**（新增 AC-SEC-009 承接 N-04）；ID 清单 AC-001、AC-002、AC-SEC-001~009、RG-001~007；状态分布全“未开始”18/18，证据列空（第 4 步复审时点）；10 列、单元格无 ASCII 竖线、命令真实可复现、证据日志 `tests/reports/imp-002-<ID>.log`。
+- **提交与边界**：显式 `git add ACCEPTANCE.md ACCEPTANCE_REPORT.md PROGRESS.md IMPROVEMENTS.md`（`ACCEPTANCE_REPORT.md` 含 B3 第 2 节原文，原样提交不改写）；提交信息 `docs(imp-002): 按B3复审修订矩阵 补pages-audit授权与events源隔离断言`（hash 见最终回复 C3）。本轮**未改** `src/`、`tests/`、`web/`、`package.json`、`package-lock.json`；未安装依赖；未进入第 5 步实施；未 push；png 与 `tests/reports/*.log` 未提交。修订后停止，等待 B3 复审。
