@@ -42,9 +42,11 @@
 
 - 应用商店红级：`src/server.ts:267-270` appstore/action 传入 `adminPasswordOk`；`src/domain/appstore.ts:317-319` `requireRed(confirm, _adminPassword)` 形参下划线未使用，仅校验 `confirm==='APPLY'`；`appAction`（`:321-348`）接收 `verifyPwd` 但函数体从不调用。
 - GitHub 安装：`src/server.ts:271-274` 传入 `adminPasswordOk`；`src/domain/appstore.ts:350-370` `installGithub` 接收 `verifyPwd` 但从不调用，仅 `confirm==='APPLY'`（`:352`）。
-- 手动上传安装：`src/server.ts:275-283` 上传路由；`src/domain/appstore.ts:372-380` `installUploaded` 同样不调用 `verifyPwd`。
+- 上传路由与 installUploaded 接线（M5-06 订正，以实际代码为准）：`src/server.ts:275-285` `/api/v1/appstore/upload` 仅把上传 FPK 经 `rawToFile` 落盘（`:281`）、写 `appstore.upload` 审计（`:283`）并返回 `{path,name,bytes}`（`:284`），**不调用** `installUploaded`；`src/domain/appstore.ts:372-380` `installUploaded` 全仓零调用方（死代码）。github-install 路由在 `src/server.ts:271-274`（handler `:272-273`）。
 - 计划红动作：`src/server.ts:818-823` `/api/v1/plans/:id/apply` 把 `b.adminPassword` 透传进 `applyPlan`；`src/domain/plans.ts:192` 形参声明 `adminPassword?: string`，`:204-207` 红级分支仅 `if ((input.confirm ?? '') !== 'APPLY') throw ...`，注释明确“管理员会话 + 确认词即可执行；不再依赖额外的应用口令”；`src/domain/plans.ts:8` 导入的 `hashPassword/verifyPassword` 在本文件无调用方（死导入，本轮不清理 src）。
-- 站点/证书：`src/server.ts:743-761` sites/action 把 `b.adminPassword` 存入 `input.adminPassword` 并以 `() => p.isAdmin` 作为 `_adminPasswordOk` 传入；`src/domain/sites.ts:476` `siteAction(..., _adminPasswordOk, ...)` 形参下划线未使用；`src/domain/certs.ts:100` 仅把 `input.adminPassword` 透传进 siteAction payload，sites 域不校验。
+- 站点：`src/server.ts:744-762` sites/action 在 `:749` 把 `b.adminPassword` 存入 `input.adminPassword`，`:761` 以 `() => p.isAdmin` 作为 `_adminPasswordOk` 回调传入 `src/domain/sites.ts:476` `siteAction`；该形参在 sites 域函数体未被调用（红级 `:495/:515/:582` 等仅校验 confirm）。
+- 证书：`src/server.ts:797-809` cert 路由 `:800` 组 `common.adminPassword`，`:801` adopt 与 `:802-805` upload/selfsign/issue/delete 均以 `() => p.isAdmin` 回调下发；`src/domain/certs.ts:86-102` `applyToSite` 仅在 `:100` 把 `input.adminPassword` 透传进 payload、`:101` 转发 `siteAction`，certs 域自身对 `adminPasswordOk` 零调用（grep 实测仅形参声明与透传引用，调用点 `:172/:201/:224/:356` 均为引用而非调用），最终由 sites 域不消费。
+- 其余红级确认点（仅 confirm、不读额外口令，M5-01 补登）：`src/domain/media-library.ts:1014-1022` `applyMediaPlan`（input 类型无 adminPassword，`:1021` 红级仅 confirm）；`src/domain/databases.ts:200-211` `executeDatabaseQuery`（`:209-210` 写操作仅 confirm，不读 `record.adminPassword`）；`src/server.ts:650-657` compose 保存（`:655`）、`:659-667` compose 升级（`:664`）、`:712-716` sites/install（`:714`）路由片段均仅 confirm。
 - 原生动作：`src/server.ts:183-193` `/api/v1/native/action` 红级仅在 `:189` 校验 `confirm==='APPLY'`，处理器**完全不读取** `body.adminPassword`。
 
 #### 1.2.5 前端伪造占位字段（后端忽略）
@@ -77,7 +79,7 @@
 
 按用户要求逐项核对现有受控通道、审计、限流/锁定、测试与回滚：
 
-1. **身份校验（部分可复用）**：会话管理员判定 `requireAdmin`（`src/core/identity.ts:101-103`）与口令原语 `adminPasswordOk`/`verifyPassword` 已存在；但红动作分散在 plan apply、native/action、appstore、sites/cert 四条链路，且多数域函数当前不接收/不调用校验回调，恢复需在每条链路接线并统一错误码与语义。
+1. **身份校验（部分可复用）**：会话管理员判定 `requireAdmin`（`src/core/identity.ts:101-103`）与口令原语 `adminPasswordOk`/`verifyPassword` 已存在；但红动作分散在 plan apply、native/action、appstore、sites、certs、media-library、databases、compose/sites-install 等多条链路，且多数域函数当前不接收/不调用校验回调，恢复需在每条链路接线并统一错误码与语义。
 2. **CSRF（可复用）**：写路由已普遍 `verifyCsrf`（如 `server.ts:812,822,184,268`），恢复口令因子不改变 CSRF 模型。
 3. **审计（不满足，需新增）**：错口令当前在 `fnpack-sources.ts:438` 与中央 `fail`（`server.ts:79`）路径均不写审计；方案①矩阵若要求“口令失败写审计”，必须新增审计写入（触碰审计核心 `src/core/store.ts` 与各域调用点），属于安全红线改动。
 4. **限流/锁定（不满足，需新建）**：`FNBOX_RATE_LIMIT`（429）仅有错误码定义、零调用方；无失败计数/锁定/节流状态。用户明确要求方案①矩阵覆盖“限流/锁定”，本轮需新建内存或持久化失败计数、锁定窗口、429 公共响应与对应测试，构成新安全子系统并改变公共接口（新增 429 行为）。
@@ -105,11 +107,11 @@
 
 ### 1.5 方案②实施范围与 AC 映射（第 5 步待 B5 通过后执行）
 
-- 文档：`docs/security.md:19`、`README.md:198` 改为真实模型（通用红动作 = 会话管理员 + CSRF + 确认词；额外口令仅 fnpack 安装且哈希非空时生效，空哈希默认关闭；哈希 scrypt 兼容旧 SHA-256）。**不动** `docs/security.md:11`、`README.md:11` 的 Cookie 名（IMP-007）。
+- 文档：`docs/security.md:19`、`README.md:198` 改为真实模型（通用红动作 = 会话管理员 + CSRF + 确认词；额外口令仅 fnpack 安装且哈希非空时生效，空哈希默认关闭；哈希 scrypt 兼容旧 SHA-256）。**不动** `docs/security.md:11` 的 Cookie 名（`fnbox_sid`→`fnbox_session` 漂移归 IMP-007，实际常量见 `src/core/identity.ts:55,75,90,113,118`）；`README.md` 全文无 Cookie 名表述（其 `:11` 实为 `## 产品定位` 标题），本轮 README 仅改 `:198` 附近，不新增/修改 Cookie 名段落（M5-02 订正）。
 - 前端占位删除（后端忽略，删除安全）：`web/src/api/files.ts:63,99`、`web/src/api/docker.ts:190`、`web/src/pages/CertsPage.vue:147,180,209,479`。
-- 新增零依赖一致性测试：`tests/unit/red-action-consistency.test.mjs`（文档断言 AC-SEC-001、前端扫描 AC-SEC-002、静态执行图 AC-SEC-004）；`tests/integration.test.mjs` 末尾追加 fnpack 口令门 HTTP 用例（AC-SEC-003，复用 req/tmp/已启动服务）。
+- 新增零依赖一致性测试：`tests/unit/red-action-consistency.test.mjs`（文档断言 AC-SEC-001、前端扫描 AC-SEC-002、函数体/路由片段级静态执行图 AC-SEC-004，覆盖 plans/native/appstore/sites/certs/media-library/databases/compose/sites-install 并对 sites/certs/appstore 透传不消费链路显式白名单豁免）；`tests/integration.test.mjs` 末尾追加 fnpack 口令门 HTTP 用例（AC-SEC-003，复用 req/tmp/已启动服务）。
 - 不改 `src/` 运行时；不改 `package.json`/`package-lock.json`；不提交 png/log；不 push。
-- AC 映射：AC-001 范围/diff/构建；AC-002 边界/不削弱；AC-003 新单测交付；AC-SEC-001 文档一致；AC-SEC-002 前端占位一致；AC-SEC-003 fnpack 门不削弱；AC-SEC-004 红动作契约静态一致；RG-001~007 全量回归。
+- AC 映射：AC-001 范围/diff/构建；AC-002 边界/不削弱；AC-003 新单测交付；AC-SEC-001 文档一致；AC-SEC-002 前端占位一致；AC-SEC-003 fnpack 门不削弱；AC-SEC-004 函数体/路由片段级红动作执行图一致（含 sites/certs/media-library/databases/compose/sites-install 全链路与透传白名单，M5-01 加强）；RG-001~007 全量回归。
 
 ---
 
@@ -127,7 +129,7 @@
 - AC-SEC-001 覆盖文档安全声明与代码一致（静态强断言，含旧错误句 0 命中）。
 - AC-SEC-002 覆盖前端伪口令占位清除与唯一真实口令入口（静态扫描 + build:web + test:ui）。
 - AC-SEC-003 覆盖 fnpack 口令门身份校验不被削弱（默认空哈希放行、播种后缺/错口令 403 `FNBOX_FORBIDDEN` 且先于副作用、正确口令非 403），对应 AI_AGENT.md 第 5.4 节身份校验与审计副作用面。
-- AC-SEC-004 覆盖通用红动作“无隐藏口令因子”的静态执行图，防止文档/前端再次漂移；明确本轮不新增绕过或无审计恢复路径。
+- AC-SEC-004 以函数体/路由片段级静态执行图覆盖 plans/native/appstore/sites/certs/media-library/databases/compose/sites-install 全链路，对 sites/certs/appstore“字段/回调透传但域函数体不调用校验”的链路给出显式白名单豁免与 file:line 理由，防止文档/前端再次漂移；明确本轮不新增绕过或无审计恢复路径。
 - RG-001~007 必跑：unit（含新增一致性用例，基线 115 增量注明）、contract 8/8、integration（基线 30 + 新增）、ui 29、typecheck 0、build 0（含 build:web）、`npm test`（基线 153 + 新增）。
 
 ### 2.3 范围与合规声明
@@ -143,3 +145,103 @@
 ## 3. 第 4 步矩阵复审（待全新独立验收代理 B5）
 
 > **待全新验收代理 B5 第 4 步复审。** 实施代理不代笔本节结论。B5 请按 `AI_AGENT.md` 第 4 步审核：每条是否机器可判定、证据要求是否明确、是否覆盖方案②子功能与 fnpack 口令门回归、是否包含 RG-001~007、安全红线是否强验证、方案①/②方向选择证据是否充分、是否存在越界（src 改动/新依赖/公共接口/数据迁移）。复审结论（通过/阻塞 + 必须修改项）由 B5 追加于本节。
+
+---
+
+## 4. 第 4 步矩阵复审报告（全新验收代理 B5，2026-12-13）
+
+### 4.1 复审范围与角色隔离
+
+- 代理：全新独立验收代理 B5（IMP-003 第 4 步矩阵复审，非第 6 步逐条执行验收）。
+- 工作树核验：分支 `ai/improve-imp-003`，HEAD=`38603033fbf5fdc9a2e24ac5cb0c35a9012d16fc`（`git branch --show-current` / `git log --oneline -2` 实测）；未切换分支，未进入兄弟 worktree `/home/user/Doubao/chats/90371666548994/fnbox-v2-fpk-fix`。
+- 复审对象：`ACCEPTANCE.md`（IMP-003 活跃矩阵，14 行）、`ACCEPTANCE_REPORT.md` 第 1~3 节；并按需**只读**核对 `docs/security.md`、`README.md`、`src/domain/plans.ts`、`src/server.ts`、`src/domain/fnpack-sources.ts`、`src/core/errors.ts`、`src/core/password.ts`、`src/core/settings.ts`、`src/config.ts`、`src/domain/appstore.ts`、`src/domain/sites.ts`、`src/domain/certs.ts`、`web/src/api/files.ts`、`web/src/api/docker.ts`、`web/src/pages/CertsPage.vue`、`web/src/pages/AppStorePage.vue`、`tests/integration.test.mjs`、`package.json` 与 `tests/reports/imp-002-*` 基线日志。
+- 依据：`AI_AGENT.md` 第 0.8（停止并请求批准事项）、5.4（安全红线强验证）、6.x（实施约束）、第 10 节（矩阵 10 列、状态枚举 未开始/待验收/通过/失败/阻塞/不适用、RG 必跑、实施不得自签通过、验收代理不得改源码/测试/预期、第 4 步“审核不通过不得开始实施”、第 7 步修复≤3 次）。
+- 本轮未执行矩阵验收命令去判通过/失败（属第 6 步）；未修改 `ACCEPTANCE.md`、`src/`、`web/`、`tests/`、`scripts/`、`package.json`、`package-lock.json`、`AI_AGENT.md`；未 `git add/commit/push`；仅向本文件追加本节，第 1~3 节原文保留未删改。
+
+### 4.2 A. 形式合规结论：通过
+
+- **行列校验（机械解析）**：矩阵表头 `ACCEPTANCE.md:38`（10 列）、分隔行 `:39`、数据行 `:40-53` 共 **14 行 × 10 列**；每行管道符恰为 11 个（=10 列分隔），单元格内无裸 ASCII `|`、无转义竖线；ID 唯一（AC-001、AC-002、AC-003、AC-SEC-001~004、RG-001~007，共 14 个，无重复）。
+- **状态枚举**：14 行状态列全部为“未开始”，证据列全部为空；实施代理未自签“通过”，符合协议第 0.4/6.9。
+- **可执行性**：每行均含完整命令（`npm run typecheck/build/test:unit/test:contract/test:integration/test:ui/test`、`node --test tests/unit/red-action-consistency.test.mjs`、`git diff`、`grep`、`test -s/-d` 等）、预期退出码/计数/HTTP 状态码/`error.code`/`j.ok` 等关键断言，以及证据路径（每行“证据要求”列含 `tests/reports/imp-003-<ID>-selfcheck.log`）。`imp-003-<ID>-acceptance.log` 命名由矩阵前言 `ACCEPTANCE.md:9` 统一约定（“实施自检 selfcheck + 全新独立验收代理 acceptance”），与 IMP-002 归档矩阵同构（IMP-002 矩阵逐行仅写 selfcheck 路径，acceptance 日志由第 6 步独立代理写入证据列），判定满足“证据日志路径”要求。
+- **无不可判定项**：未发现“人工目测/酌情/看起来正常”等措辞；AC-001 步骤 4“按需追加集成用例”的措辞强度问题见建议项 M5-03（不阻塞）。
+
+### 4.3 B. 回归完整结论：通过
+
+- **RG 覆盖**：RG-001 unit（`ACCEPTANCE.md:47`）、RG-002 contract（`:48`）、RG-003 integration（`:49`）、RG-004 ui（`:50`）、RG-005 typecheck（`:51`）、RG-006 build 含 build:web（`:52`）、RG-007 `npm test`（`:53`）七项齐全，命令、退出码、计数与日志路径齐备。
+- **基线计数独立核对（只读 IMP-002 验收日志，未重跑）**：`tests/reports/imp-002-RG-001-acceptance.log` 尾部 `# pass 115 / # fail 0`；`imp-002-RG-003-acceptance.log` `# pass 30 / # fail 0`；`imp-002-RG-007-acceptance.log` `# tests 153 / # pass 153 / # fail 0`；`imp-002-RG-002-acceptance.log` `# tests 8 / # pass 8`。与矩阵声明的 unit 115、integration 30、npm test 153、contract 8 一致。
+- **链路与纳入方式**：`package.json` 实测 `test:unit = node --test tests/unit/*.test.mjs`（现有 `tests/unit/` 34 个文件，新文件自动通配纳入）；`test:contract = node tests/contract.test.mjs`（独立显式 RG-002，未遗漏）；`npm test = npm run build && node scripts/ui-audit.mjs && node --test tests/*.test.mjs tests/unit/*.test.mjs`，其中 `tests/*.test.mjs` 含 `contract.test.mjs`(8) 与 `integration.test.mjs`(30)，115+8+30=153 与基线吻合。RG-001 要求“预期 115+N 并在证据注明增量”、RG-003“30+新增”、RG-007“153+N+M 并注明”，增量与纳入方式均已在矩阵写明。
+- **结论**：B 通过；IMP-002 曾补跑 contract 与全量 `npm test` 的教训在本矩阵已由 RG-002 + RG-007 双重覆盖。
+
+### 4.4 C. 方向合规独立核验（方案②）：通过（方案①证据成立，方案②不削弱安全）
+
+B5 未采信报告结论，按任务要求对“方案①本轮不可安全最小落地”的四根支柱逐项只读复核：
+
+1. **限流/锁定确实缺失**：`src/core/errors.ts:4` 错误码联合类型含 `FNBOX_RATE_LIMIT`、`:10` 映射 HTTP 429，但全仓 `grep FNBOX_RATE_LIMIT` 仅命中该定义两处，**零调用方**；`src/` 内 `rateLimit|lockout|failCount|throttle|loginFail|too many` 无任何失败计数/时间窗/锁定状态。
+2. **运行时口令置备入口确实缺失**：`src/` 内 `adminPasswordHash` 仅被读取（`src/domain/fnpack-sources.ts:435`、`src/server.ts:115`），无任何运行时写入；写入点仅 `cmd/install_init:6,20-21`（向导口令经 `sha256sum` 写 64hex，缺省随机生成到 `etc/admin-password.txt`）与 `cmd/upgrade_init:7-9`（重置口令长度≥8 才覆写）。不存在 `POST /api/v1/.../admin-password` 之类置备/轮换端点。
+3. **口令失败确实不写审计**：`src/domain/fnpack-sources.ts:434-439` `assertAdminPassword` 在 `applyFnpackInstall` 中于 confirm 校验（`:445`）之后、`previewFnpackInstall`（`:447`）之前抛 `FNBOX_FORBIDDEN`，早于该域任何成功审计；中央错误路径 `src/server.ts:1237` 与 `:1244` 为 `handle(...).catch((e) => fail(res, asAppError(e)))`，而 `fail`（`src/server.ts:79`）仅 `send(res, e.status, {ok:false,error:e.toJSON()})`，**不写审计**。
+4. **恢复因子确实改变公共契约并破坏既有测试**：通用红动作当前“会话管理员 + CSRF + confirm=APPLY”即可执行——`src/server.ts:183-193` native/action 红级仅在 `:189` 校验 confirm，处理器不读 `body.adminPassword`；`src/domain/plans.ts:203-207` 红级仅校验 confirm（`:8` 的 `hashPassword/verifyPassword` 为未使用导入）；`src/domain/appstore.ts:317-319` `requireRed(confirm, _adminPassword)` 形参下划线未用，`appAction`（`:321-348`）、`installGithub`（`:350-370`）、`installUploaded`（`:372-380`）均不调用 `verifyPwd`。既有集成用例 `tests/integration.test.mjs:433-440` 对 `media.hardlink.apply` 红计划仅带 `confirm=APPLY`、不带口令即期望 200（`assert.equal(hardlinkApply.r.status, 200)`）；恢复口令因子后该类请求将变 403/412，属公共接口行为变更并须同步改测试预期（AI_AGENT.md 第 0.8/6.5 节须显式批准）。
+5. **空哈希默认关闭使恢复因子空转**：`src/server.ts:114-118` `adminPasswordOk` 在 `adminPasswordHash` 为空时直接 `return true`；默认安装无运行时置备入口，若把因子接到 plan/native 等红动作，默认部署下因子恒真，要么空转、要么必须同时补置备/轮换/会话失效/迁移语义。
+
+**独立判断**：方案①所需的“限流/锁定（新安全子系统 + 429 公共响应）、口令失败审计（触碰审计核心 `src/core/store.ts` 与各域调用点）、运行时置备/轮换与恢复后失效语义（公共接口 + 前端弹窗 + 数据迁移）”三项必备能力当前均不存在，且改变红动作公共契约与既有测试预期；`node:crypto` 虽可零新增依赖，但整体构成跨身份/审计/公共接口三类红线的新功能，超出本轮“矩阵 + 报告、最小可验证、不削弱安全”的预授权条件。B5 未发现“可用现有受控通道 + 现有审计 + 现有限流/锁定 + 测试 + 回滚”安全最小落地方案①的路径，故**方案②方向证据成立，予以确认，不要求升级方案①矩阵**。
+
+**方案②不削弱安全的核验**：AC-001/AC-002 锁定本轮 `src/` 零 diff、`package.json`/`package-lock.json` 零变更、不新增限流/锁定/置备端点/失败审计写入；AC-SEC-002 禁止硬编码口令、默认口令、`'session'` 凭据与绕过分支；AC-SEC-003 锁定唯一真实活门 fnpack 安装口令门（`src/server.ts:114-118,258` 与 `src/domain/fnpack-sources.ts:434-446` 保持不被修改），断言空哈希放行、播种 legacy 64hex 后缺/错口令均 403 `FNBOX_FORBIDDEN` 且先于 preview/download 副作用、正确口令非 403；AC-SEC-004 以静态执行图防漂移。未发现新增绕过、弱口令或无审计恢复路径。**C 结论：通过。**
+
+### 4.5 D. 断言强度结论：不通过（M5-01），其余满足
+
+- **AC-003 一致性测试**：规定零依赖 `node:test` + `node:fs/path`，可独立 `node --test tests/unit/red-action-consistency.test.mjs` 运行（本机 node v22.23.4），纯静态扫描不依赖 dist/端口/外网/时间随机；矩阵要求覆盖文档断言（AC-SEC-001）、前端占位扫描（AC-SEC-002）、静态执行图（AC-SEC-004）并保留用例名标记，具备真实漂移捕获能力。
+- **AC-SEC-001**：精确禁止旧错误句（实测 `docs/security.md:19` 为“红色动作需 `confirm=APPLY` 与管理员口令（SHA-256 比对）”、`README.md:198` 为“红色动作需要 `confirm=APPLY` 确认词和管理员口令”），并要求必需模型 tokens，机器可判定。
+- **AC-SEC-002**：`adminPassword:'session'` 单/双引号变体 0 命中、`files.ts`/`docker.ts`/`CertsPage.vue` 三文件无 `adminPassword`、全 `web/src` 唯一真实请求字段位于 `web/src/pages/AppStorePage.vue:253,263,476-479` 且绑定 `installPassword.value` 发往 `/api/v1/appstore/fnpack-install/apply`（实测 `web/src/api/files.ts:63,99`、`web/src/api/docker.ts:190`、`web/src/pages/CertsPage.vue:147,180,209,479` 共 7 处占位与矩阵一致），叠加 `build:web` 与 `test:ui`，强度充分。
+- **AC-SEC-003**：HTTP 状态码 + `error.code=FNBOX_FORBIDDEN` + `j.ok===false` + 无下载产物 + 用例后恢复 settings.json，可复现；集成夹具 `tests/integration.test.mjs:19-40` 复用 `req()`/tmp/已启动服务（端口 18700+pid%100），`getSettings()` 每次请求经 `readJson` 读盘无缓存（`src/core/settings.ts:39-42`），`ETC_DIR=env('TRIM_PKGETC', cwd/etc)`（`src/config.ts:26`），播种 `tmp/etc/settings.json` legacy 64hex 可行。
+- **AC-SEC-004**：plans/native/appstore 三段静态断言方向正确（函数体/路由片段级、避免文件级误报），但**遗漏 sites/certs 链路，见 M5-01**。
+
+### 4.6 E. 范围边界结论：通过
+
+- 矩阵前言 `ACCEPTANCE.md:8` 与 AC-002（`:41`）明确排除 IMP-004（写路径计划）、IMP-005（审计清理）、IMP-006（前端路由守卫与 403 空态）、IMP-007（Cookie 名漂移）、IMP-008（哈希链自检）；AC-001（`:40`）列明允许文件清单：`docs/security.md`、`README.md`、`web/src/api/files.ts`、`web/src/api/docker.ts`、`web/src/pages/CertsPage.vue`、`tests/unit/red-action-consistency.test.mjs`、`tests/integration.test.mjs`，并要求 `git diff --name-only -- src/` 为空、`package.json`/`package-lock.json` 无变更。
+- 提交 `3860303` 实测仅含 `ACCEPTANCE.md` 与 `ACCEPTANCE_REPORT.md` 两个文件（`git show --stat`）；当前工作树 tracked 文件零修改（`git status --short` 无 `M` 条目），另有 29 个未跟踪 `docs/assets/task-b-nas-*.png` 为历史遗留、非本轮产物且未暂存。
+- 本轮未混入 IMP-004~008 的实施动作；IMP-007 的引用事实错误见 M5-02（不改变“本轮不得修 Cookie 名”的范围意图）。
+
+### 4.7 F. 标准正确性结论：存在必须修正项 M5-02
+
+- `build:web` 已纳入 RG-006（`package.json` 的 `build = tsc -p tsconfig.json && node scripts/bundle-server.mjs && npm run build:web`）并在 AC-SEC-002 单独要求；文档静态断言经 AC-003 新单测进入 `test:unit` 通配并由 RG-001/RG-007 纳入 `npm test`；AC-SEC 与 RG 为交叉覆盖（如 AC-SEC-002 复用 test:ui、AC-SEC-003 复用 test:integration），无重复冲突；状态枚举与第 10 节模板一致。
+- 发现 `README.md:11` 引用事实错误，见 M5-02。
+- 报告第 1.2.4 节一处接线描述偏差（不影响方向结论，建议 A 订正报告措辞，非矩阵阻塞）：`src/server.ts:277-289` 的 `/api/v1/appstore/upload` 路由仅把上传文件落盘并写 `appstore.upload` 审计后返回 `{path,name,bytes}`，**并未调用** `installUploaded`；`src/domain/appstore.ts:372-380` 的 `installUploaded` 全仓零调用方（死代码），且报告所称 `server.ts:275` 行号亦不准确（github-install 在 `:273`，upload 路由在 `:277`）。方案①“改变公共契约/既有测试”的结论仍由 plans/native/appstore 与 `tests/integration.test.mjs:433-440` 充分支撑，不受此偏差影响。
+
+### 4.8 阻塞问题清单（实施代理 A 须先修正矩阵，B5 不代改 ACCEPTANCE.md）
+
+#### M5-01｜AC-SEC-004 静态执行图遗漏 sites/certs 等链路，覆盖不完整、断言强度不足
+
+- **位置**：`ACCEPTANCE.md:46`（AC-SEC-004 操作步骤 1~3、验证命令/断言列）；关联 `ACCEPTANCE.md:43`（AC-SEC-001 已把 “sites/cert” 列入通用红动作模型）。
+- **问题**：AC-SEC-004 步骤 1~3 仅锁定 `src/domain/plans.ts`（applyPlan 红级）、`src/server.ts:183-193`（native/action）、`src/domain/appstore.ts`（appAction/installGithub），**未覆盖任务第 4 步复审清单 D 明确点名的 sites 链路与 certs 链路**：
+  - sites：`src/server.ts:744-762` `/api/v1/sites/action` 在 `:749` 读取 `b.adminPassword` 放入 `input.adminPassword`，并在 `:761` 以 `() => p.isAdmin` 作为 `_adminPasswordOk` 传入 `src/domain/sites.ts:476` `siteAction`；该形参在 sites 域函数体未被调用（`sites.ts:495/515/582/810` 等红级仅校验 confirm）。
+  - certs：`src/server.ts:800-805` cert 路由（adopt `:801`、delete `:805`）透传 `adminPassword` 与 `() => p.isAdmin` 回调；`src/domain/certs.ts:86-101` `applyToSite` 仅把 `input.adminPassword` 塞进 payload 并在 `:101` 转发 `siteAction`，certs 域自身对 `adminPasswordOk` **零调用**（grep 实测）。
+  - 其余红级确认点亦未登记：`src/domain/media-library.ts:1021`、`src/domain/databases.ts:209-210`、`src/server.ts:655/664/714`。
+  矩阵 AC-SEC-001 的文档断言已声明 “sites/cert” 属通用红动作（仅会话管理员+CSRF+确认词），但静态锁不覆盖该链路，未来若在 sites/certs 接线消费额外口令，一致性测试不会失败，漂移可复发，不满足“覆盖完整、静态执行图可机器判定、不能是空泛注释”的第 4 步要求。
+- **必须修正要求**：
+  1. 在 AC-SEC-004（或 AC-003 新单测的“静态执行图”用例）中增加**函数体/路由片段级**机器断言：(a) `src/domain/sites.ts` 的 `siteAction` 函数体不调用其 `_adminPasswordOk` 形参；(b) `src/domain/certs.ts` 不调用 `adminPasswordOk`（仅允许形参透传/转发 `siteAction`），并锁定 `src/server.ts:744-762` sites/action 与 `:800-805` cert 路由不把 `b.adminPassword` 用于口令校验（仅允许字段透传、下游不消费）；(c) 对 `media-library.ts:1021`、`databases.ts:209-210`、`server.ts:655/664/714` 等其余红级链，以显式白名单/豁免清单登记“不消费额外 adminPassword”，或在矩阵中写明本轮不纳入的理由与后续 IMP 编号。
+  2. 断言不得使用文件级 `grep adminPassword`（形参/导入/透传会误报），须限定函数体或路由处理器片段（正则或等价 AST 扫描），并保留用例名标记 “IMP-003 红动作口令执行图一致（AC-SEC-004）”。
+  3. 修正不得降低既有断言强度：AC-SEC-003 fnpack 活门 HTTP 断言、AC-SEC-001/002 断言与 RG-001~007 不得删除或放宽。
+- **验收标准建议**：`node --test tests/unit/red-action-consistency.test.mjs` 退出码 0 且用例名含 AC-SEC-004 标记；在当前代码上断言通过；变异抽查（临时在 `sites.ts` 或 `certs.ts` 加入一次回调调用）测试非 0 并报出漂移位置；`npm run test:unit` 全过且增量计数在 RG-001/RG-007 证据注明。
+
+#### M5-02｜README.md:11 Cookie 名引用为事实错误，矩阵标准本身不正确
+
+- **位置**：`ACCEPTANCE.md:8`（前言范围外说明 “IMP-007 README/security 中 Cookie 名 `fnbox_sid` 与实际 `fnbox_session` 漂移（`docs/security.md:11`、`README.md:11`）”）；`ACCEPTANCE.md:41`（AC-002 步骤 3 “确认未改 `docs/security.md:11` 与 `README.md:11` 的 Cookie 名（IMP-007 范围）”）。
+- **问题**：实测 `README.md:11` 为 `## 产品定位` 标题行；`grep fnbox_sid|fnbox_session README.md` **零命中**，README 全文不含 Cookie 名表述。Cookie 名漂移仅存在于 `docs/security.md:11`（写 `fnbox_sid`，实际 `src/core/identity.ts:55,75,90,113,118` 为 `fnbox_session`）。矩阵把不存在的 “README.md:11 Cookie 行” 写成验收锚点，属标准事实错误，第 6 步代理按行号核对会产生歧义，违反第 4 步“标准正确”。
+- **必须修正要求**：将 README 侧引用改为准确表述，例如：“本轮 README 不含 Cookie 名表述，IMP-007 仅涉及 `docs/security.md:11` 的 `fnbox_sid`→`fnbox_session` 漂移，本轮不得修改 `docs/security.md:11`；`README.md` 仅允许第 198 行附近改动，不得新增/修改 Cookie 名段落”；AC-002 步骤 3 同步改为对 `docs/security.md:11` 零 diff 与 `README.md` 仅第 198 行附近 diff 的双重断言。修正仅纠正引用事实，**不得借此放宽** AC-001/AC-002 的允许文件与 diff 范围。
+- **验收标准建议**：`git diff -- docs/security.md README.md` 仅命中 `docs/security.md:19` 与 `README.md:198` 附近；`docs/security.md:11` 零 diff；`README.md` 无 Cookie 名相关 diff；AC-002 命令退出码 0 且断言可复现。
+
+### 4.9 建议项（不阻塞，供 A 第 5 步前参考）
+
+- **M5-03（措辞一致性）**：AC-001 步骤 4 “按需在 `tests/integration.test.mjs` 末尾追加” 与 AC-SEC-003 强制要求集成用例不一致，建议改为“必须追加（AC-SEC-003 要求）”，避免第 6 步对“按需”产生弹性解释。
+- **M5-04（命令显式化）**：AC-002 步骤 1 的“未新增限流/锁定/置备/失败审计写入”可落成显式可复现命令（如 `git diff -- src/ | grep -E 'FNBOX_RATE_LIMIT|rateLimit|lockout|adminPasswordHash'` 期望无新增、`grep -rn FNBOX_RATE_LIMIT src/` 仍仅 errors.ts 定义处），减少第 6 步解释空间。
+- **M5-05（证据路径）**：每行“证据要求”可补写 `tests/reports/imp-003-<ID>-acceptance.log` 文件名；前言 `ACCEPTANCE.md:9` 已统一约定，不补亦合规。
+- **M5-06（报告订正）**：建议 A 订正 `ACCEPTANCE_REPORT.md` 第 1.2.4 节关于 upload 路由与 `installUploaded` 接线的描述（见 4.7），仅改报告第 1 节措辞，不影响矩阵。
+
+### 4.10 最终结论
+
+**【阻塞】**
+
+理由：M5-01（AC-SEC-004 静态执行图遗漏 sites/certs 等链路，不满足第 4 步“覆盖完整、断言强度、静态执行图可机器判定”与复审清单 D 的明确要求）与 M5-02（`ACCEPTANCE.md:8` 与 `:41` 对 `README.md:11` Cookie 名的事实性错误，违反“标准正确”）。
+
+按 `AI_AGENT.md` 第 4 步“审核不通过，实施代理修改验收矩阵，不得开始实施”，**本轮不得进入第 5 步实施**。请实施代理 A 仅修改 `ACCEPTANCE.md`（矩阵）并可顺带订正 `ACCEPTANCE_REPORT.md` 第 1 节措辞（M5-06），修正后重新提交全新 B5 复审；B5 复审通过前不得改动 `src/`、`web/`、`tests/`、`scripts/`、`package.json`、`package-lock.json`。M5-01/M5-02 修正不得降低既有断言强度（不得删除 AC-SEC-003/004 或放宽 RG-001~007），不得借修正扩大到方案①，也不得混入 IMP-004~008 范围。
+
+B5 本轮仅追加本报告章节，未修改 `ACCEPTANCE.md` 及任何源码/测试/配置，未执行 git add/commit/push。
