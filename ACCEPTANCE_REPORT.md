@@ -376,3 +376,84 @@ B5 本轮仅追加本第 5 节，未修改 `ACCEPTANCE.md` 及任何源码/测�
 5. 本轮未开始 IMP-004~008；`IMPROVEMENTS.md:14` IMP-007 行对 `README.md:11` 的同类误引留待 IMP-007 自身处理，本轮未改 `IMPROVEMENTS.md`。
 
 **实施代理 A 自检结论：7 个实施类 AC 已置“待验收”，RG 留“未开始”；全部自检命令退出码 0（变异抽查按预期非 0 后已还原复跑 0）。是否通过由全新验收代理 B6 第 6 步独立判定。**
+
+---
+
+## 7. 第 6 步独立验收报告（全新验收代理 B6，2026-12-13）
+
+> 本节由全新独立验收代理 B6 按 AI_AGENT.md 第 6 节执行；B6 未修改 src/web/tests/scripts/package.json/package-lock.json/AI_AGENT.md，未改任何验收预期，未 git add/commit/push。仅回填 ACCEPTANCE.md 第 9/10 列并追加本节。实施代理 A 的第 1~6 节原文保留未改。
+
+### 7.1 角色隔离、分支与执行核验
+
+- 分支 `ai/improve-imp-003`，`git rev-parse HEAD`=`ebfd186f4c69dae880f16c82fa67368c3f5bb793`（`git branch --show-current` 实测一致）；未切换分支，未进入兄弟 worktree `/home/user/Doubao/chats/90371666548994/fnbox-v2-fpk-fix`。
+- 逐条独立重跑矩阵命令，完整输出与 `; echo EXIT=$?` 落盘 `tests/reports/imp-003-<ID>-acceptance.log`（新文件，未覆盖任何 `*-selfcheck.log`）；AC-SEC-003 另存独立探针日志 `tests/reports/imp-003-B6-probe.log`。
+- 工作区 tracked 区在验收开始时干净；29 张 `docs/assets/task-b-nas-*.png` 为历史遗留未跟踪文件，不在 `33452da...HEAD` diff 内、未被暂存；`tests/reports/*.log` 被 `.gitignore` 忽略仅留盘。
+- 验收结束无残留 `app/server/dist/index.js` 测试服务进程，探针运行数据目录已清理（探针脚本 `/tmp/fnbox-b6-probe.mjs` 按任务约定可留 /tmp）。
+
+### 7.2 逐行结论表（14/14 通过）
+
+| 验收ID | B6 状态 | 关键独立证据（EXIT/计数/日志） |
+|---|---|---|
+| AC-001 | 通过 | diff 9 文件全在允许清单；src 与 package.json/package-lock.json 零 diff；无 png/log/dist/node_modules；imp-003-AC-001-acceptance.log EXIT=0 |
+| AC-002 | 通过 | src 零 diff；限流四令牌零命中、FNBOX_RATE_LIMIT 仅 errors.ts:4,10；红线文件零 diff；docs 仅:19-20、:11 零 diff；README 仅红动作行、无会话 Cookie 段；router 零 diff；imp-003-AC-002-acceptance.log EXIT=0 |
+| AC-003 | 通过 | node --test 一致性测试 EXIT=0，4/4 pass；测试真实覆盖文档/前端/执行图/变异负样本；imp-003-AC-003-acceptance.log |
+| AC-SEC-001 | 通过 | 文档用例 ok 1；人工 Read docs/security.md:19-20、README.md:198 确认真实口令模型，旧 blanket 句零命中；由 AC-003 日志承载 |
+| AC-SEC-002 | 通过 | web/src 仅 AppStorePage.vue 4 处真实绑定；占位/硬编码零命中；build:web EXIT=0（196 模块）；test:ui 29 PASS/0 FAIL/0 WARN；imp-003-AC-SEC-002-acceptance.log |
+| AC-SEC-003 | 通过 | 精确过滤集成用例 EXIT=0、1/1；独立探针六态全 PASS（见 7.4）；imp-003-AC-SEC-003-acceptance.log、imp-003-B6-probe.log |
+| AC-SEC-004 | 通过 | AC-SEC-004 过滤测试 EXIT=0、2/2；独立 Read 全部登记源码片段属实；imp-003-AC-SEC-004-acceptance.log（见 7.5） |
+| RG-001 | 通过 | npm run test:unit EXIT=0，119/119 pass/0 fail（35 个单元文件，新增 4 用例 ok79-82）；imp-003-RG-001-acceptance.log |
+| RG-002 | 通过 | npm run test:contract EXIT=0，8/8 pass；imp-003-RG-002-acceptance.log |
+| RG-003 | 通过 | npm run test:integration EXIT=0，31/31 pass（新增 AC-SEC-003 ok31）；imp-003-RG-003-acceptance.log |
+| RG-004 | 通过 | npm run test:ui EXIT=0，29 PASS/0 FAIL/0 WARN，综合 100；imp-003-RG-004-acceptance.log |
+| RG-005 | 通过 | npm run typecheck EXIT=0，error TS=0；imp-003-RG-005-acceptance.log |
+| RG-006 | 通过 | npm run build EXIT=0；dist/index.js、public/index.html、assets(47) 齐备；imp-003-RG-006-acceptance.log |
+| RG-007 | 通过 | npm test EXIT=0，158/158 pass/0 fail，链路真实补跑；imp-003-RG-007-acceptance.log |
+
+### 7.3 RG-001~007 退出码与计数
+
+| 回归ID | 命令 | EXIT | 计数 | 日志 |
+|---|---|---|---|---|
+| RG-001 | npm run test:unit | 0 | # tests 119 / # pass 119 / # fail 0；35 个单元文件 | tests/reports/imp-003-RG-001-acceptance.log |
+| RG-002 | npm run test:contract | 0 | # tests 8 / # pass 8 / # fail 0 | tests/reports/imp-003-RG-002-acceptance.log |
+| RG-003 | npm run test:integration | 0 | # tests 31 / # pass 31 / # fail 0 | tests/reports/imp-003-RG-003-acceptance.log |
+| RG-004 | npm run test:ui | 0 | 29 PASS / 0 FAIL / 0 WARN，综合 100 | tests/reports/imp-003-RG-004-acceptance.log |
+| RG-005 | npm run typecheck | 0 | error TS 0 | tests/reports/imp-003-RG-005-acceptance.log |
+| RG-006 | npm run build | 0 | tsc+bundle+build:web 成功；三产物齐备 | tests/reports/imp-003-RG-006-acceptance.log |
+| RG-007 | npm test | 0 | # tests 158 / # pass 158 / # fail 0 | tests/reports/imp-003-RG-007-acceptance.log |
+
+### 7.4 AC-SEC-003 fnpack 口令门非削弱——B6 独立门判定专节
+
+**关注点（任务明示）**：A 自陈空哈希/正确口令越过口令门后在 `requireAppCenterScope` 因无 T5 scope 返回 401（post-gate，非 FORBIDDEN）。B6 须确认测试以可区分的错误码/阶段/顺序证明“门已放行”，而非把“任意非 403”误当通过；若正确口令路径未真正越过 `verifyPwd` 则判失败。
+
+**源码顺序独立核对**：`src/server.ts:256-259` 路由先 `verifyCsrf`+`requireAdmin`，再调 `applyFnpackInstall(..., adminPasswordOk)`；`src/domain/fnpack-sources.ts:445` 先校验 `confirm=APPLY`，`:446` 调 `assertAdminPassword`（`:434-439`：空哈希直接 return；非空经 `verifyPwd(input)`/`verifyPassword(input,stored).ok`，失败抛 `FNBOX_FORBIDDEN`“管理员确认口令不正确”），**之后** `:447` 才 `previewFnpackInstall`；`previewFnpackInstall:411`→`findFnpackApp:393`→`requireAppCenterScope:379-383`（无 T5 会话抛 401 `FNBOX_UNAUTHORIZED`“尚未完成 T5 授权”，有会话缺 scope 抛 503 `FNBOX_CAPABILITY`）。即口令门拒绝码（403 FORBIDDEN）与门后 T5 阶段码（401/503）在代码上明确可分，且门位于 preview/download 之前。
+
+**集成用例精确过滤**：`node --test --test-name-pattern="IMP-003 AC-SEC-003" tests/integration.test.mjs` EXIT=0、1/1 pass（用例名含 `IMP-003` 前缀，避开 `tests/integration.test.mjs:518` 的 IMP-002 同名旧用例“错误 CSRF 403（AC-SEC-003）”）。用例控制台实测：`空哈希=401/FNBOX_UNAUTHORIZED；缺口令=403；错口令=403；正确口令=401/FNBOX_UNAUTHORIZED；fpk 前后=0/0`。
+
+**B6 独立探针（隔离 tmp 数据目录 + freshly built server，脚本 /tmp/fnbox-b6-probe.mjs，日志 tests/reports/imp-003-B6-probe.log，PROBE_EXIT=0，六态全 PASS）**：
+
+| 状态 | 请求 | 实测 | 判定 |
+|---|---|---|---|
+| S0 | 无网关注入头/无 cookie | 401 FNBOX_UNAUTHORIZED“缺少可信身份” | 身份层先于口令门 |
+| S1 | 播种 legacy SHA-256 后缺口令 | 403 FNBOX_FORBIDDEN“管理员确认口令不正确”，ok=false | 口令门拒绝 |
+| S2 | 播种后错误口令 | 403 FNBOX_FORBIDDEN，ok=false | 口令门拒绝 |
+| S3 | 播种后正确口令 | 401 FNBOX_UNAUTHORIZED“尚未完成 T5 授权” | 到达门后 requireAppCenterScope，正向证明已越过 verifyPwd（非门内失败） |
+| S4 | 删除哈希（空哈希）+任意口令 | 401 FNBOX_UNAUTHORIZED（门后 T5） | 因子默认关闭，门放行 |
+| S5 | 正确口令但缺 X-Fnbox-Csrf | 403 FNBOX_FORBIDDEN“CSRF 校验失败” | CSRF 未被口令门绕过 |
+| S6 | 非管理员 x-trim-isadmin=0 | 403 FNBOX_FORBIDDEN | requireAdmin 先于口令门 |
+| 副作用 | 全部请求后扫描 tmp/var | 0 个 .fpk | 门拒绝/门后失败均无下载安装副作用 |
+
+**判定**：AC-SEC-003 **通过**。缺/错口令在口令门返回 403 `FNBOX_FORBIDDEN`；空哈希默认关闭与正确口令均越过口令门，且正确口令以**门后专属的 401 T5 错误**（区别于门内 403）正向证明 `verifyPwd` 返回真；门源码零 diff（AC-002），未被削弱，无新增绕过/弱口令/无审计恢复路径。补充说明（非失败项）：集成用例对“正确口令”仅做“非 403/FORBIDDEN”的负向断言，未在测试内硬断言门后 401 码；B6 已用独立探针补齐阶段/顺序的正向证据，且门拒绝码在本路径唯一为 FORBIDDEN、错/缺口令对照成立，故不构成“任意非 403 误当通过”。建议后续若增强该用例，可把正确口令路径断言为门后 `FNBOX_UNAUTHORIZED`/`FNBOX_CAPABILITY` 或 mock 有效 T5 scope+登记源以覆盖完整 preview（属测试增强，不影响本轮验收结论）。
+
+### 7.5 AC-SEC-004 静态执行图独立判定与变异说明
+
+- 过滤运行 `node --test --test-name-pattern=AC-SEC-004 tests/unit/red-action-consistency.test.mjs` EXIT=0、2/2 pass（主执行图用例 + 提取器“调用表达式 vs 引用传参”变异负样本用例）。
+- B6 独立 Read 登记源码片段并核对结论属实：`plans.ts:204-207`（红级仅 confirm，形参 :192 与导入 :8 不消费）；`server.ts:183-193` native/action（:189 仅 confirm，不读 body.adminPassword）；`media-library.ts:1014-1022`（input 类型无 adminPassword，:1021 仅 confirm）；`databases.ts:200-211`（:209-210 写操作仅 confirm）；`server.ts:650-657` compose 保存、`:659-667` 升级、`:712-716` sites/install 均仅 confirm；透传白名单 `server.ts:744-762`→`sites.ts:476`（`_adminPasswordOk` 形参函数体零调用）、`server.ts:797-809`→`certs.ts:86-102`（仅 :100 透传 payload、:101 引用传参转发 siteAction，本域零调用）、`server.ts:267-274`→`appstore.ts:317-380`（requireRed 仅 confirm，appAction/installGithub/installUploaded 函数体零 verifyPwd 调用）；唯一活门反向锚点 `fnpack-sources.ts:437` 保留 `verifyPwd(input)`/`verifyPassword(input,stored).ok`。白名单理由（路由层已 verifyCsrf+requireAdmin、字段/回调仅透传、下游函数体不消费）成立。
+- 变异抽查：实施代理 A 已在 `tests/reports/imp-003-AC-SEC-004-mutation-selfcheck.log` 记录 sites.ts 插桩 EXIT=1 并报 `siteAction` 漂移位置、还原后 EXIT=0。B6 本轮因 wall-clock 预算未再重复 live 插桩，但独立运行了测试内置的提取器变异负样本用例（注入 `cb(a)` 必检出、引用传参 `cb,` 不误报），并在变异前备份 `src/domain/sites.ts` 至 /tmp、**未实际写入变异**，验收结束 `git diff --name-only -- src/` 为空，源码无残留改动。
+
+### 7.6 失败 / 阻塞明细
+
+无。14 行全部“通过”，RG-001~007 全部 EXIT=0 且计数达标；无阻塞项、无验收标准变更、无新增依赖、无公共接口/数据迁移变更。
+
+### 7.7 最终总结论
+
+**IMP-003 第 6 步独立验收：14/14 通过（AC-001、AC-002、AC-003、AC-SEC-001~004、RG-001~007），RG 七项全绿（119/119、8/8、31/31、29 PASS、typecheck 0、build 0、npm test 158/158）。** 方案②（文档/前端占位/零依赖一致性测试对齐真实口令模型）范围最小、src 运行时零 diff、fnpack 安装口令门经独立探针证明未削弱，未发现新增绕过、弱口令或无审计恢复路径。B6 未 git add/commit/push；ACCEPTANCE.md 第 9/10 列与本第 7 节为 B6 唯一写入的验收产物（`tests/reports/imp-003-*-acceptance.log` 与探针日志为任务要求的证据留盘，被 gitignore）。是否提交/闭环由 OrganizerAgent 与用户决定。
