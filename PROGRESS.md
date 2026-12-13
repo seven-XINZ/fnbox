@@ -298,3 +298,39 @@
 - 本轮**未修改** `src/`、`web/`、`scripts/`、`package.json`、`package-lock.json`、`docs/`；未安装依赖；未运行第 6 步独立验收；未开始 IMP-002 及以后。
 - 仅显式 `git add tests/integration.test.mjs ACCEPTANCE.md PROGRESS.md IMPROVEMENTS.md`（`security-static.test.mjs` 本轮无改动，不 add）；**未使用 `git add -A`/`git add .`**；`tests/reports/*.log` 被 `.gitignore` 忽略、`docs/assets/task-b-nas-*.png`（31 张）未提交；**未 push**。提交信息：`test(imp-001): 增补安全红线集成用例 AC-SEC-001~009 与夹具 env 增强`。
 - 现已停止，等待全新独立验收代理 B2 执行第 6 步验收。
+
+---
+
+## 第 5 轮 · 第 6 步独立验收（B2）与第 8 步闭环（IMP-001 完成）
+
+- 时间：2026-12-13（Asia/Shanghai）；分支 `ai/improve-imp-001`，闭环起点 HEAD=`5e8c5a6`（本地提交，未 push）。
+- **第 6 步独立验收结果：17/17 行全部「通过」**（AC-001、AC-SEC-001~009、RG-001~007），由全新验收代理 B2 独立重跑并回填 `ACCEPTANCE.md` 状态/证据列；完整报告见 `ACCEPTANCE_REPORT.md` 第 10 节（`## 10. 第 6 步独立验收报告（全新验收代理 B2，2026-12-13）`，最终结论 `# 【通过】IMP-001 第 6 步独立验收：17/17 行全部通过`）。实施代理**未改 B2 任何判定**，仅做只读复核与闭环归档。
+
+### 一、RG-001~007 回归命令 / 退出码 / 关键计数（B2 独立运行，均 exit 0）
+
+| RG | 命令 | 退出码 | 关键计数 / 产物 | 证据日志 |
+|---|---|---|---|---|
+| RG-001 | `npm run test:unit` | 0 | `# tests 115`/`# pass 115`/`# fail 0`；`tests/unit/*.test.mjs`=34 文件 | `tests/reports/imp-001-RG-001-acceptance.log`（另存 `imp-001-RG-001-unit-acceptance.log`） |
+| RG-002 | `npm run test:contract` | 0 | 8/8 子测试 pass、`# fail 0`；35 页/8 组、10 域 46 项体检 | `tests/reports/imp-001-RG-002-acceptance.log`（另存 `imp-001-RG-002-contract-acceptance.log`） |
+| RG-003 | `npm run test:integration` | 0 | `# tests 21`/`# pass 21`/`# fail 0`；既有 13 + 新增 8 组 AC-SEC | `tests/reports/imp-001-RG-003-acceptance.log`（另存 `imp-001-RG-003-integration-acceptance.log`） |
+| RG-004 | `npm run test:ui` | 0 | U01~U29 共 29 `[PASS]`、`[FAIL] 0`、`[WARN] 0` | `tests/reports/imp-001-RG-004-acceptance.log`（另存 `imp-001-RG-004-ui-acceptance.log`） |
+| RG-005 | `npm run typecheck` | 0 | `tsc -p tsconfig.json --noEmit`，error TS 计数 0 | `tests/reports/imp-001-RG-005-acceptance.log` |
+| RG-006 | `npm run build` + 产物检查 | 0 | `BUILD_EXIT=0`；`app/server/dist/index.js`、`app/server/public/index.html`、`app/server/public/assets/` 齐备 | `tests/reports/imp-001-RG-006-acceptance.log` |
+| RG-007 | `npm test` | 0 | `# tests 144`/`# pass 144`/`# fail 0`（115 unit + 21 integration + 8 contract），security-static 被通配纳入 | `tests/reports/imp-001-RG-007-acceptance.log`（另存 `imp-001-RG-007-npm-test-acceptance.log`） |
+
+- AC 级证据（10 份，均 exit 0）：`tests/reports/imp-001-AC-001-acceptance.log`、`imp-001-AC-SEC-001-acceptance.log` … `imp-001-AC-SEC-009-acceptance.log`（AC-SEC-001~007/009 各独立运行一次 `npm run test:integration`，AC-001/AC-SEC-008 各独立运行一次静态扫描）。
+- 17 份规范 `<ID>-acceptance.log` 全部存在；RG 子命令另存的 5 份带后缀日志（RG-001-unit / RG-002-contract / RG-003-integration / RG-004-ui / RG-007-npm-test）为补充证据，不替代规范日志。
+
+### 二、第 8 步闭环动作
+
+1. 只读复核：`git status --short` 仅 `ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md` 修改（B2 回填）+ 未跟踪 `docs/assets/task-b-nas-*.png`；awk 核对 17 个数据行状态列均为「通过」（表头图例与第 3/4 轮历史说明 prose 中的“未开始/失败/阻塞”为模板枚举与历史记录，非当前状态列）。
+2. 归档 17/17 通过终态快照到新建 `acceptance/` 目录：
+   - `acceptance/ACCEPTANCE-IMP-001.md`（复制自 `ACCEPTANCE.md`，17 行全「通过」终态）；
+   - `acceptance/ACCEPTANCE_REPORT-IMP-001.md`（复制自 `ACCEPTANCE_REPORT.md`，含第 8/9/10 节，最终结论 17/17 通过）。
+3. 更新 `IMPROVEMENTS.md`：IMP-001 状态置为「已完成（B2 第 6 步 17/17 通过）」，保留历史摘要。
+4. 显式路径提交（**禁止 `git add -A`/`git add .`**；不 add 任何 png、不 add `tests/reports/*.log`）：`ACCEPTANCE.md`、`ACCEPTANCE_REPORT.md`、`PROGRESS.md`、`IMPROVEMENTS.md`、`acceptance/ACCEPTANCE-IMP-001.md`、`acceptance/ACCEPTANCE_REPORT-IMP-001.md`；提交信息 `chore(imp-001): 第8步闭环 独立验收17/17通过并归档矩阵与报告`（commit hash 见 git log / 最终回复 C1）。
+
+### 三、IMP-001 最终状态与边界
+
+- **IMP-001 已完成（独立验收通过）**：安全红线强验证测试（静态 shell 扫描器 `tests/unit/security-static.test.mjs` 5/5 + 集成安全用例 8 组）落地，17/17 行由 B2 独立判定通过，RG-001~007 全量回归 exit 0；相对基线 `feat/fnbox-ai-batch...HEAD` 仅改测试/文档，未改 `src/web/scripts/package.json/package-lock.json`（B2 第 10.1 节基线改动核对为空）。
+- 本轮闭环**未改 B2 判定与证据**；未 push；`docs/assets/task-b-nas-*.png`（31 张，其中 2 张历史已跟踪、29 张未跟踪）与 `tests/reports/*.log` 均未提交；未开始 IMP-002 实施（IMP-002 第 0~3 步矩阵另起分支 `ai/improve-imp-002`）。

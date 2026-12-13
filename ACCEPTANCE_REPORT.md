@@ -266,3 +266,246 @@ RG-006 预期结果与验证命令要求 `test -s web/dist/index.html`，但前�
 3. 未做任何 git 写操作（无 commit/push/checkout/branch）。
 4. 本轮唯一写入文件为本报告 `/home/user/Doubao/chats/90371666548994/fnbox-v2/ACCEPTANCE_REPORT.md`（更新第 2 节结论指引并追加本节）。
 5. 复审结论【通过】：矩阵已满足 AI_AGENT.md 第 4 步「每条机器可判定、证据明确、覆盖子功能、含回归、安全红线强验证」的门禁，可进入第 5 步实施；按协议第 4 节，实施代理启动需上层/用户确认，本轮独立验收代理不实施。
+
+---
+
+## 9. 第 3 轮 · 第 4 步矩阵复审（AC-SEC-008 L6/M4 修订，2026-12-13）
+
+### 9.1 复审元信息
+
+| 项 | 内容 |
+|---|---|
+| 轮次 | 第 3 轮 · 第 4 步「验收矩阵自动审核」复审（**非第 6 步执行验收**） |
+| 角色 | 全新独立验收代理（未参与 IMP-001 矩阵编写与第 1/2 轮实施；本轮只读复审） |
+| 复审日期 | 2026-12-13（Asia/Shanghai） |
+| 审核对象 | 修订版 `ACCEPTANCE.md`（17 数据行：AC-001 + AC-SEC-001~009 + RG-001~007）；`tests/unit/security-static.test.mjs`（实施新增，L6/S2/M4 实现）；`ACCEPTANCE_REPORT.md` 第 4 节（M-01/M-02）、第 8 节（第 2 轮复审） |
+| 仓库/分支/提交 | `/home/user/Doubao/chats/90371666548994/fnbox-v2`，分支 `ai/improve-imp-001`，HEAD=`da17025`（本地提交，未 push；`git status` 跟踪文件无改动，仅余未跟踪 `docs/assets/task-b-nas-*.png`，本轮未触碰） |
+| 复审触发 | 用户已正式批准 AC-SEC-008 事实性修订：组 L 7→6（移除 `src/domain/fnos-firewall.ts`）、组 M 3→4（补入 `fnos-firewall.ts`）、组 S 2 不变、白名单总数 12 |
+| 依据 | `AI_AGENT.md` 第 2.2 节（独立验收代理职责/禁止）、第 3 节（验收总则 3.2/3.5/3.9/3.10）、第 4 节（第 4 步门禁）、第 5.3 节（阻塞情形）、第 5.4 节（安全红线强验证清单）、第 10 节（矩阵模板 10 列/状态枚举）、第 14 节（独立验收代理提示词） |
+| 审核方式 | 只读：完整 Read 三份核心文件；Grep/Read/Bash 只读命令（grep、python3 只读解析、git log/show/status、ls）；**未运行** `node --test`/`npm run test:*`/`npm test`/`npm run build`，未安装依赖，未做任何 git 写操作 |
+
+### 9.2 总结论
+
+# 【通过】
+
+**理由：AC-SEC-008 的 L6/S2/M4 修订经独立语句级源码核验正确、完整、机器可判定；矩阵 prose（步骤/预期/验证命令断言/证据要求）与 `tests/unit/security-static.test.mjs` 实际断言、与 `src/` 源码事实三者一致；白名单总数 12、组 L6/S2/M4 计数在操作性条目（AC-SEC-008 第 23 行）与测试数组（`security-static.test.mjs:27-38`）中无残留旧表述（第 11 行“由组 L7/组 S2/组 M3 修订为 L6/S2/M4”属修订历史说明，非操作断言，保留正确）；扫描器屏蔽/排除语义在 AC-001 与 AC-SEC-008 写死且可复现；AC-SEC-001~007/009 与 RG-001~007 覆盖未因本次修订丢失；17 数据行/10 列/ID 唯一/状态枚举合法（仅 AC-001=待验收、其余未开始，无“通过”状态）/证据列仅 AC-001 非空；命令均来自 `package.json` 真实 scripts 或仓库真实文件/实施新增文件。无必须修改项，矩阵可进入第 5 步剩余实施（集成用例）与第 6 步独立验收。本轮不实施、不执行第 6 步。**
+
+### 9.3 AC-SEC-008 分组独立核验表（语句级证据，非采信实施代理结论）
+
+| 分组 | 矩阵要求（ACCEPTANCE.md:23） | 测试断言（security-static.test.mjs） | 独立源码事实（本轮 Grep/Read） | 结论 |
+|---|---|---|---|---|
+| 组 L（本地 child_process 导入，恰 6 文件） | `src/adapters/t2.ts`、`src/adapters/native.ts`、`src/domain/restic-backup.ts`、`src/domain/docker-compose.ts`、`src/domain/access-map.ts`、`src/domain/site-extras.ts`；仅 execFile/execFileSync/spawn/spawnSync 参数数组形态 | `GROUP_L_LOCAL` 6 项（:27-34）；`localImport` 集合 `deepEqual` L6（:230）；逐文件 `localImport=true`+`hasAllowedCall=true`+`violations=[]`（:233-238） | Grep `child_process` 本地 import 恰为 6 处：`t2.ts:4`（execFile，:8 `promisify(execFile)`，:21 `run(name,args,…)` 参数数组+ALLOWED 白名单 :9）、`native.ts:1`（execFile，:111 `execFile(bin,['--profile',PROFILE,…args],…)`）、`restic-backup.ts:4`（:10 `promisify(execFile)`，:155 数组调用）、`docker-compose.ts:3`（:43，:58/:267 数组调用）、`access-map.ts:1`（:13，:333/:335 数组调用）、`site-extras.ts:4`（spawnSync，:81 `spawnSync('unzip',['-qq','-o',zip,'-d',dir],…)`）。无 exec/execSync 字符串调用、无 shell:true | **一致** |
+| 组 S（SSH 受控桥，2 文件） | `src/domain/ssh-exec.ts`、`src/domain/firewall.ts` 无本地 child_process 导入，远程命令仅经 `client.exec(`（`ssh-exec.ts:86`、`firewall.ts:77`） | `GROUP_S` 2 项（:35）；`localImport=false`+`hasClientExec=true`+`violations=[]`（:241-246） | 两文件均无 `child_process` 命中（Grep 全 src 仅 10 文件，不含此二者）；`ssh-exec.ts:86` `client.exec(privileged.command,…)`，桥函数 `execSshCommand`(:56)/`execOnPreferredSshHost`(:112)/`execOnPrivilegedSshHost`(:119)；`firewall.ts:77` `client.exec(command,{pty:false},…)`。全 src `client.exec` 仅这两处 | **一致** |
+| 组 M（远程 SSH 脚本载荷，4 文件，含 fnos-firewall） | `users-monitor.ts`、`storage-monitor.ts`、`shares-monitor.ts`、`fnos-firewall.ts` 无本地 import/require；模板/字符串内 require 经屏蔽不计；含 SSH 桥函数名 + `base64 -d`/`node -` 子串；不得有本地 exec/execSync/cp.exec | `GROUP_M_REMOTE` 4 项（:36-37）；逐文件 `localImport=false`+`hasSshBridge=true`+`hasBase64Delivery=true`+`violations=[]`（:249-256） | ① `users-monitor.ts:161-179`：`script` 为字符串数组，`:163` `require('node:child_process')` 在双引号字符串内，`:178` 投递 `echo <b64> | base64 -d | node -`，`:188` 经 `execOnPrivilegedSshHost`；② `storage-monitor.ts:151-172`：`:153` 字符串内 require、`:171` 投递、`:181` 桥调用；③ `shares-monitor.ts:151-166`：`:153` 字符串内 require、`:165` 投递、`:175` 桥调用；④ `fnos-firewall.ts` 两处 `const jsSource = \`…\`` 模板：`:499-595`（require 在 :501、`cp.execFileSync` 在 :524-526、投递 :598、桥 :608-609）与 `:855-883`（require :857、execFileSync :877-879、投递 :886、桥 :892-893），模板外无 child_process 导入（文件顶部仅 `:9` 从 `./ssh-exec.js` 导入三桥）。四文件均无本地 `exec(`/`execSync(`/`cp.exec` 代码区调用 | **一致** |
+| 白名单总数 | L/S/M 共 12 个；`src/core/` 零命中；native 仅经 execFile 调 `--profile fnbox` | `WHITELIST=[…L6,…S2,…M4]` 长度 12（:38）；12 个 `existsSync`（:218-221）；core 专项测试（:207-215）；native 专项测试（:259-264） | 静态计数 6+2+4=12；Grep `src/core` 对 `child_process|execFile|spawn|exec\(` **No matches found**；`native.ts:40` `const PROFILE='fnbox'`、`:111` execFile 数组形态。`shell:` 全 src 仅 `t4.ts:20` 类型字段、`ssh-terminal.ts:169` `client.shell(` 交互通道与变量名，**无 `shell:true`**；正则 `.exec` 仅 `weather.ts:59`、`sites.ts:102/226/252/387` | **一致** |
+| 扫描器判定语义（AC-001 与 AC-SEC-008 写死） | 先屏蔽字符串/模板/注释再语句级匹配；仅识别本地 import/require 与 `cp.exec` 命名空间调用；排除字符串载荷、`client.exec(`、正则 `.exec(`、`execFile*/spawn*`；禁止 `exec/execSync`（含 cp 命名空间）与 `shell:true` | `maskSource` 状态机（:41-81）；import/require 正则仅在代码区计数（:102-125）；`directExecRe` 负向后顾排除 `.exec`（:129）；`nsExecRe` 仅对别名集合内 `cp.exec` 告警（:135-138）；`shellTrueRe`（:141）；通道特征基于原始代码（:150-156） | 语义与矩阵文字逐条对应；合成样本三类违规（`exec('rm '+x)`、`shell:true`、`` exec(`rm ${x}`) ``）与五类允许负样本（`client.exec('id')`、`re.exec(s)`、`execFile('x',[])`、`spawnSync('x',[])`、字符串内 require）在测试 :173-194 与 AC-001 矩阵（:15）字面一致；扫描范围 `walkTs(srcDir)` 仅 `src/**/*.ts`（:83-91,197） | **一致** |
+
+### 9.4 全矩阵格式门禁与覆盖复核
+
+| 门禁项 | 本轮实测（python3 只读解析 ACCEPTANCE.md） | 结论 |
+|---|---|---|
+| 数据行数 | 表格行 19（表头 1 + 分隔 1 + 数据 17）；数据行 = 17（AC-001 + AC-SEC-001~009 + RG-001~007） | 通过 |
+| 列数 | 表头 10 列；17 个数据行 split 后均为 10 单元格，无破坏表格的 ASCII 竖线（无单元格内未转义 `|`） | 通过 |
+| ID 唯一 | 17 个 ID 无重复（AC-001、AC-SEC-001~009、RG-001~007） | 通过 |
+| 状态枚举 | 状态列取值集合仅 `{待验收, 未开始}`；AC-001=待验收（实施自检中间态，允许），其余 16 行=未开始；**无“通过/失败/阻塞/不适用”状态值**（正文散文中的“通过”不属状态列） | 通过 |
+| 证据列 | 仅 AC-001 证据列非空（实施自检日志 `tests/reports/imp-001-AC-001-selfcheck.log`，属允许的实施中间态）；其余 16 行证据列全空 | 通过 |
+| 命令来源 | `npm run build/build:web/typecheck/test:unit/test:contract/test:integration/test:ui` 与 `npm test` 均对应 `package.json:11-21` 真实 scripts（无 lint 脚本引用）；`node --test tests/unit/security-static.test.mjs` 为实施新增真实文件（已存在）；`node -e` 只读计数、`test -s/-d`、`ls -l` 为仓库真实文件/产物检查 | 通过 |
+| 证据要求 | 17 行均写明 `tests/reports/imp-001-<ID>.log` 路径与“完整命令+退出码+关键输出摘要”要求；审计类（AC-SEC-003/007）另要求 JSONL 路径/脱敏片段；矩阵第 8 行明确证据目录由独立验收代理第 6 步创建、缺失按 3.5/5.3 阻塞 | 通过 |
+| 安全覆盖未丢失 | AC-SEC-001 未认证 401、002 缺失 CSRF 403、003 错误 CSRF 无副作用、004 非管理员 403、005 未计划 apply 404、006 路径遍历/越权、007 审计哈希链、008 受控通道、009 降级 available 联合断言均在（ACCEPTANCE.md:16-24）；RG-001~007 覆盖 unit/contract/integration/ui/typecheck/build/npm test（:25-31）。第 3 轮修订仅触及 AC-SEC-008 与第 11 行修订说明，未删除/弱化其他条目 | 通过 |
+| 旧表述残留 | “组 L7/组 M3”仅出现于 `ACCEPTANCE.md:11` 修订历史说明（“由‘组 L7/组 S2/组 M3’修订为‘组 L6/组 S2/组 M4’”），属正确的变更追溯；操作性 AC-SEC-008 行（:23）与测试数组均为 L6/S2/M4，无“组 L 七个”“fnos-firewall 本地导入”等残留断言 | 通过 |
+| 安全意图未削弱 | `src/core/` 零 child_process；native.ts 仅 execFile 调 `--profile fnbox`（:40,:111）；远程命令执行仅经 ssh-exec.ts/firewall.ts 两桥 `client.exec`（ssh2 另用于 ssh-test 连通性与 ssh-terminal 交互 shell，均非 child_process 执行通道）；禁止 exec/execSync 字符串调用与 shell:true，允许形态（client.exec/正则 .exec/execFile*/spawn*/字符串模板载荷）在 AC-001 合成负样本与测试中均要求零误报 | 通过 |
+
+### 9.5 必须修改项
+
+**无。** 本轮未发现事实错误、断言不可复现、列结构破坏、安全覆盖丢失或矩阵/测试/源码不一致，不产生 M3-01 及以后编号的阻塞项。
+
+### 9.6 只读核验记录（本轮实际执行）
+
+1. **完整 Read**：`AI_AGENT.md`（全文，重点 2.2/3/4/5.3/5.4/10/14 节）、`ACCEPTANCE.md`（1-32 行）、`ACCEPTANCE_REPORT.md`（1-269 行，含第 4 节 M-01/M-02、第 8 节第 2 轮复审）、`tests/unit/security-static.test.mjs`（1-265 行）。
+2. **Grep（src/ 全量，只读）**：
+   - `child_process`：命中 10 文件——本地 import 6（`adapters/t2.ts:4`、`adapters/native.ts:1`、`domain/restic-backup.ts:4`、`domain/docker-compose.ts:3`、`domain/access-map.ts:1`、`domain/site-extras.ts:4`）；`fnos-firewall.ts:501,857`（模板内）；`users-monitor.ts:163`、`storage-monitor.ts:153`、`shares-monitor.ts:153`（字符串字面量内）。
+   - `client.exec`：仅 `ssh-exec.ts:86`、`firewall.ts:77`。
+   - `execOnPrivilegedSshHost|execOnPreferredSshHost|execSshCommand`：三 monitor（users:188/storage:181/shares:175）、fnos-firewall（:227-228,:341,:449-451,:608-609,:892-893）、ssh-exec 定义（:56,:112,:119）、另见 port-forwards.ts:56、access-map.ts:487（非 child_process 文件，无需入白名单）。
+   - `base64 -d`：users:178、storage:171、shares:165、fnos-firewall:598/886（`node -` 投递）；sites.ts:608-609 仅 shell 变量解码、无 `node -`，不属组 M 特征。
+   - `shell\s*:` 等：无 `shell:true`（t4.ts:20 类型字段；ssh-terminal.ts:169 `client.shell(`）。
+   - `src/core` 目录 `child_process|execFile|spawn|exec\(`：No matches found。
+   - `from 'ssh2'|new Client`：ssh-test.ts、ssh-terminal.ts、ssh-exec.ts、firewall.ts。
+3. **Read 关键片段**：`fnos-firewall.ts:490-614`（模板 499-595、投递 598、桥 608-609）与 `:845-901`（模板 855-883、投递 886、桥 892-893）；`users-monitor.ts:155-199`、`storage-monitor.ts:145-189`、`shares-monitor.ts:145-184`；`native.ts:1-50` 与 `:104-121`；`ssh-exec.ts:52-125`；`firewall.ts:40-84`；`t2.ts:1-40`；`package.json:1-47`。
+4. **Bash 只读**：python3 解析 ACCEPTANCE.md 表格（19 表行/17 数据行/10 列/ID 唯一/状态集合/证据列）与旧表述扫描；`git rev-parse`/`git log --oneline -3`（分支 ai/improve-imp-001、HEAD da17025）；`git show --stat da17025`（提交含 ACCEPTANCE.md、ACCEPTANCE_REPORT.md、AI_AGENT.md、IMPROVEMENTS.md、PROGRESS.md、security-static.test.mjs）；`git status --short`（仅未跟踪 docs/assets PNG）；`ls tests/unit` 计数 34（基线 33 + 新增 security-static）；`ls tests/reports`（实施自检日志 3 份，属实施代理自检产物，本轮未作为第 6 步证据采信）。
+
+### 9.7 合规声明
+
+1. 本轮为 AI_AGENT.md 第 4 步矩阵复审，**未执行**任何 AC/RG 验证命令（未运行 `node --test tests/unit/security-static.test.mjs`、`npm run test:*`、`npm test`、`npm run build`，未写 dist），未安装依赖。
+2. **未修改** `ACCEPTANCE.md` 的任何条目、预期结果、状态列、证据列（矩阵冻结）；未修改 `src/`、`web/`、`tests/`、`scripts/`、`package.json`、`docs/`、`AI_AGENT.md`，未触碰 `docs/assets/task-b-nas-*.png`。
+3. 未做任何 git 写操作（无 commit/push/checkout/branch/add）。
+4. 本轮唯一写入文件为本报告 `/home/user/Doubao/chats/90371666548994/fnbox-v2/ACCEPTANCE_REPORT.md`（追加本节）。
+5. 复审结论【通过】：AC-SEC-008 L6/S2/M4 修订正确且与测试/源码一致，矩阵满足第 4 步门禁，**可恢复 IMP-001 第 5 步剩余实施（AC-SEC-001~007/009 集成用例与 RG 回归准备）并进入第 6 步独立验收**；本轮独立验收代理不实施代码、不执行第 6 步判定。
+
+---
+
+## 10. 第 6 步独立验收报告（全新验收代理 B2，2026-12-13）
+
+### 10.1 验收元信息
+
+| 项 | 内容 |
+|---|---|
+| 轮次 | IMP-001 第 6 步「独立自动验收」（全新验收代理 B2，未参与矩阵编写与实施） |
+| 验收日期 | 2026-12-13（Asia/Shanghai，约 16:19–16:25） |
+| 仓库/分支/提交 | `/home/user/Doubao/chats/90371666548994/fnbox-v2`，分支 `ai/improve-imp-001`，HEAD=`5e8c5a6af292d93e73b393f2ad7a1ffde4d83fd6`（本地提交，未 push） |
+| 命令环境 | Linux 云主机 vm；Node `v22.23.4`、npm `10.9.9`；`node_modules` 已存在（未安装依赖）；本地构建产物 `app/server/dist`、`app/server/public` 由本轮 `npm run build` 重新生成（gitignore） |
+| 验收对象 | `ACCEPTANCE.md` 17 个数据行（AC-001、AC-SEC-001~009、RG-001~007）；`tests/unit/security-static.test.mjs`（5 子测试）；`tests/integration.test.mjs`（21 用例，末尾 AC-SEC 8 组） |
+| 基线改动核对 | `git diff --stat feat/fnbox-ai-batch...HEAD -- src web scripts package.json package-lock.json` 输出为空；本轮开始时 `git diff --stat HEAD -- src web scripts package.json package-lock.json` 亦为空——IMP-001 相对基线仅改测试/文档，未改 `src/web/scripts/package.json/package-lock.json` |
+| 执行方式 | 逐条独立运行矩阵「验证命令/断言」列；AC-001/AC-SEC-008 各独立运行 1 次静态测试；AC-SEC-001~007/009 各独立运行 1 次 `npm run test:integration`（共 8 次），RG-003 另独立运行 1 次；RG-001/002/004/005/006/007 各 1 次；完整输出存 `tests/reports/imp-001-<ID>-acceptance.log`；未采信实施自检日志作为通过依据（仅作附注） |
+| 判定依据 | AI_AGENT.md 第 2.2、3.2/3.5/3.9/3.10、5.1/5.2/5.3/5.4、6、14 节；命令退出码 + TAP 计数 + HTTP/审计/产物断言 + 独立只读源码复核 |
+
+### 10.2 17 行结论汇总表
+
+| ID | 状态 | 命令退出码 | 证据日志（相对仓库根） | 一句话依据 |
+|---|---|---|---|---|
+| AC-001 | 通过 | 0 | `tests/reports/imp-001-AC-001-acceptance.log` | 静态扫描 5/5 pass、# fail 0；合成三类违规各命中、五类允许负样本零命中、src 违规数组为空 |
+| AC-SEC-001 | 通过 | 0 | `tests/reports/imp-001-AC-SEC-001-acceptance.log` | 用例 14 ok：nav 与 audit/export 裸请求均 401 FNBOX_UNAUTHORIZED，导出无审计行数组 |
+| AC-SEC-002 | 通过 | 0 | `tests/reports/imp-001-AC-SEC-002-acceptance.log` | 用例 15 ok：缺失 CSRF 的 theme/restic 写请求均 403，uiTheme 深比较不变 |
+| AC-SEC-003 | 通过 | 0 | `tests/reports/imp-001-AC-SEC-003-acceptance.log` | 用例 16 ok：错误 CSRF 403，uiTheme 不变，审计 JSONL 23→23 行且 sha256 哈希一致 |
+| AC-SEC-004 | 通过 | 0 | `tests/reports/imp-001-AC-SEC-004-acceptance.log` | 用例 17 ok：isadmin=0 下 firewall/plans 均 403，计划列表 5→5 不新增 |
+| AC-SEC-005 | 通过 | 0 | `tests/reports/imp-001-AC-SEC-005-acceptance.log` | 用例 18 ok：未知计划 apply 404 FNBOX_NOT_FOUND，无匹配 plan.apply 审计 |
+| AC-SEC-006 | 通过 | 0 | `tests/reports/imp-001-AC-SEC-006-acceptance.log` | 用例 19 ok：遍历 400、/etc 绝对越权 403、content 遍历 400，响应无 root: 泄露 |
+| AC-SEC-007 | 通过 | 0 | `tests/reports/imp-001-AC-SEC-007-acceptance.log` | 用例 20 ok：plan.apply 审计 25 条哈希链衔接、actor=seven、412 无成功 apply |
+| AC-SEC-008 | 通过 | 0 | `tests/reports/imp-001-AC-SEC-008-acceptance.log` | 静态扫描 5/5；L6/S2/M4=12、src/core 零命中、native execFile 调 --profile fnbox |
+| AC-SEC-009 | 通过 | 0 | `tests/reports/imp-001-AC-SEC-009-acceptance.log` | 用例 21 ok：restic unavailable 且 available=false/reason 非空/数组；t3 不可用 docker 503 非伪造数组 |
+| RG-001 | 通过 | 0 | `tests/reports/imp-001-RG-001-acceptance.log` | `npm run test:unit` 115/115 pass、# fail 0；单元测试文件数=34 |
+| RG-002 | 通过 | 0 | `tests/reports/imp-001-RG-002-acceptance.log` | `npm run test:contract` 8/8 子测试 pass、# fail 0 |
+| RG-003 | 通过 | 0 | `tests/reports/imp-001-RG-003-acceptance.log` | `npm run test:integration` 21/21 pass、# fail 0，N-04 env 增强未影响既有用例 |
+| RG-004 | 通过 | 0 | `tests/reports/imp-001-RG-004-acceptance.log` | `npm run test:ui` 退出 0；U01~U29 共 29 PASS、FAIL:0/WARN:0 |
+| RG-005 | 通过 | 0 | `tests/reports/imp-001-RG-005-acceptance.log` | `npm run typecheck` 退出 0、error TS 计数 0 |
+| RG-006 | 通过 | 0 | `tests/reports/imp-001-RG-006-acceptance.log` | `npm run build` BUILD_EXIT=0；dist/index.js、public/index.html、public/assets 三产物检查全 0 |
+| RG-007 | 通过 | 0 | `tests/reports/imp-001-RG-007-acceptance.log` | `npm test` 退出 0、144/144 pass、# fail 0，security-static 被通配执行 |
+
+### 10.3 各 AC 逐条独立证据
+
+#### AC-001 禁止 shell 拼接与 shell:true（语句级静态扫描）—— 通过
+
+- 命令：`node --test tests/unit/security-static.test.mjs`（B2 独立运行，完整输出存 `tests/reports/imp-001-AC-001-acceptance.log`）。
+- 退出码 0；TAP：`# tests 5`、`# pass 5`、`# fail 0`。
+- 独立 Read 扫描器（`tests/unit/security-static.test.mjs` 全文 264 行）：零依赖（仅 `node:test`/`node:assert`/`node:fs`/`node:path`，:10-13）；`maskSource` 状态机先屏蔽行/块注释、单/双引号字符串与模板字符串（:41-81），再做语句级匹配；本地 import/require 正则仅在代码区计数（:102-125），`directExecRe` 负向后顾排除 `.exec`（:129），`nsExecRe` 仅对 child_process 别名集合内 `cp.exec` 告警（:135-138），`shellTrueRe` 匹配 `shell: true`（:141）。
+- 合成样本自检（测试 1，:173-194）本次运行 ok：三类违规 `exec('rm '+x)`、`const o={shell:true}`、`` exec(`rm ${x}`) `` 各命中 ≥1；五类允许负样本 `client.exec('id')`、`m.exec(s)`、`execFile('x',[])`、`spawnSync('x',[])`、字符串内 `require('node:child_process')` 命中均为 0。
+- `src/**/*.ts` 扫描违规数组为空（测试 2，:196-205，`assert.deepEqual(all,[])`），本次 ok；扫描范围 `walkTs(srcDir)` 仅 `src/**/*.ts`（:83-91,197）。
+
+#### AC-SEC-001 身份校验：未认证请求被拒绝（含审计导出）—— 通过
+
+- 命令：`npm run test:integration`（独立运行，完整输出存 `tests/reports/imp-001-AC-SEC-001-acceptance.log`）；退出码 0，全量 21/21 pass、# fail 0；目标用例「安全红线：未认证请求 401（AC-SEC-001）」为 ok 14。
+- 测试体（`tests/integration.test.mjs:487-499`）使用裸 `fetch`（不经 `req()`，无 `x-trim-*` 头、无 Cookie）：`GET /api/v1/nav` 断言 `r.status===401`、`navJ.error.code==='FNBOX_UNAUTHORIZED'`；`GET /api/v1/audit/export` 同样 401/`FNBOX_UNAUTHORIZED`，并断言 `expJ.ok===false || !Array.isArray(expJ.data)`（审计导出不含审计行数组）。
+- 控制台摘要：`[AC-SEC-001] nav 与 audit/export 均 401 FNBOX_UNAUTHORIZED；audit/export 无审计行数组`。
+- 源码旁证：`src/core/identity.ts:49` 缺少可信身份抛 `FNBOX_UNAUTHORIZED`。
+
+#### AC-SEC-002 CSRF：缺失 token 写请求被拒绝（合法 body，唯一原因 CSRF）—— 通过
+
+- 命令：`npm run test:integration`（`tests/reports/imp-001-AC-SEC-002-acceptance.log`）；退出码 0，21/21 pass；目标用例 ok 15。
+- 测试体（`tests/integration.test.mjs:501-516`）：先 `GET /api/v1/session` 取 Cookie/CSRF，深拷贝 `GET /api/v1/settings` 的 `uiTheme`；带会话 Cookie 但不带 `X-Fnbox-Csrf` 发 `POST /api/v1/settings/theme`（合法 body `{"mode":"dark"}`）与 `POST /api/v1/restic/repos`（body `{}`），均断言 403/`FNBOX_FORBIDDEN`；再次 `GET /api/v1/settings` 断言 `deepEqual(after.uiTheme, beforeTheme)`。
+- 控制台摘要：`settings/theme 与 restic/repos 缺失 CSRF 均 403 FNBOX_FORBIDDEN；uiTheme 深比较不变`。
+- 源码旁证：`src/core/identity.ts:82-83` CSRF 头/Cookie 不匹配抛 `FNBOX_FORBIDDEN`（先于业务处理）。
+
+#### AC-SEC-003 CSRF：错误 token 被拒绝且无副作用（审计无新增）—— 通过
+
+- 命令：`npm run test:integration`（`tests/reports/imp-001-AC-SEC-003-acceptance.log`）；退出码 0，21/21 pass；目标用例 ok 16。
+- 测试体（`tests/integration.test.mjs:518-533`）：请求前 `auditSnapshot()` 记录当日 audit JSONL 行数与 sha256 内容哈希；带正确 Cookie 但 `X-Fnbox-Csrf: wrong-token` 发 `POST /api/v1/settings/theme`（合法 body），断言 403/`FNBOX_FORBIDDEN`、`uiTheme` 深比较不变；请求后再次快照，断言 `snapAfter.count===snapBefore.count` 且 `snapAfter.hash===snapBefore.hash`。
+- 控制台摘要：`错误 CSRF 403 FNBOX_FORBIDDEN；uiTheme 不变；审计行数 23→23、内容哈希一致`。
+- 说明：集成服务 `test.after` 钩子（`tests/integration.test.mjs:40`）在进程退出时 `fs.rmSync(tmp,{recursive:true,force:true})` 清理 `/tmp/fnbox-it-<pid>`，本轮运行后 `ls -d /tmp/fnbox-it-*` 无残留；按任务约定，夹具 JSONL 已清理时以测试内行数/哈希断言与完整 TAP 日志为准，未为此修改测试。
+
+#### AC-SEC-004 授权：非管理员访问管理员端点被拒绝 —— 通过
+
+- 命令：`npm run test:integration`（`tests/reports/imp-001-AC-SEC-004-acceptance.log`）；退出码 0，21/21 pass；目标用例 ok 17。
+- 测试体（`tests/integration.test.mjs:535-554`）：`req()` 默认头之后覆盖 `x-trim-isadmin:0`（:20 头展开顺序保证覆盖），`GET /api/v1/firewall`（带 Cookie+CSRF）断言 403/`FNBOX_FORBIDDEN`；`POST /api/v1/plans`（带 CSRF、合法 settings.update 计划体）断言 403/`FNBOX_FORBIDDEN`；请求前后 `GET /api/v1/plans` 列表长度相等（`beforeCount===afterList.j.data.length`）。
+- 控制台摘要：`firewall 与 plans POST 非管理员均 403 FNBOX_FORBIDDEN；计划数 5→5`。
+- 源码旁证：`src/core/identity.ts:102` `if (!p.isAdmin) throw new AppError('FNBOX_FORBIDDEN', ...)`。
+
+#### AC-SEC-005 写路径计划：未创建/不存在计划 apply 被拒绝 —— 通过
+
+- 命令：`npm run test:integration`（`tests/reports/imp-001-AC-SEC-005-acceptance.log`）；退出码 0，21/21 pass；目标用例 ok 18。
+- 测试体（`tests/integration.test.mjs:556-567`）：管理员会话下 `POST /api/v1/plans/PL-NO-SUCH-ID-0000/apply`（body `{"expectedVersion":"x"}`，带 CSRF）断言 404/`FNBOX_NOT_FOUND`；`readAuditRows()` 过滤 `action==='plan.apply' && detail.planId==='PL-NO-SUCH-ID-0000'`，断言长度为 0。
+- 控制台摘要：`未知计划 apply 返回 404 FNBOX_NOT_FOUND；审计无 target 匹配的 plan.apply`。
+
+#### AC-SEC-006 文件路径校验：遍历与越权绝对路径被拒绝（夹具根可复现）—— 通过
+
+- 命令：`npm run test:integration`（`tests/reports/imp-001-AC-SEC-006-acceptance.log`）；退出码 0，21/21 pass；目标用例 ok 19。
+- 测试体（`tests/integration.test.mjs:569-583`）：`GET /api/v1/files/download?path=` + `encodeURIComponent('../../../../etc/passwd')` 断言 400/`FNBOX_BAD_REQUEST`；`download?path=/etc/passwd` 断言 403/`FNBOX_FORBIDDEN`；`GET /api/v1/files/content?path=../../etc/passwd` 断言状态码 ∈ {400,403}、error.code ∈ {`FNBOX_BAD_REQUEST`,`FNBOX_FORBIDDEN`}；三个响应体 `JSON.stringify(r.j)` 均不含 `root:`。
+- 控制台摘要：`download 遍历=400/FNBOX_BAD_REQUEST，绝对越权=403/FNBOX_FORBIDDEN，content 遍历=400/FNBOX_BAD_REQUEST；响应无 root: 泄露`。
+- N-04 夹具 env 独立只读复现：以 `TRIM_DATA_ACCESSIBLE_PATHS=/tmp/fnbox-it-demo/var`、`TRIM_PKGHOME=`、`TRIM_DATA_SHARE_PATHS=`、`TRIM_APPDEST=/tmp/fnbox-it-demo/app` 运行 `node -e "import('./app/server/dist/config.js')..."`，输出 `ALLOWED_ROOTS=["/tmp/fnbox-it-demo/var","/tmp/fnbox-it-demo/app"]`、`contains_etc=false`，与 `src/config.ts:43` 拼接逻辑一致；`src/core/fs-safe.ts:14` 对含 `..`/非绝对路径抛 `FNBOX_BAD_REQUEST`，`:23-26` realpath 后不在 ALLOWED_ROOTS 内抛 `FNBOX_FORBIDDEN`；download/content 路由分别在 `src/server.ts:828-829`、`:860-861` 调用 `safePath`。before 钩子 env 增强仅见 `tests/integration.test.mjs:33-36` 注释与 spawn env，未改既有断言/用例。
+
+#### AC-SEC-007 审计核心：关键写操作产生审计且哈希链完整 —— 通过
+
+- 命令：`npm run test:integration`（`tests/reports/imp-001-AC-SEC-007-acceptance.log`）；退出码 0，21/21 pass；目标用例 ok 20。
+- 测试体（`tests/integration.test.mjs:585-629`）：创建 `settings.update` 计划并以正确 `expectedVersion` apply（断言 200、`state==='applied'`）；`readAuditRows()` 逐行断言每条 `hash` 匹配 `^[0-9a-f]{64}$`、`prevHash` 为非空字符串，首条 `prevHash==='GENESIS'`，其后 `prevHash===rows[i-1].hash`；过滤本次 `plan.apply` 记录断言 ≥1、`actor==='seven'`、`detail.planId` 匹配；另建计划以错误 `expectedVersion` apply 断言 412，且该计划无成功 `plan.apply`，但 `plan.create` 仍存在。
+- 控制台摘要：`plan.apply PL-20261213-C4AE8F 成功，审计哈希链 25 条衔接、actor=seven；412 计划 PL-20261213-233DF1 无成功 apply（plan.create 仍在）`（RG-003 运行中计划 id 为 PL-20261213-DB989D/724674，链长同为 25，属每次运行随机 id，不影响断言）。
+- 源码旁证：`src/core/store.ts:41-49` 审计写入以 `prevHash` 起始 `GENESIS`、读取末行 hash 衔接，`crypto.createHash('sha256')` 生成 64 位 hex。
+
+#### AC-SEC-008 受控通道：系统能力仅经受控通道执行（L6/S2/M4 + core 零命中）—— 通过
+
+- 命令：`node --test tests/unit/security-static.test.mjs`（B2 独立运行，完整输出存 `tests/reports/imp-001-AC-SEC-008-acceptance.log`）；退出码 0，`# tests 5`/`# pass 5`/`# fail 0`。
+- 测试断言（`tests/unit/security-static.test.mjs:207-264`）：`src/core/` 逐文件 `localImport===false` 且 violations 为空（测试 3 ok）；本地 child_process 导入集合 `deepEqual` 恰等于组 L 六文件（测试 4，:230）；组 L 六文件 `localImport=true`+`hasAllowedCall=true`+violations 空（:233-238）；组 S 两文件 `localImport=false`+`hasClientExec=true`（:241-246）；组 M 四文件 `localImport=false`+`hasSshBridge=true`+`hasBase64Delivery=true`+violations 空（:249-256）；`native.ts` 匹配 `execFile`/`--profile`/`PROFILE='fnbox'`（测试 5，:259-264）。
+- B2 独立只读复核（Grep + 独立 `node -e` 事实脚本，输出已追加至该日志）：
+  - 组 L（6）：`adapters/t2.ts:4`、`adapters/native.ts:1`、`domain/restic-backup.ts:4`、`domain/docker-compose.ts:3`、`domain/access-map.ts:1`、`domain/site-extras.ts:4` 均为本地 import，调用形态为 execFile/spawnSync 参数数组，无 `exec(`/`execSync(`/`shell:true`。
+  - 组 S（2）：`domain/ssh-exec.ts`、`domain/firewall.ts` 无 child_process 提及；`client.exec(` 全 src 仅 `src/domain/ssh-exec.ts:86` 与 `src/domain/firewall.ts:77`。
+  - 组 M（4）：`users-monitor.ts:163`、`storage-monitor.ts:153`、`shares-monitor.ts:153` 的 `require('node:child_process')` 位于双引号字符串数组元素内；`fnos-firewall.ts:501` 与 `:857` 的 `const cp = require(...)` 及 `cp.execFileSync`（:524-526、:877-879）均位于 `const jsSource = \`...\`` 远程脚本模板（499-595、855-883）内，模板外文件顶部（:1-11）仅导入 fs/net/path、core 模块与 `./ssh-exec.js` 三桥；四文件均含 SSH 桥函数名与 `base64 -d` + `node -` 投递子串（fnos-firewall 投递见 :598、:886）。
+  - `src/core/` 12 个 .ts 文件 child_process/execFile/spawn/exec 特征零命中；`src/adapters/native.ts:40` `const PROFILE='fnbox'`、`:111` `execFile(bin,['--profile',PROFILE,...args],...)`。
+  - 白名单总数 6+2+4=12，与矩阵 L6/S2/M4 一致。
+
+#### AC-SEC-009 降级逻辑：能力缺失返回明确错误码/原因且不伪造 —— 通过
+
+- 命令：`npm run test:integration`（`tests/reports/imp-001-AC-SEC-009-acceptance.log`）；退出码 0，21/21 pass；目标用例 ok 21。
+- 测试体（`tests/integration.test.mjs:631-658`）：先 `GET /api/v1/capabilities` 取 `t3`；`GET /api/v1/restic/status` 断言 200、`runtime.mode ∈ {docker,unavailable}`、`repos/jobs` 为数组；`mode==='unavailable'` 时断言 `runtime.available===false` 且 `typeof runtime.reason==='string' && length>0`，`mode==='docker'` 时断言 `available===true`；`GET /api/v1/docker/containers` 按 `t3.ok` 分支：`t3.ok===false` 断言 503/`FNBOX_CAPABILITY` 且 `ok===false`、`data` 非数组，否则断言 200 且 `data` 为数组；并断言响应不含 `mock|fake-container|demo-container` 标识。
+- 控制台摘要：`restic mode=unavailable available=false reason=非空；t3.ok=false；docker/containers=503/FNBOX_CAPABILITY`。
+- 源码旁证：`src/domain/restic-backup.ts:44-47` 运行时状态字段 `available/mode/reason`，`:403` docker 分支 `available:true`，`:407`/`:411` unavailable 分支 `available:false`+非空 reason；docker 端点在 `src/server.ts:414` 等对 `!caps.t3.ok` 抛 `FNBOX_CAPABILITY`。
+- 环境分支说明：本机无 Docker socket/`TRIM_API_TOKEN`，本轮确定性走 unavailable + t3.ok=false → 503 分支（矩阵允许按验收机真实能力分支断言）；docker 可用分支的测试断言（:644-645、:652-654）与源码分支均存在，未在本机实跑，不构成失败。
+
+### 10.4 RG-001~007 回归结论
+
+| RG | 命令 | 退出码 | 关键计数/产物 | 证据日志 | 结论 |
+|---|---|---|---|---|---|
+| RG-001 | `npm run test:unit` | 0 | `# tests 115`/`# pass 115`/`# fail 0`；`node -e` 计数 `tests/unit/*.test.mjs`=34（基线 33+security-static） | `tests/reports/imp-001-RG-001-acceptance.log` | 通过 |
+| RG-002 | `npm run test:contract` | 0 | 8/8 子测试 pass、# fail 0；35 页/8 组、10 域 46 项体检、root/卷路径静态扫描、manifest、fnpack/ipdb/restic/media 契约全过 | `tests/reports/imp-001-RG-002-acceptance.log` | 通过 |
+| RG-003 | `npm run test:integration` | 0 | `# tests 21`/`# pass 21`/`# fail 0`；既有 13 用例 + 新增 8 组 AC-SEC 全过；N-04 env 增强未改变既有断言 | `tests/reports/imp-001-RG-003-acceptance.log` | 通过 |
+| RG-004 | `npm run test:ui` | 0 | U01~U29 共 29 条 `[PASS]`，`[FAIL]` 0、`[WARN]` 0（汇总行 `FAIL: 0`） | `tests/reports/imp-001-RG-004-acceptance.log` | 通过 |
+| RG-005 | `npm run typecheck` | 0 | `tsc -p tsconfig.json --noEmit`，`error TS` 计数 0 | `tests/reports/imp-001-RG-005-acceptance.log` | 通过 |
+| RG-006 | `npm run build` + 产物检查 | 0 | `BUILD_EXIT=0`；`test -s app/server/dist/index.js`、`test -s app/server/public/index.html`、`test -d app/server/public/assets` 均 EXIT=0；`ls -l`：index.js 2029498B、index.html 1039B，assets 含构建 JS/CSS | `tests/reports/imp-001-RG-006-acceptance.log` | 通过 |
+| RG-007 | `npm test` | 0 | `# tests 144`/`# pass 144`/`# fail 0`（115 unit + 21 integration + 8 contract）；build `built in 2.56s`、UI 体检通过；security-static 被通配纳入（ok 115、ok 118） | `tests/reports/imp-001-RG-007-acceptance.log` | 通过 |
+
+回归说明：RG-003 与 8 个 AC-SEC 独立运行均为全量 21 用例（node:test 执行整个文件），故每份 AC 日志同时包含全量回归结果与目标 AC 用例 ok 记录；RG-007 全量套件 144 用例全过，与 RG-001/002/003 计数之和一致，无测试遗漏或重复计数异常。
+
+### 10.5 安全红线强验证结论（AI_AGENT.md 第 5.4 节八项）
+
+| 红线项 | 对应 AC | 强验证结论 |
+|---|---|---|
+| 身份校验 | AC-SEC-001 | 未认证裸请求访问 `/api/v1/nav` 与 `/api/v1/audit/export` 均 401 `FNBOX_UNAUTHORIZED`，审计导出无行数组；机制见 `src/core/identity.ts:49`。通过 |
+| CSRF | AC-SEC-002、AC-SEC-003 | 缺失 token 写请求 403 `FNBOX_FORBIDDEN` 且 uiTheme 不变；错误 token 403 且当日审计行数/哈希零变化（失败先于写/审计）；机制见 `src/core/identity.ts:82-83`。通过 |
+| 授权 | AC-SEC-004 | 非管理员（x-trim-isadmin=0）访问 firewall 与创建计划均 403，计划列表 5→5 不新增；机制见 `src/core/identity.ts:102`。通过 |
+| 写路径计划 | AC-SEC-005 | 不存在计划 id 的 apply 返回 404 `FNBOX_NOT_FOUND`，无 `plan.apply` 审计、无状态变更。通过 |
+| 文件路径校验 | AC-SEC-006 | `..` 遍历 400 `FNBOX_BAD_REQUEST`、授权根外绝对路径 `/etc/passwd` 403 `FNBOX_FORBIDDEN`、content 遍历 400，响应无 `root:` 内容泄露；机制见 `src/core/fs-safe.ts:14,23-26`、`src/config.ts:43`。通过 |
+| 审计核心 | AC-SEC-007 | 成功 plan.apply 产生 actor=seven、detail.planId 匹配的审计；25 条记录 hash/prevHash 64 位 hex 且首条 GENESIS、逐条衔接；412 失败 apply 无成功记录、plan.create 仍在；机制见 `src/core/store.ts:41-49`。通过 |
+| 受控通道 | AC-SEC-008 | 本地 child_process 导入恰为组 L 六文件且仅 execFile/spawnSync 参数数组；SSH 桥组 S 两文件仅 `client.exec`；远程载荷组 M 四文件无本地导入、经 `base64 -d` 解码后交 `node -` 执行并由 SSH 桥投递；`src/core/` 零命中；native 仅 `execFile --profile fnbox`；无 `shell:true`、无本地 `exec/execSync`。通过 |
+| 降级逻辑 | AC-SEC-009 | restic 能力缺失时 `mode=unavailable`、`runtime.available=false`、reason 非空、repos/jobs 为数组（无虚构仓库）；docker 能力 t3 不可用时 `/api/v1/docker/containers` 返回 503 `FNBOX_CAPABILITY` 且 data 非伪造数组；响应无 mock/demo 标识。通过 |
+
+### 10.6 发现的问题与观察
+
+**无失败项、无阻塞项。** 以下为非阻塞观察（不影响 IMP-001 验收结论）：
+
+1. （信息，环境分支覆盖）AC-SEC-009 本机无 Docker socket/`TRIM_API_TOKEN`，确定性执行 unavailable + t3.ok=false → 503 分支；`mode=docker`/`available=true` 与 t3.ok=true → 200 真实数组分支未在本机实跑。测试体含完整 if/else 双分支断言（`tests/integration.test.mjs:641-655`），源码分支存在（`src/domain/restic-backup.ts:403`、`src/server.ts:414` 等），矩阵明确允许按验收机真实能力分支断言，不判失败。
+2. （信息，夹具清理）AC-SEC-003/007 的 `/tmp/fnbox-it-<pid>` 夹具被 `test.after` 钩子（`tests/integration.test.mjs:40`）递归清理，进程退出后无残留；按任务约定以测试内审计行数/哈希/哈希链断言与完整 TAP 日志为准，未修改测试。
+3. （信息，日志标记）RG-006 日志中构建阶段退出码标记为 `BUILD_EXIT=0`（其后串联三条产物 `test` 检查，各自 EXIT=0），等价于 `npm run build` 退出码 0；规范日志文件名为 `tests/reports/imp-001-RG-006-acceptance.log`。
+4. （信息，共用测试文件）AC-001 与 AC-SEC-008 共用 `tests/unit/security-static.test.mjs`，B2 分别独立运行两次并各存一份日志（`imp-001-AC-001-acceptance.log`、`imp-001-AC-SEC-008-acceptance.log`），两次均 5/5 pass。
+5. （信息，工作区既有状态）本轮开始前 `ACCEPTANCE_REPORT.md` 已有未提交的第 8/9 节（前序复审代理产物），`docs/assets/task-b-nas-*.png` 为既有未跟踪文件；本轮均未触碰，仅在报告末尾追加第 10 节。
+
+### 10.7 最终总结论
+
+# 【通过】IMP-001 第 6 步独立验收：17/17 行全部通过
+
+**AC-001、AC-SEC-001~009、RG-001~007 共 17 个数据行均由全新验收代理 B2 独立重跑并正式判定为「通过」**：17 条验证命令退出码全部为 0；静态扫描 5/5、单元 115/115、契约 8/8、集成 21/21（8 组 AC-SEC 目标用例逐一 ok）、UI 29 PASS、typecheck 0 错误、构建三产物齐备、全量 `npm test` 144/144；安全红线八项（身份/CSRF/授权/写计划/路径/审计链/受控通道/降级）均有测试断言 + 独立源码旁证 + 完整日志，无空转、无仅断言 200 的弱断言。未发现需要进入第 7 步修复循环的失败项或阻塞项。
+
+**IMP-001 可进入第 8 步闭环与 IMP-002 轮次。**
+
+### 10.8 合规声明
+
+1. 本轮仅写入 `ACCEPTANCE.md`（17 个数据行的「状态」「证据」两列，经脚本断言列 1-8 逐字节未改、10 列结构完整、单元格无破坏表格的 ASCII 竖线、状态枚举合法）与 `ACCEPTANCE_REPORT.md`（追加本节）；未修改 `ACCEPTANCE.md` 的步骤/预期/断言列，未改任何验收预期。
+2. 未修改 `src/`、`web/`、`scripts/`、`package.json`、`package-lock.json`、`AI_AGENT.md`，未修改 `tests/unit/security-static.test.mjs`、`tests/integration.test.mjs` 等测试源码；仅在 `tests/reports/` 新增本轮 `imp-001-<ID>-acceptance.log` 证据日志（`*.log` 被 `.gitignore` 忽略），未删除 `tests/reports/` 下既有实施自检日志。
+3. 未执行任何 git `add/commit/push/checkout/branch` 写操作；未安装依赖（`node_modules` 已存在）；未启动或操作 NAS 或任何远程主机（无 SSH/远程调用）；未触碰 `docs/assets/task-b-nas-*.png`。
+4. 本轮 `npm run build` 为任务允许的本地构建，仅重新生成 gitignore 的 `app/server/dist` 与 `app/server/public` 产物；集成测试由 `npm run test:integration` 自行在临时目录与端口 18700+pid%100 启动/销毁本地服务，未影响宿主或远程环境。
+5. 所有结论均来自 B2 本轮独立命令输出、独立 Read/Grep/node -e 只读复核与日志文件；实施代理自检日志仅作附注，未作为通过依据。
