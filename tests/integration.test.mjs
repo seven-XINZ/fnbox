@@ -656,3 +656,236 @@ test('安全红线：能力缺失降级明确且不伪造数据（AC-SEC-009）'
   assert.ok(!/mock|fake-container|demo-container/i.test(JSON.stringify(docker.j)), '响应不得含 mock/demo 容器标识');
   console.log(`[AC-SEC-009] restic mode=${rt.mode} available=${rt.available} reason=${rt.reason ? '非空' : '空'}；t3.ok=${t3?.ok}；docker/containers=${docker.r.status}/${docker.j.error?.code ?? 'ok'}`);
 });
+
+// ===== IMP-002 第 5 步：审计导出 / 日志搜索 / pages-audit 管理员授权 + logs/search GET 守卫（AC-SEC-001~009）=====
+// 复用文件顶部 req()/tmp/已启动服务，不新起服务、不改 before/after 夹具语义；用例名含 IMP-002 与 AC ID。
+
+function imp002JsonlSnapshot(sub) {
+  const dir = path.join(tmp, 'var', sub);
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort(); } catch { return { count: 0, hash: '' }; }
+  let count = 0;
+  const h = crypto.createHash('sha256');
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    count += text.split('\n').filter((l) => l.trim()).length;
+    h.update(f); h.update('\0'); h.update(text);
+  }
+  return { count, hash: h.digest('hex') };
+}
+
+function imp002SeedMarkers(pid) {
+  const day = new Date().toISOString().slice(0, 10); // 与 store.today() 的 UTC 日期口径一致
+  const seed = (sub, row) => {
+    const dir = path.join(tmp, 'var', sub);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, `${day}.jsonl`), JSON.stringify(row) + '\n', { mode: 0o600 });
+  };
+  const evtMarker = `evt-marker-${pid}`;
+  const auditMarker = `audit-marker-${pid}`;
+  const changeMarker = `change-marker-${pid}`;
+  seed('events', { ts: new Date().toISOString(), kind: 'test', message: evtMarker, data: { marker: evtMarker } });
+  seed('audit', { ts: new Date().toISOString(), actor: 'seed-admin', action: 'seed.marker', target: auditMarker, detail: { marker: auditMarker }, deviceUser: 'seed-admin', prevHash: 'GENESIS', hash: crypto.createHash('sha256').update(auditMarker).digest('hex') });
+  seed('changes', { ts: new Date().toISOString(), actor: 'seed-admin', target: changeMarker, before: { marker: `${changeMarker}-before` }, after: { marker: `${changeMarker}-after` }, planId: `PL-SEED-${pid}` });
+  return { evtMarker, auditMarker, changeMarker };
+}
+
+const IMP002_SENSITIVE_KEYS = ['prevHash', 'hash', 'actor', 'action', 'before', 'after', 'planId', 'deviceUser'];
+
+test('IMP-002 AC-SEC-001：未认证访问 audit/export、logs/search、pages/audit 均 401 FNBOX_UNAUTHORIZED', async () => {
+  const paths = [
+    '/api/v1/audit/export',
+    '/api/v1/logs/search?source=audit',
+    '/api/v1/logs/search?source=changes',
+    '/api/v1/logs/search?source=events',
+    '/api/v1/pages/audit',
+  ];
+  for (const p of paths) {
+    const r = await fetch(`${base}${p}`); // 裸 fetch：无 Cookie、无 x-trim-* 头
+    const j = await r.json();
+    assert.equal(r.status, 401, `${p} 应 401，实际 ${r.status}`);
+    assert.equal(j.error?.code, 'FNBOX_UNAUTHORIZED', `${p} error.code`);
+    assert.ok(j.ok === false || !Array.isArray(j.data), `${p} 不得返回数据数组`);
+    assert.ok(!j.data?.sections, `${p} 不得返回 pages sections`);
+  }
+  console.log('[IMP-002 AC-SEC-001] 5 个端点未认证均 401 FNBOX_UNAUTHORIZED，无数据/sections');
+});
+
+test('IMP-002 AC-SEC-002：非管理员 audit/export 与 logs 敏感源 403 且无审计行', async () => {
+  await req('/api/v1/session'); // 建立会话 Cookie（GET 不触发 CSRF）
+  const nonAdmin = { headers: { 'x-trim-isadmin': '0' } };
+  const exp = await req('/api/v1/audit/export', nonAdmin);
+  assert.equal(exp.r.status, 403);
+  assert.equal(exp.j.error?.code, 'FNBOX_FORBIDDEN');
+  assert.ok(exp.j.ok === false || !Array.isArray(exp.j.data), 'audit/export 403 不得返回审计行数组');
+  assert.ok(!JSON.stringify(exp.j).includes('prevHash'), 'audit/export 403 响应不得含 prevHash');
+  for (const src of ['audit', 'changes']) {
+    const r = await req(`/api/v1/logs/search?source=${src}`, nonAdmin);
+    assert.equal(r.r.status, 403, `source=${src} 应 403`);
+    assert.equal(r.j.error?.code, 'FNBOX_FORBIDDEN');
+    assert.ok(!Array.isArray(r.j.data), `source=${src} 403 不得返回行数组`);
+    assert.ok(!JSON.stringify(r.j).includes('prevHash'), `source=${src} 403 不得含 prevHash`);
+  }
+  console.log('[IMP-002 AC-SEC-002] 非管理员 audit/export 与 logs audit/changes 均 403 FNBOX_FORBIDDEN，无行数据');
+});
+
+test('IMP-002 AC-SEC-003：管理员 export 与 logs 三源 200、未知 source 400', async () => {
+  const exp = await req('/api/v1/audit/export');
+  assert.equal(exp.r.status, 200);
+  assert.equal(exp.j.ok, true);
+  assert.ok(Array.isArray(exp.j.data), 'audit/export 管理员应返回数组');
+  for (const src of ['events', 'audit', 'changes']) {
+    const r = await req(`/api/v1/logs/search?source=${src}`);
+    assert.equal(r.r.status, 200, `source=${src} 管理员应 200，实际 ${r.r.status}`);
+    assert.equal(r.j.ok, true);
+    assert.ok(Array.isArray(r.j.data), `source=${src} 应返回数组`);
+  }
+  const bad = await req('/api/v1/logs/search?source=bogus');
+  assert.equal(bad.r.status, 400);
+  assert.equal(bad.j.error?.code, 'FNBOX_BAD_REQUEST');
+  console.log('[IMP-002 AC-SEC-003] 管理员 export 与 logs 三源 200 数组；未知 source=400 FNBOX_BAD_REQUEST');
+});
+
+test('IMP-002 AC-SEC-005：管理员响应结构不变（信封/审计字段/hash 格式/200 上限）', async () => {
+  const exp = await req('/api/v1/audit/export');
+  assert.equal(exp.r.status, 200);
+  assert.equal(exp.j.ok, true);
+  assert.ok(Array.isArray(exp.j.data));
+  for (const row of exp.j.data) {
+    assert.ok(typeof row.ts === 'string' && typeof row.actor === 'string' && typeof row.action === 'string', '审计行应含 ts/actor/action');
+    assert.ok(/^[0-9a-f]{64}$/.test(row.hash), '审计行 hash 应为 64hex（格式不变）');
+    assert.ok(typeof row.prevHash === 'string', '审计行应含 prevHash');
+  }
+  for (const src of ['events', 'audit', 'changes']) {
+    const r = await req(`/api/v1/logs/search?source=${src}`);
+    assert.equal(r.r.status, 200);
+    assert.equal(r.j.ok, true);
+    assert.ok(Array.isArray(r.j.data));
+    assert.ok(r.j.data.length <= 200, `logs/search ${src} 返回不得超过 200 条`);
+  }
+  console.log(`[IMP-002 AC-SEC-005] export ${exp.j.data.length} 行字段/hash 格式不变；logs 三源均 ≤200 数组`);
+});
+
+test('IMP-002 AC-SEC-004：events 分级开放与源隔离负向断言（marker 播种）', async () => {
+  const pid = process.pid;
+  const m = imp002SeedMarkers(pid);
+  const nonAdmin = { headers: { 'x-trim-isadmin': '0' } };
+  const naEvt = await req('/api/v1/logs/search?source=events', nonAdmin);
+  assert.equal(naEvt.r.status, 200);
+  assert.equal(naEvt.j.ok, true);
+  assert.ok(Array.isArray(naEvt.j.data));
+  const naText = JSON.stringify(naEvt.j);
+  assert.ok(naText.includes(m.evtMarker), '非管理员 events 应读到播种 events marker');
+  assert.ok(!naText.includes(m.auditMarker), 'events 响应不得含 audit marker（源隔离）');
+  assert.ok(!naText.includes(m.changeMarker), 'events 响应不得含 changes marker（源隔离）');
+  for (const row of naEvt.j.data) {
+    for (const k of IMP002_SENSITIVE_KEYS) assert.equal(Object.prototype.hasOwnProperty.call(row, k), false, `events 记录不得含敏感键 ${k}`);
+  }
+  const adEvt = await req('/api/v1/logs/search?source=events');
+  assert.equal(adEvt.r.status, 200);
+  const adText = JSON.stringify(adEvt.j);
+  assert.ok(adText.includes(m.evtMarker));
+  assert.ok(!adText.includes(m.auditMarker) && !adText.includes(m.changeMarker));
+  for (const row of adEvt.j.data) {
+    for (const k of IMP002_SENSITIVE_KEYS) assert.equal(Object.prototype.hasOwnProperty.call(row, k), false);
+  }
+  const naAudit = await req('/api/v1/logs/search?source=audit', nonAdmin);
+  assert.equal(naAudit.r.status, 403);
+  assert.equal(naAudit.j.error?.code, 'FNBOX_FORBIDDEN');
+  assert.ok(!JSON.stringify(naAudit.j).includes(m.auditMarker), '非管理员 audit 403 不得含 audit marker');
+  const naChg = await req('/api/v1/logs/search?source=changes', nonAdmin);
+  assert.equal(naChg.r.status, 403);
+  assert.ok(!JSON.stringify(naChg.j).includes(m.changeMarker), '非管理员 changes 403 不得含 change marker');
+  const adAudit = await req('/api/v1/logs/search?source=audit');
+  assert.equal(adAudit.r.status, 200);
+  assert.ok(JSON.stringify(adAudit.j).includes(m.auditMarker), '管理员 audit 应含播种 marker');
+  const adChg = await req('/api/v1/logs/search?source=changes');
+  assert.equal(adChg.r.status, 200);
+  assert.ok(JSON.stringify(adChg.j).includes(m.changeMarker), '管理员 changes 应含播种 marker');
+  const bad = await req('/api/v1/logs/search?source=bogus');
+  assert.equal(bad.r.status, 400);
+  assert.equal(bad.j.error?.code, 'FNBOX_BAD_REQUEST');
+  console.log('[IMP-002 AC-SEC-004] events 对非管理员/管理员均 200 且无敏感键/异源 marker；audit/changes 非管理员 403 无 marker、管理员 200 含 marker；未知 source 400');
+});
+
+test('IMP-002 AC-SEC-006：pages/audit 三态与 id 级精确回归（logs/map/dashboard/access 仍 200）', async () => {
+  const nonAdmin = { headers: { 'x-trim-isadmin': '0' } };
+  const denied = await req('/api/v1/pages/audit', nonAdmin);
+  assert.equal(denied.r.status, 403);
+  assert.equal(denied.j.error?.code, 'FNBOX_FORBIDDEN');
+  const deniedText = JSON.stringify(denied.j);
+  assert.ok(!deniedText.includes('操作审计'), '非管理员 pages/audit 不得含“操作审计”区块');
+  assert.ok(!deniedText.includes('变更回放'), '非管理员 pages/audit 不得含“变更回放”区块');
+  for (const k of ['prevHash', 'hash', 'actor', 'action', 'before', 'after', 'planId', 'deviceUser']) {
+    assert.ok(!deniedText.includes(k), `非管理员 pages/audit 响应不得含敏感字段 ${k}`);
+  }
+  assert.ok(!denied.j.data?.sections, '403 响应不得带 sections');
+  const ok = await req('/api/v1/pages/audit');
+  assert.equal(ok.r.status, 200, JSON.stringify(ok.j));
+  assert.equal(ok.j.ok, true);
+  assert.ok(Array.isArray(ok.j.data.sections), '管理员 pages/audit 应返回 sections 数组');
+  const titles = ok.j.data.sections.map((s) => s.title).filter(Boolean);
+  assert.ok(titles.some((t) => String(t).includes('操作审计')), '管理员 pages/audit 应含“操作审计”区块');
+  assert.ok(titles.some((t) => String(t).includes('变更回放')), '管理员 pages/audit 应含“变更回放”区块');
+  const tableTitles = ok.j.data.sections.filter((s) => s.type === 'table').map((s) => s.title);
+  assert.ok(tableTitles.some((t) => String(t).includes('操作审计')) && tableTitles.some((t) => String(t).includes('变更回放')), '两区块应为 table 类型');
+  for (const id of ['logs', 'map', 'dashboard', 'access']) {
+    const r = await req(`/api/v1/pages/${id}`, nonAdmin);
+    assert.equal(r.r.status, 200, `非管理员 /api/v1/pages/${id} 应仍 200，实际 ${r.r.status}`);
+    assert.equal(r.j.data?.id, id);
+  }
+  console.log('[IMP-002 AC-SEC-006] pages/audit 非管理员 403 无区块/敏感字段、管理员 200 含两 table 区块；logs/map/dashboard/access 非管理员均 200');
+});
+
+test('IMP-002 AC-SEC-007：403 授权失败零写入，audit/changes 目录行数与 sha256 恒等', async () => {
+  const beforeAudit = imp002JsonlSnapshot('audit');
+  const beforeChanges = imp002JsonlSnapshot('changes');
+  const nonAdmin = { headers: { 'x-trim-isadmin': '0' } };
+  const calls = [
+    ['/api/v1/audit/export', nonAdmin],
+    ['/api/v1/logs/search?source=audit', nonAdmin],
+    ['/api/v1/logs/search?source=changes', nonAdmin],
+    ['/api/v1/pages/audit', nonAdmin],
+  ];
+  const results = [];
+  for (const [p, opt] of calls) results.push(await req(p, opt));
+  for (const r of results) assert.equal(r.r.status, 403);
+  const afterAudit = imp002JsonlSnapshot('audit');
+  const afterChanges = imp002JsonlSnapshot('changes');
+  assert.equal(afterAudit.count, beforeAudit.count, '403 批次后 audit 行数不得变化');
+  assert.equal(afterAudit.hash, beforeAudit.hash, '403 批次后 audit 内容 sha256 不得变化');
+  assert.equal(afterChanges.count, beforeChanges.count, '403 批次后 changes 行数不得变化');
+  assert.equal(afterChanges.hash, beforeChanges.hash, '403 批次后 changes 内容 sha256 不得变化');
+  console.log(`[IMP-002 AC-SEC-007] 4 个 403 请求后 audit ${beforeAudit.count}→${afterAudit.count}、changes ${beforeChanges.count}→${afterChanges.count}，行数与哈希恒等（零写入）`);
+});
+
+test('IMP-002 AC-SEC-008：安全默认回归（未认证 401/CSRF 403/非管理员 403/路径遍历 400）', async () => {
+  const unauth = await fetch(`${base}/api/v1/nav`);
+  assert.equal(unauth.status, 401);
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const noCsrf = await req('/api/v1/settings/theme', { method: 'POST', body: JSON.stringify({ mode: 'dark' }) });
+  assert.equal(noCsrf.r.status, 403);
+  assert.equal(noCsrf.j.error?.code, 'FNBOX_FORBIDDEN');
+  const nonAdminFw = await req('/api/v1/firewall', { headers: { 'x-trim-isadmin': '0' } }, csrf);
+  assert.equal(nonAdminFw.r.status, 403);
+  assert.equal(nonAdminFw.j.error?.code, 'FNBOX_FORBIDDEN');
+  const trav = await req('/api/v1/files/download?path=' + encodeURIComponent('../../../../etc/passwd'));
+  assert.equal(trav.r.status, 400);
+  assert.equal(trav.j.error?.code, 'FNBOX_BAD_REQUEST');
+  console.log('[IMP-002 AC-SEC-008] 未认证 401、缺失 CSRF 403、非管理员 firewall 403、路径遍历 400 均保持；IMP-001 全量用例由 test:integration 整体回归（RG-003）');
+});
+
+test('IMP-002 AC-SEC-009：logs/search 非 GET 落 404 且不返回数据，GET 仍 200', async () => {
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const post = await req('/api/v1/logs/search', { method: 'POST', body: JSON.stringify({ source: 'events' }) }, csrf);
+  assert.notEqual(post.r.status, 200, 'POST logs/search 不得被处理器接收为 200');
+  assert.equal(post.r.status, 404);
+  assert.equal(post.j.error?.code, 'FNBOX_NOT_FOUND');
+  assert.ok(!Array.isArray(post.j.data), 'POST 404 响应不得含日志数组');
+  const get = await req('/api/v1/logs/search?source=events');
+  assert.equal(get.r.status, 200);
+  assert.ok(Array.isArray(get.j.data));
+  console.log('[IMP-002 AC-SEC-009] POST logs/search=404 FNBOX_NOT_FOUND 无数据；GET events 仍 200 数组');
+});
