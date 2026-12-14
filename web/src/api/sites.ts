@@ -52,10 +52,44 @@ export interface SiteLogFile {
   bytes: number;
 }
 
+export interface SiteLogSummary {
+  totalLines: number;
+  accessLines: number;
+  errorLines: number;
+  otherLines: number;
+  status4xx: number;
+  status5xx: number;
+  statusCounts: Record<string, number>;
+  topStatuses: Array<{ status: string; count: number }>;
+  errorLevelCounts: Record<string, number>;
+  recentErrors: string[];
+  hasErrors: boolean;
+}
+
 export interface SiteLogsResponse {
   file: string;
   logs: SiteLogFile[];
   generatedAt: string;
+  summary: SiteLogSummary;
+}
+
+export interface SiteChangeEvent {
+  id: string;
+  ts: string;
+  kind: string;
+  title: string;
+  actor: string;
+  action: string;
+  target: string;
+  detail: Record<string, unknown>;
+  source: 'audit' | 'backup';
+}
+
+export interface SiteChangesResponse {
+  file: string;
+  domain: string;
+  generatedAt: string;
+  events: SiteChangeEvent[];
 }
 
 export type SiteActionName =
@@ -111,8 +145,16 @@ export function fetchSiteConfig(file: string): Promise<SiteConfig> {
   return api<SiteConfig>(`/api/v1/sites/config?file=${encodeURIComponent(file)}`);
 }
 
-export function fetchSiteLogs(file: string, tail = 300): Promise<SiteLogsResponse> {
-  return api<SiteLogsResponse>(`/api/v1/sites/logs?file=${encodeURIComponent(file)}&tail=${tail}`);
+export function fetchSiteLogs(file: string, tail = 300, since?: string): Promise<SiteLogsResponse> {
+  const query = new URLSearchParams({ file, tail: String(tail) });
+  if (since) query.set('since', since);
+  return api<SiteLogsResponse>(`/api/v1/sites/logs?${query.toString()}`);
+}
+
+export function fetchSiteChanges(file: string, domain = '', limit = 100): Promise<SiteChangesResponse> {
+  const query = new URLSearchParams({ file, limit: String(limit) });
+  if (domain) query.set('domain', domain);
+  return api<SiteChangesResponse>(`/api/v1/sites/changes?${query.toString()}`);
 }
 
 export function runSiteAction(action: SiteActionName, payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {

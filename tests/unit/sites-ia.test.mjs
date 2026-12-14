@@ -175,3 +175,24 @@ test('模板与运行环境复用同一组件并可定位子页', () => {
   assert.match(extrasTab, /const props = defineProps<\{[\s\S]*?initialSubtab\?: 'templates' \| 'runtimes';[\s\S]*?\}>/);
   assert.match(extrasTab, /const subtab = ref<'templates' \| 'runtimes'>\(props\.initialSubtab \?\? 'templates'\)/);
 });
+
+test('网站日志支持时间范围、异常摘要、AI 诊断入口和变更时间线', () => {
+  assert.match(siteLogsTab, /const range = ref\('all'\)/);
+  assert.match(siteLogsTab, /fetchSiteLogs\(selectedFile\.value, tail\.value, sinceIso\(\)\)/);
+  assert.match(siteLogsTab, /fetchSiteChanges\(selectedFile\.value, selectedSite\.value\?\.domain \?\? '', 100\)/);
+  assert.match(siteLogsTab, /变更时间线/);
+  assert.match(siteLogsTab, /log-summary-grid/);
+  assert.match(siteLogsTab, /recentErrors/);
+  assert.match(siteLogsTab, /copyDiagnosisAndOpenAi/);
+  assert.match(siteLogsTab, /change-timeline/);
+  assert.match(sitesApi, /export interface SiteLogSummary/);
+  assert.match(sitesApi, /export function fetchSiteChanges/);
+  assert.match(serverSource, /\/api\/v1\/sites\/changes/);
+  assert.match(serverSource, /url\.searchParams\.get\('since'\)/);
+  assert.match(sitesDomain, /import \{ filterSiteLogsSince, summarizeSiteLogs/);
+  assert.match(sitesDomain, /sinceInput\?: string/);
+  const siteChangesDomain = read('src/domain/site-changes.ts');
+  assert.match(siteChangesDomain, /export function listSiteChanges/);
+  assert.match(siteChangesDomain, /listJsonlFiles\('audit'\)/);
+  assert.match(siteChangesDomain, /listSiteBackups\(file\)/);
+});

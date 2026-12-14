@@ -3,6 +3,7 @@ import path from 'node:path';
 import { docker, execContainer, putArchive, createContainer, pullImage } from '../adapters/t3.js';
 import { AppError } from '../core/errors.js';
 import { audit, dataPath, readJson, writeJson } from '../core/store.js';
+import { filterSiteLogsSince, summarizeSiteLogs, type SiteLogSummary } from './site-log-analysis.js';
 
 export type SiteInfo = {
   file: string;
@@ -376,11 +377,16 @@ function collectSiteLogPaths(configContent: string): Map<string, 'access' | 'err
   return paths;
 }
 
-export async function readSiteLogs(fileInput: string, tailInput = 300): Promise<{ file: string; logs: SiteLogFile[]; generatedAt: string }> {
+export async function readSiteLogs(fileInput: string, tailInput = 300, sinceInput?: string): Promise<{ file: string; logs: SiteLogFile[]; generatedAt: string; summary: SiteLogSummary }> {
   const snap = await ensureContainer();
   const file = safeConfFile(fileInput);
   const config = await readSiteConfig(file.name);
   const tail = Math.min(2000, Math.max(50, Number(tailInput) || 300));
+  let sinceMs: number | null = null;
+  if (sinceInput) {
+    sinceMs = Date.parse(sinceInput);
+    if (!Number.isFinite(sinceMs)) throw new AppError('FNBOX_BAD_REQUEST', '日志时间范围参数无效', '使用 ISO 时间或可解析的相对时间');
+  }
   const paths = collectSiteLogPaths(config.content);
 
   const quoted = [...paths.keys()].map((p) => `'${p.replace(/'/g, `'\\''`)}'`).join(' ');
@@ -394,7 +400,9 @@ export async function readSiteLogs(fileInput: string, tailInput = 300): Promise<
     const content = (match[2] ?? '').replace(/\n@@FNBOX_LOG_END@@\s*$/, '').trimEnd();
     logs.push({ path, kind: paths.get(path) ?? 'other', content, bytes: Buffer.byteLength(content, 'utf8') });
   }
-  return { file: file.name, logs, generatedAt: new Date().toISOString() };
+  const filteredLogs = sinceMs === null ? logs : filterSiteLogsSince(logs, new Date(sinceMs).toISOString());
+  const summary = summarizeSiteLogs(filteredLogs);
+  return { file: file.name, logs: filteredLogs, generatedAt: new Date().toISOString(), summary };
 }
 
 export async function clearSiteLog(fileInput: string, logPathInput: string, actor: string): Promise<{ action: string; file: string; path: string; cleared: boolean }> {

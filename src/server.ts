@@ -48,6 +48,7 @@ import { getMediaStackGuides } from './domain/media-stack-guides.js';
 import { getMediaStackInspection } from './domain/media-stack-inspection.js';
 import { openRestySnapshot, readSiteConfig, readSiteLogs, siteAction, siteBatch, defaultPagesGet, defaultPagesSet, installOpenResty, backupSite, listSiteBackups, restoreSiteBackup, type SiteAction, type SiteActionInput } from './domain/sites.js';
 import { buildSiteInventory, importSiteInventory } from './domain/site-inventory.js';
+import { listSiteChanges } from './domain/site-changes.js';
 import { listSiteTemplates, saveSiteTemplate, deleteSiteTemplate, listRuntimes, runtimeAction, createRuntime } from './domain/site-extras.js';
 import { certUpload, certSelfSign, certIssue, certDelete, certUpdate, certPem, startCertAdopt, certAdoptStatus, managedCertificates, batchApplyCert, dnsAccounts, dnsSave } from './domain/certs.js';
 import { acmeAccountStatus, createAcmeAccount, updateAcmeAccountEmail, deleteAcmeAccount } from './domain/acme.js';
@@ -764,7 +765,19 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   }
   if (pathname === '/api/v1/sites/logs' && method === 'GET') {
     const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
-    ok(res, await readSiteLogs(String(url.searchParams.get('file') ?? ''), Number(url.searchParams.get('tail') ?? 300))); return;
+    ok(res, await readSiteLogs(
+      String(url.searchParams.get('file') ?? ''),
+      Number(url.searchParams.get('tail') ?? 300),
+      url.searchParams.get('since') ?? undefined,
+    )); return;
+  }
+  if (pathname === '/api/v1/sites/changes' && method === 'GET') {
+    requireAdmin(p);
+    ok(res, listSiteChanges(
+      String(url.searchParams.get('file') ?? ''),
+      String(url.searchParams.get('domain') ?? ''),
+      Number(url.searchParams.get('limit') ?? 100),
+    )); return;
   }
   if (pathname === '/api/v1/sites/action' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
