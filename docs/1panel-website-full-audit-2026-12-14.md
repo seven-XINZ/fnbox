@@ -205,37 +205,66 @@ fnbox 已支持通用运行环境 CRUD、动作、PHP 扩展、缓存清理和�
   - `4444`：SSL + PROXY protocol 站点入口；
   - `4443`：stream 前置端口，按 SNI/来源分流到 `4444`、`8082` 或 `8081`。
 - 飞牛宿主 Nginx 进程监听 `80/443/5666`；现有 `www.xinz.fun` 站点通过 proxy include 转发到 `192.168.3.20:5666`。
-- `1p.xinz.fun` 已解析到 NAS 公网 IPv6；在未配置显式 `server_name 1p.xinz.fun` 时，`4443` 会落入默认 server，不能作为 fnbox 专用入口。
+- `1p.xinz.fun` 已解析到 NAS 公网 IPv4/IPv6；未配置显式 `server_name 1p.xinz.fun` 时，`4443` 会落入默认 server（当时命中 `api.xinz.fun` 的 One API 上游）。
+- NAS 上的 1Panel 核心是宿主进程 `/usr/bin/1panel-core`，监听 `*:26911`，使用 HTTPS 和 `*.xinz.fun` 证书；带 `Host: 1p.xinz.fun` 访问返回 1Panel v2 SPA，其他 Host 返回 `Access Temporarily Unavailable`。因此 `1p.xinz.fun:4443` 的实际目标确定为 NAS 1Panel 核心，而不是 fnbox。
 
-### 6.2 推荐可逆方案
+### 6.2 已执行的可逆入口配置
 
-在 OpenResty `conf.d` 新增 `1p.xinz.fun.conf`：
+2026-12-14 15:40（UTC+8）在 OpenResty `conf.d` 新增：
+
+```text
+/vol1/1000/docker/1panel/www/conf.d/1p.xinz.fun.conf
+```
+
+配置要点：
 
 1. 监听 `8080` 与 `4444 ssl proxy_protocol`；
 2. `server_name 1p.xinz.fun`；
-3. 复用现有 `*.xinz.fun` 证书（写入前用 `openssl x509 -ext subjectAltName` 复核）；
-4. 根路径 `302` 到 `/app/fnbox/`；
-5. `/app/fnbox/` 与其他路径反代到飞牛网关 `192.168.3.20:5666`，保留 `Host www.xinz.fun` 以复用现有飞牛应用网关路由和登录态；
-6. 写入前备份 `conf.d` 与目标文件；
-7. 容器内执行 `nginx -t`，成功后 reload；失败立即恢复备份；
-8. 用 `curl --resolve 1p.xinz.fun:4443:<IPv6> -kI https://1p.xinz.fun:4443/app/fnbox/` 验证跳转、证书和网关响应。
+3. 复用 `/www/fnbox-certs/www.xinz.fun/fullchain.pem` 通配证书；
+4. `location /` 反代到 `https://127.0.0.1:26911`；
+5. 保留 `Host $http_host`，设置 `X-Forwarded-Proto https`、`X-Forwarded-Port 4443`、WebSocket 升级头；
+6. 上游 HTTPS 使用 `proxy_ssl_server_name on`、`proxy_ssl_name 1p.xinz.fun`、`proxy_ssl_verify off`，因为核心使用本机通配证书且由 OpenResty 终止公网 TLS；
+7. 日志目录为 `/vol1/1000/docker/1panel/www/sites/1p.xinz.fun/log`。
 
-不采用直接代理到 fnbox Unix socket 并伪造 `x-trim-*` 管理员头的方案：这会绕过飞牛网关身份层，把管理面板暴露到公网，风险过高。
+首次写入时把 `proxy_pass` 直接放在 server 块，`nginx -t` 报 `"proxy_pass" directive is not allowed here`；当时未 reload，运行中的 OpenResty 未受影响。修正为 `location / { ... proxy_pass ...; }` 后 `nginx -t` 通过并 reload。
+
+验证结果：
+
+- NAS 本机 `https://1p.xinz.fun:4443/`：HTTP/2 200，5908 bytes，标题 `loading...`；
+- 静态资源 `/assets/js/index-CtkHdder.js`：200，289027 bytes，`content-type: text/javascript`；
+- 外网 IPv4 `https://1p.xinz.fun:4443/`：200，证书为 Let's Encrypt `*.xinz.fun`，有效期至 2027-01-18；
+- NAS 本机 IPv6 访问：200，5908 bytes；云主机直连 IPv6 失败是云主机自身无 IPv6 路由，不是 NAS 监听缺失；
+- 浏览器打开 `https://1p.xinz.fun:4443/login`：标题 `1Panel`，显示用户名、密码和登录按钮；
+- 抽样既有站点仍由各自 server 处理：`api.xinz.fun` 返回 One API，`www.xinz.fun` 返回飞牛 fnOS 页面。
 
 ### 6.3 回滚
 
-```bash
-# 备份目录
-/vol1/1000/backups/1p-site-pre-<timestamp>/
-# 恢复单个配置
-cp /vol1/1000/backups/1p-site-pre-<timestamp>/1p.xinz.fun.conf \
-  /vol1/1000/docker/1panel/www/conf.d/1p.xinz.fun.conf
-# 校验并 reload
-docker exec 1Panel-openresty-dBxw nginx -t
-docker exec 1Panel-openresty-dBxw nginx -s reload
+写入前备份：
+
+```text
+/vol1/1000/backups/conf.d-pre-1p-20261214-154031.tar
+/vol1/1000/backups/conf.d-pre-1p-20261214-154002.tar
+/vol1/1000/backups/1p.xinz.fun.conf.pre-20261214-154031
 ```
 
-若新增配置导致 `nginx -t` 失败，不执行 reload，直接删除新文件并恢复原 `conf.d` 备份。
+恢复单个配置并校验：
+
+```bash
+sudo -n cp /vol1/1000/backups/1p.xinz.fun.conf.pre-20261214-154031 \
+  /vol1/1000/docker/1panel/www/conf.d/1p.xinz.fun.conf
+sudo -n docker exec 1Panel-openresty-dBxw nginx -t
+sudo -n docker exec 1Panel-openresty-dBxw nginx -s reload
+```
+
+如需完全移除入口：
+
+```bash
+sudo -n rm /vol1/1000/docker/1panel/www/conf.d/1p.xinz.fun.conf
+sudo -n docker exec 1Panel-openresty-dBxw nginx -t
+sudo -n docker exec 1Panel-openresty-dBxw nginx -s reload
+```
+
+若新增配置导致 `nginx -t` 失败，不执行 reload，直接删除新文件并恢复原 `conf.d` 备份。fnbox 自身仍通过既有 `www.xinz.fun:4443/app/fnbox/` 飞牛网关入口访问；本次没有把 fnbox Unix socket 直接暴露到公网，也没有伪造 `x-trim-*` 管理员头。
 
 ## 7. 验证记录
 
@@ -243,7 +272,8 @@ docker exec 1Panel-openresty-dBxw nginx -s reload
 - TypeScript 构建与 Vite 生产构建通过。
 - 后端 `logs-clear` 仅允许清空当前站点配置解析出的日志路径，要求 `APPLY` 并写审计。
 - 前端契约测试覆盖 18 个设置导航、日志筛选/下载/复制/清空/开关、负载均衡、PHP、分组筛选和后端动作白名单。
-- NAS 生产写操作（新增 `1p.xinz.fun` 配置、reload、证书复用）需在部署 1.5.7 后单独执行并记录 curl/nginx 验证结果。
+- 1.5.7 已热更新部署到 NAS，socket 健康检查返回 `1.5.7`，前端资源 hash 与本地构建一致；真机只读站点数据为 19 个业务站点、2 个全局配置，日志接口可读取访问/错误日志。
+- `1p.xinz.fun:4443` 已完成生产配置并通过 NAS 本机、外网 IPv4、IPv6 本机和浏览器登录页验证；详见第 6 节。
 
 ## 8. 参考来源
 
