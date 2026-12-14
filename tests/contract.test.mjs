@@ -299,7 +299,7 @@ test('AI 执行预演：草案生成、计划确认、执行与审计入口契�
     assert.ok(server.includes(token), `服务端缺少 AI 计划草案/核验路由 ${token}`);
   }
   const panel = fs.readFileSync('web/src/pages/AiAssistantPanel.vue', 'utf8');
-  for (const token of ['/api/v1/ai/plan-draft', '/api/v1/ai/tools', '/api/v1/ai/sessions', '/api/v1/settings', 'generatePlanDraft', 'applyPlanDraft', 'planDrafts', 'confirmAction', '/api/v1/plans/${encodeURIComponent(plan.id)}/apply', 'verifyPlan', 'verification.checks']) {
+  for (const token of ['/api/v1/ai/plan-draft', '/api/v1/ai/tools', '/api/v1/ai/sessions', '/api/v1/settings', '/api/v1/plans', 'generatePlanDraft', 'applyPlanDraft', 'planDrafts', 'confirmAction', '/api/v1/plans/${encodeURIComponent(plan.id)}/apply', 'verifyPlan', 'verification.checks', 'plans.value', 'applyExistingPlan', 'planStateLabel', '最近计划', '只读核验', '重试']) {
     assert.ok(panel.includes(token), `AI 面板缺少执行预演闭环 ${token}`);
   }
   assert.ok(!panel.includes("api<AiTool[]>('/ai/tools')"), 'AI 面板工具目录必须使用 /api/v1 前缀');

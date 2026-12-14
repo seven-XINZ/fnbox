@@ -84,6 +84,18 @@ interface CreatedPlan {
   risk?: string;
 }
 
+interface AiPlanHistory {
+  id: string;
+  kind: string;
+  target: string;
+  summary?: string;
+  risk: string;
+  state: 'planned' | 'applied' | 'failed' | string;
+  resourceVersion: string;
+  createdAt: string;
+  error?: { code?: string; message?: string };
+}
+
 interface PublicAiSettings {
   enabled?: boolean;
   provider?: string;
@@ -108,6 +120,8 @@ const draftLoading = ref(false);
 const draftError = ref('');
 const planDrafts = ref<AiPlanDraft[]>([]);
 const applyingDraftId = ref('');
+const plans = ref<AiPlanHistory[]>([]);
+const applyingPlanId = ref('');
 const verification = ref<PlanVerification | null>(null);
 const verifyingPlanId = ref('');
 const verifyError = ref('');
@@ -171,13 +185,15 @@ function evidenceLabel(type: string): string {
 async function loadAll(): Promise<void> {
   loading.value = true;
   error.value = '';
-  const [toolsResult, sessionsResult, settingsResult] = await Promise.allSettled([
+  const [toolsResult, sessionsResult, settingsResult, plansResult] = await Promise.allSettled([
     api<AiTool[]>('/api/v1/ai/tools'),
     api<AiSession[]>('/api/v1/ai/sessions'),
-    api<Record<string, unknown>>('/api/v1/settings')
+    api<Record<string, unknown>>('/api/v1/settings'),
+    api<AiPlanHistory[]>('/api/v1/plans')
   ]);
   if (toolsResult.status === 'fulfilled') tools.value = toolsResult.value;
   if (sessionsResult.status === 'fulfilled') sessions.value = sessionsResult.value;
+  if (plansResult.status === 'fulfilled') plans.value = plansResult.value;
   if (settingsResult.status === 'fulfilled') {
     const ai = settingsResult.value.ai;
     settings.value = (ai && typeof ai === 'object' ? ai : null) as PublicAiSettings | null;
@@ -337,7 +353,49 @@ async function applyPlanDraft(draft: AiPlanDraft): Promise<void> {
   }
 }
 
-function draftRiskLabel(risk: AiPlanDraft['risk']): string {
+async function applyExistingPlan(plan: AiPlanHistory): Promise<void> {
+  if (applyingPlanId.value) return;
+  const risky = plan.risk === 'red' || plan.risk === 'black';
+  const actionLabel = plan.state === 'failed' ? '重试失败计划' : '执行待执行计划';
+  const confirmed = await ui.confirmAction({
+    title: `${actionLabel}：${plan.summary || plan.kind}`,
+    detail: `计划 ${plan.id}，风险等级：${plan.risk}。${plan.error?.message ? `上次失败：${plan.error.message}。` : ''}${risky ? '该动作属于高危操作，需要输入 APPLY 确认。' : '执行前请确认影响范围。'}`,
+    confirmLabel: risky ? '确认 APPLY' : '确认执行',
+    tone: risky ? 'danger' : 'warn',
+  });
+  if (!confirmed) return;
+  applyingPlanId.value = plan.id;
+  verification.value = null;
+  verifyError.value = '';
+  try {
+    const applied = await api<CreatedPlan>(`/api/v1/plans/${encodeURIComponent(plan.id)}/apply`, {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion: plan.resourceVersion, confirm: risky ? 'APPLY' : 'YES' }),
+    });
+    ui.toast(`计划已执行：${applied.state}`, 'ok');
+    await loadAll();
+    if (applied.state === 'applied') await verifyPlan(plan.id);
+  } catch (e) {
+    ui.toast(e instanceof Error ? e.message : '计划执行失败', 'bad');
+    await loadAll();
+  } finally {
+    applyingPlanId.value = '';
+  }
+}
+
+function planStateLabel(state: string): string {
+  if (state === 'applied') return '已执行';
+  if (state === 'failed') return '失败';
+  return '待执行';
+}
+
+function planStateClass(state: string): string {
+  if (state === 'applied') return 'ok';
+  if (state === 'failed') return 'bad';
+  return 'warn';
+}
+
+function draftRiskLabel(risk: string): string {
   if (risk === 'green') return '低风险';
   if (risk === 'yellow') return '需计划';
   if (risk === 'red') return '高危确认';
@@ -509,6 +567,41 @@ onMounted(() => void loadAll());
         </div>
 
         <div class="card side-card">
+          <h3>最近计划</h3>
+          <button class="btn ghost mini refresh" type="button" @click="loadAll">刷新</button>
+          <div v-if="!plans.length" class="empty-side">还没有 AI 计划；生成执行预演后会显示在这里。</div>
+          <div v-for="plan in plans.slice(0, 8)" :key="plan.id" class="plan-history-item">
+            <div class="plan-history-head">
+              <b>{{ plan.summary || plan.kind }}</b>
+              <span class="state-pill" :class="planStateClass(plan.state)">{{ planStateLabel(plan.state) }}</span>
+            </div>
+            <code>{{ plan.id }} · {{ plan.kind }}</code>
+            <small>{{ formatTime(plan.createdAt) }} · {{ draftRiskLabel(plan.risk) }}</small>
+            <p v-if="plan.error?.message" class="plan-error">{{ plan.error.message }}</p>
+            <div class="plan-history-actions">
+              <button
+                v-if="plan.state === 'applied'"
+                class="btn ghost mini"
+                type="button"
+                :disabled="Boolean(verifyingPlanId)"
+                @click="verifyPlan(plan.id)"
+              >
+                {{ verifyingPlanId === plan.id ? '核验中…' : '只读核验' }}
+              </button>
+              <button
+                v-else
+                class="btn primary mini"
+                type="button"
+                :disabled="applyingPlanId === plan.id"
+                @click="applyExistingPlan(plan)"
+              >
+                {{ applyingPlanId === plan.id ? '执行中…' : plan.state === 'failed' ? '重试' : '执行' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card side-card">
           <h3>最近会话</h3>
           <button class="btn ghost mini refresh" type="button" @click="loadAll">刷新</button>
           <div v-if="!sessions.length" class="empty-side">还没有 AI 会话。</div>
@@ -604,6 +697,13 @@ onMounted(() => void loadAll());
 .verify-check-row div { display: grid; gap: 3px; min-width: 0; }
 .verify-check-row b { font-size: 12px; }
 .verify-check-row small { color: var(--text-soft); font-size: 12px; line-height: 1.5; }
+.plan-history-item { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); }
+.plan-history-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.plan-history-head b { font-size: 12px; line-height: 1.5; }
+.plan-history-item code { color: var(--accent); font-size: 10px; word-break: break-all; }
+.plan-history-item small { color: var(--muted); font-size: 11px; }
+.plan-error { margin: 0; color: var(--bad); font-size: 11px; line-height: 1.5; }
+.plan-history-actions { display: flex; justify-content: flex-end; }
 .ai-side { display: grid; gap: 14px; }
 .side-card { display: grid; gap: 10px; }
 .side-card .refresh { justify-self: start; }
