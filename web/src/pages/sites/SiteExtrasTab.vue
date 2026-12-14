@@ -14,12 +14,16 @@ import {
   type SiteTemplate
 } from '../../api/sites';
 
+const props = defineProps<{
+  initialSubtab?: 'templates' | 'runtimes';
+}>();
+
 const emit = defineEmits<{
   (event: 'apply-template', config: string): void;
 }>();
 
 const ui = useUiStore();
-const subtab = ref<'templates' | 'runtimes'>('templates');
+const subtab = ref<'templates' | 'runtimes'>(props.initialSubtab ?? 'templates');
 const templates = ref<SiteTemplate[]>([]);
 const runtimes = ref<RuntimeInfo[]>([]);
 const loading = ref(false);

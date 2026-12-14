@@ -22,7 +22,7 @@ npm test
 
 - `npm ci`：成功，安装 118 个包。
 - `npm run build`：成功，服务端 TypeScript 与前端 Vite 产物均生成。
-- `npm test`：首轮 **210/210 通过**；新增 AI 执行后核验闭环后复跑 **211/211 通过**；AI 导航改版后复跑 **212/212 通过**；全量导航美化后复跑 **213/213 通过**；侧边栏分组折叠后复跑 **214/214 通过**，0 失败、0 跳过。
+- `npm test`：首轮 **210/210 通过**；新增 AI 执行后核验闭环后复跑 **211/211 通过**；AI 导航改版后复跑 **212/212 通过**；全量导航美化后复跑 **213/213 通过**；侧边栏分组折叠后复跑 **214/214 通过**；站点管理复刻 1Panel 后复跑 **220/220 通过**，0 失败、0 跳过。
 
 ## 3. 本地服务启动
 
@@ -159,3 +159,38 @@ AI 导航菜单重设计浏览器冒烟：
 - 本次只在云主机本地隔离目录运行，未部署到 NAS，未修改 NAS 现网 1.5.2。
 - 未执行 `git push`。
 - 本地冒烟产生的备份、通知和计划均位于 `/tmp/fnbox-local-var`，可直接删除该临时目录清理。
+
+## 8. 站点管理复刻 1Panel 本地冒烟（1.5.5 候选）
+
+### 8.1 自动化验证
+
+- `npm run typecheck`：通过。
+- `npm run build:web`：通过，生成新的 `SitesPage`、`SiteDnsTab` 与 `CertsPage` 资源。
+- `npm test`：**220/220 通过，0 失败、0 跳过**；新增 `tests/unit/sites-ia.test.mjs` 6 项契约测试。
+- `node scripts/ui-audit.mjs`：100/100，0 FAIL、0 WARN。
+
+### 8.2 浏览器验证
+
+本地隔离服务使用 `FNBOX_DEV_IDENTITY=1` 启动，健康检查返回 `{"ok":true,"version":"1.5.4"}`（版本号将在发布提交中升至 1.5.5）。
+
+1. 打开 `/#/sites`，顶部主导航显示“网站 / 证书 / DNS 管理 / 模板 / 运行环境”，当前“网站”激活。
+2. “网站”页保留业务网站与全局配置二级切换；本地云主机无 Docker socket，因此网站列表显示能力降级错误，但证书、DNS、模板和运行环境标签仍可独立打开，避免一个引擎依赖阻塞全部站点管理能力。
+3. “证书”标签嵌入完整证书中心，显示申请、上传、自签、ACME 账户、DNS 账户和接管现有证书入口；本地无 Docker 时显示证书数据不可用降级。
+4. “DNS 管理”标签可打开新建弹窗；使用隔离测试值完成创建，列表显示脱敏 AccessKey，随后通过全局确认框删除，列表恢复空态。
+5. “模板”标签默认定位模板库，“运行环境”标签默认定位运行环境；本地 Docker 不可达时显示明确错误，不伪造容器数据。
+6. “创建网站”弹窗改为类型卡片 + 双列表单，包含主域名、HTTP 端口、网站代号、其他域名、代理地址/网站目录、IPv6、分组、备注、HTTPS 端口、PROXY protocol、证书来源和高级 server 配置；切换静态网站后表单由代理地址切换为网站目录，勾选 HTTPS 后展开证书字段。
+7. 站点设置新增 HTTPS 标签、证书库选择与“应用到本站”入口；列表操作新增“日志”，更多菜单新增“备份与恢复”，备份弹窗支持列表、立即备份和恢复确认。
+
+截图：
+
+- `docs/assets/local-sites-certs-tab-2026-12-14.png`
+- `docs/assets/local-sites-dns-tab-2026-12-14.png`
+- `docs/assets/local-sites-dns-created-2026-12-14.png`
+- `docs/assets/local-sites-templates-tab-2026-12-14.png`
+- `docs/assets/local-sites-runtimes-tab-2026-12-14.png`
+- `docs/assets/local-sites-create-wizard-2026-12-14.png`
+- `docs/assets/local-sites-create-wizard-https-2026-12-14.png`
+
+### 8.3 本地限制
+
+云主机没有 `/var/run/docker.sock`，因此未在本地执行真实 OpenResty 建站、证书绑定、备份恢复和 reload；这些写链路沿用既有后端领域实现与单元测试，真机验收在 NAS 1.5.5 热更新后进行。

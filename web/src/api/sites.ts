@@ -91,6 +91,23 @@ export function backupSite(file: string): Promise<Record<string, unknown>> {
   return api('/api/v1/sites/backups', { method: 'POST', body: JSON.stringify({ action: 'backup', file }) });
 }
 
+export interface SiteBackup {
+  id: string;
+  file: string;
+  backup: string;
+  bytes: number;
+  createdAt: string;
+}
+
+export function fetchSiteBackups(file?: string): Promise<SiteBackup[]> {
+  const query = file ? `?file=${encodeURIComponent(file)}` : '';
+  return api<SiteBackup[]>(`/api/v1/sites/backups${query}`);
+}
+
+export function restoreSiteBackup(id: string): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/backups', { method: 'POST', body: JSON.stringify({ action: 'restore', id }) });
+}
+
 export interface SiteAccessStatus {
   action: string;
   file: string;

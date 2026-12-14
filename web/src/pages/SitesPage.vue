@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import Modal from '../components/Modal.vue';
+import CertsPage from './CertsPage.vue';
+import SiteDnsTab from './sites/SiteDnsTab.vue';
 import SiteExtrasTab from './sites/SiteExtrasTab.vue';
 import { useSitesStore } from '../stores/sites';
 import { useUiStore } from '../stores/ui';
@@ -11,9 +13,11 @@ import {
   fetchDefaultPages,
   fetchDefaultSite,
   fetchSiteAccess,
+  fetchSiteBackups,
   fetchSiteConfig,
   fetchSiteLogs,
   installOpenResty,
+  restoreSiteBackup,
   runSiteAction,
   runSiteBatch,
   saveDefaultPages as saveDefaultPagesApi,
@@ -22,16 +26,18 @@ import {
   type DefaultPagesStatus,
   type DefaultSiteStatus,
   type SiteAccessStatus,
+  type SiteBackup,
   type SiteInfo,
   type SiteLogsResponse
 } from '../api/sites';
 import { parseSiteConfigSummary } from '../utils/siteConfig';
-import { fetchCertBundle, runCertAction, type ManagedCert } from '../api/certs';
+import { batchApplyCert, fetchCertBundle, runCertAction, type ManagedCert } from '../api/certs';
 
 const store = useSitesStore();
 const ui = useUiStore();
 
-const tab = ref<'sites' | 'globals' | 'extras'>('sites');
+const tab = ref<'sites' | 'certs' | 'dns' | 'templates' | 'runtimes'>('sites');
+const siteView = ref<'business' | 'global'>('business');
 const query = ref('');
 const statusFilter = ref<'all' | 'enabled' | 'disabled'>('all');
 const typeFilter = ref('all');
@@ -44,10 +50,19 @@ const configSaving = ref(false);
 const configFile = ref('');
 const configContent = ref('');
 const configEnabled = ref(true);
-const configTab = ref<'basic' | 'file' | 'logs'>('basic');
+const configTab = ref<'basic' | 'https' | 'file' | 'logs'>('basic');
+const configCerts = ref<ManagedCert[]>([]);
+const configCertDomain = ref('');
+const configCertApplying = ref(false);
 const siteLogs = ref<SiteLogsResponse | null>(null);
 const siteLogsLoading = ref(false);
 const siteLogsError = ref('');
+
+const backupOpen = ref(false);
+const backupLoading = ref(false);
+const backupSaving = ref(false);
+const backupRow = ref<SiteInfo | null>(null);
+const backupRows = ref<SiteBackup[]>([]);
 
 const metaOpen = ref(false);
 const metaSaving = ref(false);
@@ -75,6 +90,11 @@ const createCertCert = ref('');
 const createCertKey = ref('');
 const createHttpsPort = ref('4444');
 const createProxyProtocol = ref(true);
+const createCode = ref('');
+const createOtherDomains = ref('');
+const createIpv6 = ref(false);
+const createGroup = ref('');
+const createNote = ref('');
 
 const accessOpen = ref(false);
 const accessLoading = ref(false);
@@ -97,7 +117,7 @@ const pagesStatus = ref<DefaultPagesStatus | null>(null);
 const pagesIndex = ref('');
 const pagesNotFound = ref('');
 
-const currentRows = computed<SiteInfo[]>(() => tab.value === 'sites' ? store.sites : store.globals);
+const currentRows = computed<SiteInfo[]>(() => siteView.value === 'business' ? store.sites : store.globals);
 const typeOptions = computed(() => [...new Set(currentRows.value.map((row) => row.type))]);
 const configSummary = computed(() => parseSiteConfigSummary(configContent.value));
 const createSelectedCert = computed(() => createCerts.value.find((cert) => cert.domain === createCertDomain.value) ?? null);
@@ -125,8 +145,14 @@ const defaultSiteOptions = computed(() => {
   return [...files].sort();
 });
 
-function switchTab(next: 'sites' | 'globals' | 'extras'): void {
+function switchTab(next: 'sites' | 'certs' | 'dns' | 'templates' | 'runtimes'): void {
   tab.value = next;
+  selected.value.clear();
+  typeFilter.value = 'all';
+}
+
+function switchSiteView(next: 'business' | 'global'): void {
+  siteView.value = next;
   selected.value.clear();
   typeFilter.value = 'all';
 }
@@ -279,18 +305,30 @@ async function openConfig(row: SiteInfo): Promise<void> {
   configFile.value = row.file;
   configContent.value = '';
   configEnabled.value = row.enabled;
+  configCerts.value = [];
+  configCertDomain.value = '';
   siteLogs.value = null;
   siteLogsError.value = '';
   try {
-    const config = await fetchSiteConfig(row.file);
+    const [config, certBundle] = await Promise.all([
+      fetchSiteConfig(row.file),
+      fetchCertBundle().catch(() => ({ certificates: [] as ManagedCert[] }))
+    ]);
     configFile.value = config.file;
     configContent.value = config.content;
     configEnabled.value = config.enabled;
+    configCerts.value = certBundle.certificates;
+    configCertDomain.value = certBundle.certificates[0]?.domain ?? '';
   } catch (error) {
     ui.toast(error instanceof Error ? error.message : '配置读取失败', 'bad');
   } finally {
     configLoading.value = false;
   }
+}
+
+async function openLogs(row: SiteInfo): Promise<void> {
+  await openConfig(row);
+  switchConfigTab('logs');
 }
 
 async function loadSiteLogs(silent = false): Promise<void> {
@@ -306,9 +344,31 @@ async function loadSiteLogs(silent = false): Promise<void> {
   }
 }
 
-function switchConfigTab(next: 'basic' | 'file' | 'logs'): void {
+function switchConfigTab(next: 'basic' | 'https' | 'file' | 'logs'): void {
   configTab.value = next;
   if (next === 'logs' && !siteLogs.value && !siteLogsLoading.value) void loadSiteLogs();
+}
+
+async function applyConfigCert(): Promise<void> {
+  if (!configFile.value || !configCertDomain.value) {
+    ui.toast('请选择要绑定的证书', 'bad');
+    return;
+  }
+  configCertApplying.value = true;
+  try {
+    const result = await batchApplyCert([configFile.value], configCertDomain.value);
+    const failed = Number(result.failed ?? 0);
+    if (failed) throw new Error(String(result.results?.[0]?.reason ?? '证书应用失败'));
+    ui.toast('证书已应用到站点', 'ok');
+    const config = await fetchSiteConfig(configFile.value);
+    configContent.value = config.content;
+    configEnabled.value = config.enabled;
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '证书应用失败', 'bad');
+  } finally {
+    configCertApplying.value = false;
+  }
 }
 
 useAutoRefresh(() => {
@@ -355,16 +415,57 @@ async function saveMeta(): Promise<void> {
   }
 }
 
-async function backup(row: SiteInfo): Promise<void> {
+async function backupNow(row: SiteInfo): Promise<void> {
   if (pending.value) return;
   pending.value = `backup:${row.file}`;
   try {
     const result = await backupSite(row.file);
     ui.toast(`已备份 ${String(result.backup ?? row.file)}`, 'ok');
+    if (backupOpen.value && backupRow.value?.file === row.file) await loadBackups(row.file);
   } catch (error) {
     ui.toast(error instanceof Error ? error.message : '备份失败', 'bad');
   } finally {
     pending.value = '';
+  }
+}
+
+async function loadBackups(file: string): Promise<void> {
+  backupLoading.value = true;
+  try {
+    backupRows.value = await fetchSiteBackups(file);
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '备份列表读取失败', 'bad');
+  } finally {
+    backupLoading.value = false;
+  }
+}
+
+async function openBackups(row: SiteInfo): Promise<void> {
+  backupRow.value = row;
+  backupRows.value = [];
+  backupOpen.value = true;
+  await loadBackups(row.file);
+}
+
+async function restoreBackup(backup: SiteBackup): Promise<void> {
+  if (!backupRow.value) return;
+  const ok = await ui.confirmAction({
+    title: `确认恢复备份「${backup.backup}」？`,
+    detail: '会用备份内容覆盖当前站点配置，后端先执行语法检查，失败自动回滚；恢复成功后自动 reload。',
+    tone: 'danger',
+    confirmLabel: '确认恢复'
+  });
+  if (!ok) return;
+  backupSaving.value = true;
+  try {
+    await restoreSiteBackup(backup.id);
+    ui.toast('备份已恢复', 'ok');
+    backupOpen.value = false;
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '备份恢复失败', 'bad');
+  } finally {
+    backupSaving.value = false;
   }
 }
 
@@ -422,6 +523,11 @@ function openCreate(): void {
   createCertKey.value = '';
   createHttpsPort.value = detectCreatePort(true);
   createProxyProtocol.value = detectCreateProxyProtocol();
+  createCode.value = '';
+  createOtherDomains.value = '';
+  createIpv6.value = store.sites.some((row) => /\[::\]/.test(String(row.listen ?? '')));
+  createGroup.value = '';
+  createNote.value = '';
   void loadCreateCerts();
 }
 
@@ -432,10 +538,18 @@ function applyTemplate(config: string): void {
 
 function buildConfig(cert?: { certPath: string; keyPath: string }): { file: string; content: string } {
   const domain = createDomain.value.trim().toLowerCase();
-  const base = domain.replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '') || 'site';
+  const code = createCode.value.trim().replace(/[^a-z0-9._-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
+  const base = code || domain.replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '') || 'site';
+  const otherDomains = [...new Set(
+    createOtherDomains.value
+      .split(/[\s,，;；]+/)
+      .map((item) => item.trim().toLowerCase())
+      .filter((item) => item && item !== domain)
+  )].slice(0, 20);
+  const serverName = [domain, ...otherDomains].join(' ');
   const httpPort = Number(createPort.value) || 80;
   const httpsPort = Number(createHttpsPort.value) || 443;
-  const ipv6 = store.sites.some((row) => /\[::\]/.test(String(row.listen ?? '')));
+  const ipv6 = createIpv6.value;
   const useHttps = createHttps.value && Boolean(cert);
   const samePort = useHttps && httpPort === httpsPort;
   const listenLines = [`listen ${httpPort};`];
@@ -472,7 +586,7 @@ function buildConfig(cert?: { certPath: string; keyPath: string }): { file: stri
       file: `${base}.conf`,
       content: `server {
     ${listenLines.join('\n    ')}
-    server_name ${domain};
+    server_name ${serverName};
     ${useHttps ? 'http2 on;\n    ' : ''}${realIp}${sslBlock ? `    ${sslBlock}\n` : ''}
     ${acmeLocation}
     location / {
@@ -493,7 +607,7 @@ function buildConfig(cert?: { certPath: string; keyPath: string }): { file: stri
     file: `${base}.conf`,
     content: `server {
     ${listenLines.join('\n    ')}
-    server_name ${domain};
+    server_name ${serverName};
     ${useHttps ? 'http2 on;\n    ' : ''}${realIp}${sslBlock ? `    ${sslBlock}\n` : ''}
     root ${root};
     index index.html;
@@ -559,9 +673,21 @@ async function createSite(): Promise<void> {
   createSaving.value = true;
   try {
     await runSiteAction('save', { file: generated.file, content: generated.content, enabled: true });
+    if (createGroup.value.trim() || createNote.value.trim()) {
+      try {
+        await runSiteAction('meta', {
+          file: generated.file,
+          group: createGroup.value.trim(),
+          note: createNote.value.trim()
+        });
+      } catch {
+        // 站点配置已创建成功；分组/备注属于附加元数据，不回滚建站结果。
+      }
+    }
     ui.toast('站点已创建并通过语法检查', 'ok');
     createOpen.value = false;
     tab.value = 'sites';
+    siteView.value = 'business';
     await store.load({ soft: true, refresh: true });
   } catch (error) {
     ui.toast(error instanceof Error ? error.message : '创建失败，配置已回滚', 'bad');
@@ -757,29 +883,43 @@ onMounted(() => void store.load());
 
 <template>
   <section class="sites-page">
-    <div class="card page-toolbar">
-      <div>
-        <h1>站点管理</h1>
-        <p>直接接管 OpenResty/Nginx 配置；写操作保留二次确认与审计。</p>
+    <div class="card site-hero">
+      <div class="site-hero-main">
+        <div class="site-hero-icon">网</div>
+        <div>
+          <h1>网站管理</h1>
+          <p>统一管理反向代理、静态站点、证书、DNS、模板与运行环境；写操作保留二次确认与审计。</p>
+        </div>
       </div>
-      <div class="toolbar-actions">
+      <div v-if="tab === 'sites'" class="toolbar-actions">
         <span v-if="store.lastUpdated" class="muted">更新 {{ store.lastUpdated }}</span>
         <button class="btn" :disabled="!!pending" @click="engineAction('test', '测试配置', 'yellow')">测试</button>
         <button class="btn" :disabled="!!pending" @click="engineAction('reload', '重载引擎', 'yellow', 'YES')">重载</button>
         <button class="btn" :disabled="!!pending" @click="engineAction('restart', '重启引擎', 'red', 'APPLY')">重启</button>
         <button class="btn danger" :disabled="!!pending" @click="engineAction('stop', '停止引擎', 'red', 'APPLY')">停止</button>
+        <button class="btn primary" @click="openCreate">创建网站</button>
       </div>
     </div>
 
-    <div v-if="store.error" class="card error-card">
+    <nav class="card site-primary-tabs" aria-label="站点管理主导航">
+      <button type="button" :class="{ active: tab === 'sites' }" @click="switchTab('sites')">网站</button>
+      <button type="button" :class="{ active: tab === 'certs' }" @click="switchTab('certs')">证书</button>
+      <button type="button" :class="{ active: tab === 'dns' }" @click="switchTab('dns')">DNS 管理</button>
+      <button type="button" :class="{ active: tab === 'templates' }" @click="switchTab('templates')">模板</button>
+      <button type="button" :class="{ active: tab === 'runtimes' }" @click="switchTab('runtimes')">运行环境</button>
+    </nav>
+
+    <div v-if="tab === 'sites' && store.error" class="card error-card">
       <b>站点数据不可用</b>
       <p>{{ store.error }}</p>
       <button class="btn primary" @click="refresh">重新探测</button>
     </div>
 
-    <template v-else>
-      <SiteExtrasTab v-if="tab === 'extras'" @apply-template="applyTemplate" />
-      <template v-else>
+    <CertsPage v-if="tab === 'certs'" />
+    <SiteDnsTab v-else-if="tab === 'dns'" />
+    <SiteExtrasTab v-else-if="tab === 'templates'" initial-subtab="templates" @apply-template="applyTemplate" />
+    <SiteExtrasTab v-else-if="tab === 'runtimes'" initial-subtab="runtimes" @apply-template="applyTemplate" />
+    <template v-else-if="tab === 'sites' && !store.error">
       <div v-if="!store.snapshot?.container" class="card engine-card">
         <div>
           <h2>未发现 OpenResty / Nginx 引擎</h2>
@@ -797,11 +937,10 @@ onMounted(() => void store.load());
         <div class="stat-tile"><span>配置目录</span><b :class="store.snapshot?.container?.confDir ? 'ok' : 'warn'">{{ store.snapshot?.container?.confDir ? '已挂载' : '未挂载' }}</b><small>{{ store.snapshot?.container?.confDir || '未找到 conf.d' }}</small></div>
       </div>
 
-      <div class="card filter-bar">
-        <div class="view-tabs">
-          <button class="view-tab" :class="{ active: tab === 'sites' }" @click="switchTab('sites')">网站（{{ store.sites.length }}）</button>
-          <button class="view-tab" :class="{ active: tab === 'globals' }" @click="switchTab('globals')">全局配置（{{ store.globals.length }}）</button>
-          <button class="view-tab" :class="{ active: tab === 'extras' }" @click="switchTab('extras')">模板 / 运行环境</button>
+      <div class="card filter-bar site-filter-bar">
+        <div class="segmented" role="tablist" aria-label="站点视图">
+          <button type="button" :class="{ active: siteView === 'business' }" @click="switchSiteView('business')">业务网站（{{ store.sites.length }}）</button>
+          <button type="button" :class="{ active: siteView === 'global' }" @click="switchSiteView('global')">全局配置（{{ store.globals.length }}）</button>
         </div>
         <input v-model="query" class="search-input" placeholder="搜索域名、文件、上游、目录或备注" />
         <select v-model="statusFilter">
@@ -815,7 +954,6 @@ onMounted(() => void store.load());
         </select>
         <button class="btn" @click="openDefaultSite">默认站点</button>
         <button class="btn" @click="openDefaultPages">默认页面</button>
-        <button class="btn primary" @click="openCreate">新建站点</button>
       </div>
 
       <div v-if="selected.size" class="card batch-bar">
@@ -834,7 +972,7 @@ onMounted(() => void store.load());
             <thead>
               <tr>
                 <th class="check-col"><input type="checkbox" :checked="allSelected" @change="toggleAll" /></th>
-                <th>站点 / 配置文件</th>
+                <th>域名 / 配置文件</th>
                 <th>类型</th>
                 <th>状态</th>
                 <th>监听 / 协议</th>
@@ -851,7 +989,7 @@ onMounted(() => void store.load());
                   <div class="site-domain">{{ row.domain }}</div>
                   <div class="site-file">{{ row.file }}</div>
                 </td>
-                <td>{{ row.type }}</td>
+                <td><span class="type-badge">{{ row.type }}</span></td>
                 <td><span class="state-pill" :class="row.enabled ? 'ok' : 'warn'">{{ row.enabled ? '启用' : '停用' }}</span></td>
                 <td><div>{{ row.listen }}</div><small>{{ row.tls ? 'HTTPS' : 'HTTP' }}</small></td>
                 <td class="path-cell" :title="row.upstream || row.root">{{ row.upstream || row.root || '—' }}</td>
@@ -859,7 +997,8 @@ onMounted(() => void store.load());
                 <td class="note-cell">{{ row.note || '—' }}</td>
                 <td>
                   <div class="row-actions">
-                    <button class="btn mini" @click="openConfig(row)">编辑</button>
+                    <button class="btn mini primary" @click="openConfig(row)">设置</button>
+                    <button class="btn mini" @click="openLogs(row)">日志</button>
                     <button class="btn mini" @click="toggleSite(row)">{{ row.enabled ? '停用' : '启用' }}</button>
                     <button class="btn mini" @click="openMenu(row)">更多</button>
                   </div>
@@ -883,14 +1022,14 @@ onMounted(() => void store.load());
               <span>备注：{{ row.note || '—' }}</span>
             </div>
             <div class="row-actions">
-              <button class="btn mini" @click="openConfig(row)">编辑</button>
+              <button class="btn mini primary" @click="openConfig(row)">设置</button>
+              <button class="btn mini" @click="openLogs(row)">日志</button>
               <button class="btn mini" @click="toggleSite(row)">{{ row.enabled ? '停用' : '启用' }}</button>
               <button class="btn mini" @click="openMenu(row)">更多</button>
             </div>
           </article>
         </div>
       </section>
-      </template>
     </template>
 
     <Modal :open="configOpen" :title="`站点配置 · ${configFile}`" width="980px" @close="configOpen = false">
@@ -898,6 +1037,7 @@ onMounted(() => void store.load());
       <template v-else>
         <nav class="config-tabs" aria-label="站点配置标签">
           <button type="button" :class="{ active: configTab === 'basic' }" @click="switchConfigTab('basic')">基本</button>
+          <button type="button" :class="{ active: configTab === 'https' }" @click="switchConfigTab('https')">HTTPS</button>
           <button type="button" :class="{ active: configTab === 'file' }" @click="switchConfigTab('file')">配置文件</button>
           <button type="button" :class="{ active: configTab === 'logs' }" @click="switchConfigTab('logs')">日志</button>
         </nav>
@@ -917,6 +1057,33 @@ onMounted(() => void store.load());
               </div>
               <p>{{ feature.detail }}</p>
             </div>
+          </div>
+        </div>
+
+        <div v-show="configTab === 'https'" class="https-panel">
+          <div class="https-current">
+            <div>
+              <span class="muted">当前证书路径</span>
+              <b :title="configSummary.keyValues.find((item) => item.label === '证书')?.value">{{ configSummary.keyValues.find((item) => item.label === '证书')?.value || '未配置' }}</b>
+            </div>
+            <span class="state-pill" :class="configSummary.features.find((item) => item.label === 'HTTPS')?.enabled ? 'ok' : 'warn'">
+              {{ configSummary.features.find((item) => item.label === 'HTTPS')?.enabled ? 'HTTPS 已配置' : 'HTTP 站点' }}
+            </span>
+          </div>
+          <label class="form-field"><span>从证书库选择并替换</span>
+            <select v-model="configCertDomain">
+              <option value="" disabled>{{ configCerts.length ? '请选择证书' : '证书库为空' }}</option>
+              <option v-for="cert in configCerts" :key="cert.domain" :value="cert.domain">
+                {{ cert.domain }} · {{ cert.source }} · 到期 {{ cert.expiresAt ? new Date(cert.expiresAt).toLocaleDateString('zh-CN') : '—' }}
+              </option>
+            </select>
+          </label>
+          <p class="help-text">应用证书会替换配置中的 ssl_certificate / ssl_certificate_key，并执行语法检查与 reload。若当前站点仍是纯 HTTP 配置，请先在“配置文件”中加入 443 SSL server 块，或在证书中心申请后使用自动绑定。</p>
+          <div class="modal-actions">
+            <button class="btn" @click="configOpen = false; switchTab('certs')">前往证书中心</button>
+            <button class="btn primary" :disabled="configCertApplying || !configCertDomain" @click="applyConfigCert">
+              {{ configCertApplying ? '应用中…' : '应用到本站' }}
+            </button>
           </div>
         </div>
 
@@ -961,51 +1128,89 @@ onMounted(() => void store.load());
       <div class="menu-list">
         <button class="btn" @click="menuRow && openAccess(menuRow); menuOpen = false">访问控制</button>
         <button class="btn" @click="menuRow && openDefaultSite(menuRow.file); menuOpen = false">设为默认站点</button>
-        <button class="btn" @click="menuRow && backup(menuRow); menuOpen = false">备份配置</button>
+        <button class="btn" @click="menuRow && openBackups(menuRow); menuOpen = false">备份与恢复</button>
         <button class="btn" @click="menuRow && openMeta(menuRow); menuOpen = false">分组与备注</button>
         <button class="btn danger" @click="menuRow && deleteSite(menuRow); menuOpen = false">删除站点</button>
       </div>
     </Modal>
 
-    <Modal :open="createOpen" title="新建站点" width="620px" @close="createOpen = false">
-      <div class="form-grid">
-        <label class="form-field"><span>站点类型</span>
-          <select v-model="createType"><option value="proxy">反向代理</option><option value="static">静态站点</option></select>
-        </label>
-        <label class="form-field"><span>监听端口</span><input v-model="createPort" inputmode="numeric" /></label>
-        <label class="form-field span-2"><span>域名</span><input v-model="createDomain" placeholder="app.example.com" /></label>
-        <label v-if="createType === 'proxy'" class="form-field span-2"><span>上游地址</span><input v-model="createUpstream" placeholder="http://127.0.0.1:8096" /></label>
-        <label v-else class="form-field span-2"><span>网站目录</span><input v-model="createRoot" placeholder="/www/sites/app.example.com" /></label>
-        <label class="form-field span-2 checkbox-field">
-          <input v-model="createHttps" type="checkbox" :disabled="createTemplateOverridden" />
-          <span>启用 HTTPS（创建时绑定证书）</span>
-        </label>
-        <template v-if="createHttps">
-          <label class="form-field"><span>HTTPS 端口</span><input v-model="createHttpsPort" inputmode="numeric" :disabled="createTemplateOverridden" placeholder="4444" /></label>
+    <Modal :open="backupOpen" :title="`备份与恢复 · ${backupRow?.domain ?? ''}`" width="760px" @close="backupOpen = false">
+      <div class="backup-toolbar">
+        <span class="muted">备份保存在 fnbox 数据目录，恢复前会覆盖当前配置并执行语法检查。</span>
+        <button class="btn primary" :disabled="!backupRow || !!pending" @click="backupRow && backupNow(backupRow)">立即备份</button>
+      </div>
+      <div v-if="backupLoading" class="muted">正在读取备份列表…</div>
+      <div v-else-if="!backupRows.length" class="empty-row">还没有该站点的配置备份。</div>
+      <div v-else class="backup-list">
+        <article v-for="item in backupRows" :key="item.id" class="backup-item">
+          <div>
+            <b>{{ item.backup }}</b>
+            <small>{{ new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false }) }} · {{ item.bytes }} bytes</small>
+          </div>
+          <button class="btn mini primary" :disabled="backupSaving" @click="restoreBackup(item)">恢复</button>
+        </article>
+      </div>
+    </Modal>
+
+    <Modal :open="createOpen" title="新建网站" width="760px" @close="createOpen = false">
+      <div class="create-site-layout">
+        <div class="type-cards" role="tablist" aria-label="网站类型">
+          <button type="button" class="type-card" :class="{ active: createType === 'proxy' }" @click="createType = 'proxy'">
+            <b>反向代理</b>
+            <span>转发到 Docker、本机服务或内网地址</span>
+          </button>
+          <button type="button" class="type-card" :class="{ active: createType === 'static' }" @click="createType = 'static'">
+            <b>静态网站</b>
+            <span>托管 HTML、前端构建产物或静态资源</span>
+          </button>
+        </div>
+        <div class="form-grid">
+          <label class="form-field span-2"><span>主域名</span><input v-model="createDomain" placeholder="app.example.com" /></label>
+          <label class="form-field"><span>HTTP 端口</span><input v-model="createPort" inputmode="numeric" /></label>
+          <label class="form-field"><span>网站代号</span><input v-model="createCode" placeholder="默认使用域名" /></label>
+          <label class="form-field span-2"><span>其他域名（逗号或空格分隔）</span><input v-model="createOtherDomains" placeholder="www.example.com, api.example.com" /></label>
+          <label v-if="createType === 'proxy'" class="form-field span-2"><span>代理地址</span><input v-model="createUpstream" placeholder="http://127.0.0.1:8096" /></label>
+          <label v-else class="form-field span-2"><span>网站目录</span><input v-model="createRoot" placeholder="/www/sites/app.example.com" /></label>
           <label class="form-field checkbox-field">
-            <input v-model="createProxyProtocol" type="checkbox" :disabled="createTemplateOverridden" />
-            <span>PROXY protocol</span>
+            <input v-model="createIpv6" type="checkbox" />
+            <span>监听 IPv6</span>
           </label>
-          <label class="form-field span-2"><span>证书来源</span>
-            <select v-model="createCertMode" :disabled="createTemplateOverridden">
-              <option value="existing">选择已有证书</option>
-              <option value="upload">上传新证书</option>
-            </select>
+          <label class="form-field"><span>分组</span><input v-model="createGroup" placeholder="例如 媒体、办公" /></label>
+          <label class="form-field span-2"><span>备注</span><input v-model="createNote" placeholder="记录用途、负责人或注意事项" /></label>
+          <label class="form-field span-2 checkbox-field">
+            <input v-model="createHttps" type="checkbox" :disabled="createTemplateOverridden" />
+            <span>启用 HTTPS（创建时绑定证书）</span>
           </label>
-          <label v-if="createCertMode === 'existing'" class="form-field span-2"><span>已有证书</span>
-            <select v-model="createCertDomain" :disabled="createCertsLoading || createTemplateOverridden">
-              <option value="" disabled>{{ createCertsLoading ? '证书加载中…' : '请选择证书' }}</option>
-              <option v-for="cert in createCerts" :key="cert.domain" :value="cert.domain">
-                {{ cert.domain }} · {{ cert.source }} · 到期 {{ cert.expiresAt ? new Date(cert.expiresAt).toLocaleDateString('zh-CN') : '—' }}
-              </option>
-            </select>
-          </label>
-          <template v-else>
-            <label class="form-field span-2"><span>证书链 PEM</span><textarea v-model="createCertCert" rows="4" :disabled="createTemplateOverridden" placeholder="-----BEGIN CERTIFICATE-----"></textarea></label>
-            <label class="form-field span-2"><span>私钥 PEM</span><textarea v-model="createCertKey" rows="4" :disabled="createTemplateOverridden" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></label>
+          <template v-if="createHttps">
+            <label class="form-field"><span>HTTPS 端口</span><input v-model="createHttpsPort" inputmode="numeric" :disabled="createTemplateOverridden" placeholder="4444" /></label>
+            <label class="form-field checkbox-field">
+              <input v-model="createProxyProtocol" type="checkbox" :disabled="createTemplateOverridden" />
+              <span>PROXY protocol</span>
+            </label>
+            <label class="form-field span-2"><span>证书来源</span>
+              <select v-model="createCertMode" :disabled="createTemplateOverridden">
+                <option value="existing">选择已有证书</option>
+                <option value="upload">上传新证书</option>
+              </select>
+            </label>
+            <label v-if="createCertMode === 'existing'" class="form-field span-2"><span>已有证书</span>
+              <select v-model="createCertDomain" :disabled="createCertsLoading || createTemplateOverridden">
+                <option value="" disabled>{{ createCertsLoading ? '证书加载中…' : '请选择证书' }}</option>
+                <option v-for="cert in createCerts" :key="cert.domain" :value="cert.domain">
+                  {{ cert.domain }} · {{ cert.source }} · 到期 {{ cert.expiresAt ? new Date(cert.expiresAt).toLocaleDateString('zh-CN') : '—' }}
+                </option>
+              </select>
+            </label>
+            <template v-else>
+              <label class="form-field span-2"><span>证书链 PEM</span><textarea v-model="createCertCert" rows="4" :disabled="createTemplateOverridden" placeholder="-----BEGIN CERTIFICATE-----"></textarea></label>
+              <label class="form-field span-2"><span>私钥 PEM</span><textarea v-model="createCertKey" rows="4" :disabled="createTemplateOverridden" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></label>
+            </template>
           </template>
-        </template>
-        <label class="form-field span-2"><span>模板 / 高级 server 配置（可选，填写后覆盖上方表单生成结果）</span><textarea v-model="createTemplateConfig" class="template-create-editor" spellcheck="false" placeholder="可从模板库套用，或直接粘贴完整 server { ... } 配置"></textarea></label>
+          <details class="advanced-details span-2">
+            <summary>高级 server 配置 / 模板覆盖（可选）</summary>
+            <textarea v-model="createTemplateConfig" class="template-create-editor" spellcheck="false" placeholder="可从模板库套用，或直接粘贴完整 server { ... } 配置"></textarea>
+          </details>
+        </div>
       </div>
       <p class="help-text">{{ createTemplateOverridden ? '高级模板会覆盖表单生成结果；SSL 请直接写在模板中。' : 'HTTP 配置会先通过 nginx -t；启用 HTTPS 后自动写入证书路径、TLS 参数和 PROXY protocol 真实 IP。' }}</p>
       <div class="modal-actions">
@@ -1102,7 +1307,7 @@ onMounted(() => void store.load());
 .site-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .site-table tbody tr:hover { background: var(--panel-soft); }
 .check-col { width: 38px; }
-.actions-col { width: 190px; }
+.actions-col { width: 250px; }
 .site-domain { font-weight: 700; white-space: nowrap; }
 .site-file { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .path-cell, .cert-cell, .note-cell { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
@@ -1146,7 +1351,43 @@ onMounted(() => void store.load());
 .menu-list { display: grid; gap: 10px; }
 .menu-list .btn { width: 100%; justify-content: flex-start; }
 
-@media (max-width: 1200px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } }
+.site-hero { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 18px 20px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--panel)), var(--panel) 58%); }
+.site-hero-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.site-hero-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 20px; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7c3aed)); box-shadow: 0 12px 28px color-mix(in srgb, var(--accent) 28%, transparent); flex: 0 0 auto; }
+.site-hero h1 { margin: 0 0 5px; font-size: 22px; letter-spacing: -.02em; }
+.site-hero p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.site-primary-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 7px; position: sticky; top: 72px; z-index: 20; }
+.site-primary-tabs button { border: 0; background: transparent; color: var(--muted); font-weight: 800; font-size: 13px; padding: 10px 12px; border-radius: 11px; cursor: pointer; white-space: nowrap; transition: background .16s ease, color .16s ease, box-shadow .16s ease; }
+.site-primary-tabs button:hover { background: var(--panel-soft); color: var(--text); }
+.site-primary-tabs button.active { color: #fff; background: var(--accent); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 26%, transparent); }
+.site-filter-bar { align-items: center; }
+.segmented { display: inline-flex; padding: 4px; gap: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); }
+.segmented button { border: 0; background: transparent; color: var(--muted); font-weight: 800; font-size: 12px; padding: 7px 12px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.segmented button.active { color: #fff; background: var(--accent); }
+.type-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--panel-soft); border: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 800; white-space: nowrap; }
+.https-panel { display: grid; gap: 14px; }
+.https-current { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); }
+.https-current div { display: grid; gap: 5px; min-width: 0; }
+.https-current b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.https-panel .modal-actions { margin-top: 0; }
+.backup-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.backup-list { display: grid; gap: 10px; max-height: 420px; overflow: auto; }
+.backup-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); }
+.backup-item div { display: grid; gap: 5px; min-width: 0; }
+.backup-item b { font-size: 13px; word-break: break-all; }
+.backup-item small { color: var(--muted); font-size: 11px; }
+.create-site-layout { display: grid; gap: 14px; }
+.type-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.type-card { text-align: left; display: grid; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); color: var(--text); cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+.type-card:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.type-card.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 16%, transparent); }
+.type-card b { font-size: 14px; }
+.type-card span { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.advanced-details { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel-soft); }
+.advanced-details summary { cursor: pointer; font-weight: 800; font-size: 13px; }
+.advanced-details textarea { margin-top: 10px; }
+
+@media (max-width: 1200px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } .site-primary-tabs { grid-template-columns: repeat(5, minmax(120px, 1fr)); overflow-x: auto; } }
 @media (max-width: 900px) {
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
   .desktop-table { display: none; }
@@ -1158,6 +1399,9 @@ onMounted(() => void store.load());
   .card-meta { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
   .form-grid { grid-template-columns: 1fr; }
   .span-2 { grid-column: span 1; }
+  .site-primary-tabs { grid-template-columns: repeat(5, minmax(96px, 1fr)); top: 64px; }
+  .type-cards { grid-template-columns: 1fr; }
+  .https-current, .backup-item { align-items: flex-start; flex-direction: column; }
   .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .feature-grid { grid-template-columns: 1fr; }
   .config-editor { min-height: 320px; }
