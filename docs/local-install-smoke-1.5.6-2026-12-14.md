@@ -4,7 +4,7 @@
 
 `feat/fnbox-ai-batch` 分支的 1.5.6 网站导航对标改造已在本地隔离环境完成构建、自动化测试和桌面浏览器冒烟。
 
-- 功能/版本提交：`478f0e2 feat(sites): complete 1Panel-style website settings`
+- 功能/版本提交：`478f0e2 feat(sites): complete 参考面板-style website settings`
 - 本地服务：`http://127.0.0.1:18621/app/fnbox/`
 - 健康检查：`{"ok":true,"version":"1.5.6"}`
 - 自动化测试：`npm test` 全量 **223/223 pass、0 fail**

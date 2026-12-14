@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import Modal from '../components/Modal.vue';
 import ImagesTab from './docker/ImagesTab.vue';
 import VolumesTab from './docker/VolumesTab.vue';
@@ -34,9 +35,19 @@ import {
 
 const docker = useDockerStore();
 const ui = useUiStore();
+const route = useRoute();
+const router = useRouter();
 
 type DockerTab = 'overview' | 'containers' | 'images' | 'volumes' | 'networks' | 'compose' | 'registry' | 'settings';
-const tab = ref<DockerTab>('overview');
+const DOCKER_TABS: DockerTab[] = ['overview', 'containers', 'images', 'volumes', 'networks', 'compose', 'registry', 'settings'];
+function initialDockerTab(): DockerTab {
+  const requested = String(route.query.tab ?? 'overview');
+  return (DOCKER_TABS as string[]).includes(requested) ? requested as DockerTab : 'overview';
+}
+const tab = ref<DockerTab>(initialDockerTab());
+watch(() => route.query.tab, (next) => {
+  if (typeof next === 'string' && (DOCKER_TABS as string[]).includes(next)) tab.value = next as DockerTab;
+});
 const query = ref('');
 const stateFilter = ref<'all' | 'running' | 'stopped'>('all');
 const projectFilter = ref('all');
@@ -93,6 +104,7 @@ const diskWriteHistory = computed(() => statsHistory.value.map((item) => item.di
 
 function navigateTab(next: DockerTab): void {
   tab.value = next;
+  if (route.query.tab !== next) void router.replace({ query: { ...route.query, tab: next } });
 }
 
 const filtered = computed(() => {

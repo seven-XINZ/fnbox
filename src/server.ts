@@ -47,6 +47,7 @@ import { getMediaLibrarySnapshot, getMediaLibraryConfig, toPublicMediaConfig, sa
 import { getMediaStackGuides } from './domain/media-stack-guides.js';
 import { getMediaStackInspection } from './domain/media-stack-inspection.js';
 import { openRestySnapshot, readSiteConfig, readSiteLogs, siteAction, siteBatch, defaultPagesGet, defaultPagesSet, installOpenResty, backupSite, listSiteBackups, restoreSiteBackup, type SiteAction, type SiteActionInput } from './domain/sites.js';
+import { buildSiteInventory, importSiteInventory } from './domain/site-inventory.js';
 import { listSiteTemplates, saveSiteTemplate, deleteSiteTemplate, listRuntimes, runtimeAction, createRuntime } from './domain/site-extras.js';
 import { certUpload, certSelfSign, certIssue, certDelete, certUpdate, certPem, startCertAdopt, certAdoptStatus, managedCertificates, batchApplyCert, dnsAccounts, dnsSave } from './domain/certs.js';
 import { acmeAccountStatus, createAcmeAccount, updateAcmeAccountEmail, deleteAcmeAccount } from './domain/acme.js';
@@ -744,6 +745,18 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (pathname === '/api/v1/sites/data' && method === 'GET') {
     const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
     ok(res, await openRestySnapshot(url.searchParams.get('refresh') === '1')); return;
+  }
+  if (pathname === '/api/v1/sites/inventory' && method === 'GET') {
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    const snapshot = await openRestySnapshot(url.searchParams.get('refresh') === '1');
+    ok(res, buildSiteInventory(snapshot)); return;
+  }
+  if (pathname === '/api/v1/sites/inventory/import' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    if (b.confirm !== 'APPLY') throw new AppError('FNBOX_BAD_REQUEST', '需要 APPLY 确认', '导入登记只写 fnbox 数据，不修改站点配置');
+    const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    const snapshot = await openRestySnapshot(true);
+    ok(res, await importSiteInventory(Array.isArray(b.files) ? b.files.map(String) : [], snapshot, p.username)); return;
   }
   if (pathname === '/api/v1/sites/config' && method === 'GET') {
     const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);

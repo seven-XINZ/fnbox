@@ -1,16 +1,16 @@
-# fnbox × 1Panel v2.6.0 导航与能力对齐盘点
+# fnbox × 参考面板 v2.6.0 导航与能力对齐盘点
 
-> 盘点时间：2026-12-13。依据：1Panel 公开仓库 `1Panel-dev/1Panel` tag `v2.6.0` 源码、用户提供的手机端截图（IMG_3496 / IMG_3497），以及 fnbox 当前分支 `fix/site-docker-1.5.3`。
+> 盘点时间：2026-12-13。依据：参考面板 公开仓库 `reference-panel-dev/参考面板` tag `v2.6.0` 源码、用户提供的手机端截图（IMG_3496 / IMG_3497），以及 fnbox 当前分支 `fix/site-docker-1.5.3`。
 >
-> 说明：1Panel 真机 `https://1p.xinz.fun:26911` 登录接管被跳过，未进入内部页面；因此本文不把未实际点击的真机行为描述为“已验证”。按钮与字段以 v2.6.0 前端源码为准，手机端截图用于确认移动端导航层级。
+> 说明：参考面板 真机 `https://1p.xinz.fun:26911` 登录接管被跳过，未进入内部页面；因此本文不把未实际点击的真机行为描述为“已验证”。按钮与字段以 v2.6.0 前端源码为准，手机端截图用于确认移动端导航层级。
 
-## 1. 1Panel 网站导航
+## 1. 参考面板 网站导航
 
 路由来源：`frontend/src/routers/modules/website.ts`。
 
 ### 1.1 一级导航与子项
 
-| 1Panel 子项 | 路由 | 源码目录 | 主要能力 |
+| 参考面板 子项 | 路由 | 源码目录 | 主要能力 |
 | --- | --- | --- | --- |
 | 网站 | `/websites` | `frontend/src/views/website/website/index.vue` | 站点列表、新建、分组、排序、高级设置、批量操作 |
 | 证书 | `/websites/ssl` | `frontend/src/views/website/ssl/index.vue` | 证书申请、上传、自签、ACME/DNS 账户、续期、下载、删除 |
@@ -175,7 +175,7 @@
 - 模板：`frontend/src/views/website/template/index.vue`，用于网站模板列表、新建、编辑、删除、导入导出等；具体按钮需在实现对应页时继续按该文件逐按钮核对。
 - 运行环境：`frontend/src/views/website/runtime/php/index.vue` 为默认入口，Node/Java/Go/Python/.NET 页面隐藏在 PHP 入口下；覆盖运行时安装、版本、端口、资源限制、配置与删除。
 
-## 2. 1Panel 容器导航
+## 2. 参考面板 容器导航
 
 路由来源：`frontend/src/routers/modules/container.ts`。
 
@@ -309,7 +309,7 @@
 
 列表列：选择框、名称、系统网络标记、驱动、子网、网关、标签、创建时间、操作。
 
-系统网络 `bridge / none / host` 禁止删除；`1panel-network` 删除时有额外警告。行操作：删除；卷名点击查看详情抽屉。
+系统网络 `bridge / none / host` 禁止删除；`reference-panel-network` 删除时有额外警告。行操作：删除；卷名点击查看详情抽屉。
 
 ### 2.7 仓库
 
@@ -326,7 +326,7 @@
 - 编排模板：`frontend/src/views/container/template/index.vue`，提供 Compose 模板列表、新建、编辑、删除、导入导出等。
 - 容器设置：`frontend/src/views/container/setting/index.vue`，覆盖 Docker 引擎配置、镜像加速、注册表、日志、存储等设置；实现时需继续按该文件逐控件核对。
 
-## 3. 1Panel 终端导航
+## 3. 参考面板 终端导航
 
 路由来源：`frontend/src/routers/modules/terminal.ts`。终端为管理员专属路由 `protectedRoleOnly: true`。
 
@@ -425,8 +425,8 @@
 
 主要差距：
 
-1. 站点配置中心尚未完全对齐 1Panel 的 16 个基本二级 Tab：域名、目录、默认文档、限流、代理、负载均衡、Basic Auth、CORS、HTTPS、Real IP、Rewrite、防盗链、重定向、PHP、资源、其他。
-2. 新建站点尚未完整覆盖 1Panel 的部署型应用、运行时、子站点、Stream、FTP、数据库、模板输出、IPv6 与 ACME 账户联动。
+1. 站点配置中心尚未完全对齐 参考面板 的 16 个基本二级 Tab：域名、目录、默认文档、限流、代理、负载均衡、Basic Auth、CORS、HTTPS、Real IP、Rewrite、防盗链、重定向、PHP、资源、其他。
+2. 新建站点尚未完整覆盖 参考面板 的部署型应用、运行时、子站点、Stream、FTP、数据库、模板输出、IPv6 与 ACME 账户联动。
 3. 证书页已有后端能力，但前端信息架构和操作密度仍需对齐：申请向导、DNS 账户、ACME 账户、续期日志、下载、吊销、同步节点。
 4. 模板与运行环境已有部分后端/页面能力，但移动端按钮和表单仍需逐项验收。
 
@@ -444,7 +444,7 @@
 
 1. 缺少独立“编排模板”Tab 与模板 CRUD。
 2. 容器创建/导入、Prune、镜像构建/导入/导出/推送/标签、网络创建、卷创建等写操作仍需按风险分级补齐。
-3. Compose 详情尚未完全对齐 1Panel 的 YAML/日志/环境变量三视图、多文件切换、强制拉取重建、目录/备份/删除闭环。
+3. Compose 详情尚未完全对齐 参考面板 的 YAML/日志/环境变量三视图、多文件切换、强制拉取重建、目录/备份/删除闭环。
 4. 容器监控、文件浏览器、端口跳转、备份、升级等弹窗能力需要继续与现有计划/审计体系打通。
 5. 移动端卡片信息密度和批量操作仍需真机验收。
 
@@ -504,4 +504,4 @@
 3. **P1 终端补齐**：快捷命令库、终端外观设置、容器终端统一标签。
 4. **P2 网站配置中心对齐**：优先 HTTPS、Real IP、代理、Basic Auth、Rewrite、重定向、CORS。
 5. **P2 Docker 写操作补齐**：卷/网络创建、镜像拉取/导入/导出、Compose 模板与重建。
-6. **P3 移动端信息架构**：按 1Panel 手机截图收敛 Tab、卡片、底部操作和批量栏。
+6. **P3 移动端信息架构**：按 参考面板 手机截图收敛 Tab、卡片、底部操作和批量栏。

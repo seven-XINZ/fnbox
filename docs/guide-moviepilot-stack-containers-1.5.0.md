@@ -66,8 +66,8 @@
 | `PUID/PGID/UMASK` | 按 NAS 实际用户填写 | 官方示例常用 root；改为普通用户时必须保证 `/media` 与 `/config` 可读写。 |
 | `API_TOKEN` | 初始化页面生成，至少 16 位 | V3 全新 Web 安装不建议在 Compose 写死密码或 Token；初始化后在系统设置维护。 |
 | 媒体根挂载 | `/vol1/1000/media:/media` | 宿主机路径按实际存储卷替换。 |
-| 配置目录 | `/vol1/1000/docker/1panel/apps/moviepilot-v3/config:/config` | NAS 实测路径，重建前备份。 |
-| 浏览器内核目录 | `/vol1/1000/docker/1panel/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser` | 避免重建后重复下载浏览器内核。 |
+| 配置目录 | `/vol1/1000/docker/reference-panel/apps/moviepilot-v3/config:/config` | NAS 实测路径，重建前备份。 |
+| 浏览器内核目录 | `/vol1/1000/docker/reference-panel/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser` | 避免重建后重复下载浏览器内核。 |
 
 ### 3.3 推荐 Compose 片段
 
@@ -82,8 +82,8 @@ services:
     network_mode: host
     volumes:
       - /vol1/1000/media:/media
-      - /vol1/1000/docker/1panel/apps/moviepilot-v3/config:/config
-      - /vol1/1000/docker/1panel/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser
+      - /vol1/1000/docker/reference-panel/apps/moviepilot-v3/config:/config
+      - /vol1/1000/docker/reference-panel/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser
     environment:
       - NGINX_PORT=3000
       - PORT=3001
@@ -133,7 +133,7 @@ services:
 | --- | --- | --- |
 | HTTP Web | `http://192.168.3.20:8096` | NAS 实测绑定地址。 |
 | HTTPS Web | `https://192.168.3.20:8920` | 8920 需证书或镜像内置 HTTPS 配置。 |
-| 配置目录 | `/vol1/1000/docker/1panel/apps/embyks/config:/config` | 保存用户、库、API Key 和数据库。 |
+| 配置目录 | `/vol1/1000/docker/reference-panel/apps/embyks/config:/config` | 保存用户、库、API Key 和数据库。 |
 | 媒体目录 | `/vol1/1000/media:/media` | 可按最小权限原则只读挂载 `:ro`；需要写元数据时谨慎评估。 |
 | `UID/GID/GIDLIST` | 按媒体目录属主和 video/render 组填写 | 官方 `emby/embyserver` 镜像变量；LinuxServer 镜像通常使用 `PUID/PGID`，不要混用。 |
 | Emby API Key | 后台“高级 → API 密钥”新建 | 泄露后立即吊销并轮换。 |
@@ -151,7 +151,7 @@ services:
       - GID=1000
       - GIDLIST=1000,44,105
     volumes:
-      - /vol1/1000/docker/1panel/apps/embyks/config:/config
+      - /vol1/1000/docker/reference-panel/apps/embyks/config:/config
       - /vol1/1000/media:/media:ro
     ports:
       - "192.168.3.20:8096:8096"
@@ -242,8 +242,8 @@ docker logs qbittorrent
 | FlareSolverr URL | `http://127.0.0.1:8191` | Jackett 与 FlareSolverr 同为 host 网络时使用；同一 bridge 网络可用容器名。 |
 | Torznab URL 模板 | `http://192.168.3.20:9117/api/v2.0/indexers/<indexer>/results/torznab/` | `<indexer>` 替换为索引器名称。 |
 | Torznab Key 参数 | `?apikey=<Jackett_API_Key>` | 不要把真实 Key 提交到 Git、截图或公开文档。 |
-| 配置目录 | `/vol1/1000/docker/1panel/apps/jackett/config:/config` | 保存 `ServerConfig.json`、索引器配置和日志。 |
-| Blackhole 目录 | `/vol1/1000/docker/1panel/apps/jackett/blackhole:/downloads` | 辅助下载目录，未确认用途前不要删除。 |
+| 配置目录 | `/vol1/1000/docker/reference-panel/apps/jackett/config:/config` | 保存 `ServerConfig.json`、索引器配置和日志。 |
+| Blackhole 目录 | `/vol1/1000/docker/reference-panel/apps/jackett/blackhole:/downloads` | 辅助下载目录，未确认用途前不要删除。 |
 
 ### 6.3 初始化步骤
 
@@ -322,7 +322,7 @@ curl -L -X POST "http://127.0.0.1:8191/v1" \
 
 ### 8.1 来源说明
 
-未检索到与该 NAS 定制镜像对应的公开官方文档。以下依据 NAS 容器内 `/vol1/1000/docker/1panel/apps/subfinder-pro/README.md`、栈 Compose 和 2026-12-12 只读巡检整理。升级镜像前应重新核对实际版本的 `/docs` 与 `/api/status`。
+未检索到与该 NAS 定制镜像对应的公开官方文档。以下依据 NAS 容器内 `/vol1/1000/docker/reference-panel/apps/subfinder-pro/README.md`、栈 Compose 和 2026-12-12 只读巡检整理。升级镜像前应重新核对实际版本的 `/docs` 与 `/api/status`。
 
 - [私有 MoviePilot 运维仓中的栈 Compose](https://github.com/seven-XINZ/moviepilot-stack)
 
@@ -331,7 +331,7 @@ curl -L -X POST "http://127.0.0.1:8191/v1" \
 | 字段 | 示例值 | 说明 |
 | --- | --- | --- |
 | Web 面板 | `http://192.168.3.20:19040` | NAS 实测绑定 19040。 |
-| 配置文件 | `/config/settings.json` | 宿主机对应 `/vol1/1000/docker/1panel/apps/subfinder-pro/config/settings.json`。 |
+| 配置文件 | `/config/settings.json` | 宿主机对应 `/vol1/1000/docker/reference-panel/apps/subfinder-pro/config/settings.json`。 |
 | 字幕数据库 | `/config/subtitles.db` | 保存字幕登记、来源、分数、保留状态和内容哈希。 |
 | 回收站 | `/config/recycle/` | 清理后的自动字幕可在保留期内恢复。 |
 | 电影目录 | `/media/movi` | `media_dirs` 中 `kind=movie`。 |
@@ -360,7 +360,7 @@ services:
       - SUBFINDER_MEDIA_ROOT=/media
     volumes:
       - /vol1/1000/media:/media
-      - /vol1/1000/docker/1panel/apps/subfinder-pro/config:/config
+      - /vol1/1000/docker/reference-panel/apps/subfinder-pro/config:/config
 ```
 
 ### 8.4 初始化步骤

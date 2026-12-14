@@ -6,7 +6,7 @@ import { useThemeStore, THEME_PRESETS } from '../../stores/theme';
 import { useUiStore } from '../../stores/ui';
 import { useNotificationsStore } from '../../stores/notifications';
 import CommandPalette from './CommandPalette.vue';
-import { AI_NAV_ITEMS, NAV_GROUP_META, NAV_ICON_PATHS, SIDEBAR_HIDDEN_IDS } from '../../config/navigation';
+import { AI_NAV_ITEMS, NAV_GROUP_META, NAV_ICON_PATHS, SERVICE_NAV_TREE, SIDEBAR_HIDDEN_IDS } from '../../config/navigation';
 
 const route = useRoute();
 const router = useRouter();
@@ -62,6 +62,20 @@ function groupMeta(name: string) {
 }
 function navIcon(id: string): string {
   return NAV_ICON_PATHS[id] ?? '';
+}
+function serviceChildActive(child: { path: string; tab?: string }): boolean {
+  if (route.path !== child.path) return false;
+  if (!child.tab) return true;
+  const currentTab = String(route.query.tab ?? (child.tab === 'sites' || child.tab === 'overview' ? child.tab : ''));
+  return currentTab === child.tab;
+}
+function serviceParentActive(parent: { path: string; children: Array<{ path: string; tab?: string }> }): boolean {
+  if (route.path !== parent.path) return false;
+  return parent.children.length === 0 || parent.children.some(serviceChildActive);
+}
+function serviceRemainingPages(pages: Array<{ id: string; title: string }>): Array<{ id: string; title: string }> {
+  const parentIds = new Set(SERVICE_NAV_TREE.map((parent) => parent.id));
+  return pages.filter((page) => !parentIds.has(page.id));
 }
 const title = computed(() => String(route.meta.title ?? 'fnbox'));
 const group = computed(() => String(route.meta.group ?? '总览'));
@@ -245,22 +259,72 @@ function notificationLevelLabel(level: string): string {
               :aria-hidden="isGroupCollapsed(item.name)"
             >
               <div class="nav-group-body-inner">
-                <button
-                  v-for="page in item.pages"
-                  :key="page.id"
-                  type="button"
-                  class="nav-item"
-                  :class="{ active: activePageId === page.id }"
-                  @click="go(`/${page.id}`)"
-                >
-                  <span class="nav-icon" aria-hidden="true">
-                    <svg v-if="navIcon(page.id)" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <path :d="navIcon(page.id)" />
-                    </svg>
-                    <span v-else class="nav-dot"></span>
-                  </span>
-                  <span class="nav-label">{{ page.title }}</span>
-                </button>
+                <template v-if="item.name === '服务管理'">
+                  <div v-for="parent in SERVICE_NAV_TREE" :key="parent.id" class="service-nav-parent">
+                    <button
+                      type="button"
+                      class="service-nav-parent-btn"
+                      :class="{ active: serviceParentActive(parent) }"
+                      @click="go(parent.path)"
+                    >
+                      <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path :d="parent.iconPath" />
+                        </svg>
+                      </span>
+                      <span class="service-nav-parent-label">{{ parent.label }}</span>
+                      <svg v-if="parent.children.length" class="service-nav-arrow" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+                        <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                    <div v-if="parent.children.length" class="service-nav-children">
+                      <button
+                        v-for="child in parent.children"
+                        :key="child.id"
+                        type="button"
+                        class="service-nav-child"
+                        :class="{ active: serviceChildActive(child) }"
+                        @click="go(child.path)"
+                      >
+                        {{ child.label }}
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    v-for="page in serviceRemainingPages(item.pages)"
+                    :key="page.id"
+                    type="button"
+                    class="nav-item"
+                    :class="{ active: activePageId === page.id }"
+                    @click="go(`/${page.id}`)"
+                  >
+                    <span class="nav-icon" aria-hidden="true">
+                      <svg v-if="navIcon(page.id)" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path :d="navIcon(page.id)" />
+                      </svg>
+                      <span v-else class="nav-dot"></span>
+                    </span>
+                    <span class="nav-label">{{ page.title }}</span>
+                  </button>
+                </template>
+                <template v-else>
+                  <button
+                    v-for="page in item.pages"
+                    :key="page.id"
+                    type="button"
+                    class="nav-item"
+                    :class="{ active: activePageId === page.id }"
+                    @click="go(`/${page.id}`)"
+                  >
+                    <span class="nav-icon" aria-hidden="true">
+                      <svg v-if="navIcon(page.id)" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path :d="navIcon(page.id)" />
+                      </svg>
+                      <span v-else class="nav-dot"></span>
+                    </span>
+                    <span class="nav-label">{{ page.title }}</span>
+                  </button>
+                </template>
               </div>
             </div>
           </template>

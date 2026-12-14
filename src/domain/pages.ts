@@ -32,11 +32,11 @@ export const PAGE_GROUPS: Array<{ name: string; pages: string[] }> = [
   { name: '总览', pages: ['dashboard', 'alerts', 'guide'] },
   { name: 'AI', pages: ['assistant', 'insight', 'reports', 'automate', 'governance'] },
   { name: '应用', pages: ['appstore', 'apps', 'openapi', 'native'] },
-  { name: '运行', pages: ['docker', 'databases', 'sites', 'tasks', 'backups'] },
+  { name: '服务管理', pages: ['docker', 'databases', 'sites', 'terminal', 'tasks', 'backups'] },
   { name: '媒体与文件', pages: ['media', 'medialib', 'files'] },
   { name: '基础设施', pages: ['storage', 'shares', 'network', 'monitor', 'map', 'logs'] },
   { name: '安全', pages: ['users', 'security', 'guard', 'firewall', 'audit', 'access'] },
-  { name: '系统与设置', pages: ['terminal', 'hardware', 'credentials', 'settings'] },
+  { name: '系统与设置', pages: ['hardware', 'credentials', 'settings'] },
 ];
 const TITLE: Record<string, string> = {
   dashboard: '仪表盘', alerts: '告警中心', guide: '体检与闭环', assistant: '对话助手', insight: '诊断与洞察',
@@ -449,7 +449,7 @@ async function pageBody(id: string, caps: Capabilities, uid: string, query: URLS
         { label: '官方仓库搜索', detail: '使用飞牛 registryHubRepoList；返回官方分页结构', nativeAction: 'docker.registry.repos', nativeParams: { fields: { key: 'nginx', page: 1, pageSize: 20 } }, nativeRisk: 'yellow' },
         { label: '查看标签', detail: '使用飞牛 registryHubTagList', nativeAction: 'docker.registry.tags', nativeParams: { fields: { repo: 'library/nginx' } }, nativeRisk: 'yellow' },
       ] },
-      { type: 'text', title: '编排模版', view: '编排模版', content: '1Panel 的编排模版入口在这里。fnbox 当前没有内置模版库；可从「编排」页按项目名、目录与 compose 文件创建，或在应用商店安装带 compose 模版的应用。\n\n需要把某个模版沉淀成可复用方案时，把 compose 文件放到统一应用目录，再用「探测目录」识别。' },
+      { type: 'text', title: '编排模版', view: '编排模版', content: '编排模版入口在这里。fnbox 当前没有内置模版库；可从「编排」页按项目名、目录与 compose 文件创建，或在应用商店安装带 compose 模版的应用。\n\n需要把某个模版沉淀成可复用方案时，把 compose 文件放到统一应用目录，再用「探测目录」识别。' },
       { type: 'stats', title: '全部能力', view: '配置', items: [
         { label: 'Docker 动作', value: String(acts.length), state: acts.every((a) => a.implemented) ? 'ok' : 'warn', hint: '官方端点逐项建模' },
         { label: '新容器目录', value: dataRoot, hint: '编排默认追加项目名' },
@@ -457,7 +457,7 @@ async function pageBody(id: string, caps: Capabilities, uid: string, query: URLS
         { label: 'T5 Scope', value: nativeScoped ? 'trim.docker.all' : '未授权', state: nativeScoped ? 'ok' : 'limited', hint: `${t5.tier} 级授权` },
       ] },
       { type: 'table', title: 'Docker 能力目录', view: '配置', columns: ['动作','风险','参数','实现'], rows: acts.map((a) => ({ id: a.id, 动作: a.label, 风险: a.risk, 参数: a.params.join('，') || '—', 实现: a.implemented ? '是' : '否' })), empty: '没有动作。' },
-      { type: 'form', title: '新容器默认持久化目录', view: '配置', description: `当前：${dataRoot || '未设置'}。只影响之后通过 fnbox 新建的容器或编排项目，不迁移现有容器；这是应用数据目录，不是 Docker 镜像/容器根目录。`, planKind: 'settings.update', target: 'settings', submitLabel: '保存目录', fields: [{ key: 'dockerDataRoot', label: '宿主机目录', type: 'text', value: dataRoot, placeholder: '例如 1Panel 应用目录 /.../apps' }] },
+      { type: 'form', title: '新容器默认持久化目录', view: '配置', description: `当前：${dataRoot || '未设置'}。只影响之后通过 fnbox 新建的容器或编排项目，不迁移现有容器；这是应用数据目录，不是 Docker 镜像/容器根目录。`, planKind: 'settings.update', target: 'settings', submitLabel: '保存目录', fields: [{ key: 'dockerDataRoot', label: '宿主机目录', type: 'text', value: dataRoot, placeholder: '例如 /vol<存储卷>/1000/docker/apps' }] },
       { type: 'actions', title: '服务与系统', view: '配置', items: [
         { label: '读取服务设置', detail: 'Docker 根目录、镜像加速、代理与自启', nativeAction: 'docker.system.settings', nativeParams: {}, nativeRisk: 'yellow' },
         { label: '开机自启', detail: '填写 systemAutoBoot JSON', nativeAction: 'docker.system.autoboot', nativeParams: { fields: { enable: true } }, nativeRisk: 'yellow' },

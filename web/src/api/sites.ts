@@ -67,6 +67,46 @@ export function fetchSitesSnapshot(refresh = false): Promise<OpenRestySnapshot> 
   return api<OpenRestySnapshot>(`/api/v1/sites/data${refresh ? '?refresh=1' : ''}`);
 }
 
+export type SiteInventoryStatus = 'registered' | 'external' | 'disabled' | 'global' | 'unparsed';
+
+export interface SiteInventoryItem {
+  file: string;
+  domain: string;
+  domains: string[];
+  type: string;
+  enabled: boolean;
+  global: boolean;
+  target: string;
+  certificate: string;
+  status: SiteInventoryStatus;
+  registered: boolean;
+  conflict: boolean;
+  conflictDomains: string[];
+  importedAt?: string;
+  note?: string;
+}
+
+export interface SiteInventoryReport {
+  checkedAt: string;
+  total: number;
+  registered: number;
+  external: number;
+  disabled: number;
+  global: number;
+  unparsed: number;
+  conflicts: number;
+  items: SiteInventoryItem[];
+  conflictGroups: Array<{ domain: string; files: string[] }>;
+}
+
+export function fetchSiteInventory(refresh = false): Promise<SiteInventoryReport> {
+  return api<SiteInventoryReport>(`/api/v1/sites/inventory${refresh ? '?refresh=1' : ''}`);
+}
+
+export function importSiteInventory(files: string[]): Promise<{ imported: string[]; skipped: string[]; report: SiteInventoryReport }> {
+  return api('/api/v1/sites/inventory/import', { method: 'POST', body: JSON.stringify({ files, confirm: 'APPLY' }) });
+}
+
 export function fetchSiteConfig(file: string): Promise<SiteConfig> {
   return api<SiteConfig>(`/api/v1/sites/config?file=${encodeURIComponent(file)}`);
 }

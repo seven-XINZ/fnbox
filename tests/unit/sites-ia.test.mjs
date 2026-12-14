@@ -11,30 +11,52 @@ const sitesPage = read('web/src/pages/SitesPage.vue');
 const dnsTab = read('web/src/pages/sites/SiteDnsTab.vue');
 const extrasTab = read('web/src/pages/sites/SiteExtrasTab.vue');
 const settingsPanel = read('web/src/pages/sites/SiteSettingsPanel.vue');
+const siteLogsTab = read('web/src/pages/sites/SiteLogsTab.vue');
 const siteSettingsUtil = read('web/src/utils/siteSettings.ts');
 const sitesApi = read('web/src/api/sites.ts');
 const serverSource = read('src/server.ts');
 const sitesDomain = read('src/domain/sites.ts');
+const siteInventoryDomain = read('src/domain/site-inventory.ts');
 
 test('站点管理顶层信息架构对齐网站、证书、DNS、模板和运行环境', () => {
   assert.match(sitesPage, /import CertsPage from '\.\/CertsPage\.vue'/);
   assert.match(sitesPage, /import SiteDnsTab from '\.\/sites\/SiteDnsTab\.vue'/);
   assert.match(sitesPage, /import SiteExtrasTab from '\.\/sites\/SiteExtrasTab\.vue'/);
-  assert.match(sitesPage, /tab = ref<'sites' \| 'certs' \| 'dns' \| 'templates' \| 'runtimes'>/);
+  assert.match(sitesPage, /import SiteLogsTab from '\.\/sites\/SiteLogsTab\.vue'/);
+  assert.match(sitesPage, /type SiteTab = 'sites' \| 'certs' \| 'dns' \| 'templates' \| 'runtimes' \| 'logs'/);
   assert.match(sitesPage, /switchTab\('sites'\)/);
   assert.match(sitesPage, /switchTab\('certs'\)/);
   assert.match(sitesPage, /switchTab\('dns'\)/);
   assert.match(sitesPage, /switchTab\('templates'\)/);
   assert.match(sitesPage, /switchTab\('runtimes'\)/);
+  assert.match(sitesPage, /switchTab\('logs'\)/);
   assert.match(sitesPage, />网站</);
   assert.match(sitesPage, />证书</);
   assert.match(sitesPage, />DNS 管理</);
   assert.match(sitesPage, />模板</);
   assert.match(sitesPage, />运行环境</);
+  assert.match(sitesPage, />网站日志</);
   assert.match(sitesPage, /<CertsPage v-if="tab === 'certs'" \/>/);
   assert.match(sitesPage, /<SiteDnsTab v-else-if="tab === 'dns'" \/>/);
+  assert.match(sitesPage, /<SiteLogsTab v-else-if="tab === 'logs'" :sites="store\.sites" \/>/);
+  assert.match(siteLogsTab, /fetchSiteLogs/);
+  assert.match(siteLogsTab, /v-model="selectedFile"/);
+  assert.match(siteLogsTab, /downloadLogs/);
   assert.match(sitesPage, /initial-subtab="templates"/);
   assert.match(sitesPage, /initial-subtab="runtimes"/);
+});
+
+test('站点接管扫描支持只读分类、冲突提示和登记导入', () => {
+  assert.match(sitesPage, /接管扫描/);
+  assert.match(sitesPage, /fetchSiteInventory/);
+  assert.match(sitesPage, /importSiteInventory/);
+  assert.match(sitesPage, /inventoryReport\.conflictGroups/);
+  assert.match(sitesApi, /export function fetchSiteInventory/);
+  assert.match(sitesApi, /export function importSiteInventory/);
+  assert.match(serverSource, /\/api\/v1\/sites\/inventory\/import/);
+  assert.match(siteInventoryDomain, /sites\.inventory-import/);
+  assert.match(siteInventoryDomain, /export function buildSiteInventory/);
+  assert.match(siteInventoryDomain, /export async function importSiteInventory/);
 });
 
 test('网站列表保留业务站点与全局配置二级视图', () => {
@@ -46,7 +68,7 @@ test('网站列表保留业务站点与全局配置二级视图', () => {
   assert.match(sitesPage, /全局配置（\{\{ store\.globals\.length \}\}）/);
 });
 
-test('新建网站支持 1Panel 风格代号、附加域名、IPv6、分组和备注', () => {
+test('新建网站支持站点代号、附加域名、IPv6、分组和备注', () => {
   for (const field of ['createCode', 'createOtherDomains', 'createIpv6', 'createGroup', 'createNote']) {
     assert.match(sitesPage, new RegExp(`const ${field} = ref`), `缺少新建站点字段 ${field}`);
   }
@@ -82,7 +104,7 @@ test('网站分组支持创建、默认、重命名和删除', () => {
   assert.match(sitesPage, /localStorage\.setItem\('fnbox\.site\.default-group'/);
 });
 
-test('站点设置中心按 1Panel 结构提供完整设置导航', () => {
+test('站点设置中心按网站管理结构提供完整设置导航', () => {
   assert.match(sitesPage, /import SiteSettingsPanel from '\.\/sites\/SiteSettingsPanel\.vue'/);
   assert.match(sitesPage, /<SiteSettingsPanel/);
   for (const label of ['域名设置', '网站目录', '默认文档', '流量限制', '反向代理', '负载均衡', '密码访问', 'CORS', 'HTTPS', '真实 IP', '伪静态', '防盗链', '重定向', 'PHP', '其他设置', '配置文件', '日志', '备份恢复']) {

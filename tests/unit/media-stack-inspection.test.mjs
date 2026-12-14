@@ -15,7 +15,7 @@ function healthyContainers() {
       State: 'running', Status: 'Up', HostConfig: { NetworkMode: 'host' }, Ports: [],
       Mounts: [
         { Source: '/vol1/1000/media', Destination: '/media', Mode: 'rw', RW: true },
-        { Source: '/vol1/1000/docker/1panel/apps/moviepilot-v3/config', Destination: '/config', Mode: 'rw', RW: true },
+        { Source: '/vol1/1000/docker/website-engine/apps/moviepilot-v3/config', Destination: '/config', Mode: 'rw', RW: true },
       ],
     },
     {
@@ -24,7 +24,7 @@ function healthyContainers() {
       Ports: [{ IP: '192.168.3.20', PrivatePort: 8096, PublicPort: 8096, Type: 'tcp' }],
       Mounts: [
         { Source: '/vol1/1000/media', Destination: '/media', Mode: 'rw', RW: true },
-        { Source: '/vol1/1000/docker/1panel/apps/embyks/config', Destination: '/config', Mode: 'rw', RW: true },
+        { Source: '/vol1/1000/docker/website-engine/apps/embyks/config', Destination: '/config', Mode: 'rw', RW: true },
       ],
     },
     {
@@ -34,13 +34,13 @@ function healthyContainers() {
         { Source: '/vol1/1000/media/movi', Destination: '/media/movi', Mode: 'rw', RW: true },
         { Source: '/vol1/1000/media/tv', Destination: '/media/tv', Mode: 'rw', RW: true },
         { Source: '/vol1/1000/media/links', Destination: '/media/links', Mode: 'rw', RW: true },
-        { Source: '/vol1/1000/docker/1panel/apps/qBittorrent/config', Destination: '/config', Mode: 'rw', RW: true },
+        { Source: '/vol1/1000/docker/website-engine/apps/qBittorrent/config', Destination: '/config', Mode: 'rw', RW: true },
       ],
     },
     {
       Id: 'c-jackett', Names: ['/jackett'], Image: 'lscr.io/linuxserver/jackett:latest',
       State: 'running', Status: 'Up', HostConfig: { NetworkMode: 'host' }, Ports: [],
-      Mounts: [{ Source: '/vol1/1000/docker/1panel/apps/jackett/config', Destination: '/config', Mode: 'rw', RW: true }],
+      Mounts: [{ Source: '/vol1/1000/docker/website-engine/apps/jackett/config', Destination: '/config', Mode: 'rw', RW: true }],
     },
     {
       Id: 'c-flare', Names: ['/flaresolverr'], Image: 'ghcr.io/flaresolverr/flaresolverr:latest',
@@ -51,7 +51,7 @@ function healthyContainers() {
       State: 'running', Status: 'Up', HostConfig: { NetworkMode: 'bridge' },
       Ports: [{ IP: '0.0.0.0', PrivatePort: 19040, PublicPort: 19040, Type: 'tcp' }],
       Mounts: [
-        { Source: '/vol1/1000/docker/1panel/apps/subfinder-pro/config', Destination: '/config', Mode: 'rw', RW: true },
+        { Source: '/vol1/1000/docker/website-engine/apps/subfinder-pro/config', Destination: '/config', Mode: 'rw', RW: true },
         { Source: '/vol1/1000/media/movi', Destination: '/media/movi', Mode: 'rw', RW: true },
       ],
     },

@@ -136,7 +136,7 @@ fnbox 1.4.2 的“联动媒体库”已经有：
 ### 4.1 边界
 
 - 只做飞牛应用层和 fnbox 数据目录内的能力，不做 root/宿主级操作。
-- 不安装宿主 cron/systemd，不修改宿主 iptables、nginx、Docker daemon 或 1Panel 数据库。
+- 不安装宿主 cron/systemd，不修改宿主 iptables、nginx、Docker daemon 或 参考面板 数据库。
 - 不直接执行私有仓中的 root 备份/还原脚本；这些脚本仅作为流程参考。
 - 不把 `moviepilot-stack` 的 `backups/latest/`、`.env`、`secrets.env` 或真机配置复制进 fnbox Git。
 - 所有写操作继续遵循：预览 → 确认词 → 审计 → 执行 → 读回。

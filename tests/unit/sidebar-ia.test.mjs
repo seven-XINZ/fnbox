@@ -12,6 +12,8 @@ const navigationSource = read('web/src/config/navigation.ts');
 const appShellSource = read('web/src/components/layout/AppShell.vue');
 const paletteSource = read('web/src/components/layout/CommandPalette.vue');
 const mainCssSource = read('web/src/styles/main.css');
+const sitesPage = read('web/src/pages/SitesPage.vue');
+const dockerPage = read('web/src/pages/DockerPage.vue');
 
 function extractQuotedIds(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -34,6 +36,26 @@ test('侧边栏收纳重复、占位和高级入口，但不删除路由与导�
     assert.ok(migratedIds.includes(id), `${id} 必须保留 Vue 外壳/路由迁移集合`);
   }
   assert.equal(navIds.filter((id) => !hiddenIds.includes(id)).length, 29);
+});
+
+test('服务管理组承载网站、Docker、数据库和终端嵌套导航', () => {
+  assert.match(pagesSource, /name: '服务管理', pages: \['docker', 'databases', 'sites', 'terminal', 'tasks', 'backups'\]/);
+  assert.match(pagesSource, /name: '系统与设置', pages: \['hardware', 'credentials', 'settings'\]/);
+  assert.match(navigationSource, /export const SERVICE_NAV_TREE/);
+  assert.match(navigationSource, /path: '\/sites\?tab=certs'/);
+  assert.match(navigationSource, /path: '\/sites\?tab=dns'/);
+  assert.match(navigationSource, /path: '\/sites\?tab=logs'/);
+  assert.match(navigationSource, /path: '\/docker\?tab=containers'/);
+  assert.match(navigationSource, /path: '\/docker\?tab=compose'/);
+  assert.match(navigationSource, /path: '\/docker\?tab=volumes'/);
+  assert.match(appShellSource, /v-for="parent in SERVICE_NAV_TREE"/);
+  assert.match(appShellSource, /class="service-nav-child"/);
+  assert.match(appShellSource, /serviceRemainingPages\(item\.pages\)/);
+  assert.match(sitesPage, /useRoute\(\)/);
+  assert.match(sitesPage, /route\.query\.tab/);
+  assert.match(dockerPage, /useRoute\(\)/);
+  assert.match(dockerPage, /route\.query\.tab/);
+  assert.match(mainCssSource, /\.service-nav-children/);
 });
 
 test('AI 工作台导航重新设计为突出主入口与二级能力', () => {

@@ -4,7 +4,7 @@
 
 2026-12-14 14:53（UTC+8）已将 `feat/fnbox-ai-batch` 分支的 1.5.6 网站导航对标改造构建为 x86 签名包，并通过 SSH 热更新部署到 NAS `xinz-fnos`。
 
-- 功能/版本提交：`478f0e2 feat(sites): complete 1Panel-style website settings`
+- 功能/版本提交：`478f0e2 feat(sites): complete 参考面板-style website settings`
 - NAS 运行进程：`1947505 fnbox /usr/bin/node /vol1/@appcenter/fnbox/server/dist/index.js`
 - Unix socket 健康检查：`{"ok":true,"version":"1.5.6"}`
 - 应用目录版本：`/vol1/@appcenter/fnbox/package.json` = `1.5.6`
@@ -12,7 +12,7 @@
 - 前端入口资源：`/app/fnbox/assets/index-DxZUKaJQ.js`，HTTP 200
 - 前端样式资源：`/app/fnbox/assets/index-CWbKZidt.css`，HTTP 200
 - 站点页面资源：`/app/fnbox/assets/SitesPage-BII2QXfw.js`，HTTP 200
-- 部署后 NAS 真机只读站点快照：**19 个站点**，其中反向代理 13 个、静态网站 6 个；OpenResty 容器 `1Panel-openresty-dBxw` 运行中。
+- 部署后 NAS 真机只读站点快照：**19 个站点**，其中反向代理 13 个、静态网站 6 个；OpenResty 容器 `参考面板-openresty-dBxw` 运行中。
 - 原有数据与设置保留：`secrets.key`、`ssh-hosts.json`、`ai-sessions.json`、`plans.json`、`/vol1/@appconf/fnbox/settings.json` 均存在。
 
 > 注意：`appcenter-cli list` 仍可能显示旧版本元数据。这是文件级热更新未刷新飞牛应用中心 daemon/PostgreSQL 安装元数据导致；实际运行版本以 socket 健康检查、`package.json`、`manifest`、进程和前端资源为准。后续若要让应用中心列表/升级向导完全一致，应在飞牛 Web 应用中心走官方手动安装/升级流程；本次未直接修改应用中心宿主数据库。
@@ -166,8 +166,8 @@ GET /app/fnbox/assets/SitesPage-BII2QXfw.js
 
 - `GET /api/v1/session`：`ok=true`，principal=`seven`，`source=gateway`，`isAdmin=true`，版本 `1.5.6`。
 - `GET /api/v1/sites/data?refresh=1`：
-  - OpenResty 容器：`1Panel-openresty-dBxw`
-  - 镜像：`1panel/openresty:1.31.9.1-2-1-noble`
+  - OpenResty 容器：`参考面板-openresty-dBxw`
+  - 镜像：`reference-panel/openresty:1.31.9.1-2-1-noble`
   - 状态：`running`，`Up 12 days`
   - 配置目录：`/usr/local/openresty/nginx/conf/conf.d`
   - 站点：**19 个**

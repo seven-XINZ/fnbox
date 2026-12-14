@@ -4,7 +4,7 @@
 
 2026-12-14 12:44（UTC+8）已将 `feat/fnbox-ai-batch` 分支的站点管理复刻改造构建为 x86 签名包，并通过 SSH 热更新部署到 NAS `xinz-fnos`。
 
-- 功能提交：`ab498ac feat(sites): align site management with 1Panel IA`
+- 功能提交：`ab498ac feat(sites): align site management with 参考面板 IA`
 - 版本提交：`98b72a6 chore(release): bump fnbox to 1.5.5`
 - NAS 运行进程：`1893131 /usr/bin/node /vol1/@appcenter/fnbox/server/dist/index.js`
 - Unix socket 健康检查：`{"ok":true,"version":"1.5.5","uptime":1.065303209}`
@@ -20,7 +20,7 @@
 
 ## 本地验证与构建产物
 
-站点管理复刻 1Panel 改造在提交前完成：
+站点管理复刻 参考面板 改造在提交前完成：
 
 - `npm run typecheck`：通过。
 - `npm run build`：通过，服务端与前端产物均生成。
@@ -237,8 +237,8 @@ sudo -n -u fnbox env \
 
 - `GET /api/v1/session`：`ok=true`，principal=`seven`，`source=gateway`，`isAdmin=true`，版本 `1.5.5`。
 - `GET /api/v1/sites/data?refresh=1`：
-  - OpenResty 容器：`1Panel-openresty-dBxw`
-  - 镜像：`1panel/openresty:1.31.9.1-2-1-noble`
+  - OpenResty 容器：`参考面板-openresty-dBxw`
+  - 镜像：`reference-panel/openresty:1.31.9.1-2-1-noble`
   - 状态：`running`，`Up 12 days`
   - 配置目录：`/usr/local/openresty/nginx/conf/conf.d`
   - 站点：**19 个，全部 enabled、全部 TLS，0 个全局配置**

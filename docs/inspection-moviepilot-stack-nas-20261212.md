@@ -52,8 +52,8 @@
 | `/vol1/1000/media/movi` | `/media/movi` | `/media/movi` | `/media/movi` | `/media/movi` |
 | `/vol1/1000/media/tv` | `/media/tv` | `/media/tv` | `/media/tv` | `/media/tv` |
 | `/vol1/1000/media/links` | `/media/links` | `/media/links` | `/media/links` | `/media/links` |
-| `/vol1/1000/docker/1panel/apps/qBittorrent/downloads` | 未挂载 | 未挂载 | `/downloads` | 未挂载 |
-| `/vol1/1000/docker/1panel/apps/jackett/blackhole` | 未挂载 | 未挂载 | 未挂载 | 未挂载 |
+| `/vol1/1000/docker/reference-panel/apps/qBittorrent/downloads` | 未挂载 | 未挂载 | `/downloads` | 未挂载 |
+| `/vol1/1000/docker/reference-panel/apps/jackett/blackhole` | 未挂载 | 未挂载 | 未挂载 | 未挂载 |
 
 MP 中脱敏后的目录配置：
 
@@ -120,8 +120,8 @@ MP 中脱敏后的目录配置：
 范围：
 
 1. fnbox 通过 Docker Socket 识别现有六个容器、镜像、网络、挂载和 Compose 项目标签。
-2. 对现有 1Panel 管理目录中的 Compose 只做**只读识别和预览**，不直接覆盖。
-3. 若用户选择由 fnbox 管理，先生成 fnbox 数据目录下的独立 Compose 预览；写入既有 1Panel Compose 必须走备份、黄色 `YES` 计划、审计和读回。
+2. 对现有 参考面板 管理目录中的 Compose 只做**只读识别和预览**，不直接覆盖。
+3. 若用户选择由 fnbox 管理，先生成 fnbox 数据目录下的独立 Compose 预览；写入既有 参考面板 Compose 必须走备份、黄色 `YES` 计划、审计和读回。
 4. 生成模板时保留：
    - MP/qB/Jackett/Flare 的 host 网络。
    - Emby/SubFinder 的 bridge 网络。
@@ -170,5 +170,5 @@ MP 中脱敏后的目录配置：
 
 - 本次巡检未读取或导出密钥值；后续 fnbox 也不应直接读取 MP `user.db` 中的明文联动凭据。
 - 私有分析仓 `/tmp/moviepilot-stack-analysis` 仅用于本地分析，不提交到 fnbox Git。
-- fnbox 不做 root/宿主级操作，不修改 1Panel 数据库和 `/www/sites`，不安装宿主 cron/systemd，不删除用户文件。
+- fnbox 不做 root/宿主级操作，不修改 参考面板 数据库和 `/www/sites`，不安装宿主 cron/systemd，不删除用户文件。
 - 所有写操作继续遵循：预览 → 确认词 → 审计 → 执行 → 读回。

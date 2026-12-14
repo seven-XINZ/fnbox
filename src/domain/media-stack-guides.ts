@@ -90,8 +90,8 @@ export function getMediaStackGuides(): MediaStackGuide[] {
         { label: 'PUID / PGID / UMASK', value: '0 / 0 / 000 或按 NAS 实际用户调整', note: '官方示例常用 root 运行；若改为普通用户，必须保证 /media 与 /config 权限可读写。' },
         { label: 'API_TOKEN', value: '初始化页面生成，至少 16 位', secret: true, note: 'V3 全新 Web 安装不建议在 Compose 中写死 SUPERUSER_PASSWORD 或 API_TOKEN；初始化后在系统设置中维护。' },
         { label: '媒体根挂载', value: '/vol<存储卷>/1000/media:/media', note: '宿主机路径按实际 NAS 存储卷替换；容器内路径必须与 MP 目录设置一致。' },
-        { label: '配置目录挂载', value: '/vol<存储卷>/1000/docker/1panel/apps/moviepilot-v3/config:/config', note: '示例来自 NAS 只读盘点；重建前先备份。' },
-        { label: '浏览器内核目录', value: '/vol<存储卷>/1000/docker/1panel/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser', note: '避免容器重建后重复下载浏览器内核。' },
+        { label: '配置目录挂载', value: '/vol<存储卷>/1000/docker/<website-engine>/apps/moviepilot-v3/config:/config', note: '示例来自 NAS 只读盘点；重建前先备份。' },
+        { label: '浏览器内核目录', value: '/vol<存储卷>/1000/docker/<website-engine>/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser', note: '避免容器重建后重复下载浏览器内核。' },
       ],
       steps: [
         {
@@ -101,7 +101,7 @@ export function getMediaStackGuides(): MediaStackGuide[] {
         {
           title: '2. 启动并完成 V3 初始化',
           detail: '启动容器后浏览器打开 http://<NAS_IP>:3000，按页面创建管理员用户名、密码并生成 API Key。API Key 只在初始化页完整显示一次，应立即保存到密码管理器或 fnbox 加密配置中。',
-          code: 'services:\n  moviepilot:\n    image: jxxghp/moviepilot-v3:latest\n    container_name: moviepilot-v3\n    hostname: moviepilot-v3\n    restart: always\n    stop_grace_period: 120s\n    network_mode: host\n    volumes:\n      - /vol<存储卷>/1000/media:/media\n      - /vol<存储卷>/1000/docker/1panel/apps/moviepilot-v3/config:/config\n      - /vol<存储卷>/1000/docker/1panel/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser\n    environment:\n      - NGINX_PORT=3000\n      - PORT=3001\n      - TZ=Asia/Shanghai',
+          code: 'services:\n  moviepilot:\n    image: jxxghp/moviepilot-v3:latest\n    container_name: moviepilot-v3\n    hostname: moviepilot-v3\n    restart: always\n    stop_grace_period: 120s\n    network_mode: host\n    volumes:\n      - /vol<存储卷>/1000/media:/media\n      - /vol<存储卷>/1000/docker/<website-engine>/apps/moviepilot-v3/config:/config\n      - /vol<存储卷>/1000/docker/<website-engine>/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser\n    environment:\n      - NGINX_PORT=3000\n      - PORT=3001\n      - TZ=Asia/Shanghai',
         },
         {
           title: '3. 配置下载器 qBittorrent',
@@ -164,7 +164,7 @@ export function getMediaStackGuides(): MediaStackGuide[] {
       fields: [
         { label: 'HTTP Web 地址', value: 'http://<NAS_IP>:8096', note: 'NAS 实测绑定 192.168.3.20:8096。' },
         { label: 'HTTPS Web 地址', value: 'https://<NAS_IP>:8920', note: '8920 需证书或镜像内置 HTTPS 配置，不是启动后自动可用。' },
-        { label: '配置目录', value: '/vol<存储卷>/1000/docker/1panel/apps/embyks/config:/config', note: '保存 Emby 数据库、用户、库和 API Key。' },
+        { label: '配置目录', value: '/vol<存储卷>/1000/docker/<website-engine>/apps/embyks/config:/config', note: '保存 Emby 数据库、用户、库和 API Key。' },
         { label: '媒体目录', value: '/vol<存储卷>/1000/media:/media', note: '可按最小权限原则只读挂载，例如 :ro；若 Emby 需要写元数据则谨慎评估。' },
         { label: 'UID / GID / GIDLIST', value: '按媒体目录属主和 video/render 组填写', note: '官方 emby/embyserver 镜像变量；不要直接照搬 LinuxServer 的 PUID/PGID。' },
         { label: 'Emby API Key', value: '在 Emby 后台“高级 → API 密钥”新建', secret: true, note: 'MP 媒体服务器配置使用；泄露后应立即在 Emby 后台吊销并轮换。' },
@@ -173,7 +173,7 @@ export function getMediaStackGuides(): MediaStackGuide[] {
         {
           title: '1. 启动并完成初始化向导',
           detail: '打开 http://<NAS_IP>:8096，选择语言、创建管理员账号，然后添加媒体库。媒体库路径必须选择容器内路径，例如 /media/movi、/media/tv 或 /media/links/movi。',
-          code: 'services:\n  emby:\n    image: emby/embyserver:latest\n    container_name: emby\n    restart: unless-stopped\n    environment:\n      - UID=1000\n      - GID=1000\n      - GIDLIST=1000,44,105\n    volumes:\n      - /vol<存储卷>/1000/docker/1panel/apps/embyks/config:/config\n      - /vol<存储卷>/1000/media:/media:ro\n    ports:\n      - "192.168.3.20:8096:8096"\n      - "192.168.3.20:8920:8920"',
+          code: 'services:\n  emby:\n    image: emby/embyserver:latest\n    container_name: emby\n    restart: unless-stopped\n    environment:\n      - UID=1000\n      - GID=1000\n      - GIDLIST=1000,44,105\n    volumes:\n      - /vol<存储卷>/1000/docker/<website-engine>/apps/embyks/config:/config\n      - /vol<存储卷>/1000/media:/media:ro\n    ports:\n      - "192.168.3.20:8096:8096"\n      - "192.168.3.20:8920:8920"',
         },
         {
           title: '2. 创建 MP 使用的 API Key',
@@ -301,8 +301,8 @@ export function getMediaStackGuides(): MediaStackGuide[] {
         { label: 'FlareSolverr API URL', value: 'http://127.0.0.1:8191', note: 'Jackett 与 FlareSolverr 同为 host 网络时使用；同一 Docker 网络时可使用 http://flaresolverr:8191。' },
         { label: 'Torznab URL 模板', value: 'http://<NAS_IP>:9117/api/v2.0/indexers/<indexer>/results/torznab/', note: '<indexer> 替换为 Jackett 索引器名称。' },
         { label: 'Torznab API Key 参数', value: '?apikey=<Jackett_API_Key>', secret: true, note: '不要把真实 Key 提交到 Git、截图或公开文档。' },
-        { label: '配置目录', value: '/vol<存储卷>/1000/docker/1panel/apps/jackett/config:/config', note: 'NAS 实测路径；重建前备份。' },
-        { label: 'Blackhole 目录', value: '/vol<存储卷>/1000/docker/1panel/apps/jackett/blackhole:/downloads', note: '这是 Jackett 辅助下载目录，不能在未确认用途前删除。' },
+        { label: '配置目录', value: '/vol<存储卷>/1000/docker/<website-engine>/apps/jackett/config:/config', note: 'NAS 实测路径；重建前备份。' },
+        { label: 'Blackhole 目录', value: '/vol<存储卷>/1000/docker/<website-engine>/apps/jackett/blackhole:/downloads', note: '这是 Jackett 辅助下载目录，不能在未确认用途前删除。' },
       ],
       steps: [
         {
@@ -422,7 +422,7 @@ export function getMediaStackGuides(): MediaStackGuide[] {
       ],
       fields: [
         { label: 'Web 面板地址', value: 'http://<NAS_IP>:19040', note: 'NAS 实测绑定 19040。' },
-        { label: '配置文件', value: '/config/settings.json', note: '容器内路径；宿主机对应 /vol<存储卷>/1000/docker/1panel/apps/subfinder-pro/config/settings.json。' },
+        { label: '配置文件', value: '/config/settings.json', note: '容器内路径；宿主机对应 /vol<存储卷>/1000/docker/<website-engine>/apps/subfinder-pro/config/settings.json。' },
         { label: '字幕数据库', value: '/config/subtitles.db', note: '保存字幕登记、来源、分数、保留状态和内容哈希。' },
         { label: '回收站', value: '/config/recycle/', note: '清理后的自动字幕可在保留期内恢复。' },
         { label: '电影目录', value: '/media/movi', note: 'settings.json 中 kind=movie。' },
@@ -443,7 +443,7 @@ export function getMediaStackGuides(): MediaStackGuide[] {
         {
           title: '2. 配置媒体目录',
           detail: '在“目录扫描/系统设置”中添加容器内目录：/media/movi 标记为电影，/media/tv 标记为剧集，/media/links 下的电影/剧集目录按实际结构添加。保存后先执行只读扫描或手动搜索，不立即开启自动下载。',
-          code: 'services:\n  subfinder-pro:\n    image: subfinder-pro:latest\n    container_name: subfinder-pro\n    restart: always\n    ports:\n      - "19040:19040"\n    environment:\n      - TZ=Asia/Shanghai\n      - SUBFINDER_API_KEY=<可选第三方Key>\n      - SUBFINDER_MEDIA_ROOT=/media\n    volumes:\n      - /vol<存储卷>/1000/media:/media\n      - /vol<存储卷>/1000/docker/1panel/apps/subfinder-pro/config:/config',
+          code: 'services:\n  subfinder-pro:\n    image: subfinder-pro:latest\n    container_name: subfinder-pro\n    restart: always\n    ports:\n      - "19040:19040"\n    environment:\n      - TZ=Asia/Shanghai\n      - SUBFINDER_API_KEY=<可选第三方Key>\n      - SUBFINDER_MEDIA_ROOT=/media\n    volumes:\n      - /vol<存储卷>/1000/media:/media\n      - /vol<存储卷>/1000/docker/<website-engine>/apps/subfinder-pro/config:/config',
         },
         {
           title: '3. 配置字幕源凭据',

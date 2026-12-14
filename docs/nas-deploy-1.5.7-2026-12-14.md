@@ -12,9 +12,9 @@
 - NAS socket 健康检查：`{"ok":true,"version":"1.5.7"}`
 - 实际 Node 进程：`fnbox 1966990 /usr/bin/node /vol1/@appcenter/fnbox/server/dist/index.js`
 - 前端资源 hash 与本地构建一致。
-- NAS 真机只读站点数据：19 个业务站点、2 个全局配置；OpenResty 容器 `1Panel-openresty-dBxw` 保持 running。
+- NAS 真机只读站点数据：19 个业务站点、2 个全局配置；OpenResty 容器 `参考面板-openresty-dBxw` 保持 running。
 - 站点日志只读接口可返回 access/error 日志；未在生产执行日志清空。
-- `https://1p.xinz.fun:4443/login` 已直达 NAS 1Panel v2 登录页；该入口反代到 1Panel 核心 `https://127.0.0.1:26911`，不是 fnbox socket 直暴露。
+- `https://1p.xinz.fun:4443/login` 已直达 NAS 参考面板 v2 登录页；该入口反代到 参考面板 核心 `https://127.0.0.1:26911`，不是 fnbox socket 直暴露。
 
 ## 2. 构建与测试
 
@@ -127,7 +127,7 @@ NAS 本机通过 Unix socket 拉取的资源 SHA256 与本地构建一致。`Sit
 通过 NAS 本机 Unix socket 携带网关身份头验证：
 
 - `GET /api/v1/session`：`ok=true`，principal=`seven`，`source=gateway`，`isAdmin=true`，版本 `1.5.7`。
-- `GET /api/v1/sites/data?refresh=1`：OpenResty 容器 `1Panel-openresty-dBxw`，镜像 `1panel/openresty:1.31.9.1-2-1-noble`，状态 `running`，配置目录 `/usr/local/openresty/nginx/conf/conf.d`；业务站点 19 个、全局配置 2 个。
+- `GET /api/v1/sites/data?refresh=1`：OpenResty 容器 `参考面板-openresty-dBxw`，镜像 `reference-panel/openresty:1.31.9.1-2-1-noble`，状态 `running`，配置目录 `/usr/local/openresty/nginx/conf/conf.d`；业务站点 19 个、全局配置 2 个。
 - `GET /api/v1/sites/logs?file=api.xinz.fun.conf&tail=20`：返回 access/error 两个日志文件，`ok=true`；未执行清空。
 
 ### 5.3 数据保留
@@ -146,14 +146,14 @@ NAS 本机通过 Unix socket 拉取的资源 SHA256 与本地构建一致。`Sit
 
 ### 6.1 现场判断
 
-NAS 1Panel 核心为宿主进程 `/usr/bin/1panel-core`，监听 `*:26911` HTTPS。`https://127.0.0.1:26911/` 带 `Host: 1p.xinz.fun` 时返回 1Panel v2 SPA；其他 Host 返回 `Access Temporarily Unavailable`。因此 `1p.xinz.fun:4443` 配置为 1Panel 核心的公网 TLS 入口，而不是 fnbox 入口。
+NAS 参考面板 核心为宿主进程 `/usr/bin/reference-panel-core`，监听 `*:26911` HTTPS。`https://127.0.0.1:26911/` 带 `Host: 1p.xinz.fun` 时返回 参考面板 v2 SPA；其他 Host 返回 `Access Temporarily Unavailable`。因此 `1p.xinz.fun:4443` 配置为 参考面板 核心的公网 TLS 入口，而不是 fnbox 入口。
 
 ### 6.2 配置与备份
 
 新增配置：
 
 ```text
-/vol1/1000/docker/1panel/www/conf.d/1p.xinz.fun.conf
+/vol1/1000/docker/reference-panel/www/conf.d/1p.xinz.fun.conf
 SHA256 ceb3191d1a3af5db16bff3eedc4c0d96acf53c7bf9a9f11a7678ff535d5c74e1
 ```
 
@@ -165,7 +165,7 @@ SHA256 ceb3191d1a3af5db16bff3eedc4c0d96acf53c7bf9a9f11a7678ff535d5c74e1
 /vol1/1000/backups/1p.xinz.fun.conf.pre-20261214-154031
 ```
 
-配置要点：监听 `8080` 与 `4444 ssl proxy_protocol`；`server_name 1p.xinz.fun`；复用 `*.xinz.fun` Let's Encrypt 证书；`location /` 反代到 `https://127.0.0.1:26911`；透传 `Host`、`X-Forwarded-Proto`、`X-Forwarded-Port`、WebSocket 头；上游 TLS 使用 `proxy_ssl_server_name on`、`proxy_ssl_name 1p.xinz.fun`、`proxy_ssl_verify off`；日志目录为 `/vol1/1000/docker/1panel/www/sites/1p.xinz.fun/log`。
+配置要点：监听 `8080` 与 `4444 ssl proxy_protocol`；`server_name 1p.xinz.fun`；复用 `*.xinz.fun` Let's Encrypt 证书；`location /` 反代到 `https://127.0.0.1:26911`；透传 `Host`、`X-Forwarded-Proto`、`X-Forwarded-Port`、WebSocket 头；上游 TLS 使用 `proxy_ssl_server_name on`、`proxy_ssl_name 1p.xinz.fun`、`proxy_ssl_verify off`；日志目录为 `/vol1/1000/docker/reference-panel/www/sites/1p.xinz.fun/log`。
 
 首次配置曾因 `proxy_pass` 放在 server 块导致 `nginx -t` 失败；当时未 reload，运行中的 OpenResty 未受影响。改为 `location /` 后校验通过并 reload。
 
@@ -175,24 +175,24 @@ SHA256 ceb3191d1a3af5db16bff3eedc4c0d96acf53c7bf9a9f11a7678ff535d5c74e1
 - 静态资源：`/assets/js/index-CtkHdder.js` 返回 200、289027 bytes、`text/javascript`。
 - 外网 IPv4：`https://1p.xinz.fun:4443/` 返回 200，证书为 Let's Encrypt `*.xinz.fun`，有效期至 2027-01-18。
 - NAS 本机 IPv6：`curl -6` 返回 200、5908 bytes。
-- 浏览器：`https://1p.xinz.fun:4443/login` 标题为 `1Panel`，显示用户名、密码和登录按钮。
+- 浏览器：`https://1p.xinz.fun:4443/login` 标题为 `参考面板`，显示用户名、密码和登录按钮。
 - 抽样既有站点未被新 server 抢占：`api.xinz.fun` 仍返回 One API，`www.xinz.fun` 仍返回飞牛 fnOS 页面。
 
 ### 6.4 回滚
 
 ```bash
 sudo -n cp /vol1/1000/backups/1p.xinz.fun.conf.pre-20261214-154031 \
-  /vol1/1000/docker/1panel/www/conf.d/1p.xinz.fun.conf
-sudo -n docker exec 1Panel-openresty-dBxw nginx -t
-sudo -n docker exec 1Panel-openresty-dBxw nginx -s reload
+  /vol1/1000/docker/reference-panel/www/conf.d/1p.xinz.fun.conf
+sudo -n docker exec 参考面板-openresty-dBxw nginx -t
+sudo -n docker exec 参考面板-openresty-dBxw nginx -s reload
 ```
 
 完全移除：
 
 ```bash
-sudo -n rm /vol1/1000/docker/1panel/www/conf.d/1p.xinz.fun.conf
-sudo -n docker exec 1Panel-openresty-dBxw nginx -t
-sudo -n docker exec 1Panel-openresty-dBxw nginx -s reload
+sudo -n rm /vol1/1000/docker/reference-panel/www/conf.d/1p.xinz.fun.conf
+sudo -n docker exec 参考面板-openresty-dBxw nginx -t
+sudo -n docker exec 参考面板-openresty-dBxw nginx -s reload
 ```
 
 ## 7. fnbox 回滚
@@ -243,6 +243,6 @@ sudo -n -u fnbox env TRIM_APPDEST=/vol1/@appcenter/fnbox \
 
 1. 本次未执行 `git push`；本地提交 `e95c80b` 仍在 `feat/fnbox-ai-batch`。
 2. 未在 NAS 生产执行真实建站、证书绑定、DNS 写入、备份恢复、容器重建或日志清空。
-3. `1p.xinz.fun:4443` 已暴露 1Panel 登录页；登录认证仍由 1Panel 自身负责，未在本次操作中输入或保存凭据。
+3. `1p.xinz.fun:4443` 已暴露 参考面板 登录页；登录认证仍由 参考面板 自身负责，未在本次操作中输入或保存凭据。
 4. fnbox 外网入口仍走 `https://www.xinz.fun:4443/app/fnbox/` 与飞牛网关会话；未绕过飞牛身份层。
 5. 历史未跟踪截图 `docs/assets/task-b-nas-*.png` 未加入提交。

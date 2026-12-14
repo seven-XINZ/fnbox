@@ -64,8 +64,8 @@ export const NAV_GROUP_META: Record<string, NavGroupMeta> = {
     description: '应用商店与部署',
     iconPath: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   },
-  运行: {
-    description: '容器、站点与任务',
+  服务管理: {
+    description: '网站、容器、数据库与终端',
     iconPath: 'M4 5h16v14H4z M9 9l5 3-5 3z',
   },
   媒体与文件: {
@@ -85,6 +85,68 @@ export const NAV_GROUP_META: Record<string, NavGroupMeta> = {
     iconPath: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   },
 };
+
+export interface ServiceNavChild {
+  id: string;
+  label: string;
+  path: string;
+  tab?: string;
+}
+
+export interface ServiceNavParent {
+  id: string;
+  label: string;
+  path: string;
+  iconPath: string;
+  children: ServiceNavChild[];
+}
+
+// 服务管理组的嵌套信息架构；子项复用现有页面 Tab，不复制业务页面。
+export const SERVICE_NAV_TREE: ServiceNavParent[] = [
+  {
+    id: 'sites',
+    label: '网站',
+    path: '/sites',
+    iconPath: 'M3 5h18v14H3z M3 9h18 M8 5v4 M12 13h5 M12 16h3',
+    children: [
+      { id: 'sites', label: '站点', path: '/sites?tab=sites', tab: 'sites' },
+      { id: 'certs', label: '证书', path: '/sites?tab=certs', tab: 'certs' },
+      { id: 'dns', label: 'ACME / DNS', path: '/sites?tab=dns', tab: 'dns' },
+      { id: 'templates', label: '模板', path: '/sites?tab=templates', tab: 'templates' },
+      { id: 'runtimes', label: '运行环境', path: '/sites?tab=runtimes', tab: 'runtimes' },
+      { id: 'site-logs', label: '网站日志', path: '/sites?tab=logs', tab: 'logs' },
+    ],
+  },
+  {
+    id: 'docker',
+    label: 'Docker',
+    path: '/docker',
+    iconPath: 'M3 10h18v9H3z M7 10V7h4v3 M11 10V5h4v5 M15 10V8h3v2 M7 14h.01 M11 14h.01 M15 14h.01',
+    children: [
+      { id: 'overview', label: '概览', path: '/docker?tab=overview', tab: 'overview' },
+      { id: 'containers', label: '容器', path: '/docker?tab=containers', tab: 'containers' },
+      { id: 'compose', label: '编排', path: '/docker?tab=compose', tab: 'compose' },
+      { id: 'images', label: '镜像', path: '/docker?tab=images', tab: 'images' },
+      { id: 'registry', label: '仓库', path: '/docker?tab=registry', tab: 'registry' },
+      { id: 'networks', label: '网络', path: '/docker?tab=networks', tab: 'networks' },
+      { id: 'volumes', label: '存储卷', path: '/docker?tab=volumes', tab: 'volumes' },
+    ],
+  },
+  {
+    id: 'databases',
+    label: '数据库',
+    path: '/databases',
+    iconPath: 'M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
+    children: [],
+  },
+  {
+    id: 'terminal',
+    label: '终端',
+    path: '/terminal',
+    iconPath: 'M4 5h16v14H4z M7 9l3 3-3 3 M13 15h4',
+    children: [],
+  },
+];
 
 // 普通导航项图标；AI 入口使用 AI_NAV_ITEMS 中的专属图标。
 export const NAV_ICON_PATHS: Record<string, string> = {

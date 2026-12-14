@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import Modal from '../components/Modal.vue';
 import CertsPage from './CertsPage.vue';
 import SiteDnsTab from './sites/SiteDnsTab.vue';
 import SiteExtrasTab from './sites/SiteExtrasTab.vue';
+import SiteLogsTab from './sites/SiteLogsTab.vue';
 import SiteSettingsPanel from './sites/SiteSettingsPanel.vue';
 import { useSitesStore } from '../stores/sites';
 import { useUiStore } from '../stores/ui';
@@ -17,6 +19,8 @@ import {
   fetchSiteBackups,
   fetchSiteConfig,
   fetchSiteLogs,
+  fetchSiteInventory,
+  importSiteInventory,
   installOpenResty,
   restoreSiteBackup,
   runSiteAction,
@@ -31,6 +35,8 @@ import {
   type SiteAccessStatus,
   type SiteBackup,
   type SiteInfo,
+  type SiteInventoryItem,
+  type SiteInventoryReport,
   type SiteLogsResponse
 } from '../api/sites';
 import { parseSiteConfigSummary } from '../utils/siteConfig';
@@ -38,8 +44,19 @@ import { batchApplyCert, fetchCertBundle, runCertAction, type ManagedCert } from
 
 const store = useSitesStore();
 const ui = useUiStore();
+const route = useRoute();
+const router = useRouter();
 
-const tab = ref<'sites' | 'certs' | 'dns' | 'templates' | 'runtimes'>('sites');
+type SiteTab = 'sites' | 'certs' | 'dns' | 'templates' | 'runtimes' | 'logs';
+const SITE_TABS: SiteTab[] = ['sites', 'certs', 'dns', 'templates', 'runtimes', 'logs'];
+function initialSiteTab(): SiteTab {
+  const requested = String(route.query.tab ?? 'sites');
+  return (SITE_TABS as string[]).includes(requested) ? requested as SiteTab : 'sites';
+}
+const tab = ref<SiteTab>(initialSiteTab());
+watch(() => route.query.tab, (next) => {
+  if (typeof next === 'string' && (SITE_TABS as string[]).includes(next)) tab.value = next as SiteTab;
+});
 const siteView = ref<'business' | 'global'>('business');
 const query = ref('');
 const statusFilter = ref<'all' | 'enabled' | 'disabled'>('all');
@@ -134,6 +151,12 @@ const pagesStatus = ref<DefaultPagesStatus | null>(null);
 const pagesIndex = ref('');
 const pagesNotFound = ref('');
 
+const inventoryOpen = ref(false);
+const inventoryLoading = ref(false);
+const inventorySaving = ref(false);
+const inventoryReport = ref<SiteInventoryReport | null>(null);
+const inventorySelected = ref<Set<string>>(new Set());
+
 const currentRows = computed<SiteInfo[]>(() => siteView.value === 'business' ? store.sites : store.globals);
 const typeOptions = computed(() => [...new Set(currentRows.value.map((row) => row.type))]);
 const configSummary = computed(() => parseSiteConfigSummary(configContent.value));
@@ -163,11 +186,12 @@ const defaultSiteOptions = computed(() => {
   return [...files].sort();
 });
 
-function switchTab(next: 'sites' | 'certs' | 'dns' | 'templates' | 'runtimes'): void {
+function switchTab(next: SiteTab): void {
   tab.value = next;
   selected.value.clear();
   typeFilter.value = 'all';
   groupFilter.value = 'all';
+  if (route.query.tab !== next) void router.replace({ query: { ...route.query, tab: next } });
 }
 
 function switchSiteView(next: 'business' | 'global'): void {
@@ -309,6 +333,81 @@ function toggleAll(): void {
 
 async function refresh(): Promise<void> {
   await store.load({ soft: true, refresh: true });
+}
+
+const inventoryEligible = computed<SiteInventoryItem[]>(() =>
+  (inventoryReport.value?.items ?? []).filter((item) => !item.registered && !item.global && item.enabled)
+);
+const inventoryAllSelected = computed(() =>
+  inventoryEligible.value.length > 0 && inventoryEligible.value.every((item) => inventorySelected.value.has(item.file))
+);
+
+function inventoryStatusLabel(status: SiteInventoryItem['status']): string {
+  if (status === 'registered') return '已登记';
+  if (status === 'external') return '未登记';
+  if (status === 'disabled') return '已停用';
+  if (status === 'global') return '全局配置';
+  return '待确认';
+}
+
+async function loadInventory(): Promise<void> {
+  inventoryLoading.value = true;
+  try {
+    inventoryReport.value = await fetchSiteInventory(true);
+    inventorySelected.value = new Set(
+      inventoryReport.value.items
+        .filter((item) => !item.registered && !item.global && item.enabled)
+        .map((item) => item.file)
+    );
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '接管扫描失败', 'bad');
+  } finally {
+    inventoryLoading.value = false;
+  }
+}
+
+function openInventory(): void {
+  inventoryOpen.value = true;
+  void loadInventory();
+}
+
+function toggleInventorySelected(file: string): void {
+  const next = new Set(inventorySelected.value);
+  if (next.has(file)) next.delete(file);
+  else next.add(file);
+  inventorySelected.value = next;
+}
+
+function toggleAllInventory(): void {
+  if (inventoryAllSelected.value) inventorySelected.value.clear();
+  else inventorySelected.value = new Set(inventoryEligible.value.map((item) => item.file));
+}
+
+async function submitInventory(): Promise<void> {
+  const files = [...inventorySelected.value];
+  if (!files.length) {
+    ui.toast('请先选择要登记的站点', 'bad');
+    return;
+  }
+  const ok = await ui.confirmAction({
+    title: `确认登记 ${files.length} 个现有站点？`,
+    detail: '只在 fnbox 数据目录写入扫描登记，不修改站点配置、不重载引擎；重复域名和无法解析项会继续保留提示。',
+    tone: 'warn',
+    confirmLabel: '确认登记'
+  });
+  if (!ok) return;
+  inventorySaving.value = true;
+  try {
+    const result = await importSiteInventory(files);
+    inventoryReport.value = result.report;
+    inventorySelected.value.clear();
+    ui.toast(`已登记 ${result.imported.length} 个站点`, 'ok');
+    await store.load({ soft: true, refresh: true });
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '站点登记失败', 'bad');
+  } finally {
+    inventorySaving.value = false;
+  }
 }
 
 async function installEngine(): Promise<void> {
@@ -1097,6 +1196,7 @@ onMounted(() => void store.load());
       <button type="button" :class="{ active: tab === 'dns' }" @click="switchTab('dns')">DNS 管理</button>
       <button type="button" :class="{ active: tab === 'templates' }" @click="switchTab('templates')">模板</button>
       <button type="button" :class="{ active: tab === 'runtimes' }" @click="switchTab('runtimes')">运行环境</button>
+      <button type="button" :class="{ active: tab === 'logs' }" @click="switchTab('logs')">网站日志</button>
     </nav>
 
     <div v-if="tab === 'sites' && store.error" class="card error-card">
@@ -1109,6 +1209,7 @@ onMounted(() => void store.load());
     <SiteDnsTab v-else-if="tab === 'dns'" />
     <SiteExtrasTab v-else-if="tab === 'templates'" initial-subtab="templates" @apply-template="applyTemplate" />
     <SiteExtrasTab v-else-if="tab === 'runtimes'" initial-subtab="runtimes" @apply-template="applyTemplate" />
+    <SiteLogsTab v-else-if="tab === 'logs'" :sites="store.sites" />
     <template v-else-if="tab === 'sites' && !store.error">
       <div v-if="!store.snapshot?.container" class="card engine-card">
         <div>
@@ -1146,6 +1247,7 @@ onMounted(() => void store.load());
           <option value="all">全部分组</option>
           <option v-for="name in allGroups" :key="name" :value="name">{{ name }}</option>
         </select>
+        <button class="btn" @click="openInventory">接管扫描</button>
         <button class="btn" @click="openGroups">分组</button>
         <button class="btn" @click="openDefaultSite">默认站点</button>
         <button class="btn" @click="openDefaultPages">默认页面</button>
@@ -1234,6 +1336,55 @@ onMounted(() => void store.load());
       @close="configOpen = false"
       @saved="onSiteSaved"
     />
+
+    <Modal :open="inventoryOpen" title="接管现有站点扫描" width="960px" @close="inventoryOpen = false">
+      <div v-if="inventoryLoading" class="muted">正在读取容器内站点配置…</div>
+      <template v-else-if="inventoryReport">
+        <div class="stat-grid" style="grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 12px;">
+          <div class="stat-tile"><span>配置总数</span><b>{{ inventoryReport.total }}</b></div>
+          <div class="stat-tile"><span>已登记</span><b class="ok">{{ inventoryReport.registered }}</b></div>
+          <div class="stat-tile"><span>未登记</span><b class="warn">{{ inventoryReport.external }}</b></div>
+          <div class="stat-tile"><span>重复域名</span><b :class="inventoryReport.conflicts ? 'bad' : 'ok'">{{ inventoryReport.conflicts }}</b></div>
+          <div class="stat-tile"><span>待确认</span><b>{{ inventoryReport.unparsed }}</b></div>
+        </div>
+        <p class="help-text">扫描只读取配置并在 fnbox 内写入登记记录，不覆盖原配置、不重载引擎；重复 server_name 会保留冲突提示，需人工确认后再处理。</p>
+        <div v-if="inventoryReport.conflictGroups.length" class="card error-card" style="margin: 10px 0;">
+          <b>检测到 {{ inventoryReport.conflicts }} 组重复域名</b>
+          <p v-for="group in inventoryReport.conflictGroups" :key="group.domain">{{ group.domain }}：{{ group.files.join('、') }}</p>
+        </div>
+        <div class="table-scroll" style="max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 12px;">
+          <table class="site-table">
+            <thead>
+              <tr>
+                <th class="check-col"><input type="checkbox" :checked="inventoryAllSelected" @change="toggleAllInventory" aria-label="全选可登记站点" /></th>
+                <th>域名 / 配置文件</th>
+                <th>类型</th>
+                <th>上游 / 目录</th>
+                <th>登记状态</th>
+                <th>冲突</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in inventoryReport.items" :key="item.file">
+                <td><input type="checkbox" :checked="inventorySelected.has(item.file)" :disabled="item.registered || item.global || !item.enabled" @change="toggleInventorySelected(item.file)" /></td>
+                <td>
+                  <div class="site-domain">{{ item.domain }}</div>
+                  <div class="site-file">{{ item.file }}</div>
+                </td>
+                <td>{{ item.type }}</td>
+                <td class="path-cell" :title="item.target">{{ item.target || '—' }}</td>
+                <td><span class="state-pill" :class="item.registered ? 'ok' : item.conflict ? 'bad' : 'warn'">{{ inventoryStatusLabel(item.status) }}</span></td>
+                <td><span v-if="item.conflict" class="state-pill bad">{{ item.conflictDomains.join('、') }}</span><span v-else class="muted">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="modal-actions">
+          <button class="btn ghost" @click="inventoryOpen = false">关闭</button>
+          <button class="btn primary" :disabled="inventorySaving || !inventorySelected.size" @click="submitInventory">{{ inventorySaving ? '登记中…' : `登记选中（${inventorySelected.size}）` }}</button>
+        </div>
+      </template>
+    </Modal>
 
     <Modal :open="metaOpen" title="站点分组与备注" width="480px" @close="metaOpen = false">
       <label class="form-field"><span>分组</span><input v-model="metaGroup" placeholder="例如 媒体、办公、测试" /></label>
