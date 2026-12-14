@@ -49,6 +49,71 @@ export const AI_NAV_ITEMS: AiNavItem[] = [
   },
 ];
 
+export interface NavGroupMeta {
+  description: string;
+  iconPath: string;
+}
+
+// 普通侧边栏分组的统一视觉元数据；AI 组使用专属工作台卡片。
+export const NAV_GROUP_META: Record<string, NavGroupMeta> = {
+  总览: {
+    description: '状态、告警与体检',
+    iconPath: 'M3 11l9-8 9 8 M5 10v10h14V10 M9 20v-6h6v6',
+  },
+  应用: {
+    description: '应用商店与部署',
+    iconPath: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  },
+  运行: {
+    description: '容器、站点与任务',
+    iconPath: 'M4 5h16v14H4z M9 9l5 3-5 3z',
+  },
+  媒体与文件: {
+    description: '媒体库、文件与共享',
+    iconPath: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8 M8 16h5',
+  },
+  基础设施: {
+    description: '网络、存储与监控',
+    iconPath: 'M4 6h16v5H4z M4 13h16v5H4z M7 8.5h.01 M7 15.5h.01',
+  },
+  安全: {
+    description: '防护、权限与令牌',
+    iconPath: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z M9 12l2 2 4-4',
+  },
+  系统与设置: {
+    description: '终端、凭据与外观',
+    iconPath: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  },
+};
+
+// 普通导航项图标；AI 入口使用 AI_NAV_ITEMS 中的专属图标。
+export const NAV_ICON_PATHS: Record<string, string> = {
+  dashboard: 'M3 11l9-8 9 8 M5 10v10h14V10 M9 20v-6h6v6',
+  alerts: 'M12 3l9 16H3z M12 10v4 M12 17h.01',
+  guide: 'M5 4h14v16H5z M8 9h8 M8 13h5 M8 17h6',
+  appstore: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  docker: 'M3 10h18v9H3z M7 10V7h4v3 M11 10V5h4v5 M15 10V8h3v2 M7 14h.01 M11 14h.01 M15 14h.01',
+  databases: 'M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
+  sites: 'M3 5h18v14H3z M3 9h18 M8 5v4 M12 13h5 M12 16h3',
+  tasks: 'M5 4h14v16H5z M8 9h8 M8 13h8 M8 17h5',
+  medialib: 'M4 5h16v14H4z M9 9l5 3-5 3z',
+  files: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8 M8 16h5',
+  storage: 'M4 5h16v5H4z M4 14h16v5H4z M7 7.5h.01 M7 16.5h.01',
+  shares: 'M8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M16 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M8 12l8-3 M8 12l8 3',
+  network: 'M4 12a8 8 0 0 1 16 0 M7 12a5 5 0 0 1 10 0 M10 12a2 2 0 0 1 4 0 M12 14v6 M9 20h6',
+  monitor: 'M3 4h18v12H3z M8 20h8 M12 16v4 M7 14l3-4 3 2 4-5',
+  map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14',
+  logs: 'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4',
+  users: 'M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20c.7-3.5 3-5 5-5s4.3 1.5 5 5 M14 15c2.5 0 5 1.5 6 5',
+  guard: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z M9 12l2 2 4-4',
+  firewall: 'M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-5 .5 1.5 1.5 2.5 3 3 0-3-1-5 0-8z',
+  access: 'M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z M10 12l2 2 4-4',
+  terminal: 'M4 5h16v14H4z M7 9l3 3-3 3 M13 15h4',
+  hardware: 'M9 3h6v6H9z M5 13h14v8H5z M9 9v4 M15 9v4 M9 17h.01 M15 17h.01',
+  credentials: 'M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z M12 15v3',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+};
+
 // 后端 /api/v1/pages/:id 已提供区块数据，这些页面由统一原生渲染器承接。
 export const DYNAMIC_PAGES: DynamicNavPage[] = [
   { id: 'assistant', title: '对话助手', group: 'AI' },

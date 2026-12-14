@@ -6,7 +6,7 @@ import { useThemeStore, THEME_PRESETS } from '../../stores/theme';
 import { useUiStore } from '../../stores/ui';
 import { useNotificationsStore } from '../../stores/notifications';
 import CommandPalette from './CommandPalette.vue';
-import { AI_NAV_ITEMS, SIDEBAR_HIDDEN_IDS } from '../../config/navigation';
+import { AI_NAV_ITEMS, NAV_GROUP_META, NAV_ICON_PATHS, SIDEBAR_HIDDEN_IDS } from '../../config/navigation';
 
 const route = useRoute();
 const router = useRouter();
@@ -56,6 +56,12 @@ const aiNavItems = computed(() => {
   const available = new Set(aiGroup.pages.map((page) => page.id));
   return AI_NAV_ITEMS.filter((item) => available.has(item.id));
 });
+function groupMeta(name: string) {
+  return NAV_GROUP_META[name] ?? { description: '', iconPath: '' };
+}
+function navIcon(id: string): string {
+  return NAV_ICON_PATHS[id] ?? '';
+}
 const title = computed(() => String(route.meta.title ?? 'fnbox'));
 const group = computed(() => String(route.meta.group ?? '总览'));
 const activePath = computed(() => route.path);
@@ -136,8 +142,16 @@ function notificationLevelLabel(level: string): string {
           </template>
           <template v-else>
             <div class="nav-group-head">
-              <b>{{ item.name }}</b>
-              <small>{{ item.pages.length }}</small>
+              <span class="nav-group-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path :d="groupMeta(item.name).iconPath" />
+                </svg>
+              </span>
+              <span class="nav-group-text">
+                <b>{{ item.name }}</b>
+                <small>{{ groupMeta(item.name).description }}</small>
+              </span>
+              <span class="nav-group-count">{{ item.pages.length }}</span>
             </div>
             <button
               v-for="page in item.pages"
@@ -147,8 +161,13 @@ function notificationLevelLabel(level: string): string {
               :class="{ active: activePageId === page.id }"
               @click="go(`/${page.id}`)"
             >
-              <span class="nav-dot"></span>
-              <span>{{ page.title }}</span>
+              <span class="nav-icon" aria-hidden="true">
+                <svg v-if="navIcon(page.id)" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path :d="navIcon(page.id)" />
+                </svg>
+                <span v-else class="nav-dot"></span>
+              </span>
+              <span class="nav-label">{{ page.title }}</span>
             </button>
           </template>
         </section>

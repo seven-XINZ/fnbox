@@ -51,6 +51,27 @@ test('AI 工作台导航重新设计为突出主入口与二级能力', () => {
   assert.match(mainCssSource, /\.mobilebar[\s\S]*?repeat\(6,\s*1fr\)/);
 });
 
+test('普通导航分组统一图标、描述和卡片样式', () => {
+  const iconStart = navigationSource.indexOf('export const NAV_ICON_PATHS');
+  const iconEnd = navigationSource.indexOf('// 后端 /api/v1/pages', iconStart);
+  assert.ok(iconStart >= 0 && iconEnd > iconStart, '缺少 NAV_ICON_PATHS');
+  const iconBlock = navigationSource.slice(iconStart, iconEnd);
+  const aiIds = new Set(['assistant', 'insight', 'reports', 'automate', 'governance']);
+  const visibleNormalIds = navIds.filter((id) => !hiddenIds.includes(id) && !aiIds.has(id));
+  assert.equal(visibleNormalIds.length, 24);
+  for (const id of visibleNormalIds) {
+    assert.match(iconBlock, new RegExp(`^\\s*${id}:\\s*'`, 'm'), `普通导航缺少图标：${id}`);
+  }
+  assert.match(appShellSource, /NAV_GROUP_META/);
+  assert.match(appShellSource, /nav-group-icon/);
+  assert.match(appShellSource, /nav-group-text/);
+  assert.match(appShellSource, /nav-group-count/);
+  assert.match(appShellSource, /nav-icon/);
+  assert.match(appShellSource, /nav-label/);
+  assert.match(mainCssSource, /\.nav-group\s*\{[\s\S]*?border-radius:\s*16px/);
+  assert.match(mainCssSource, /\[data-sidebar="icon"\][\s\S]*?\.nav-label/);
+});
+
 test('AppShell 只渲染可见分组，命令面板继续搜索全部页面', () => {
   assert.match(appShellSource, /import \{[^}]*SIDEBAR_HIDDEN_IDS[^}]*\} from '\.\.\/\.\.\/config\/navigation'/);
   assert.match(appShellSource, /const visibleGroups = computed/);
