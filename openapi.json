@@ -12257,6 +12257,94 @@
         }
       }
     },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "notifications.list",
+        "summary": "通知列表与未读数",
+        "tags": ["notifications"],
+        "security": [{ "gateway": [] }],
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object" } } } } } }
+        }
+      },
+      "post": {
+        "operationId": "notifications.create",
+        "summary": "创建面板通知",
+        "tags": ["notifications"],
+        "security": [{ "gateway": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["title"], "properties": {
+            "title": { "type": "string", "maxLength": 160 },
+            "body": { "type": "string", "maxLength": 1000 },
+            "level": { "type": "string", "enum": ["info", "success", "warn", "bad"] },
+            "source": { "type": "string", "maxLength": 80 },
+            "ref": { "type": "string", "maxLength": 160 },
+            "data": { "type": "object" }
+          } } } }
+        },
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object" } } } } } }
+        }
+      }
+    },
+    "/api/v1/notifications/read": {
+      "post": {
+        "operationId": "notifications.markRead",
+        "summary": "单条或全部通知已读",
+        "tags": ["notifications"],
+        "security": [{ "gateway": [] }],
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "id": { "type": "string" } } } } }
+        },
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object" } } } } } }
+        }
+      }
+    },
+    "/api/v1/notifications/{id}": {
+      "delete": {
+        "operationId": "notifications.delete",
+        "summary": "删除通知",
+        "tags": ["notifications"],
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object" } } } } } }
+        }
+      }
+    },
+    "/api/v1/ai/plan-draft": {
+      "post": {
+        "operationId": "ai.planDraft",
+        "summary": "生成 AI 执行计划草案",
+        "tags": ["ai"],
+        "security": [{ "gateway": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["question"], "properties": { "question": { "type": "string", "minLength": 1, "maxLength": 2000 } } } } }
+        },
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object" } } } } } }
+        }
+      }
+    },
+    "/api/v1/plans/{id}/verify": {
+      "get": {
+        "operationId": "plans.verify",
+        "summary": "只读核验已执行计划",
+        "tags": ["plans"],
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object" } } } } } }
+        }
+      }
+    },
     "/api/v1/ai/tools": {
       "get": {
         "operationId": "ai.tools",

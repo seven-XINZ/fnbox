@@ -282,6 +282,14 @@ test('AI 只读工具闭环：注册表、模型工具循环、SSE 时间线与�
 });
 
 test('AI 执行预演：草案生成、计划确认、执行与审计入口契约', () => {
+  const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
+  for (const [path, method] of [
+    ['/api/v1/ai/plan-draft', 'post'],
+    ['/api/v1/plans/{id}/verify', 'get'],
+  ]) {
+    assert.ok(spec.paths[path], `缺少 OpenAPI 路径 ${path}`);
+    assert.ok(spec.paths[path][method], `缺少 ${method} ${path}`);
+  }
   const draft = fs.readFileSync('src/ai/plan-draft.ts', 'utf8');
   for (const token of ['generateAiPlanDrafts', 'docker.container.restart', 'backup.create', 'guard.add', 'requiresConfirm', 'blockedByExperimental']) {
     assert.ok(draft.includes(token), `AI 计划草案缺少 ${token}`);
@@ -308,6 +316,16 @@ test('通知中心：面板通知、WebSocket 推送、已读删除与顶栏入�
   }
   const hub = fs.readFileSync('src/core/ws-hub.ts', 'utf8');
   assert.ok(hub.includes('registerWsClient') && hub.includes('broadcastWs'));
+
+  const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
+  for (const [path, methods] of [
+    ['/api/v1/notifications', ['get', 'post']],
+    ['/api/v1/notifications/read', ['post']],
+    ['/api/v1/notifications/{id}', ['delete']],
+  ]) {
+    assert.ok(spec.paths[path], `缺少 OpenAPI 路径 ${path}`);
+    for (const method of methods) assert.ok(spec.paths[path][method], `缺少 ${method} ${path}`);
+  }
 
   const server = fs.readFileSync('src/server.ts', 'utf8');
   for (const token of [
