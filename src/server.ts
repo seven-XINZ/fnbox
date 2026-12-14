@@ -12,6 +12,7 @@ import { startCollector, summary, recent } from './core/metrics.js';
 import { getPage, getDashboardLive, PAGE_DEFS, PAGE_GROUPS } from './domain/pages.js';
 import { runChecks } from './domain/checks.js';
 import { createPlan, applyPlan, getPlan, listPlans, planKinds } from './domain/plans.js';
+import { verifyAppliedPlan } from './domain/plan-verification.js';
 import { t1 } from './adapters/t1.js';
 import { disk as t2Disk, memory as t2Memory, load as t2Load, uptime as t2Uptime, temp as t2Temp, net as t2Net, processes as t2Processes, blockDevices as t2BlockDevices, listeningPorts as t2ListeningPorts, routes as t2Routes, dns as t2Dns, cpu as t2Cpu } from './adapters/t2.js';
 import { docker, execContainer } from './adapters/t3.js';
@@ -824,6 +825,12 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     const planInput: { kind: string; target: string; params: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean } = { kind: String(b.kind ?? ''), target: String(b.target ?? ''), params: (b.params ?? {}) as Record<string, unknown>, actor: p.username, mobile };
     const idem = String(req.headers['idempotency-key'] ?? ''); if (idem) planInput.idempotencyKey = idem;
     ok(res, await createPlan(planInput));
+    return;
+  }
+  if (/^\/api\/v1\/plans\/[^/]+\/verify$/.test(pathname) && method === 'GET') {
+    requireAdmin(p);
+    const id = decodeURIComponent(pathname.split('/')[4] ?? '');
+    ok(res, await verifyAppliedPlan(id));
     return;
   }
   const pm = pathname.match(/^\/api\/v1\/plans\/([^/]+)(?:\/(apply))?$/);

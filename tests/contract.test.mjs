@@ -287,14 +287,18 @@ test('AI 执行预演：草案生成、计划确认、执行与审计入口契�
     assert.ok(draft.includes(token), `AI 计划草案缺少 ${token}`);
   }
   const server = fs.readFileSync('src/server.ts', 'utf8');
-  for (const token of ['/api/v1/ai/plan-draft', 'generateAiPlanDrafts({', "audit(p.username, 'ai.plan-draft'"]) {
-    assert.ok(server.includes(token), `服务端缺少 AI 计划草案路由 ${token}`);
+  for (const token of ['/api/v1/ai/plan-draft', 'generateAiPlanDrafts({', "audit(p.username, 'ai.plan-draft'", '/verify$', 'verifyAppliedPlan(id)']) {
+    assert.ok(server.includes(token), `服务端缺少 AI 计划草案/核验路由 ${token}`);
   }
   const panel = fs.readFileSync('web/src/pages/AiAssistantPanel.vue', 'utf8');
-  for (const token of ['/api/v1/ai/plan-draft', '/api/v1/ai/tools', '/api/v1/ai/sessions', '/api/v1/settings', 'generatePlanDraft', 'applyPlanDraft', 'planDrafts', 'confirmAction', '/api/v1/plans/${encodeURIComponent(plan.id)}/apply']) {
+  for (const token of ['/api/v1/ai/plan-draft', '/api/v1/ai/tools', '/api/v1/ai/sessions', '/api/v1/settings', 'generatePlanDraft', 'applyPlanDraft', 'planDrafts', 'confirmAction', '/api/v1/plans/${encodeURIComponent(plan.id)}/apply', 'verifyPlan', 'verification.checks']) {
     assert.ok(panel.includes(token), `AI 面板缺少执行预演闭环 ${token}`);
   }
   assert.ok(!panel.includes("api<AiTool[]>('/ai/tools')"), 'AI 面板工具目录必须使用 /api/v1 前缀');
+  const aiApi = fs.readFileSync('web/src/api/ai.ts', 'utf8');
+  for (const token of ['verifyAppliedPlan', '/api/v1/plans/${encodeURIComponent(planId)}/verify']) {
+    assert.ok(aiApi.includes(token), `前端缺少 AI 计划核验 API 封装 ${token}`);
+  }
 });
 
 test('通知中心：面板通知、WebSocket 推送、已读删除与顶栏入口进入契约', () => {

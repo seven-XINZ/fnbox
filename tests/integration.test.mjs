@@ -184,6 +184,39 @@ test('AI 计划草案只生成预演，不创建或执行计划', async () => {
   });
   assert.equal(forbidden.r.status, 403);
 });
+test('AI 计划执行后只读核验备份结果', async () => {
+  const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
+  const draftResponse = await req('/api/v1/ai/plan-draft', {
+    method: 'POST',
+    body: JSON.stringify({ question: '现在创建一个配置备份' }),
+  }, csrf);
+  const draft = draftResponse.j.data.drafts[0];
+  assert.equal(draft.kind, 'backup.create');
+
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: draft.kind, target: draft.target, params: draft.params }),
+  }, csrf);
+  assert.equal(created.j.ok, true, JSON.stringify(created.j));
+  const plan = created.j.data;
+  const applied = await req(`/api/v1/plans/${plan.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: plan.resourceVersion, confirm: 'YES' }),
+  }, csrf);
+  assert.equal(applied.j.data.state, 'applied', JSON.stringify(applied.j));
+
+  const verified = await req(`/api/v1/plans/${plan.id}/verify`);
+  assert.equal(verified.r.status, 200, JSON.stringify(verified.j));
+  assert.equal(verified.j.data.ok, true, JSON.stringify(verified.j.data));
+  assert.ok(verified.j.data.checks.some((check) => check.name.includes('备份记录') && check.ok));
+
+  const pending = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } }),
+  }, csrf);
+  const pendingVerify = await req(`/api/v1/plans/${pending.j.data.id}/verify`);
+  assert.equal(pendingVerify.r.status, 412);
+});
 test('通知中心 REST 与 WebSocket 实时推送', async () => {
   const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
   const before = await req('/api/v1/notifications?limit=200');

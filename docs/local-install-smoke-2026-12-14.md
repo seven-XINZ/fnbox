@@ -22,7 +22,7 @@ npm test
 
 - `npm ci`：成功，安装 118 个包。
 - `npm run build`：成功，服务端 TypeScript 与前端 Vite 产物均生成。
-- `npm test`：**210/210 通过**，0 失败、0 跳过。
+- `npm test`：首轮 **210/210 通过**；新增 AI 执行后核验闭环后复跑 **211/211 通过**，0 失败、0 跳过。
 
 ## 3. 本地服务启动
 
@@ -65,6 +65,7 @@ curl http://127.0.0.1:18621/app/fnbox/api/health
 11. 计划执行后自动生成面板通知。
 12. 通知创建、全部已读、删除 REST 链路通过。
 13. WebSocket `/app/fnbox/ws` 收到新通知推送。
+14. `GET /api/v1/plans/:id/verify`：对已 applied 的备份计划执行只读核验，返回计划状态、备份记录和快照目录检查；对 planned 计划返回 412 前置条件错误。
 
 ## 5. 浏览器 UI 冒烟
 
@@ -82,14 +83,19 @@ http://127.0.0.1:18621/app/fnbox/#/assistant
 4. 页面展示 `backup.create · new` 草案、执行影响、回滚说明和置信度。
 5. 点击“创建计划并执行”，在全局确认框中点击“确认执行”。
 6. 页面出现“AI 计划已执行：applied”提示，草案卡片消失。
+7. 页面自动展开“执行后核验”卡片，显示“核验通过”、计划 ID、计划执行状态和备份记录/快照目录检查。
 
-截图：`docs/assets/local-ai-plan-applied-2026-12-14.png`。
+截图：
+
+- 执行成功提示与工具目录：`docs/assets/local-ai-plan-applied-2026-12-14.png`
+- 执行后核验卡片：`docs/assets/local-ai-plan-verified-2026-12-14.png`
 
 ## 6. 本轮本地测试发现并修复的问题
 
 1. `/api/v1/ai/tools` 原先返回旧的 6 条静态元数据，和实际 8 个只读工具注册表不一致；已改为从 `src/ai/tool-registry.ts` 的实际注册表生成目录。
 2. AI 助手面板的 `loadAll()` 误用 `/ai/tools`、`/ai/sessions`、`/settings` 路径，缺少 `/api/v1` 前缀，导致页面提示“AI 状态加载失败”；已修正为 `/api/v1/ai/tools`、`/api/v1/ai/sessions`、`/api/v1/settings`。
 3. 补充集成测试与契约测试，防止工具目录和 AI 面板 API 前缀回退。
+4. 新增 AI 计划执行后只读核验：`GET /api/v1/plans/:id/verify` 会复查备份记录与快照目录、Docker 容器状态、告警状态、防护名单、任务记录、任务运行结果和设置项；AI 面板在 apply 成功后自动调用并展示逐项检查，核验本身不触发写操作。
 
 ## 7. 边界说明
 

@@ -1,0 +1,189 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { AppError } from '../core/errors.js';
+import { dataPath, readJson } from '../core/store.js';
+import { docker } from '../adapters/t3.js';
+import { getPlan } from './plans.js';
+import { listBackups } from './backups.js';
+import { listTasks } from './tasks-store.js';
+
+export interface PlanVerificationCheck {
+  name: string;
+  ok: boolean;
+  detail: string;
+  expected?: unknown;
+  actual?: unknown;
+}
+
+export interface PlanVerification {
+  planId: string;
+  state: string;
+  verifiedAt: string;
+  ok: boolean;
+  summary: string;
+  checks: PlanVerificationCheck[];
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+function makeCheck(name: string, ok: boolean, detail: string, expected?: unknown, actual?: unknown): PlanVerificationCheck {
+  return { name, ok, detail, expected, actual };
+}
+
+function readJsonArray(file: string): Array<Record<string, unknown>> {
+  return readJson<Array<Record<string, unknown>>>(file, []);
+}
+
+function countBackupFiles(dir: string): number {
+  let count = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) count += countBackupFiles(fullPath);
+    else if (/\.(json|jsonl)$/.test(entry.name)) count += 1;
+  }
+  return count;
+}
+
+async function verifyDockerPlan(kind: string, target: string): Promise<PlanVerificationCheck[]> {
+  const expectedStatus = kind === 'docker.container.start' || kind === 'docker.container.restart'
+    ? 'running'
+    : kind === 'docker.container.stop' ? 'exited' : '';
+  try {
+    const info = await docker.inspect(target);
+    const state = asRecord(info.State);
+    const status = String(state?.Status ?? '');
+    if (!expectedStatus) {
+      return [makeCheck('Docker 容器状态', Boolean(status), `容器 ${target} 当前状态：${status || '未知'}`, undefined, status)];
+    }
+    return [makeCheck(
+      'Docker 容器状态',
+      status === expectedStatus,
+      `容器 ${target} 期望 ${expectedStatus}，实际 ${status || '未知'}`,
+      expectedStatus,
+      status
+    )];
+  } catch (error) {
+    return [makeCheck('Docker 容器状态', false, error instanceof Error ? error.message : 'Docker 状态读取失败', expectedStatus, 'unavailable')];
+  }
+}
+
+export async function verifyAppliedPlan(planId: string): Promise<PlanVerification> {
+  const plan = getPlan(planId);
+  if (plan.state !== 'applied') {
+    throw new AppError('FNBOX_PRECONDITION', '只有已执行计划可以核验', `当前计划状态为 ${plan.state}`);
+  }
+
+  const checks: PlanVerificationCheck[] = [
+    makeCheck('计划执行状态', true, `计划 ${plan.id} 已进入 applied 状态`, 'applied', plan.state),
+  ];
+  const result = asRecord(plan.result);
+
+  if (plan.kind === 'backup.create') {
+    const backupId = String(result?.id ?? plan.params.backupId ?? '');
+    const record = listBackups().find((item) => item.id === backupId);
+    if (!record) {
+      checks.push(makeCheck('备份记录', false, `未找到备份记录 ${backupId}`, 'backup record', 'missing'));
+    } else {
+      let fileCount = 0;
+      let directoryOk = false;
+      try {
+        directoryOk = fs.existsSync(record.path) && fs.statSync(record.path).isDirectory();
+        if (directoryOk) fileCount = countBackupFiles(record.path);
+      } catch {
+        directoryOk = false;
+      }
+      const ok = record.status === 'success' && record.files > 0 && directoryOk && fileCount > 0;
+      checks.push(makeCheck(
+        '备份记录与快照目录',
+        ok,
+        `备份 ${record.id} 状态 ${record.status}，记录 ${record.files} 个文件，目录可读文件 ${fileCount} 个`,
+        'success + non-empty snapshot',
+        { status: record.status, files: record.files, directoryOk, fileCount }
+      ));
+    }
+  } else if (plan.kind.startsWith('docker.container.')) {
+    checks.push(...await verifyDockerPlan(plan.kind, plan.target));
+  } else if (plan.kind === 'docker.prune') {
+    const reclaimed = result?.SpaceReclaimed ?? result?.spaceReclaimed;
+    checks.push(makeCheck(
+      'Docker 清理结果',
+      Boolean(result),
+      result ? `Docker 已返回清理结果${reclaimed === undefined ? '' : `，回收空间 ${String(reclaimed)}`}` : 'Docker 未返回清理结果',
+      'result object',
+      result ?? null
+    ));
+  } else if (plan.kind === 'alerts.ack' || plan.kind === 'alerts.close') {
+    const expectedStatus = plan.kind === 'alerts.ack' ? 'ack' : 'closed';
+    const alert = readJsonArray(dataPath('alerts.json')).find((item) => String(item.id) === plan.target);
+    const actualStatus = alert ? String(alert.status ?? '') : '';
+    checks.push(makeCheck(
+      '告警状态',
+      actualStatus === expectedStatus,
+      `告警 ${plan.target} 期望 ${expectedStatus}，实际 ${actualStatus || '不存在'}`,
+      expectedStatus,
+      actualStatus || 'missing'
+    ));
+  } else if (plan.kind === 'guard.add' || plan.kind === 'guard.remove') {
+    const entries = readJsonArray(dataPath('guard.json'));
+    const found = entries.some((item) => String(item.value) === plan.target);
+    const expectedPresent = plan.kind === 'guard.add';
+    checks.push(makeCheck(
+      '防护名单',
+      found === expectedPresent,
+      `防护值 ${plan.target} 期望${expectedPresent ? '存在' : '不存在'}，实际${found ? '存在' : '不存在'}`,
+      expectedPresent ? 'present' : 'absent',
+      found ? 'present' : 'absent'
+    ));
+  } else if (plan.kind === 'task.create' || plan.kind === 'task.update' || plan.kind === 'task.delete') {
+    const taskId = String(result?.id ?? plan.target);
+    const task = listTasks().find((item) => item.id === taskId);
+    const expectedPresent = plan.kind !== 'task.delete';
+    checks.push(makeCheck(
+      '计划任务记录',
+      Boolean(task) === expectedPresent,
+      `任务 ${taskId} 期望${expectedPresent ? '存在' : '已删除'}，实际${task ? '存在' : '不存在'}`,
+      expectedPresent ? 'present' : 'absent',
+      task ? 'present' : 'absent'
+    ));
+  } else if (plan.kind === 'task.run') {
+    const status = String(result?.status ?? '');
+    checks.push(makeCheck(
+      '任务运行结果',
+      status === 'success',
+      status ? `任务运行状态为 ${status}` : '任务执行结果缺少 status 字段',
+      'success',
+      status || 'missing'
+    ));
+  } else if (plan.kind === 'settings.update') {
+    const settings = asRecord(result);
+    const keys = ['theme', 'accessMode', 'port'] as const;
+    for (const key of keys) {
+      if (plan.params[key] === undefined) continue;
+      const expected = plan.params[key];
+      const actual = settings?.[key];
+      checks.push(makeCheck(`设置项 ${key}`, actual === expected, `设置 ${key} 期望 ${String(expected)}，实际 ${String(actual ?? '未知')}`, expected, actual));
+    }
+    if (checks.length === 1) {
+      checks.push(makeCheck('设置更新结果', Boolean(settings), '设置更新已返回公开设置快照', 'settings object', settings ?? null));
+    }
+  } else {
+    checks.push(makeCheck('执行结果留痕', result !== undefined && result !== null, result !== undefined && result !== null ? '计划执行结果已写入变更账本' : '该动作无结构化返回值，以计划状态和审计记录为准', 'result recorded', result ?? null));
+  }
+
+  const ok = checks.every((check) => check.ok);
+  const failed = checks.filter((check) => !check.ok);
+  const summary = ok
+    ? `已核验 ${checks.length} 项，执行结果与本机状态一致。`
+    : `${failed.length}/${checks.length} 项核验未通过：${failed.map((check) => check.name).join('、')}`;
+
+  return {
+    planId: plan.id,
+    state: plan.state,
+    verifiedAt: new Date().toISOString(),
+    ok,
+    summary,
+    checks,
+  };
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api/client';
+import { verifyAppliedPlan, type PlanVerification } from '../api/ai';
 import { useSessionStore } from '../stores/session';
 import { useUiStore } from '../stores/ui';
 
@@ -107,6 +108,9 @@ const draftLoading = ref(false);
 const draftError = ref('');
 const planDrafts = ref<AiPlanDraft[]>([]);
 const applyingDraftId = ref('');
+const verification = ref<PlanVerification | null>(null);
+const verifyingPlanId = ref('');
+const verifyError = ref('');
 
 const prompts = [
   '今天有哪些风险需要先处理？',
@@ -189,6 +193,9 @@ function newChat(): void {
   messages.value = [];
   input.value = '';
   error.value = '';
+  verification.value = null;
+  verifyError.value = '';
+  verifyingPlanId.value = '';
 }
 
 function loadSession(item: AiSession): void {
@@ -264,6 +271,8 @@ async function generatePlanDraft(): Promise<void> {
   if (!question || draftLoading.value) return;
   draftLoading.value = true;
   draftError.value = '';
+  verification.value = null;
+  verifyError.value = '';
   try {
     const result = await api<AiPlanDraftResult>('/api/v1/ai/plan-draft', {
       method: 'POST',
@@ -279,6 +288,22 @@ async function generatePlanDraft(): Promise<void> {
   }
 }
 
+async function verifyPlan(planId: string): Promise<void> {
+  if (!planId || verifyingPlanId.value) return;
+  verifyingPlanId.value = planId;
+  verifyError.value = '';
+  try {
+    verification.value = await verifyAppliedPlan(planId);
+    if (verification.value.ok) ui.toast('执行后核验通过', 'ok');
+    else ui.toast('执行后核验存在未通过项', 'warn');
+  } catch (e) {
+    verification.value = null;
+    verifyError.value = e instanceof Error ? e.message : '执行后核验失败';
+  } finally {
+    verifyingPlanId.value = '';
+  }
+}
+
 async function applyPlanDraft(draft: AiPlanDraft): Promise<void> {
   if (applyingDraftId.value) return;
   const risky = draft.requiresConfirm;
@@ -290,6 +315,8 @@ async function applyPlanDraft(draft: AiPlanDraft): Promise<void> {
   });
   if (!confirmed) return;
   applyingDraftId.value = draft.id;
+  verification.value = null;
+  verifyError.value = '';
   try {
     const plan = await api<CreatedPlan>('/api/v1/plans', {
       method: 'POST',
@@ -302,6 +329,7 @@ async function applyPlanDraft(draft: AiPlanDraft): Promise<void> {
     ui.toast(`AI 计划已执行：${applied.state}`, 'ok');
     planDrafts.value = planDrafts.value.filter((item) => item.id !== draft.id);
     await loadAll();
+    await verifyPlan(applied.id);
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : 'AI 计划执行失败', 'bad');
   } finally {
@@ -430,6 +458,42 @@ onMounted(() => void loadAll());
             </div>
           </article>
         </section>
+
+        <section v-if="verifyingPlanId || verification || verifyError" class="verify-panel">
+          <header class="verify-header">
+            <div>
+              <h4>执行后核验</h4>
+              <small>只读复查本机状态、备份记录、容器状态或名单结果；核验不会再次执行写操作。</small>
+            </div>
+            <button
+              v-if="verification"
+              class="btn ghost mini"
+              type="button"
+              :disabled="Boolean(verifyingPlanId)"
+              @click="verifyPlan(verification.planId)"
+            >
+              {{ verifyingPlanId ? '核验中…' : '重新核验' }}
+            </button>
+          </header>
+          <div v-if="verifyingPlanId" class="draft-empty">正在读取执行后的本机证据…</div>
+          <div v-else-if="verifyError" class="draft-empty warn">{{ verifyError }}</div>
+          <template v-else-if="verification">
+            <div class="verify-summary" :class="verification.ok ? 'ok' : 'bad'">
+              <span class="state-pill" :class="verification.ok ? 'ok' : 'bad'">{{ verification.ok ? '核验通过' : '存在异常' }}</span>
+              <b>{{ verification.summary }}</b>
+              <code>{{ verification.planId }}</code>
+            </div>
+            <div class="verify-check-list">
+              <div v-for="check in verification.checks" :key="check.name" class="verify-check-row" :class="check.ok ? 'ok' : 'bad'">
+                <span class="state-pill" :class="check.ok ? 'ok' : 'bad'">{{ check.ok ? '通过' : '未通过' }}</span>
+                <div>
+                  <b>{{ check.name }}</b>
+                  <small>{{ check.detail }}</small>
+                </div>
+              </div>
+            </div>
+          </template>
+        </section>
       </div>
 
       <aside class="ai-side">
@@ -525,6 +589,21 @@ onMounted(() => void loadAll());
 .draft-blocked { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--bad) 10%, var(--panel)); color: var(--bad); font-size: 12px; }
 .draft-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .draft-actions span { color: var(--muted); font-size: 11px; }
+.verify-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); }
+.verify-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.verify-header h4 { margin: 0 0 4px; font-size: 14px; }
+.verify-header small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.verify-summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.verify-summary.ok { border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
+.verify-summary.bad { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.verify-summary b { font-size: 13px; }
+.verify-summary code { margin-left: auto; color: var(--muted); font-size: 11px; word-break: break-all; }
+.verify-check-list { display: grid; gap: 8px; }
+.verify-check-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: start; padding: 9px 10px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.verify-check-row.bad { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.verify-check-row div { display: grid; gap: 3px; min-width: 0; }
+.verify-check-row b { font-size: 12px; }
+.verify-check-row small { color: var(--text-soft); font-size: 12px; line-height: 1.5; }
 .ai-side { display: grid; gap: 14px; }
 .side-card { display: grid; gap: 10px; }
 .side-card .refresh { justify-self: start; }
