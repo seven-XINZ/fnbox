@@ -4,6 +4,7 @@ import Modal from '../components/Modal.vue';
 import CertsPage from './CertsPage.vue';
 import SiteDnsTab from './sites/SiteDnsTab.vue';
 import SiteExtrasTab from './sites/SiteExtrasTab.vue';
+import SiteSettingsPanel from './sites/SiteSettingsPanel.vue';
 import { useSitesStore } from '../stores/sites';
 import { useUiStore } from '../stores/ui';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
@@ -23,8 +24,10 @@ import {
   saveDefaultPages as saveDefaultPagesApi,
   saveSiteAccess,
   setDefaultSite,
+  fetchRuntimes,
   type DefaultPagesStatus,
   type DefaultSiteStatus,
+  type RuntimeInfo,
   type SiteAccessStatus,
   type SiteBackup,
   type SiteInfo,
@@ -45,6 +48,8 @@ const selected = ref<Set<string>>(new Set());
 const pending = ref('');
 
 const configOpen = ref(false);
+const configRow = ref<SiteInfo | null>(null);
+const configInitialTab = ref('basic');
 const configLoading = ref(false);
 const configSaving = ref(false);
 const configFile = ref('');
@@ -70,12 +75,23 @@ const metaRow = ref<SiteInfo | null>(null);
 const metaGroup = ref('');
 const metaNote = ref('');
 
+const groupOpen = ref(false);
+const groupSaving = ref(false);
+const groupName = ref('');
+const groupEditing = ref('');
+const customGroups = ref<string[]>(loadCustomGroups());
+const defaultGroup = ref(loadDefaultGroup());
+
 const menuOpen = ref(false);
 const menuRow = ref<SiteInfo | null>(null);
 
 const createOpen = ref(false);
 const createSaving = ref(false);
-const createType = ref<'proxy' | 'static'>('proxy');
+const createType = ref<'proxy' | 'static' | 'runtime'>('proxy');
+const createRuntimes = ref<RuntimeInfo[]>([]);
+const createRuntimeId = ref('');
+const createRuntimePort = ref('');
+const createRuntimeRoot = ref('/www/sites/runtime');
 const createDomain = ref('');
 const createPort = ref('80');
 const createUpstream = ref('http://127.0.0.1:8096');
@@ -155,6 +171,119 @@ function switchSiteView(next: 'business' | 'global'): void {
   siteView.value = next;
   selected.value.clear();
   typeFilter.value = 'all';
+}
+
+function loadCustomGroups(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('fnbox.site.groups') || '[]');
+    return Array.isArray(parsed) ? parsed.map((item) => String(item)).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadDefaultGroup(): string {
+  try {
+    return localStorage.getItem('fnbox.site.default-group') || '';
+  } catch {
+    return '';
+  }
+}
+
+function persistGroups(): void {
+  localStorage.setItem('fnbox.site.groups', JSON.stringify(customGroups.value));
+  localStorage.setItem('fnbox.site.default-group', defaultGroup.value);
+}
+
+const siteGroups = computed(() => [...new Set(store.sites.map((row) => row.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN')));
+const allGroups = computed(() => [...new Set([...customGroups.value, ...siteGroups.value])].sort((a, b) => a.localeCompare(b, 'zh-CN')));
+
+function groupCount(name: string): number {
+  return store.sites.filter((row) => row.group === name).length;
+}
+
+function openGroups(): void {
+  groupName.value = '';
+  groupEditing.value = '';
+  groupOpen.value = true;
+}
+
+function startRenameGroup(name: string): void {
+  groupEditing.value = name;
+  groupName.value = name;
+}
+
+function cancelRenameGroup(): void {
+  groupEditing.value = '';
+  groupName.value = '';
+}
+
+function createSiteGroup(): void {
+  const name = groupName.value.trim();
+  if (!name) return ui.toast('请输入分组名称', 'bad');
+  if (allGroups.value.includes(name)) return ui.toast('分组已存在', 'bad');
+  customGroups.value = [...customGroups.value, name];
+  if (!defaultGroup.value) defaultGroup.value = name;
+  persistGroups();
+  groupName.value = '';
+  ui.toast('分组已创建，可在新建站点时选择', 'ok');
+}
+
+async function saveRenameGroup(): Promise<void> {
+  const oldName = groupEditing.value;
+  const nextName = groupName.value.trim();
+  if (!oldName || !nextName) return ui.toast('分组名称不能为空', 'bad');
+  if (nextName !== oldName && allGroups.value.includes(nextName)) return ui.toast('目标分组已存在', 'bad');
+  groupSaving.value = true;
+  try {
+    for (const row of store.sites.filter((item) => item.group === oldName)) {
+      await runSiteAction('meta', { file: row.file, group: nextName, note: row.note });
+    }
+    customGroups.value = customGroups.value.map((item) => item === oldName ? nextName : item);
+    if (defaultGroup.value === oldName) defaultGroup.value = nextName;
+    persistGroups();
+    groupEditing.value = '';
+    groupName.value = '';
+    await store.load({ soft: true, refresh: true });
+    ui.toast('分组已重命名', 'ok');
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '分组重命名失败', 'bad');
+  } finally {
+    groupSaving.value = false;
+  }
+}
+
+function setDefaultGroup(name: string): void {
+  defaultGroup.value = name;
+  persistGroups();
+  ui.toast(`新站点将默认归入「${name || '未分组'}」`, 'ok');
+}
+
+async function deleteGroup(name: string): Promise<void> {
+  const count = groupCount(name);
+  const ok = await ui.confirmAction({
+    title: `确认删除分组「${name}」？`,
+    detail: count ? `组内 ${count} 个站点会移动到默认分组；站点配置不会删除。` : '该分组没有站点，删除后不影响现有站点。',
+    tone: 'danger',
+    confirmLabel: '确认删除'
+  });
+  if (!ok) return;
+  groupSaving.value = true;
+  try {
+    const target = defaultGroup.value !== name ? defaultGroup.value : '';
+    for (const row of store.sites.filter((item) => item.group === name)) {
+      await runSiteAction('meta', { file: row.file, group: target, note: row.note });
+    }
+    customGroups.value = customGroups.value.filter((item) => item !== name);
+    if (defaultGroup.value === name) defaultGroup.value = '';
+    persistGroups();
+    await store.load({ soft: true, refresh: true });
+    ui.toast('分组已删除', 'ok');
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '分组删除失败', 'bad');
+  } finally {
+    groupSaving.value = false;
+  }
 }
 
 function toggleSelected(file: string): void {
@@ -298,37 +427,19 @@ async function runBatch(action: 'enable' | 'disable' | 'delete', label: string):
   }
 }
 
-async function openConfig(row: SiteInfo): Promise<void> {
+function openConfig(row: SiteInfo, initialTab = 'basic'): void {
+  configRow.value = row;
+  configInitialTab.value = initialTab;
   configOpen.value = true;
-  configLoading.value = true;
-  configTab.value = 'basic';
-  configFile.value = row.file;
-  configContent.value = '';
-  configEnabled.value = row.enabled;
-  configCerts.value = [];
-  configCertDomain.value = '';
-  siteLogs.value = null;
-  siteLogsError.value = '';
-  try {
-    const [config, certBundle] = await Promise.all([
-      fetchSiteConfig(row.file),
-      fetchCertBundle().catch(() => ({ certificates: [] as ManagedCert[] }))
-    ]);
-    configFile.value = config.file;
-    configContent.value = config.content;
-    configEnabled.value = config.enabled;
-    configCerts.value = certBundle.certificates;
-    configCertDomain.value = certBundle.certificates[0]?.domain ?? '';
-  } catch (error) {
-    ui.toast(error instanceof Error ? error.message : '配置读取失败', 'bad');
-  } finally {
-    configLoading.value = false;
-  }
 }
 
-async function openLogs(row: SiteInfo): Promise<void> {
-  await openConfig(row);
-  switchConfigTab('logs');
+function openLogs(row: SiteInfo): void {
+  openConfig(row, 'logs');
+}
+
+async function onSiteSaved(): Promise<void> {
+  configOpen.value = false;
+  await store.load({ soft: true, refresh: true });
 }
 
 async function loadSiteLogs(silent = false): Promise<void> {
@@ -507,9 +618,41 @@ async function loadCreateCerts(): Promise<void> {
   }
 }
 
+async function loadCreateRuntimes(): Promise<void> {
+  try {
+    createRuntimes.value = await fetchRuntimes();
+  } catch {
+    createRuntimes.value = [];
+  }
+}
+
+function runtimeContainerPort(runtime: RuntimeInfo): string {
+  return runtime.ports.match(/->(\d+)\//)?.[1] ?? runtime.ports.match(/:(\d+)(?:->|$)/)?.[1] ?? '8080';
+}
+
+function selectCreateRuntime(id: string): void {
+  createRuntimeId.value = id;
+  const runtime = createRuntimes.value.find((item) => item.id === id);
+  if (runtime) {
+    createRuntimePort.value = runtimeContainerPort(runtime);
+    if (!createRuntimeRoot.value || createRuntimeRoot.value === '/www/sites/runtime') {
+      createRuntimeRoot.value = runtime.dir || `/www/sites/${runtime.name || 'runtime'}`;
+    }
+  }
+}
+
+function goAppStore(): void {
+  createOpen.value = false;
+  window.location.hash = '#/appstore';
+}
+
 function openCreate(): void {
   createOpen.value = true;
   createType.value = 'proxy';
+  createRuntimes.value = [];
+  createRuntimeId.value = '';
+  createRuntimePort.value = '';
+  createRuntimeRoot.value = '/www/sites/runtime';
   createDomain.value = '';
   createPort.value = detectCreatePort(false);
   createUpstream.value = 'http://127.0.0.1:8096';
@@ -526,9 +669,10 @@ function openCreate(): void {
   createCode.value = '';
   createOtherDomains.value = '';
   createIpv6.value = store.sites.some((row) => /\[::\]/.test(String(row.listen ?? '')));
-  createGroup.value = '';
+  createGroup.value = defaultGroup.value;
   createNote.value = '';
   void loadCreateCerts();
+  void loadCreateRuntimes();
 }
 
 function applyTemplate(config: string): void {
@@ -578,6 +722,42 @@ function buildConfig(cert?: { certPath: string; keyPath: string }): { file: stri
         root /usr/share/nginx/html;
     }
 `;
+
+  if (createType.value === 'runtime') {
+    const runtime = createRuntimes.value.find((item) => item.id === createRuntimeId.value);
+    if (!runtime) throw new Error('请选择要绑定的运行环境');
+    const port = createRuntimePort.value.trim() || runtimeContainerPort(runtime);
+    const root = createRuntimeRoot.value.trim() || `/www/sites/${base}`;
+    const appLocation = runtime.kind === 'PHP'
+      ? `location ~ \\.php$ {
+        root ${root};
+        fastcgi_pass ${runtime.name}:9000;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+    }`
+      : `location / {
+        proxy_pass http://${runtime.name}:${port};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto ${forwardedProto};
+    }`;
+    return {
+      file: `${base}.conf`,
+      content: `server {
+    ${listenLines.join('\n    ')}
+    server_name ${serverName};
+    ${useHttps ? 'http2 on;\n    ' : ''}${realIp}${sslBlock ? `    ${sslBlock}\n` : ''}
+    root ${root};
+    index index.html index.php;
+    ${acmeLocation}
+    ${appLocation}
+}
+`
+    };
+  }
 
   if (createType.value === 'proxy') {
     let upstream = createUpstream.value.trim();
@@ -662,9 +842,15 @@ async function createSite(): Promise<void> {
   }
 
   const base = domain.replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '') || 'site';
-  const generated = createTemplateConfig.value.trim()
-    ? { file: `${base}.conf`, content: createTemplateConfig.value.trim() }
-    : buildConfig(cert);
+  let generated: { file: string; content: string };
+  try {
+    generated = createTemplateConfig.value.trim()
+      ? { file: `${base}.conf`, content: createTemplateConfig.value.trim() }
+      : buildConfig(cert);
+  } catch (error) {
+    ui.toast(error instanceof Error ? error.message : '站点配置生成失败', 'bad');
+    return;
+  }
   const exists = [...store.sites, ...store.globals].some((row) => row.file === generated.file);
   if (exists) {
     ui.toast(`配置 ${generated.file} 已存在，请直接编辑现有站点`, 'bad');
@@ -952,6 +1138,7 @@ onMounted(() => void store.load());
           <option value="all">全部类型</option>
           <option v-for="type in typeOptions" :key="type" :value="type">{{ type }}</option>
         </select>
+        <button class="btn" @click="openGroups">分组</button>
         <button class="btn" @click="openDefaultSite">默认站点</button>
         <button class="btn" @click="openDefaultPages">默认页面</button>
       </div>
@@ -1032,88 +1219,13 @@ onMounted(() => void store.load());
       </section>
     </template>
 
-    <Modal :open="configOpen" :title="`站点配置 · ${configFile}`" width="980px" @close="configOpen = false">
-      <div v-if="configLoading" class="muted">正在读取容器内配置…</div>
-      <template v-else>
-        <nav class="config-tabs" aria-label="站点配置标签">
-          <button type="button" :class="{ active: configTab === 'basic' }" @click="switchConfigTab('basic')">基本</button>
-          <button type="button" :class="{ active: configTab === 'https' }" @click="switchConfigTab('https')">HTTPS</button>
-          <button type="button" :class="{ active: configTab === 'file' }" @click="switchConfigTab('file')">配置文件</button>
-          <button type="button" :class="{ active: configTab === 'logs' }" @click="switchConfigTab('logs')">日志</button>
-        </nav>
-
-        <div v-show="configTab === 'basic'" class="config-basic">
-          <div class="summary-grid">
-            <div v-for="item in configSummary.keyValues" :key="item.label" class="summary-item">
-              <span>{{ item.label }}</span>
-              <b :title="item.value">{{ item.value }}</b>
-            </div>
-          </div>
-          <div class="feature-grid">
-            <div v-for="feature in configSummary.features" :key="feature.label" class="feature-card" :class="{ enabled: feature.enabled }">
-              <div class="feature-head">
-                <b>{{ feature.label }}</b>
-                <span class="state-pill" :class="feature.enabled ? 'ok' : 'muted'">{{ feature.enabled ? '已配置' : '未配置' }}</span>
-              </div>
-              <p>{{ feature.detail }}</p>
-            </div>
-          </div>
-        </div>
-
-        <div v-show="configTab === 'https'" class="https-panel">
-          <div class="https-current">
-            <div>
-              <span class="muted">当前证书路径</span>
-              <b :title="configSummary.keyValues.find((item) => item.label === '证书')?.value">{{ configSummary.keyValues.find((item) => item.label === '证书')?.value || '未配置' }}</b>
-            </div>
-            <span class="state-pill" :class="configSummary.features.find((item) => item.label === 'HTTPS')?.enabled ? 'ok' : 'warn'">
-              {{ configSummary.features.find((item) => item.label === 'HTTPS')?.enabled ? 'HTTPS 已配置' : 'HTTP 站点' }}
-            </span>
-          </div>
-          <label class="form-field"><span>从证书库选择并替换</span>
-            <select v-model="configCertDomain">
-              <option value="" disabled>{{ configCerts.length ? '请选择证书' : '证书库为空' }}</option>
-              <option v-for="cert in configCerts" :key="cert.domain" :value="cert.domain">
-                {{ cert.domain }} · {{ cert.source }} · 到期 {{ cert.expiresAt ? new Date(cert.expiresAt).toLocaleDateString('zh-CN') : '—' }}
-              </option>
-            </select>
-          </label>
-          <p class="help-text">应用证书会替换配置中的 ssl_certificate / ssl_certificate_key，并执行语法检查与 reload。若当前站点仍是纯 HTTP 配置，请先在“配置文件”中加入 443 SSL server 块，或在证书中心申请后使用自动绑定。</p>
-          <div class="modal-actions">
-            <button class="btn" @click="configOpen = false; switchTab('certs')">前往证书中心</button>
-            <button class="btn primary" :disabled="configCertApplying || !configCertDomain" @click="applyConfigCert">
-              {{ configCertApplying ? '应用中…' : '应用到本站' }}
-            </button>
-          </div>
-        </div>
-
-        <div v-show="configTab === 'file'">
-          <label class="check-field"><input type="checkbox" v-model="configEnabled" /> 保存为启用配置（取消勾选则保存为 .conf.disabled）</label>
-          <textarea v-model="configContent" class="config-editor" spellcheck="false"></textarea>
-          <p class="help-text">保存时后端先执行 nginx/openresty -t，失败会自动回滚；成功后自动 reload。</p>
-        </div>
-
-        <div v-show="configTab === 'logs'" class="site-logs">
-          <div v-if="siteLogsLoading" class="muted">正在读取站点日志…</div>
-          <div v-else-if="siteLogsError" class="card error-card"><b>站点日志读取失败</b><p>{{ siteLogsError }}</p></div>
-          <template v-else>
-            <div v-if="!siteLogs?.logs.length" class="empty-row">当前配置没有可读取的 access/error 日志文件。</div>
-            <section v-for="log in siteLogs?.logs ?? []" :key="log.path" class="log-block">
-              <header>
-                <b>{{ log.kind === 'access' ? '访问日志' : log.kind === 'error' ? '错误日志' : '日志' }}</b>
-                <span>{{ log.path }}</span>
-              </header>
-              <pre>{{ log.content || '（空文件）' }}</pre>
-            </section>
-          </template>
-        </div>
-
-        <div class="modal-actions">
-          <button class="btn ghost" @click="configOpen = false">关闭</button>
-          <button v-if="configTab === 'file'" class="btn primary" :disabled="configSaving" @click="saveConfig">{{ configSaving ? '保存中…' : '保存并重载' }}</button>
-        </div>
-      </template>
-    </Modal>
+    <SiteSettingsPanel
+      :open="configOpen"
+      :row="configRow"
+      :initial-tab="configInitialTab"
+      @close="configOpen = false"
+      @saved="onSiteSaved"
+    />
 
     <Modal :open="metaOpen" title="站点分组与备注" width="480px" @close="metaOpen = false">
       <label class="form-field"><span>分组</span><input v-model="metaGroup" placeholder="例如 媒体、办公、测试" /></label>
@@ -1121,6 +1233,31 @@ onMounted(() => void store.load());
       <div class="modal-actions">
         <button class="btn ghost" @click="metaOpen = false">取消</button>
         <button class="btn primary" :disabled="metaSaving" @click="saveMeta">保存备注</button>
+      </div>
+    </Modal>
+
+    <Modal :open="groupOpen" title="网站分组" width="680px" @close="groupOpen = false">
+      <div class="group-create-row">
+        <input v-model="groupName" class="search-input" :placeholder="groupEditing ? '重命名分组' : '新建分组名称，例如 媒体、办公'" @keydown.enter="groupEditing ? saveRenameGroup() : createSiteGroup()" />
+        <button v-if="groupEditing" class="btn primary" :disabled="groupSaving" @click="saveRenameGroup">保存重命名</button>
+        <button v-else class="btn primary" @click="createSiteGroup">创建分组</button>
+        <button v-if="groupEditing" class="btn" @click="cancelRenameGroup">取消</button>
+      </div>
+      <p class="help-text">分组保存在站点元数据中；默认分组会在新建网站时自动选中。删除分组不会删除站点，组内站点会移动到默认分组。</p>
+      <div class="group-list">
+        <article v-for="name in allGroups" :key="name" class="group-item">
+          <div>
+            <b>{{ name }}</b>
+            <span class="state-pill" :class="defaultGroup === name ? 'ok' : 'muted'">{{ defaultGroup === name ? '默认' : '普通' }}</span>
+            <small>{{ groupCount(name) }} 个站点</small>
+          </div>
+          <div class="row-actions">
+            <button class="btn mini" :disabled="defaultGroup === name" @click="setDefaultGroup(name)">设为默认</button>
+            <button class="btn mini" @click="startRenameGroup(name)">重命名</button>
+            <button class="btn mini danger" :disabled="groupSaving" @click="deleteGroup(name)">删除</button>
+          </div>
+        </article>
+        <div v-if="!allGroups.length" class="empty-row">还没有分组，可先创建“媒体”“办公”等分组。</div>
       </div>
     </Modal>
 
@@ -1154,7 +1291,7 @@ onMounted(() => void store.load());
 
     <Modal :open="createOpen" title="新建网站" width="760px" @close="createOpen = false">
       <div class="create-site-layout">
-        <div class="type-cards" role="tablist" aria-label="网站类型">
+        <div class="type-cards type-cards-four" role="tablist" aria-label="网站类型">
           <button type="button" class="type-card" :class="{ active: createType === 'proxy' }" @click="createType = 'proxy'">
             <b>反向代理</b>
             <span>转发到 Docker、本机服务或内网地址</span>
@@ -1163,6 +1300,14 @@ onMounted(() => void store.load());
             <b>静态网站</b>
             <span>托管 HTML、前端构建产物或静态资源</span>
           </button>
+          <button type="button" class="type-card" :class="{ active: createType === 'runtime' }" @click="createType = 'runtime'">
+            <b>运行环境</b>
+            <span>绑定 PHP、Node.js、Java、Python 等运行容器</span>
+          </button>
+          <button type="button" class="type-card" @click="goAppStore">
+            <b>一键部署</b>
+            <span>从应用商店选择应用后生成站点</span>
+          </button>
         </div>
         <div class="form-grid">
           <label class="form-field span-2"><span>主域名</span><input v-model="createDomain" placeholder="app.example.com" /></label>
@@ -1170,7 +1315,18 @@ onMounted(() => void store.load());
           <label class="form-field"><span>网站代号</span><input v-model="createCode" placeholder="默认使用域名" /></label>
           <label class="form-field span-2"><span>其他域名（逗号或空格分隔）</span><input v-model="createOtherDomains" placeholder="www.example.com, api.example.com" /></label>
           <label v-if="createType === 'proxy'" class="form-field span-2"><span>代理地址</span><input v-model="createUpstream" placeholder="http://127.0.0.1:8096" /></label>
-          <label v-else class="form-field span-2"><span>网站目录</span><input v-model="createRoot" placeholder="/www/sites/app.example.com" /></label>
+          <label v-else-if="createType === 'static'" class="form-field span-2"><span>网站目录</span><input v-model="createRoot" placeholder="/www/sites/app.example.com" /></label>
+          <template v-else-if="createType === 'runtime'">
+            <label class="form-field span-2"><span>运行环境</span>
+              <select v-model="createRuntimeId" @change="selectCreateRuntime(createRuntimeId)">
+                <option value="" disabled>{{ createRuntimes.length ? '请选择运行环境' : '暂无运行环境，请先在“运行环境”页创建' }}</option>
+                <option v-for="runtime in createRuntimes" :key="runtime.id" :value="runtime.id">{{ runtime.name }} · {{ runtime.kind }} · {{ runtime.state || runtime.status }}</option>
+              </select>
+            </label>
+            <label class="form-field"><span>容器端口 / FastCGI 端口</span><input v-model="createRuntimePort" placeholder="8080 或 9000" /></label>
+            <label class="form-field"><span>运行目录</span><input v-model="createRuntimeRoot" placeholder="/www/sites/runtime" /></label>
+            <p class="help-text span-2">PHP 会生成 fastcgi_pass 到运行容器 9000；其他运行时生成反向代理到容器名和端口。请确保 OpenResty 与运行容器网络可达，保存前仍会执行 nginx -t。</p>
+          </template>
           <label class="form-field checkbox-field">
             <input v-model="createIpv6" type="checkbox" />
             <span>监听 IPv6</span>
@@ -1350,6 +1506,13 @@ onMounted(() => void store.load());
 .default-page-editor { width: 100%; min-height: 220px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 12px; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .menu-list { display: grid; gap: 10px; }
 .menu-list .btn { width: 100%; justify-content: flex-start; }
+.group-create-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.group-create-row .search-input { flex: 1; min-width: 220px; }
+.group-list { display: grid; gap: 10px; margin-top: 12px; }
+.group-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); }
+.group-item > div:first-child { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.group-item b { font-size: 13px; word-break: break-all; }
+.group-item small { color: var(--muted); font-size: 11px; }
 
 .site-hero { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 18px 20px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--panel)), var(--panel) 58%); }
 .site-hero-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
@@ -1378,6 +1541,7 @@ onMounted(() => void store.load());
 .backup-item small { color: var(--muted); font-size: 11px; }
 .create-site-layout { display: grid; gap: 14px; }
 .type-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.type-cards-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .type-card { text-align: left; display: grid; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); color: var(--text); cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
 .type-card:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .type-card.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 16%, transparent); }

@@ -1,0 +1,739 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue';
+import Modal from '../../components/Modal.vue';
+import { useUiStore } from '../../stores/ui';
+import { useAutoRefresh } from '../../composables/useAutoRefresh';
+import {
+  backupSite,
+  clearSiteAccess,
+  fetchSiteAccess,
+  fetchSiteBackups,
+  fetchSiteConfig,
+  fetchSiteLogs,
+  restoreSiteBackup,
+  runSiteAction,
+  saveSiteAccess,
+  type SiteAccessStatus,
+  type SiteBackup,
+  type SiteInfo,
+  type SiteLogsResponse
+} from '../../api/sites';
+import { batchApplyCert, fetchCertBundle, type ManagedCert } from '../../api/certs';
+import { parseSiteConfigSummary } from '../../utils/siteConfig';
+import {
+  buildCorsSnippet,
+  buildProxyLocationSnippet,
+  buildRateLimitSnippet,
+  buildRealIpSnippet,
+  buildRedirectSnippet,
+  buildRefererSnippet,
+  buildRewriteSnippet,
+  parseDirective,
+  parseListenDirectives,
+  parseServerNames,
+  removeManagedSetting,
+  REWRITE_PRESETS,
+  setIndex,
+  setListenPorts,
+  setRoot,
+  setServerNames,
+  upsertManagedBlock,
+  type CorsForm,
+  type ProxyLocationForm,
+  type RateLimitForm,
+  type RealIpForm,
+  type RedirectForm,
+  type RefererForm
+} from '../../utils/siteSettings';
+
+type SettingsTab =
+  | 'basic' | 'directory' | 'index' | 'rate' | 'proxy' | 'access' | 'https'
+  | 'rewrite' | 'referer' | 'redirect' | 'other' | 'file' | 'logs' | 'backups';
+
+const props = defineProps<{
+  open: boolean;
+  row: SiteInfo | null;
+  initialTab?: string;
+}>();
+
+const emit = defineEmits<{
+  close: [];
+  saved: [];
+}>();
+
+const ui = useUiStore();
+const tabs: Array<{ id: SettingsTab; label: string; hint: string }> = [
+  { id: 'basic', label: '域名设置', hint: '主域名、附加域名与端口' },
+  { id: 'directory', label: '网站目录', hint: '静态站点 root 与运行目录' },
+  { id: 'index', label: '默认文档', hint: 'index 顺序' },
+  { id: 'rate', label: '流量限制', hint: '请求速率与并发连接' },
+  { id: 'proxy', label: '反向代理', hint: '代理位置、WebSocket 与上游' },
+  { id: 'access', label: '密码访问', hint: 'Basic Auth 访问控制' },
+  { id: 'https', label: 'HTTPS', hint: '证书绑定与 TLS' },
+  { id: 'rewrite', label: '伪静态', hint: 'SPA、框架与自定义 rewrite' },
+  { id: 'referer', label: '防盗链', hint: 'Referer 白名单' },
+  { id: 'redirect', label: '重定向', hint: '301 / 302 跳转' },
+  { id: 'other', label: '其他设置', hint: '分组备注、CORS、真实 IP' },
+  { id: 'file', label: '配置文件', hint: '原始 Nginx 配置' },
+  { id: 'logs', label: '日志', hint: 'access / error 日志' },
+  { id: 'backups', label: '备份恢复', hint: '站点配置备份' }
+];
+
+const tab = ref<SettingsTab>('basic');
+const loading = ref(false);
+const saving = ref(false);
+const error = ref('');
+const file = ref('');
+const enabled = ref(true);
+const content = ref('');
+const original = ref('');
+const certs = ref<ManagedCert[]>([]);
+const certDomain = ref('');
+const certApplying = ref(false);
+
+const domains = ref('');
+const httpPort = ref(80);
+const httpsPort = ref(443);
+const ipv6 = ref(false);
+const root = ref('');
+const indexDoc = ref('');
+const group = ref('');
+const note = ref('');
+
+const rate = reactive<RateLimitForm>({ enabled: false, zone: 'fnbox_rate', rate: '10r/s', burst: '20', conn: '20' });
+const proxyForm = reactive<ProxyLocationForm>({ enabled: false, path: '/fnbox-proxy/', target: 'http://127.0.0.1:8096', websocket: true });
+const rewritePreset = ref('spa');
+const rewriteCustom = ref('');
+const referer = reactive<RefererForm>({ enabled: false, domains: '', allowEmpty: false });
+const redirectForm = reactive<RedirectForm>({ enabled: false, path: '/old', target: '/new', code: '301' });
+const cors = reactive<CorsForm>({ enabled: false, origin: '*', methods: 'GET, POST, PUT, DELETE, OPTIONS' });
+const realIp = reactive<RealIpForm>({ enabled: false, cidr: '127.0.0.1', header: 'X-Forwarded-For' });
+
+const accessLoading = ref(false);
+const accessSaving = ref(false);
+const accessStatus = ref<SiteAccessStatus | null>(null);
+const accessUsername = ref('admin');
+const accessPassword = ref('');
+
+const logsLoading = ref(false);
+const logsError = ref('');
+const siteLogs = ref<SiteLogsResponse | null>(null);
+
+const backupLoading = ref(false);
+const backupSaving = ref(false);
+const backupRows = ref<SiteBackup[]>([]);
+
+const summary = computed(() => parseSiteConfigSummary(content.value));
+const dirty = computed(() => content.value !== original.value);
+const currentTab = computed(() => tabs.find((item) => item.id === tab.value));
+
+function splitList(value: string): string[] {
+  return [...new Set(value.split(/[\s,，;；]+/).map((item) => item.trim()).filter(Boolean))];
+}
+
+function detectForms(): void {
+  const text = content.value;
+  domains.value = parseServerNames(text).join(' ');
+  const listens = parseListenDirectives(text);
+  httpPort.value = Number(listens.find((item) => !/\bssl\b/i.test(item))?.match(/(\d+)/)?.[1] ?? 80);
+  httpsPort.value = Number(listens.find((item) => /\bssl\b/i.test(item))?.match(/(\d+)/)?.[1] ?? 443);
+  ipv6.value = listens.some((item) => /\[::\]/.test(item));
+  root.value = parseDirective(text, 'root');
+  indexDoc.value = parseDirective(text, 'index');
+  group.value = props.row?.group ?? '';
+  note.value = props.row?.note ?? '';
+
+  const rateZone = text.match(/limit_req_zone\s+\$binary_remote_addr\s+zone=([^:]+):[^;]+rate=([^;]+);/i);
+  if (rateZone) {
+    rate.enabled = true;
+    rate.zone = rateZone[1] ?? rate.zone;
+    rate.rate = rateZone[2] ?? rate.rate;
+    rate.burst = text.match(/limit_req\s+zone=[^ ]+\s+burst=(\d+)/i)?.[1] ?? rate.burst;
+    rate.conn = text.match(/limit_conn\s+\S+_conn\s+(\d+)/i)?.[1] ?? rate.conn;
+  }
+
+  const refererLine = text.match(/valid_referers\s+([^;]+);/i);
+  if (refererLine) {
+    referer.enabled = true;
+    const parts = refererLine[1]!.split(/\s+/);
+    referer.allowEmpty = parts.includes('none');
+    referer.domains = parts.filter((item) => !['none', 'blocked', 'server_names'].includes(item)).join(' ');
+  }
+
+  const redirectMatch = text.match(/location\s*=\s*(\S+)\s*\{\s*return\s+(301|302)\s+([^;]+);/i);
+  if (redirectMatch) {
+    redirectForm.enabled = true;
+    redirectForm.path = redirectMatch[1]!;
+    redirectForm.code = redirectMatch[2] as '301' | '302';
+    redirectForm.target = redirectMatch[3]!.trim();
+  }
+
+  const corsOrigin = text.match(/Access-Control-Allow-Origin\s+"?([^";]+)"?/i);
+  if (corsOrigin) {
+    cors.enabled = true;
+    cors.origin = corsOrigin[1] ?? cors.origin;
+    cors.methods = text.match(/Access-Control-Allow-Methods\s+"([^"]+)"/i)?.[1] ?? cors.methods;
+  }
+
+  const realIpFrom = text.match(/set_real_ip_from\s+([^;]+);/i);
+  if (realIpFrom) {
+    realIp.enabled = true;
+    realIp.cidr = realIpFrom[1]!.trim();
+    realIp.header = text.match(/real_ip_header\s+([^;]+);/i)?.[1] ?? realIp.header;
+  }
+
+  const proxyMatch = text.match(/location\s+(\S+)\s*\{[\s\S]*?proxy_pass\s+([^;]+);/i);
+  if (proxyMatch) {
+    proxyForm.enabled = true;
+    proxyForm.path = proxyMatch[1]!;
+    proxyForm.target = proxyMatch[2]!.trim();
+    proxyForm.websocket = /Upgrade\s+\$http_upgrade/i.test(text);
+  }
+
+  const rewrite = text.match(/# fnbox:begin:rewrite([\s\S]*?)# fnbox:end:rewrite/i);
+  if (rewrite) rewriteCustom.value = rewrite[1]!.trim();
+}
+
+async function load(): Promise<void> {
+  if (!props.row) return;
+  loading.value = true;
+  error.value = '';
+  try {
+    const [config, bundle] = await Promise.all([
+      fetchSiteConfig(props.row.file),
+      fetchCertBundle().catch(() => ({ certificates: [] as ManagedCert[] }))
+    ]);
+    file.value = config.file;
+    enabled.value = config.enabled;
+    content.value = config.content;
+    original.value = config.content;
+    certs.value = bundle.certificates;
+    certDomain.value = bundle.certificates[0]?.domain ?? '';
+    detectForms();
+    if (tab.value === 'logs') void loadLogs();
+    if (tab.value === 'backups') void loadBackups();
+    if (tab.value === 'access') void loadAccess();
+  } catch (error_) {
+    error.value = error_ instanceof Error ? error_.message : '站点配置读取失败';
+  } finally {
+    loading.value = false;
+  }
+}
+
+function switchTab(next: SettingsTab): void {
+  tab.value = next;
+  if (next === 'logs' && !siteLogs.value) void loadLogs();
+  if (next === 'backups' && !backupRows.value.length) void loadBackups();
+  if (next === 'access' && !accessStatus.value) void loadAccess();
+}
+
+function applyBasic(): void {
+  try {
+    let next = content.value;
+    next = setServerNames(next, splitList(domains.value));
+    if (root.value.trim()) next = setRoot(next, root.value);
+    next = setIndex(next, indexDoc.value);
+    content.value = next;
+    ui.toast('域名、目录和默认文档已加入待保存配置', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '基础设置生成失败', 'bad');
+  }
+}
+
+function applyPorts(): void {
+  try {
+    content.value = setListenPorts(content.value, httpPort.value, httpsPort.value, ipv6.value);
+    ui.toast('监听端口已加入待保存配置', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '端口设置失败', 'bad');
+  }
+}
+
+function applyRate(): void {
+  try {
+    content.value = rate.enabled
+      ? upsertManagedBlock(content.value, 'rate-limit', buildRateLimitSnippet(rate), 'http')
+      : removeManagedSetting(content.value, 'rate-limit');
+    ui.toast(rate.enabled ? '流量限制片段已加入待保存配置' : '流量限制片段已移除', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '流量限制生成失败', 'bad');
+  }
+}
+
+function applyProxy(): void {
+  try {
+    content.value = proxyForm.enabled
+      ? upsertManagedBlock(content.value, 'proxy-location', buildProxyLocationSnippet(proxyForm), 'server')
+      : removeManagedSetting(content.value, 'proxy-location');
+    ui.toast(proxyForm.enabled ? '反向代理片段已加入待保存配置' : '代理片段已移除', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '反向代理片段生成失败', 'bad');
+  }
+}
+
+function applyRewrite(): void {
+  try {
+    const body = buildRewriteSnippet(rewritePreset.value, rewriteCustom.value);
+    content.value = body
+      ? upsertManagedBlock(content.value, 'rewrite', body, 'server')
+      : removeManagedSetting(content.value, 'rewrite');
+    ui.toast(body ? '伪静态规则已加入待保存配置' : '伪静态规则已移除', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '伪静态规则生成失败', 'bad');
+  }
+}
+
+function applyReferer(): void {
+  try {
+    content.value = referer.enabled
+      ? upsertManagedBlock(content.value, 'referer', buildRefererSnippet(referer), 'server')
+      : removeManagedSetting(content.value, 'referer');
+    ui.toast(referer.enabled ? '防盗链片段已加入待保存配置' : '防盗链片段已移除', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '防盗链生成失败', 'bad');
+  }
+}
+
+function applyRedirect(): void {
+  try {
+    content.value = redirectForm.enabled
+      ? upsertManagedBlock(content.value, 'redirect', buildRedirectSnippet(redirectForm), 'server')
+      : removeManagedSetting(content.value, 'redirect');
+    ui.toast(redirectForm.enabled ? '重定向片段已加入待保存配置' : '重定向片段已移除', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '重定向生成失败', 'bad');
+  }
+}
+
+function applyCors(): void {
+  try {
+    content.value = cors.enabled
+      ? upsertManagedBlock(content.value, 'cors', buildCorsSnippet(cors), 'server')
+      : removeManagedSetting(content.value, 'cors');
+    ui.toast(cors.enabled ? 'CORS 片段已加入待保存配置' : 'CORS 片段已移除', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : 'CORS 生成失败', 'bad');
+  }
+}
+
+function applyRealIp(): void {
+  try {
+    content.value = realIp.enabled
+      ? upsertManagedBlock(content.value, 'real-ip', buildRealIpSnippet(realIp), 'server')
+      : removeManagedSetting(content.value, 'real-ip');
+    ui.toast(realIp.enabled ? '真实 IP 片段已加入待保存配置' : '真实 IP 片段已移除', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '真实 IP 生成失败', 'bad');
+  }
+}
+
+async function saveConfig(): Promise<void> {
+  if (!file.value || !content.value.trim()) {
+    ui.toast('配置内容不能为空', 'bad');
+    return;
+  }
+  saving.value = true;
+  try {
+    await runSiteAction('save', { file: file.value, content: content.value, enabled: enabled.value });
+    original.value = content.value;
+    ui.toast('配置已保存并重载', 'ok');
+    emit('saved');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '保存失败，已回滚', 'bad');
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function saveMeta(): Promise<void> {
+  if (!props.row) return;
+  saving.value = true;
+  try {
+    await runSiteAction('meta', { file: props.row.file, group: group.value.trim(), note: note.value.trim() });
+    ui.toast('分组与备注已保存', 'ok');
+    emit('saved');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '分组备注保存失败', 'bad');
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function applyCert(): Promise<void> {
+  if (!file.value || !certDomain.value) {
+    ui.toast('请选择要绑定的证书', 'bad');
+    return;
+  }
+  certApplying.value = true;
+  try {
+    const result = await batchApplyCert([file.value], certDomain.value);
+    if (Number(result.failed ?? 0)) throw new Error(String(result.results?.[0]?.reason ?? '证书应用失败'));
+    ui.toast('证书已应用到站点', 'ok');
+    const config = await fetchSiteConfig(file.value);
+    content.value = config.content;
+    original.value = config.content;
+    enabled.value = config.enabled;
+    emit('saved');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '证书应用失败', 'bad');
+  } finally {
+    certApplying.value = false;
+  }
+}
+
+async function loadAccess(): Promise<void> {
+  if (!file.value) return;
+  accessLoading.value = true;
+  try {
+    accessStatus.value = await fetchSiteAccess(file.value);
+    accessUsername.value = accessStatus.value.users[0] || 'admin';
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '访问控制读取失败', 'bad');
+  } finally {
+    accessLoading.value = false;
+  }
+}
+
+async function saveAccess(): Promise<void> {
+  if (!file.value) return;
+  if (!/^[A-Za-z0-9_.-]{1,32}$/.test(accessUsername.value)) return ui.toast('用户名只能包含字母、数字、点、下划线、短横线', 'bad');
+  if (!accessPassword.value || accessPassword.value.length > 128 || accessPassword.value.includes('\n')) return ui.toast('请输入 1-128 位密码', 'bad');
+  const ok = await ui.confirmAction({ title: '确认更新站点访问控制？', detail: '将写入 Basic Auth 配置并执行语法检查与 reload。', tone: 'danger', confirmLabel: '确认保存' });
+  if (!ok) return;
+  accessSaving.value = true;
+  try {
+    await saveSiteAccess(file.value, accessUsername.value.trim(), accessPassword.value);
+    ui.toast('访问控制已生效', 'ok');
+    accessPassword.value = '';
+    await loadAccess();
+    emit('saved');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '访问控制保存失败', 'bad');
+  } finally {
+    accessSaving.value = false;
+  }
+}
+
+async function clearAccess(): Promise<void> {
+  if (!file.value) return;
+  const ok = await ui.confirmAction({ title: '确认关闭访问控制？', detail: '会移除 Basic Auth 引用和密码文件，站点配置不会删除。', tone: 'danger', confirmLabel: '确认关闭' });
+  if (!ok) return;
+  accessSaving.value = true;
+  try {
+    await clearSiteAccess(file.value);
+    ui.toast('访问控制已关闭', 'ok');
+    await loadAccess();
+    emit('saved');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '关闭访问控制失败', 'bad');
+  } finally {
+    accessSaving.value = false;
+  }
+}
+
+async function loadLogs(silent = false): Promise<void> {
+  if (!file.value) return;
+  if (!silent) logsLoading.value = true;
+  logsError.value = '';
+  try {
+    siteLogs.value = await fetchSiteLogs(file.value, 300);
+  } catch (error_) {
+    logsError.value = error_ instanceof Error ? error_.message : '站点日志读取失败';
+  } finally {
+    logsLoading.value = false;
+  }
+}
+
+async function loadBackups(): Promise<void> {
+  if (!file.value) return;
+  backupLoading.value = true;
+  try {
+    backupRows.value = await fetchSiteBackups(file.value);
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '备份列表读取失败', 'bad');
+  } finally {
+    backupLoading.value = false;
+  }
+}
+
+async function backupNow(): Promise<void> {
+  if (!file.value) return;
+  backupSaving.value = true;
+  try {
+    await backupSite(file.value);
+    ui.toast('已创建站点配置备份', 'ok');
+    await loadBackups();
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '备份失败', 'bad');
+  } finally {
+    backupSaving.value = false;
+  }
+}
+
+async function restoreBackup(item: SiteBackup): Promise<void> {
+  const ok = await ui.confirmAction({ title: `确认恢复备份「${item.backup}」？`, detail: '会覆盖当前站点配置，后端先语法检查，失败自动回滚。', tone: 'danger', confirmLabel: '确认恢复' });
+  if (!ok) return;
+  backupSaving.value = true;
+  try {
+    await restoreSiteBackup(item.id);
+    ui.toast('备份已恢复', 'ok');
+    emit('saved');
+    await load();
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '备份恢复失败', 'bad');
+  } finally {
+    backupSaving.value = false;
+  }
+}
+
+useAutoRefresh(() => {
+  if (props.open && tab.value === 'logs') void loadLogs(true);
+}, 10_000, { immediate: false });
+
+watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , initialTab]) => {
+  if (!open || !props.row) return;
+  tab.value = (initialTab as SettingsTab) || 'basic';
+  siteLogs.value = null;
+  backupRows.value = [];
+  accessStatus.value = null;
+  accessPassword.value = '';
+  void load();
+}, { immediate: true });
+</script>
+
+<template>
+  <Modal :open="open" :title="`网站设置 · ${row?.domain ?? file}`" width="1120px" @close="emit('close')">
+    <div v-if="loading" class="muted sp-loading">正在读取容器内站点配置…</div>
+    <div v-else-if="error" class="card error-card"><b>站点设置加载失败</b><p>{{ error }}</p></div>
+    <div v-else class="sp-layout">
+      <aside class="sp-nav" aria-label="网站设置导航">
+        <button v-for="item in tabs" :key="item.id" type="button" :class="{ active: tab === item.id }" @click="switchTab(item.id)">
+          <b>{{ item.label }}</b><small>{{ item.hint }}</small>
+        </button>
+      </aside>
+
+      <main class="sp-main">
+        <div class="sp-panel-head">
+          <div><h3>{{ currentTab?.label }}</h3><p>{{ currentTab?.hint }}</p></div>
+          <span v-if="dirty" class="state-pill warn">有未保存修改</span>
+        </div>
+
+        <section v-show="tab === 'basic'" class="sp-panel">
+          <label class="form-field"><span>主域名与其他域名</span><input v-model="domains" placeholder="app.example.com, www.example.com" /></label>
+          <div class="sp-grid">
+            <label class="form-field"><span>HTTP 端口</span><input v-model.number="httpPort" inputmode="numeric" /></label>
+            <label class="form-field"><span>HTTPS 端口</span><input v-model.number="httpsPort" inputmode="numeric" /></label>
+            <label class="form-field checkbox-field"><input v-model="ipv6" type="checkbox" /><span>监听 IPv6</span></label>
+          </div>
+          <p class="help-text">域名和端口修改会写入当前 server 块；保存时由 OpenResty 执行语法检查，失败自动回滚。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyBasic">应用域名/目录/默认文档</button><button class="btn" @click="applyPorts">应用监听端口</button></div>
+        </section>
+
+        <section v-show="tab === 'directory'" class="sp-panel">
+          <label class="form-field"><span>网站根目录 root</span><input v-model="root" placeholder="/www/sites/app.example.com" /></label>
+          <p class="help-text">静态网站、前端构建产物或 PHP 运行目录通常使用绝对路径；反向代理站点可留空。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyBasic">应用目录</button></div>
+        </section>
+
+        <section v-show="tab === 'index'" class="sp-panel">
+          <label class="form-field"><span>默认文档顺序</span><input v-model="indexDoc" placeholder="index.html index.htm index.php" /></label>
+          <p class="help-text">多个默认文档用空格分隔；留空可移除显式 index 指令并使用 Nginx 默认值。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyBasic">应用默认文档</button></div>
+        </section>
+
+        <section v-show="tab === 'rate'" class="sp-panel">
+          <label class="form-field checkbox-field"><input v-model="rate.enabled" type="checkbox" /><span>启用流量限制</span></label>
+          <div class="sp-grid">
+            <label class="form-field"><span>限流区域名</span><input v-model="rate.zone" /></label>
+            <label class="form-field"><span>请求速率</span><input v-model="rate.rate" placeholder="10r/s" /></label>
+            <label class="form-field"><span>突发请求</span><input v-model="rate.burst" inputmode="numeric" /></label>
+            <label class="form-field"><span>并发连接</span><input v-model="rate.conn" inputmode="numeric" /></label>
+          </div>
+          <p class="help-text">片段写入 http 上下文，包含 limit_req_zone、limit_req 与 limit_conn；保存后执行语法检查。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyRate">{{ rate.enabled ? '生成并加入配置' : '移除限制片段' }}</button></div>
+        </section>
+
+        <section v-show="tab === 'proxy'" class="sp-panel">
+          <label class="form-field checkbox-field"><input v-model="proxyForm.enabled" type="checkbox" /><span>启用代理位置片段</span></label>
+          <div class="sp-grid">
+            <label class="form-field"><span>代理路径</span><input v-model="proxyForm.path" placeholder="/fnbox-proxy/" /></label>
+            <label class="form-field"><span>代理目标</span><input v-model="proxyForm.target" placeholder="http://127.0.0.1:8096" /></label>
+          </div>
+          <label class="form-field checkbox-field"><input v-model="proxyForm.websocket" type="checkbox" /><span>转发 WebSocket Upgrade 头</span></label>
+          <p class="help-text">为避免与现有 location / 冲突，默认使用独立路径；如需代理根路径，请先在配置文件中调整旧 location。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyProxy">{{ proxyForm.enabled ? '生成并加入配置' : '移除代理片段' }}</button></div>
+        </section>
+
+        <section v-show="tab === 'access'" class="sp-panel">
+          <div v-if="accessLoading" class="muted">正在读取访问控制…</div>
+          <template v-else>
+            <div class="access-status">
+              <span class="state-pill" :class="accessStatus?.enabled ? 'ok' : 'warn'">{{ accessStatus?.enabled ? '已启用' : '未启用' }}</span>
+              <span v-if="accessStatus?.users?.length" class="muted">已有用户：{{ accessStatus.users.join('、') }}</span>
+            </div>
+            <label class="form-field"><span>用户名</span><input v-model="accessUsername" autocomplete="off" /></label>
+            <label class="form-field"><span>新密码</span><input v-model="accessPassword" type="password" autocomplete="new-password" placeholder="设置 1-128 位密码" /></label>
+            <div class="modal-actions">
+              <button v-if="accessStatus?.enabled" class="btn danger" :disabled="accessSaving" @click="clearAccess">关闭访问控制</button>
+              <button class="btn primary" :disabled="accessSaving" @click="saveAccess">{{ accessSaving ? '保存中…' : '保存并生效' }}</button>
+            </div>
+          </template>
+        </section>
+
+        <section v-show="tab === 'https'" class="sp-panel">
+          <div class="https-current">
+            <div><span class="muted">当前证书路径</span><b>{{ summary.keyValues.find((item) => item.label === '证书')?.value || '未配置' }}</b></div>
+            <span class="state-pill" :class="summary.features.find((item) => item.label === 'HTTPS / SSL')?.enabled ? 'ok' : 'warn'">
+              {{ summary.features.find((item) => item.label === 'HTTPS / SSL')?.enabled ? 'HTTPS 已配置' : 'HTTP 站点' }}
+            </span>
+          </div>
+          <label class="form-field"><span>从证书库选择并替换</span>
+            <select v-model="certDomain">
+              <option value="" disabled>{{ certs.length ? '请选择证书' : '证书库为空' }}</option>
+              <option v-for="cert in certs" :key="cert.domain" :value="cert.domain">{{ cert.domain }} · {{ cert.source }} · 到期 {{ cert.expiresAt ? new Date(cert.expiresAt).toLocaleDateString('zh-CN') : '—' }}</option>
+            </select>
+          </label>
+          <p class="help-text">应用证书会替换 ssl_certificate / ssl_certificate_key 并 reload。HTTP 跳转、HSTS、协议版本和加密算法可在“配置文件”中按站点需要补充。</p>
+          <div class="modal-actions">
+            <button class="btn" @click="emit('close')">关闭</button>
+            <button class="btn primary" :disabled="certApplying || !certDomain" @click="applyCert">{{ certApplying ? '应用中…' : '应用到本站' }}</button>
+          </div>
+        </section>
+
+        <section v-show="tab === 'rewrite'" class="sp-panel">
+          <label class="form-field"><span>常用伪静态模板</span>
+            <select v-model="rewritePreset">
+              <option v-for="preset in REWRITE_PRESETS" :key="preset.id" :value="preset.id">{{ preset.label }}</option>
+              <option value="custom">自定义规则</option>
+            </select>
+          </label>
+          <label v-if="rewritePreset === 'custom'" class="form-field"><span>自定义 rewrite / try_files</span><textarea v-model="rewriteCustom" rows="6" class="sp-code"></textarea></label>
+          <p class="help-text">规则以受管注释块写入 server 上下文；保存时由 OpenResty 校验，失败自动回滚。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyRewrite">生成并加入配置</button></div>
+        </section>
+
+        <section v-show="tab === 'referer'" class="sp-panel">
+          <label class="form-field checkbox-field"><input v-model="referer.enabled" type="checkbox" /><span>启用防盗链</span></label>
+          <label class="form-field"><span>允许的 Referer 域名</span><input v-model="referer.domains" placeholder="example.com, www.example.com" /></label>
+          <label class="form-field checkbox-field"><input v-model="referer.allowEmpty" type="checkbox" /><span>允许空 Referer（直接访问）</span></label>
+          <div class="modal-actions"><button class="btn primary" @click="applyReferer">{{ referer.enabled ? '生成并加入配置' : '移除防盗链片段' }}</button></div>
+        </section>
+
+        <section v-show="tab === 'redirect'" class="sp-panel">
+          <label class="form-field checkbox-field"><input v-model="redirectForm.enabled" type="checkbox" /><span>启用重定向</span></label>
+          <div class="sp-grid">
+            <label class="form-field"><span>匹配路径</span><input v-model="redirectForm.path" placeholder="/old" /></label>
+            <label class="form-field"><span>目标地址</span><input v-model="redirectForm.target" placeholder="/new 或 https://example.com" /></label>
+            <label class="form-field"><span>状态码</span><select v-model="redirectForm.code"><option value="301">301 永久</option><option value="302">302 临时</option></select></label>
+          </div>
+          <div class="modal-actions"><button class="btn primary" @click="applyRedirect">{{ redirectForm.enabled ? '生成并加入配置' : '移除重定向片段' }}</button></div>
+        </section>
+
+        <section v-show="tab === 'other'" class="sp-panel">
+          <div class="sp-grid">
+            <label class="form-field"><span>分组</span><input v-model="group" placeholder="例如 媒体、办公" /></label>
+            <label class="form-field"><span>备注</span><input v-model="note" placeholder="用途、负责人或注意事项" /></label>
+          </div>
+          <div class="sp-grid">
+            <label class="form-field checkbox-field"><input v-model="cors.enabled" type="checkbox" /><span>启用 CORS</span></label>
+            <label class="form-field"><span>允许来源</span><input v-model="cors.origin" /></label>
+            <label class="form-field span-2"><span>允许方法</span><input v-model="cors.methods" /></label>
+          </div>
+          <div class="sp-grid">
+            <label class="form-field checkbox-field"><input v-model="realIp.enabled" type="checkbox" /><span>启用真实 IP 还原</span></label>
+            <label class="form-field"><span>可信代理 CIDR</span><input v-model="realIp.cidr" /></label>
+            <label class="form-field"><span>真实 IP 头</span><input v-model="realIp.header" /></label>
+          </div>
+          <div class="modal-actions">
+            <button class="btn" @click="applyCors">{{ cors.enabled ? '加入 CORS 片段' : '移除 CORS 片段' }}</button>
+            <button class="btn" @click="applyRealIp">{{ realIp.enabled ? '加入真实 IP 片段' : '移除真实 IP 片段' }}</button>
+            <button class="btn primary" :disabled="saving" @click="saveMeta">保存分组备注</button>
+          </div>
+        </section>
+
+        <section v-show="tab === 'file'" class="sp-panel">
+          <label class="check-field"><input type="checkbox" v-model="enabled" /> 保存为启用配置（取消勾选则保存为 .conf.disabled）</label>
+          <textarea v-model="content" class="sp-editor" spellcheck="false"></textarea>
+          <p class="help-text">保存时后端先执行 nginx/openresty -t，失败自动回滚；成功后自动 reload。</p>
+        </section>
+
+        <section v-show="tab === 'logs'" class="sp-panel">
+          <div v-if="logsLoading" class="muted">正在读取站点日志…</div>
+          <div v-else-if="logsError" class="card error-card"><b>站点日志读取失败</b><p>{{ logsError }}</p></div>
+          <template v-else>
+            <div v-if="!siteLogs?.logs.length" class="empty-row">当前配置没有可读取的 access/error 日志文件。</div>
+            <section v-for="log in siteLogs?.logs ?? []" :key="log.path" class="sp-log-block">
+              <header><b>{{ log.kind === 'access' ? '访问日志' : log.kind === 'error' ? '错误日志' : '日志' }}</b><span>{{ log.path }}</span></header>
+              <pre>{{ log.content || '（空文件）' }}</pre>
+            </section>
+          </template>
+        </section>
+
+        <section v-show="tab === 'backups'" class="sp-panel">
+          <div class="backup-toolbar">
+            <span class="muted">备份保存在 fnbox 数据目录，恢复前覆盖当前配置并执行语法检查。</span>
+            <button class="btn primary" :disabled="backupSaving" @click="backupNow">立即备份</button>
+          </div>
+          <div v-if="backupLoading" class="muted">正在读取备份列表…</div>
+          <div v-else-if="!backupRows.length" class="empty-row">还没有该站点的配置备份。</div>
+          <div v-else class="backup-list">
+            <article v-for="item in backupRows" :key="item.id" class="backup-item">
+              <div><b>{{ item.backup }}</b><small>{{ new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false }) }} · {{ item.bytes }} bytes</small></div>
+              <button class="btn mini primary" :disabled="backupSaving" @click="restoreBackup(item)">恢复</button>
+            </article>
+          </div>
+        </section>
+
+        <div v-if="tab !== 'access' && tab !== 'https' && tab !== 'logs' && tab !== 'backups'" class="sp-footer">
+          <span class="muted">{{ dirty ? '配置已修改，尚未保存' : '配置与容器内一致' }}</span>
+          <div class="modal-actions">
+            <button class="btn ghost" @click="emit('close')">关闭</button>
+            <button class="btn primary" :disabled="!dirty || saving" @click="saveConfig">{{ saving ? '保存中…' : '保存并重载' }}</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </Modal>
+</template>
+
+<style scoped>
+.sp-loading { padding: 24px; }
+.sp-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 14px; align-items: start; }
+.sp-nav { display: grid; gap: 6px; position: sticky; top: 0; }
+.sp-nav button { display: grid; gap: 3px; text-align: left; border: 1px solid var(--line); background: var(--panel-soft); color: var(--text); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.sp-nav button b { font-size: 13px; }
+.sp-nav button small { color: var(--muted); font-size: 11px; line-height: 1.45; }
+.sp-nav button.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 16%, transparent); }
+.sp-main { min-width: 0; display: grid; gap: 14px; }
+.sp-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sp-panel-head h3 { margin: 0 0 4px; font-size: 17px; }
+.sp-panel-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.sp-panel { display: grid; gap: 12px; }
+.sp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sp-grid .span-2 { grid-column: span 2; }
+.sp-code, .sp-editor { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); padding: 12px; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.sp-code { min-height: 150px; }
+.sp-editor { min-height: 430px; resize: vertical; }
+.sp-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line); }
+.sp-log-block { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel-soft); }
+.sp-log-block header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.sp-log-block header b { font-size: 13px; }
+.sp-log-block header span { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-log-block pre { margin: 0; padding: 12px; max-height: 260px; overflow: auto; color: #dbeafe; background: #0b1220; font: 11px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.https-current { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); }
+.https-current div { display: grid; gap: 5px; min-width: 0; }
+.https-current b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backup-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.backup-list { display: grid; gap: 10px; max-height: 420px; overflow: auto; }
+.backup-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); }
+.backup-item div { display: grid; gap: 5px; min-width: 0; }
+.backup-item b { font-size: 13px; word-break: break-all; }
+.backup-item small { color: var(--muted); font-size: 11px; }
+@media (max-width: 900px) {
+  .sp-layout { grid-template-columns: 1fr; }
+  .sp-nav { position: static; grid-auto-flow: column; overflow-x: auto; padding-bottom: 4px; }
+  .sp-nav button { min-width: 150px; }
+  .sp-grid { grid-template-columns: 1fr; }
+  .sp-grid .span-2 { grid-column: span 1; }
+}
+</style>
