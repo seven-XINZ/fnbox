@@ -17,12 +17,11 @@ import { t1 } from './adapters/t1.js';
 import { disk as t2Disk, memory as t2Memory, load as t2Load, uptime as t2Uptime, temp as t2Temp, net as t2Net, processes as t2Processes, blockDevices as t2BlockDevices, listeningPorts as t2ListeningPorts, routes as t2Routes, dns as t2Dns, cpu as t2Cpu } from './adapters/t2.js';
 import { docker, execContainer } from './adapters/t3.js';
 import { dataPath, readJson, writeJson, readJsonl, listJsonlFiles, audit } from './core/store.js';
-import { getSettings, publicSettings, saveSettings } from './core/settings.js';
+import { getSettings, publicSettings, saveSettings, saveAiSettings } from './core/settings.js';
 import { listCredentials, upsertCredential, deleteCredential, revealCredential, migrateAiCredentials } from './domain/credentials.js';
 import { listNotifications, createNotification, markNotificationRead, markAllNotificationsRead, deleteNotification, unreadNotificationCount } from './domain/notifications.js';
 import { registerWsClient } from './core/ws-hub.js';
 import { sendWsText } from './core/ws.js';
-import { verifyPassword } from './core/password.js';
 import { safePath, listDir } from './core/fs-safe.js';
 import { listTrash } from './domain/files.js';
 import { ask, AiMessage } from './ai/provider.js';
@@ -120,12 +119,6 @@ function rawToFile(req: http.IncomingMessage, dest: string): Promise<number> {
     req.on('end', () => { if (done) return; done = true; out.end(() => resolve(size)); });
     req.on('error', () => fail(new AppError('FNBOX_BAD_REQUEST', '上传中断', '重新上传')));
   });
-}
-
-function adminPasswordOk(input: string): boolean {
-  const stored = getSettings().adminPasswordHash;
-  if (!stored) return true;
-  return verifyPassword(input, stored).ok;
 }
 
 function securityHeaders(res: http.ServerResponse): void {
@@ -266,7 +259,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   }
   if (pathname === '/api/v1/appstore/fnpack-install/apply' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
-    ok(res, await applyFnpackInstall(p.uid, b, p.username, adminPasswordOk)); return;
+    ok(res, await applyFnpackInstall(p.uid, b, p.username)); return;
   }
   if (pathname === '/api/v1/appstore/detail' && method === 'GET') {
     ok(res, await appDetail(p.uid, String(url.searchParams.get('appName') ?? ''), String(url.searchParams.get('version') ?? ''), String(url.searchParams.get('sourceID') ?? ''))); return;
@@ -277,11 +270,11 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   }
   if (pathname === '/api/v1/appstore/action' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
-    ok(res, await appAction(p.uid, b, p.username, adminPasswordOk, String(b.confirm ?? ''))); return;
+    ok(res, await appAction(p.uid, b, p.username, String(b.confirm ?? ''))); return;
   }
   if (pathname === '/api/v1/appstore/github-install' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
-    ok(res, await installGithub(p.uid, b, p.username, adminPasswordOk, String(b.confirm ?? ''))); return;
+    ok(res, await installGithub(p.uid, b, p.username, String(b.confirm ?? ''))); return;
   }
   if (pathname === '/api/v1/appstore/upload' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p);
@@ -785,7 +778,6 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     if (!['test','reload','restart','start','stop','save','delete','enable','disable','meta','access','access-get','access-clear','default-set','default-get','pages-get','pages-set','logs-clear'].includes(action)) throw new AppError('FNBOX_BAD_REQUEST', '未知站点动作', '使用 test/reload/restart/start/stop/save/delete/enable/disable/meta/logs-clear');
     const input: SiteActionInput = {};
     if (b.confirm !== undefined) input.confirm = String(b.confirm);
-    if (b.adminPassword !== undefined) input.adminPassword = String(b.adminPassword);
     if (b.file !== undefined) input.file = String(b.file);
     if (b.content !== undefined) input.content = String(b.content);
     if (b.enabled !== undefined) input.enabled = b.enabled !== false;
@@ -798,7 +790,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     if (b.username !== undefined) input.username = String(b.username);
     if (b.password !== undefined) input.password = String(b.password);
     if (b.logPath !== undefined) input.logPath = String(b.logPath);
-    ok(res, await siteAction(action, input, () => p.isAdmin, p.username)); return;
+    ok(res, await siteAction(action, input, p.username)); return;
   }
   if (pathname === '/api/v1/sites/batch' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
@@ -806,7 +798,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   }
   if (pathname === '/api/v1/sites/batch-cert' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
-    ok(res, await batchApplyCert(Array.isArray(b.files) ? b.files.map(String) : [], String(b.domain ?? ''), p.username, () => p.isAdmin)); return;
+    ok(res, await batchApplyCert(Array.isArray(b.files) ? b.files.map(String) : [], String(b.domain ?? ''), p.username)); return;
   }
   if (pathname === '/api/v1/sites/certs' && method === 'GET') {
     const caps = await probe(); if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
@@ -837,12 +829,12 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (pathname === '/api/v1/sites/cert' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
     const action = String(b.action ?? '');
-    const common = { domain: String(b.domain ?? ''), altNames: String(b.altNames ?? ''), site: String(b.site ?? ''), adminPassword: String(b.adminPassword ?? '') };
-    if (action === 'adopt') { if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '接管现有证书需要确认词 APPLY', '确认后传入 confirm=APPLY'); ok(res, startCertAdopt(String(b.adminPassword ?? ''), () => p.isAdmin, p.username)); }
-    else if (action === 'upload') ok(res, await certUpload({ ...common, cert: String(b.cert ?? ''), key: String(b.key ?? '') }, () => p.isAdmin, p.username));
-    else if (action === 'selfsign') ok(res, await certSelfSign({ ...common, days: Number(b.days ?? 365) }, () => p.isAdmin, p.username));
-    else if (action === 'issue') ok(res, await certIssue({ ...common, accountId: String(b.accountId ?? '') }, () => p.isAdmin, p.username));
-    else if (action === 'delete') ok(res, await certDelete({ domain: common.domain, force: b.force === true || b.force === 'YES', confirm: String(b.confirm ?? ''), adminPassword: common.adminPassword }, () => p.isAdmin, p.username));
+    const common = { domain: String(b.domain ?? ''), altNames: String(b.altNames ?? ''), site: String(b.site ?? '') };
+    if (action === 'adopt') { if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '接管现有证书需要确认词 APPLY', '确认后传入 confirm=APPLY'); ok(res, startCertAdopt(p.username)); }
+    else if (action === 'upload') ok(res, await certUpload({ ...common, cert: String(b.cert ?? ''), key: String(b.key ?? '') }, p.username));
+    else if (action === 'selfsign') ok(res, await certSelfSign({ ...common, days: Number(b.days ?? 365) }, p.username));
+    else if (action === 'issue') ok(res, await certIssue({ ...common, accountId: String(b.accountId ?? '') }, p.username));
+    else if (action === 'delete') ok(res, await certDelete({ domain: common.domain, force: b.force === true || b.force === 'YES', confirm: String(b.confirm ?? '') }, p.username));
     else if (action === 'update') { const u: { domain: string; note?: string; autoRenew?: boolean } = { domain: common.domain }; if (b.note !== undefined) u.note = String(b.note); if (b.autoRenew !== undefined) u.autoRenew = b.autoRenew === true; ok(res, certUpdate(u)); }
     else throw new AppError('FNBOX_BAD_REQUEST', '未知证书动作', '使用 upload/selfsign/issue/delete');
     return;
@@ -875,9 +867,8 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     if (!pm[2] && method === 'GET') { ok(res, getPlan(id)); return; }
     if (pm[2] && method === 'POST') {
       verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
-      const applyInput: { actor: string; expectedVersion: string; confirm?: string; adminPassword?: string } = { actor: p.username, expectedVersion: String(b.expectedVersion ?? '') };
+      const applyInput: { actor: string; expectedVersion: string; confirm?: string } = { actor: p.username, expectedVersion: String(b.expectedVersion ?? '') };
       if (b.confirm !== undefined) applyInput.confirm = String(b.confirm);
-      if (b.adminPassword !== undefined) applyInput.adminPassword = String(b.adminPassword);
       const beforeState = getPlan(id)?.state;
       try {
         const result = await applyPlan(id, applyInput);
@@ -1213,6 +1204,29 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     return;
   }
   if (pathname === '/api/v1/settings' && method === 'GET') { ok(res, publicSettings()); return; }
+  if (pathname === '/api/v1/settings/ai' && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
+    const provider = String(b.provider ?? 'none');
+    if (!['none', 'local', 'openai-compatible'].includes(provider)) throw new AppError('FNBOX_BAD_REQUEST', 'AI Provider 不合法', '使用 none、local 或 openai-compatible');
+    const fallback = (b.fallback ?? {}) as Record<string, unknown>;
+    saveAiSettings({
+      enabled: b.enabled === true || b.enabled === 'true',
+      provider: provider as 'none' | 'local' | 'openai-compatible',
+      name: String(b.name ?? ''),
+      baseUrl: String(b.baseUrl ?? ''),
+      model: String(b.model ?? ''),
+      apiKey: String(b.apiKey ?? ''),
+      fallback: {
+        enabled: fallback.enabled === true || fallback.enabled === 'true',
+        name: String(fallback.name ?? ''),
+        baseUrl: String(fallback.baseUrl ?? ''),
+        model: String(fallback.model ?? ''),
+        apiKey: String(fallback.apiKey ?? ''),
+      },
+    });
+    audit(p.username, 'settings.ai.update', 'ai', { provider, enabled: b.enabled === true || b.enabled === 'true' });
+    ok(res, publicSettings()); return;
+  }
   if (pathname === '/api/v1/settings/theme' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
     ok(res, saveUiTheme(b.theme ?? b)); return;

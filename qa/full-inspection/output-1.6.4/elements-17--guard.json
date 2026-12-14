@@ -1,0 +1,20 @@
+[
+  {
+    "i": 0,
+    "tag": "button",
+    "text": "加入名单",
+    "visible": true,
+    "x": 1319,
+    "y": 113,
+    "width": 80,
+    "height": 37,
+    "disabled": false,
+    "type": "submit",
+    "href": "",
+    "name": "",
+    "placeholder": "",
+    "value": "",
+    "passwordEye": "",
+    "classes": "btn primary"
+  }
+]

@@ -314,17 +314,17 @@ export async function appDetail(uid: string, appName: string, version = '', sour
   return { appName, desc: cleanText(detail.desc, 6000), poster: detail.poster ?? '', otherPoster: detail.otherPoster ?? '', maintainer: detail.maintainer ?? '', maintainerUrl: detail.maintainerUrl ?? '', installSize: detail.installSize ?? 0, osMinVersion: detail.osMinVersion ?? '' };
 }
 
-function requireRed(confirm: string, _adminPassword: string): void {
+function requireRed(confirm: string): void {
   if (confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 APPLY', '确认影响后传入 confirm=APPLY');
 }
 
-export async function appAction(uid: string, body: Record<string, unknown>, actor: string, verifyPwd: (s: string) => boolean, confirm: string): Promise<{ action: string; result: unknown; ms: number }> {
+export async function appAction(uid: string, body: Record<string, unknown>, actor: string, confirm: string): Promise<{ action: string; result: unknown; ms: number }> {
   scopeOk(uid);
   const action = String(body.action ?? '');
   const appName = String(body.appName ?? '');
   if (!appName || appName.length > 220 || /[\u0000-\u001f]/.test(appName)) throw new AppError('FNBOX_BAD_REQUEST', '缺少应用标识', '从商店选择应用');
   if (!RED.has(action) && !YELLOW.has(action)) throw new AppError('FNBOX_BAD_REQUEST', '未知商店动作', '支持 install/install-fpk/start/stop/restart/update/uninstall');
-  if (RED.has(action)) requireRed(confirm, String(body.adminPassword ?? ''));
+  if (RED.has(action)) requireRed(confirm);
   if (YELLOW.has(action) && confirm !== 'YES') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 YES', '确认影响后传入 confirm=YES');
   let args: string[] = [];
   if (action === 'install-fpk') {
@@ -347,7 +347,7 @@ export async function appAction(uid: string, body: Record<string, unknown>, acto
   return { action, result: r.data, ms: r.ms };
 }
 
-export async function installGithub(uid: string, body: Record<string, unknown>, actor: string, verifyPwd: (s: string) => boolean, confirm: string): Promise<{ action: string; result: unknown; ms: number; path: string }> {
+export async function installGithub(uid: string, body: Record<string, unknown>, actor: string, confirm: string): Promise<{ action: string; result: unknown; ms: number; path: string }> {
   scopeOk(uid);
   if (confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 APPLY', '确认影响后传入 confirm=APPLY');
   const repo = normalizeRepo(String(body.repo ?? ''));
@@ -369,7 +369,7 @@ export async function installGithub(uid: string, body: Record<string, unknown>, 
   return { action: 'install-fpk', result: r.data, ms: Date.now() - started, path: target };
 }
 
-export async function installUploaded(uid: string, filePath: string, actor: string, verifyPwd: (s: string) => boolean, confirm: string, adminPassword: string): Promise<{ action: string; result: unknown; ms: number; path: string }> {
+export async function installUploaded(uid: string, filePath: string, actor: string, confirm: string): Promise<{ action: string; result: unknown; ms: number; path: string }> {
   scopeOk(uid);
   if (confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 APPLY', '确认影响后传入 confirm=APPLY');
   const started = Date.now();

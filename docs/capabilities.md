@@ -31,6 +31,6 @@ fnbox 不假设自己拥有系统权限。启动时并发探测能力层，结�
 T5 按飞牛账号 OAuth PKCE 授权调用官方 `fnos-cli`。应用不直接调用未封装的系统二进制，也不以 root 绕过权限。
 
 - 读取端点：`GET /api/v1/native/status`、`GET /api/v1/native/domains`、`GET /api/v1/native/read/{domain}`。
-- 执行端点：`POST /api/v1/native/action`，必须带 CSRF；黄级动作需要 `confirm=YES`，红级动作需要 `confirm=APPLY` 且校验应用管理员口令。
+- 执行端点：`POST /api/v1/native/action`，必须带 CSRF；黄级动作需要 `confirm=YES`，红级动作需要 `confirm=APPLY`，并由管理员会话与审计链路约束。
 - 原生动作目录、风险等级和参数以 `/api/v1/native/domains` 实时返回为准，文档不维护易过期的固定数量。
 - 电源、格式化、宿主级防火墙等高危操作不在普通应用写入口开放；存储与硬盘、电源和重启当前保持只读监控。

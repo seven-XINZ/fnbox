@@ -63,7 +63,6 @@ const onlyUninstalled = ref(false);
 const onlyUpdatable = ref(false);
 const fnpackPreview = ref<FnpackPreview | null>(null);
 const installConfirmText = ref('');
-const installPassword = ref('');
 const installingFnpack = ref(false);
 
 const tabs = computed(() => ['全部', '最新发布', '已安装', ...(data.value?.categories ?? []), 'GitHub 源', '源管理']);
@@ -141,7 +140,6 @@ async function openFnpackPreview(app: StoreApp): Promise<void> {
     });
     fnpackPreview.value = preview;
     installConfirmText.value = '';
-    installPassword.value = '';
   } catch (e) { ui.toast(e instanceof Error ? e.message : '安装预览失败', 'bad'); }
 }
 async function runAction(app: StoreApp, action: string, release?: StoreRelease | null): Promise<void> {
@@ -250,7 +248,6 @@ async function confirmFnpackInstall(): Promise<void> {
   const preview = fnpackPreview.value;
   if (!preview) return;
   if (installConfirmText.value.trim() !== 'APPLY') return ui.toast('请输入 APPLY 确认词', 'bad');
-  if (session.settings?.adminPasswordHash && !installPassword.value) return ui.toast('请输入管理员确认口令', 'bad');
   installingFnpack.value = true;
   try {
     await api('/api/v1/appstore/fnpack-install/apply', {
@@ -260,7 +257,6 @@ async function confirmFnpackInstall(): Promise<void> {
         appKey: preview.app.upstreamAppName ?? preview.app.appName,
         version: preview.app.version,
         confirm: 'APPLY',
-        adminPassword: installPassword.value,
       }),
     });
     ui.toast(`${preview.app.name} 安装已完成`, 'ok');
@@ -473,10 +469,9 @@ onMounted(() => void load());
         </div>
         <p class="muted">回滚方式：{{ fnpackPreview.rollback }}</p>
         <label class="form-field"><span>输入 APPLY 确认</span><input v-model="installConfirmText" placeholder="APPLY" autocomplete="off" /></label>
-        <label v-if="session.settings?.adminPasswordHash" class="form-field"><span>管理员确认口令</span><SecretInput v-model="installPassword" autocomplete="current-password" placeholder="输入 fnbox 高危动作口令" /></label>
         <div class="modal-actions">
           <button class="btn ghost" @click="fnpackPreview = null">取消</button>
-          <button class="btn danger" :disabled="installingFnpack || installConfirmText !== 'APPLY' || (Boolean(session.settings?.adminPasswordHash) && !installPassword)" @click="confirmFnpackInstall">{{ installingFnpack ? '安装中…' : '确认安装' }}</button>
+          <button class="btn danger" :disabled="installingFnpack || installConfirmText !== 'APPLY'" @click="confirmFnpackInstall">{{ installingFnpack ? '安装中…' : '确认安装' }}</button>
         </div>
       </div>
     </Modal>

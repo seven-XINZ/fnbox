@@ -6,8 +6,6 @@ import { AppError } from '../core/errors.js';
 import { safeHttpRequest, assertSafeHttpUrl } from '../core/net-safe.js';
 import { run as nativeRun } from '../adapters/native.js';
 import { getSession } from '../adapters/t5.js';
-import { getSettings } from '../core/settings.js';
-import { verifyPassword } from '../core/password.js';
 import { SYS_ARCH, APP_DEST, DATA_DIR } from '../config.js';
 
 export interface FnpackSource {
@@ -431,19 +429,11 @@ export async function previewFnpackInstall(uid: string, input: Record<string, un
   };
 }
 
-function assertAdminPassword(input: string, verifyPwd?: (value: string) => boolean): void {
-  const stored = getSettings().adminPasswordHash;
-  if (!stored) return;
-  const ok = verifyPwd ? verifyPwd(input) : verifyPassword(input, stored).ok;
-  if (!ok) throw new AppError('FNBOX_FORBIDDEN', '管理员确认口令不正确', '输入 fnbox 高危动作口令');
-}
-
-export async function applyFnpackInstall(uid: string, body: Record<string, unknown>, actor: string, verifyPwd?: (value: string) => boolean): Promise<Record<string, unknown>> {
+export async function applyFnpackInstall(uid: string, body: Record<string, unknown>, actor: string): Promise<Record<string, unknown>> {
   const sourceId = String(body.sourceId ?? '');
   const appKey = String(body.appKey ?? '');
   const version = String(body.version ?? '');
   if (String(body.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 APPLY', '确认影响后传入 confirm=APPLY');
-  assertAdminPassword(String(body.adminPassword ?? ''), verifyPwd);
   const preview = await previewFnpackInstall(uid, { sourceId, appKey, version });
   const app = preview.app as FnpackApp;
   const source = preview.source as FnpackSource;

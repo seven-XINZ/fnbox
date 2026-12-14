@@ -83,7 +83,7 @@ function parseCert(cert: string): { issuer: string; subject: string; fingerprint
   }
 }
 
-async function applyToSite(site: string, certPath: string, keyPath: string, input: SiteActionInput, adminPasswordOk: (s: string) => boolean, actor: string): Promise<void> {
+async function applyToSite(site: string, certPath: string, keyPath: string, actor: string): Promise<void> {
   const file = String(site ?? '').trim();
   if (!file) return;
   const cur = await readSiteConfig(file);
@@ -97,8 +97,7 @@ async function applyToSite(site: string, certPath: string, keyPath: string, inpu
     : text.replace(/ssl_certificate\s+[^;]+;/g, `${certLine}\n    ssl_certificate_key ${keyPath};`);
   if (text === cur.content) throw new AppError('FNBOX_BAD_REQUEST', '配置未发生变化', '检查站点证书路径');
   const payload: SiteActionInput = { file: cur.file, content: text, enabled: cur.enabled };
-  if (input.adminPassword !== undefined) payload.adminPassword = input.adminPassword;
-  await siteAction('save', payload, adminPasswordOk, actor);
+  await siteAction('save', payload, actor);
 }
 
 export async function managedCertificates(): Promise<ManagedCert[]> {
@@ -131,7 +130,7 @@ export function certUpdate(input: { domain?: string; note?: string; autoRenew?: 
   return { domain, note: rec.note ?? '', autoRenew: rec.autoRenew ?? rec.source === 'acme' };
 }
 
-export async function certUpload(input: { domain?: string; altNames?: string; cert?: string; key?: string; site?: string; adminPassword?: string; source?: CertSource }, adminPasswordOk: (s: string) => boolean, actor: string): Promise<Record<string, unknown>> {
+export async function certUpload(input: { domain?: string; altNames?: string; cert?: string; key?: string; site?: string; source?: CertSource }, actor: string): Promise<Record<string, unknown>> {
   const domain = domainOf(String(input.domain ?? ''));
   const altNames = altNamesOf(String(input.altNames ?? ''), domain);
   const cert = String(input.cert ?? '').trim();
@@ -169,7 +168,7 @@ rm -f '${cf}' '${kf}' /tmp/fnbox-cert-pub-${stamp} /tmp/fnbox-key-pub-${stamp} /
   const source: CertSource = input.source ?? 'upload';
   const meta = certMeta(); meta[domain] = { domain, source, createdAt: new Date().toISOString(), altNames, ...installed };
   writeJson(META_FILE(), meta);
-  if (input.site) await applyToSite(String(input.site), installed.certPath, installed.keyPath, input, adminPasswordOk, actor);
+  if (input.site) await applyToSite(String(input.site), installed.certPath, installed.keyPath, actor);
   audit(actor, `certs.${source}`, `${snap.container.name}/${domain}`, { site: input.site ?? '', certPath: installed.certPath });
   return { domain, source, ...installed, checked: check.output.trim().slice(0, 400) };
 }
@@ -188,7 +187,7 @@ printf '\\n@@@CERT\\n'; cat '${dir}/fullchain.pem'; printf '\\n@@@KEY\\n'; cat '
   return { cert: m[1]!.trim(), key: m[2]!.trim(), certPath: `${dir}/fullchain.pem`, keyPath: `${dir}/privkey.pem` };
 }
 
-export async function certSelfSign(input: { domain?: string; altNames?: string; days?: number; site?: string; adminPassword?: string }, adminPasswordOk: (s: string) => boolean, actor: string): Promise<Record<string, unknown>> {
+export async function certSelfSign(input: { domain?: string; altNames?: string; days?: number; site?: string }, actor: string): Promise<Record<string, unknown>> {
   const domain = domainOf(String(input.domain ?? ''));
   const altNames = altNamesOf(String(input.altNames ?? ''), domain);
   const days = Math.max(30, Math.min(825, Number(input.days ?? 365)));
@@ -198,12 +197,12 @@ export async function certSelfSign(input: { domain?: string; altNames?: string; 
   writeLocalCert(domain, r.cert, r.key);
   const meta = certMeta(); meta[domain] = { domain, source: 'selfsigned', createdAt: new Date().toISOString(), altNames, certPath: r.certPath, keyPath: r.keyPath };
   writeJson(META_FILE(), meta);
-  if (input.site) await applyToSite(String(input.site), r.certPath, r.keyPath, input, adminPasswordOk, actor);
+  if (input.site) await applyToSite(String(input.site), r.certPath, r.keyPath, actor);
   audit(actor, 'certs.selfsign', `${snap.container.name}/${domain}`, { days, site: input.site ?? '', certPath: r.certPath });
   return { domain, source: 'selfsigned', days, ...parseCert(r.cert), certPath: r.certPath };
 }
 
-export async function certIssue(input: { domain?: string; altNames?: string; accountId?: string; site?: string; adminPassword?: string }, adminPasswordOk: (s: string) => boolean, actor: string): Promise<Record<string, unknown>> {
+export async function certIssue(input: { domain?: string; altNames?: string; accountId?: string; site?: string }, actor: string): Promise<Record<string, unknown>> {
   const domain = domainOf(String(input.domain ?? ''));
   const altNames = altNamesOf(String(input.altNames ?? ''), domain);
   const list = dnsRecords(); const account = list.find((x) => x.id === String(input.accountId ?? ''));
@@ -221,7 +220,7 @@ export async function certIssue(input: { domain?: string; altNames?: string; acc
   const meta = certMeta(); meta[domain] = { domain, source: 'acme', createdAt: new Date().toISOString(), altNames, accountId: account.id, ...installed };
   writeJson(META_FILE(), meta);
   try {
-    if (input.site) await applyToSite(String(input.site), installed.certPath, installed.keyPath, input, adminPasswordOk, actor);
+    if (input.site) await applyToSite(String(input.site), installed.certPath, installed.keyPath, actor);
   } catch (e) {
     throw new AppError('FNBOX_PRECONDITION', `证书已签发，但应用到站点失败：${e instanceof Error ? e.message : String(e)}`, '证书已保存到证书库；请手动选择站点应用');
   }
@@ -229,7 +228,7 @@ export async function certIssue(input: { domain?: string; altNames?: string; acc
   return { domain, source: 'acme', ...parseCert(issued.cert), certPath: installed.certPath, steps };
 }
 
-export async function certDelete(input: { domain?: string; force?: boolean; confirm?: string; adminPassword?: string }, adminPasswordOk: (s: string) => boolean, actor: string): Promise<Record<string, unknown>> {
+export async function certDelete(input: { domain?: string; force?: boolean; confirm?: string }, actor: string): Promise<Record<string, unknown>> {
   const domain = domainOf(String(input.domain ?? ''));
   if (input.confirm !== 'DELETE') throw new AppError('FNBOX_PRECONDITION', '删除证书需要确认词 DELETE', '传入 confirm=DELETE');
   const meta = certMeta(); const rec = meta[domain];
@@ -251,7 +250,7 @@ type AdoptItem = { file: string; domain: string; status: 'adopted' | 'skipped' |
 
 function shQuote(v: string): string { return `'${v.replace(/'/g, `'\\''`)}'`; }
 
-async function runCertAdopt(adminPassword: string, adminPasswordOk: (s: string) => boolean, actor: string): Promise<Record<string, unknown>> {
+async function runCertAdopt(actor: string): Promise<Record<string, unknown>> {
   const snap = await openRestySnapshot(true);
   if (!snap.container) throw new AppError('FNBOX_PRECONDITION', '未发现 OpenResty 容器', '先创建 OpenResty');
   const id = snap.container.id;
@@ -276,7 +275,7 @@ printf '@@@CERT\\n'; cat ${shQuote(certPath)}; printf '\\n@@@KEY\\n'; cat ${shQu
     if (parsed.state === 'bad') { items.push({ file: site.file, domain, status: 'skipped', reason: '证书已过期或无法解析' }); continue; }
     if (meta[domain]?.certPath && !meta[domain]!.certPath.startsWith(`${CERT_ROOT}/`)) { /* replace stale local record */ }
     try {
-      const out = await certUpload({ domain, cert, key, site: site.file, adminPassword, source: 'adopted' }, adminPasswordOk, actor);
+      const out = await certUpload({ domain, cert, key, site: site.file, source: 'adopted' }, actor);
       const cp = String(out.certPath ?? '');
       items.push({ file: site.file, domain, status: 'adopted', certPath: cp });
     } catch (e) {
@@ -296,11 +295,11 @@ let adoptJob: AdoptJob = { state: 'idle' };
 
 export function certAdoptStatus(): AdoptJob { return { ...adoptJob }; }
 
-export function startCertAdopt(adminPassword: string, adminPasswordOk: (s: string) => boolean, actor: string): AdoptJob {
+export function startCertAdopt(actor: string): AdoptJob {
   if (adoptJob.state === 'running') throw new AppError('FNBOX_PRECONDITION', '已有证书接管任务在运行', '等待当前任务结束后再试');
   adoptJob = { state: 'running', startedAt: new Date().toISOString() };
   const started = adoptJob;
-  void runCertAdopt(adminPassword, adminPasswordOk, actor)
+  void runCertAdopt(actor)
     .then((result) => { adoptJob = { state: 'done', startedAt: started.startedAt ?? new Date().toISOString(), finishedAt: new Date().toISOString(), result }; })
     .catch((e) => { adoptJob = { state: 'failed', startedAt: started.startedAt ?? new Date().toISOString(), finishedAt: new Date().toISOString(), error: e instanceof Error ? e.message : String(e) }; });
   return { ...adoptJob };
@@ -346,14 +345,14 @@ export function dnsSave(input: { action?: string; id?: string; name?: string; zo
   return { id: rec.id, name, zone, enabled: rec.enabled };
 }
 
-export async function batchApplyCert(files: string[], certDomain: string, actor: string, adminPasswordOk: (s: string) => boolean): Promise<Record<string, unknown>> {
+export async function batchApplyCert(files: string[], certDomain: string, actor: string): Promise<Record<string, unknown>> {
   const domain = domainOf(certDomain);
   const rec = certMeta()[domain];
   if (!rec) throw new AppError('FNBOX_NOT_FOUND', '证书库中没有该域名', '先在证书页申请或上传');
   if (!files.length) throw new AppError('FNBOX_BAD_REQUEST', '没有选中站点', '先勾选站点');
   const results: Array<{ file: string; ok: boolean; reason?: string }> = [];
   for (const file of [...new Set(files)].slice(0, 20)) {
-    try { await applyToSite(file, rec.certPath, rec.keyPath, {}, adminPasswordOk, actor); results.push({ file, ok: true }); }
+    try { await applyToSite(file, rec.certPath, rec.keyPath, actor); results.push({ file, ok: true }); }
     catch (e) { results.push({ file, ok: false, reason: e instanceof Error ? e.message : String(e) }); }
   }
   const okCount = results.filter((x) => x.ok).length;
@@ -369,7 +368,7 @@ export async function renewDueCerts(actor = 'scheduler'): Promise<Record<string,
     const rec = meta[c.domain];
     if (!rec?.accountId) { skipped.push(c.domain); continue; }
     try {
-      await certIssue({ domain: c.domain, altNames: (rec.altNames ?? []).join(','), accountId: rec.accountId }, () => true, actor);
+      await certIssue({ domain: c.domain, altNames: (rec.altNames ?? []).join(','), accountId: rec.accountId }, actor);
       renewed.push(c.domain);
     } catch (e) { failed.push({ domain: c.domain, reason: e instanceof Error ? e.message : String(e) }); }
   }

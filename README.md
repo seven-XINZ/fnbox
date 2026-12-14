@@ -61,7 +61,7 @@ fnbox 是运行在飞牛 fnOS 应用中心沙箱内的 NAS 管理面板，面向
 - 审计日志、配置变更账本、操作详情和诊断包导出。
 - 飞牛系统体检、检查项库、闭环工单和修复建议。
 - 应用商店支持飞牛官方、GitHub Release 源与 fnpack.json 外部源；源管理、条件同步、缓存降级、来源筛选、仅未安装/可更新筛选和安装预览。
-- fnpack 安装复用 preview → APPLY → 管理员口令 → 下载大小/SHA256 校验 → `fnos-cli` 安装 → 审计读回；默认拒绝内网和云元数据地址，内网源需显式开关。
+- fnpack 安装复用 preview → APPLY → 下载大小/SHA256 校验 → `fnos-cli` 安装 → 审计读回；默认拒绝内网和云元数据地址，内网源需显式开关。
 - 数据库管理、全局命令面板和多套主题。
 
 ## 技术栈
@@ -127,8 +127,8 @@ npm run build
 2. 上传对应架构的 FPK：
    - x86 设备：`dist/fnbox_1.1.0_x86.fpk`
    - ARM 设备：`dist/fnbox_1.1.0_arm.fpk`
-3. 安装向导选择 **网关模式**（推荐）或端口模式。
-4. 首次安装设置至少 8 位管理员确认口令；AI 配置可留空。
+3. 安装向导只选择 **网关模式**（推荐）或端口模式。
+4. AI Provider、模型、API Key、通知和备份等配置在安装完成后进入 FnBox 面板设置。
 5. 安装完成后从飞牛桌面 fnbox 图标进入，或访问 `/app/fnbox/`。
 
 命令行安装示例：
@@ -144,9 +144,6 @@ appcenter-cli status fnbox
 ```bash
 wizard_access_mode=gateway
 wizard_service_port=8621
-wizard_ai_enabled=false
-wizard_ai_provider=none
-wizard_admin_password=<至少 8 位>
 ```
 
 ### 从 1.4.2 升级到 1.5.0
@@ -195,7 +192,7 @@ wizard_admin_password=<至少 8 位>
 - 非 GET 请求校验 `X-Fnbox-Csrf` 与 `fnbox_csrf` Cookie。
 - 写操作先生成计划，包含 summary、diff、impacts、rollback、expiresAt 和 resourceVersion。
 - `apply` 必须携带 `expectedVersion`；版本不匹配返回 412，计划过期返回 409。
-- 通用红色动作以管理员会话 + CSRF + `confirm=APPLY` 确认词为门槛，不额外校验应用口令；额外管理员确认口令仅用于 fnpack 应用安装（`adminPasswordOk` 校验，哈希为空时默认关闭）。
+- 通用红色动作以管理员会话 + CSRF + `confirm=APPLY` 确认词为门槛，不再设置额外应用管理员口令；fnpack 安装同样依赖管理员会话、CSRF、APPLY 确认词、下载校验与审计。
 - 文件路径经过 realpath 与授权根校验；命令使用参数数组和超时，不做 shell 字符串拼接。
 - 应用以 `package` 用户运行，不声明 root；特权 SSH 桥仅用于已保存并授权的主机。
 - 每次创建、执行、失败和回滚都写入审计与变更账本。

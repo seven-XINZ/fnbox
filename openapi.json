@@ -122,9 +122,6 @@
           },
           "confirm": {
             "type": "string"
-          },
-          "adminPassword": {
-            "type": "string"
           }
         }
       },
@@ -198,8 +195,7 @@
           "sourceId": { "type": "string" },
           "appKey": { "type": "string" },
           "version": { "type": "string" },
-          "confirm": { "type": "string", "enum": ["APPLY"] },
-          "adminPassword": { "type": "string", "format": "password" }
+          "confirm": { "type": "string", "enum": ["APPLY"] }
         }
       },
       "IpdbStatus": {
@@ -7651,9 +7647,6 @@
                   },
                   "confirm": {
                     "type": "string"
-                  },
-                  "adminPassword": {
-                    "type": "string"
                   }
                 }
               }
@@ -8177,8 +8170,7 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "action",
-                  "adminPassword"
+                  "action"
                 ],
                 "properties": {
                   "action": {
@@ -8214,9 +8206,6 @@
                   },
                   "force": {
                     "type": "boolean"
-                  },
-                  "adminPassword": {
-                    "type": "string"
                   }
                 }
               }
@@ -8740,8 +8729,7 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "action",
-                  "adminPassword"
+                  "action"
                 ],
                 "properties": {
                   "action": {
@@ -8769,9 +8757,6 @@
                   },
                   "enabled": {
                     "type": "boolean"
-                  },
-                  "adminPassword": {
-                    "type": "string"
                   }
                 }
               }
@@ -11230,6 +11215,48 @@
               }
             }
           }
+        }
+      }
+    },
+    "/api/v1/settings/ai": {
+      "post": {
+        "operationId": "settings.ai.update",
+        "summary": "保存 AI 模型设置",
+        "tags": ["settings"],
+        "security": [{ "gateway": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": { "type": "boolean" },
+                  "provider": { "type": "string", "enum": ["none", "local", "openai-compatible"] },
+                  "name": { "type": "string" },
+                  "baseUrl": { "type": "string" },
+                  "model": { "type": "string" },
+                  "apiKey": { "type": "string" },
+                  "fallback": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": { "type": "boolean" },
+                      "name": { "type": "string" },
+                      "baseUrl": { "type": "string" },
+                      "model": { "type": "string" },
+                      "apiKey": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "保存成功", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "400": { "description": "参数错误", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "401": { "description": "未认证", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "403": { "description": "无权限", "content": { "application/json": { "schema": { "type": "object" } } } }
         }
       }
     },

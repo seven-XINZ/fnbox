@@ -4,8 +4,8 @@
 
 1. 在飞牛应用中心开启“允许手动安装”。
 2. 上传对应架构的 `dist/fnbox_<version>_x86.fpk` 或 `dist/fnbox_<version>_arm.fpk`。
-3. 安装向导选择 `gateway`（推荐）或 `port` 访问模式。
-4. 首次安装设置至少 8 位管理员确认口令；AI 配置可留空。
+3. 安装向导只选择 `gateway`（推荐）或 `port` 访问模式。
+4. AI Provider、模型、API Key、通知、备份等运行配置在安装完成后进入 FnBox 面板设置。
 5. 安装完成后从飞牛桌面 fnbox 图标进入，或访问 `/app/fnbox/`。
 
 命令行安装：
@@ -21,12 +21,9 @@ appcenter-cli status fnbox
 ```bash
 wizard_access_mode=gateway
 wizard_service_port=8621
-wizard_ai_enabled=false
-wizard_ai_provider=none
-wizard_admin_password=<至少 8 位>
 ```
 
-升级时 `cmd/upgrade_init` 会备份 `etc/settings.json` 到 `var/backups/<旧版本>/`；已有设置和管理员口令默认保留。
+升级时 `cmd/upgrade_init` 会备份 `etc/settings.json` 到 `var/backups/<旧版本>/`；已有访问模式、AI 与其他面板设置保留，旧版额外管理员口令散列会在升级迁移时清除。
 
 > 1.5.0 FPK 已改为**直铺自包含布局**（FPK 根即含 `server/dist/index.js`、`server/public/index.html`、`server/bin/`），全新安装无需安装期解压；`cmd/install_init` 与 `cmd/main` 仍保留对旧嵌套 `app.tgz` 的幂等解压兜底。全新安装模拟、x86/ARM 真机清单与备份回滚见 `docs/fpk-1.5.0-audit-fix.md`。
 
@@ -69,7 +66,7 @@ tar -czf /vol1/@appdata/fnbox/deploy-backup/data-before-1.0.0.tgz -C /vol1/@appd
 - `var/changes/YYYY-MM-DD.jsonl`：变更账本。
 - `var/metrics.json`：分钟粒度指标采样。
 - `var/plans.json`：计划与幂等键。
-- `etc/settings.json`：访问模式、AI、主题、管理员口令散列等配置，权限应为 0600。
+- `etc/settings.json`：访问模式、AI、主题、通知、备份等配置，权限应为 0600。
 
 ## 生产冒烟
 

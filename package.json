@@ -1,6 +1,6 @@
 {
   "name": "fnbox",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "private": true,
   "type": "module",
   "description": "飞牛 fnOS 应用层统一管理面板与 AI 智能层",
@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/bundle-server.mjs && npm run build:web",
+    "build": "node scripts/clean-server-dist.mjs && tsc -p tsconfig.json && node scripts/bundle-server.mjs && npm run build:web",
     "build:web": "vite build --config web/vite.config.ts",
     "dev:web": "vite --config web/vite.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",

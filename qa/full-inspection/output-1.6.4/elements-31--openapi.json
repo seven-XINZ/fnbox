@@ -1,0 +1,38 @@
+[
+  {
+    "i": 0,
+    "tag": "input",
+    "text": "搜索当前表格",
+    "visible": true,
+    "x": 289,
+    "y": 448,
+    "width": 320,
+    "height": 42,
+    "disabled": false,
+    "type": "search",
+    "href": "",
+    "name": "",
+    "placeholder": "搜索当前表格",
+    "value": "",
+    "passwordEye": "",
+    "classes": "table-search"
+  },
+  {
+    "i": 1,
+    "tag": "input",
+    "text": "搜索当前表格",
+    "visible": true,
+    "x": 289,
+    "y": 684,
+    "width": 320,
+    "height": 42,
+    "disabled": false,
+    "type": "search",
+    "href": "",
+    "name": "",
+    "placeholder": "搜索当前表格",
+    "value": "",
+    "passwordEye": "",
+    "classes": "table-search"
+  }
+]

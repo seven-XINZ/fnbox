@@ -3,10 +3,20 @@ import fs from 'node:fs';
 import { ETC_DIR, ACCESS_MODE, SERVICE_PORT } from '../config.js';
 import { readJson, writeJson } from './store.js';
 
+export interface AiSettings {
+  enabled: boolean;
+  provider: 'none' | 'local' | 'openai-compatible';
+  name: string;
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  fallback: { enabled: boolean; name: string; baseUrl: string; model: string; apiKey: string };
+}
+
 export interface Settings {
   accessMode: 'gateway' | 'port';
   port: number;
-  ai: { enabled: boolean; provider: 'none' | 'local' | 'openai-compatible'; name: string; baseUrl: string; model: string; apiKey: string; fallback: { enabled: boolean; name: string; baseUrl: string; model: string; apiKey: string } };
+  ai: AiSettings;
   retention: { metricsDays: number; auditDays: number };
   theme: 'auto' | 'light' | 'dark';
   density: 'comfortable' | 'compact';
@@ -18,7 +28,6 @@ export interface Settings {
   t5: { endpoint: string; tier: number };
   uiTheme: Record<string, unknown>;
   dashboard: { showGreeting: boolean; showWeather: boolean };
-  adminPasswordHash: string;
   updatedAt: string;
 }
 const FILE = path.join(ETC_DIR, 'settings.json');
@@ -33,12 +42,13 @@ const DEFAULT: Settings = {
   t5: { endpoint: '', tier: 2 },
   uiTheme: {},
   dashboard: { showGreeting: true, showWeather: true },
-  adminPasswordHash: '', updatedAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
 };
 
 export function getSettings(): Settings {
-  const s = readJson<Partial<Settings>>(FILE, {});
-  return { ...DEFAULT, ...s, ai: { ...DEFAULT.ai, ...(s.ai ?? {}), fallback: { ...DEFAULT.ai.fallback, ...((s.ai as typeof DEFAULT.ai | undefined)?.fallback ?? {}) } }, retention: { ...DEFAULT.retention, ...(s.retention ?? {}) }, notify: { ...DEFAULT.notify, ...(s.notify ?? {}) }, backup: { ...DEFAULT.backup, ...(s.backup ?? {}) }, roles: { ...DEFAULT.roles, ...(s.roles ?? {}) }, t5: { ...DEFAULT.t5, ...(s.t5 ?? {}) }, dashboard: { ...DEFAULT.dashboard, ...(s.dashboard ?? {}) } };
+  const s = readJson<Partial<Settings> & { adminPasswordHash?: string }>(FILE, {});
+  delete s.adminPasswordHash;
+  return { ...DEFAULT, ...s, ai: { ...DEFAULT.ai, ...(s.ai ?? {}), fallback: { ...DEFAULT.ai.fallback, ...((s.ai as Partial<AiSettings> | undefined)?.fallback ?? {}) } }, retention: { ...DEFAULT.retention, ...(s.retention ?? {}) }, notify: { ...DEFAULT.notify, ...(s.notify ?? {}) }, backup: { ...DEFAULT.backup, ...(s.backup ?? {}) }, roles: { ...DEFAULT.roles, ...(s.roles ?? {}) }, t5: { ...DEFAULT.t5, ...(s.t5 ?? {}) }, dashboard: { ...DEFAULT.dashboard, ...(s.dashboard ?? {}) } };
 }
 
 export function saveSettings(patch: Partial<Settings>): Settings {
@@ -49,7 +59,29 @@ export function saveSettings(patch: Partial<Settings>): Settings {
   return next;
 }
 
+export function saveAiSettings(input: Partial<AiSettings>): Settings {
+  const cur = getSettings();
+  const nextAi: AiSettings = {
+    ...cur.ai,
+    enabled: input.enabled ?? cur.ai.enabled,
+    provider: input.provider ?? cur.ai.provider,
+    name: typeof input.name === 'string' ? input.name.trim().slice(0, 80) : cur.ai.name,
+    baseUrl: typeof input.baseUrl === 'string' ? input.baseUrl.trim().slice(0, 500) : cur.ai.baseUrl,
+    model: typeof input.model === 'string' ? input.model.trim().slice(0, 120) : cur.ai.model,
+    apiKey: typeof input.apiKey === 'string' && input.apiKey.trim() ? input.apiKey.trim().slice(0, 500) : cur.ai.apiKey,
+    fallback: {
+      ...cur.ai.fallback,
+      enabled: input.fallback?.enabled ?? cur.ai.fallback.enabled,
+      name: typeof input.fallback?.name === 'string' ? input.fallback.name.trim().slice(0, 80) : cur.ai.fallback.name,
+      baseUrl: typeof input.fallback?.baseUrl === 'string' ? input.fallback.baseUrl.trim().slice(0, 500) : cur.ai.fallback.baseUrl,
+      model: typeof input.fallback?.model === 'string' ? input.fallback.model.trim().slice(0, 120) : cur.ai.fallback.model,
+      apiKey: typeof input.fallback?.apiKey === 'string' && input.fallback.apiKey.trim() ? input.fallback.apiKey.trim().slice(0, 500) : cur.ai.fallback.apiKey,
+    },
+  };
+  return saveSettings({ ai: nextAi });
+}
+
 export function publicSettings(): Record<string, unknown> {
   const s = getSettings();
-  return { ...s, ai: { ...s.ai, apiKey: s.ai.apiKey ? '••••••' : '', fallback: { ...s.ai.fallback, apiKey: s.ai.fallback.apiKey ? '••••••' : '' } }, adminPasswordHash: s.adminPasswordHash ? '••••••' : '' };
+  return { ...s, ai: { ...s.ai, apiKey: s.ai.apiKey ? '••••••' : '', fallback: { ...s.ai.fallback, apiKey: s.ai.fallback.apiKey ? '••••••' : '' } } };
 }

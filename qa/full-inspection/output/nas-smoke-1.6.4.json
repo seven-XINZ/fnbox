@@ -1,0 +1,45 @@
+{
+  "socketPath": "/vol1/@appcenter/fnbox/app.sock",
+  "total": 62,
+  "byStatus": {
+    "200": 59,
+    "400": 1,
+    "401": 1,
+    "503": 1
+  },
+  "serverErrors": [],
+  "capabilityWarnings": [
+    {
+      "path": "api/v1/files",
+      "status": 503,
+      "code": "FNBOX_CAPABILITY",
+      "message": "Invalid Params"
+    }
+  ],
+  "keyFailures": [],
+  "clientErrors": [
+    {
+      "path": "api/v1/appstore/data",
+      "status": 401,
+      "code": "FNBOX_UNAUTHORIZED",
+      "message": "尚未完成 T5 授权"
+    },
+    {
+      "path": "api/v1/docker/registry",
+      "status": 400,
+      "code": "FNBOX_BAD_REQUEST",
+      "message": "缺少搜索关键词"
+    }
+  ],
+  "slow": [
+    {
+      "path": "api/v1/pages/dashboard",
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "message": null,
+      "ms": 6318,
+      "body": "{\"ok\":true,\"data\":{\"id\":\"dashboard\",\"title\":\"仪表盘\",\"group\":\"总览\",\"tabs\":[\"状态\",\"今日状态\",\"1 小时趋势\",\"容量水位\",\"快捷动作\"],\"cap\":[],\"sections\":[{\"type\":\"energy\",\"title\":\"状态\",\"greeting\":\"夜深了，早点休息\",\"dateText\":\"12月14日 周一\",\"weather\":null,\"rings\":[{\"label\":\"负载\",\"value\":\"64.8\",\"unit\":\"%\",\"detail\":\"运行正常\",\"pct\":64.75,\"tone"
+    }
+  ]
+}

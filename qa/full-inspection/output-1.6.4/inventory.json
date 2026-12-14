@@ -1,0 +1,6896 @@
+{
+  "generatedAt": "2026-12-14T10:55:38.151Z",
+  "root": "/home/user/Doubao/chats/90371666548994/fnbox-v2",
+  "routes": [
+    {
+      "path": "/",
+      "name": "",
+      "component": "",
+      "title": "",
+      "group": "",
+      "redirect": "/dashboard"
+    },
+    {
+      "path": "/dashboard",
+      "name": "dashboard",
+      "component": "../pages/DashboardPage.vue",
+      "title": "仪表盘",
+      "group": "总览",
+      "redirect": ""
+    },
+    {
+      "path": "/alerts",
+      "name": "alerts",
+      "component": "../pages/AlertsPage.vue",
+      "title": "告警中心",
+      "group": "总览",
+      "redirect": ""
+    },
+    {
+      "path": "/guide",
+      "name": "guide",
+      "component": "../pages/GuidePage.vue",
+      "title": "体检与闭环",
+      "group": "总览",
+      "redirect": ""
+    },
+    {
+      "path": "/docker",
+      "name": "docker",
+      "component": "../pages/DockerPage.vue",
+      "title": "Docker",
+      "group": "运行",
+      "redirect": ""
+    },
+    {
+      "path": "/databases",
+      "name": "databases",
+      "component": "../pages/DatabasesPage.vue",
+      "title": "数据库管理",
+      "group": "运行",
+      "redirect": ""
+    },
+    {
+      "path": "/sites",
+      "name": "sites",
+      "component": "../pages/SitesPage.vue",
+      "title": "站点管理",
+      "group": "运行",
+      "redirect": ""
+    },
+    {
+      "path": "/certs",
+      "name": "certs",
+      "component": "../pages/CertsPage.vue",
+      "title": "证书",
+      "group": "运行",
+      "redirect": ""
+    },
+    {
+      "path": "/files",
+      "name": "files",
+      "component": "../pages/FilesPage.vue",
+      "title": "文件管理",
+      "group": "媒体与文件",
+      "redirect": ""
+    },
+    {
+      "path": "/medialib",
+      "name": "medialib",
+      "component": "../pages/MediaLibraryPage.vue",
+      "title": "媒体库",
+      "group": "媒体与文件",
+      "redirect": ""
+    },
+    {
+      "path": "/tasks",
+      "name": "tasks",
+      "component": "../pages/TasksPage.vue",
+      "title": "计划任务",
+      "group": "运行",
+      "redirect": ""
+    },
+    {
+      "path": "/backups",
+      "name": "backups",
+      "component": "../pages/TasksPage.vue",
+      "title": "备份同步",
+      "group": "运行",
+      "redirect": ""
+    },
+    {
+      "path": "/monitor",
+      "name": "monitor",
+      "component": "../pages/MonitorPage.vue",
+      "title": "系统监控",
+      "group": "基础设施",
+      "redirect": ""
+    },
+    {
+      "path": "/logs",
+      "name": "logs",
+      "component": "../pages/LogsPage.vue",
+      "title": "日志",
+      "group": "基础设施",
+      "redirect": ""
+    },
+    {
+      "path": "/audit",
+      "name": "audit",
+      "component": "../pages/LogsPage.vue",
+      "title": "审计",
+      "group": "安全",
+      "redirect": ""
+    },
+    {
+      "path": "/network",
+      "name": "network",
+      "component": "../pages/DynamicPage.vue",
+      "title": "网络",
+      "group": "基础设施",
+      "redirect": ""
+    },
+    {
+      "path": "/storage",
+      "name": "storage",
+      "component": "../pages/DynamicPage.vue",
+      "title": "存储与硬盘",
+      "group": "基础设施",
+      "redirect": ""
+    },
+    {
+      "path": "/hardware",
+      "name": "hardware",
+      "component": "../pages/DynamicPage.vue",
+      "title": "系统与硬件",
+      "group": "系统与设置",
+      "redirect": ""
+    },
+    {
+      "path": "/guard",
+      "name": "guard",
+      "component": "../pages/GuardPage.vue",
+      "title": "防护名单",
+      "group": "安全",
+      "redirect": ""
+    },
+    {
+      "path": "/firewall",
+      "name": "firewall",
+      "component": "../pages/FirewallPage.vue",
+      "title": "宿主防火墙",
+      "group": "安全",
+      "redirect": ""
+    },
+    {
+      "path": "/map",
+      "name": "map",
+      "component": "../pages/firewall/AccessMapTab.vue",
+      "title": "IP 访问地图",
+      "group": "基础设施",
+      "redirect": ""
+    },
+    {
+      "path": "/security",
+      "name": "security",
+      "component": "",
+      "title": "",
+      "group": "",
+      "redirect": "/guide"
+    },
+    {
+      "path": "/apps",
+      "name": "apps",
+      "component": "",
+      "title": "",
+      "group": "",
+      "redirect": "/docker"
+    },
+    {
+      "path": "/appstore",
+      "name": "appstore",
+      "component": "../pages/AppStorePage.vue",
+      "title": "飞牛应用商店",
+      "group": "应用",
+      "redirect": ""
+    },
+    {
+      "path": "/automate",
+      "name": "automate",
+      "component": "../pages/TasksPage.vue",
+      "title": "自动化编排",
+      "group": "AI",
+      "redirect": ""
+    },
+    {
+      "path": "/terminal",
+      "name": "terminal",
+      "component": "../pages/TerminalPage.vue",
+      "title": "终端",
+      "group": "系统与设置",
+      "redirect": ""
+    },
+    {
+      "path": "/settings",
+      "name": "settings",
+      "component": "../pages/SettingsPage.vue",
+      "title": "外观与主题",
+      "group": "系统与设置",
+      "redirect": ""
+    },
+    {
+      "path": "/credentials",
+      "name": "credentials",
+      "component": "../pages/CredentialsPage.vue",
+      "title": "凭据中心",
+      "group": "系统与设置",
+      "redirect": ""
+    },
+    {
+      "path": "/assistant",
+      "name": "assistant",
+      "component": "../pages/DynamicPage.vue",
+      "title": "对话助手",
+      "group": "AI",
+      "redirect": ""
+    },
+    {
+      "path": "/insight",
+      "name": "insight",
+      "component": "../pages/DynamicPage.vue",
+      "title": "诊断与洞察",
+      "group": "AI",
+      "redirect": ""
+    },
+    {
+      "path": "/reports",
+      "name": "reports",
+      "component": "../pages/DynamicPage.vue",
+      "title": "报告中心",
+      "group": "AI",
+      "redirect": ""
+    },
+    {
+      "path": "/governance",
+      "name": "governance",
+      "component": "../pages/DynamicPage.vue",
+      "title": "AI 治理",
+      "group": "AI",
+      "redirect": ""
+    },
+    {
+      "path": "/openapi",
+      "name": "openapi",
+      "component": "../pages/DynamicPage.vue",
+      "title": "开放能力",
+      "group": "应用",
+      "redirect": ""
+    },
+    {
+      "path": "/native",
+      "name": "native",
+      "component": "../pages/DynamicPage.vue",
+      "title": "原生能力",
+      "group": "应用",
+      "redirect": ""
+    },
+    {
+      "path": "/media",
+      "name": "media",
+      "component": "../pages/DynamicPage.vue",
+      "title": "媒体中心",
+      "group": "媒体与文件",
+      "redirect": ""
+    },
+    {
+      "path": "/shares",
+      "name": "shares",
+      "component": "../pages/DynamicPage.vue",
+      "title": "共享与协议",
+      "group": "基础设施",
+      "redirect": ""
+    },
+    {
+      "path": "/users",
+      "name": "users",
+      "component": "../pages/DynamicPage.vue",
+      "title": "用户与权限",
+      "group": "安全",
+      "redirect": ""
+    },
+    {
+      "path": "/access",
+      "name": "access",
+      "component": "../pages/DynamicPage.vue",
+      "title": "接入与令牌",
+      "group": "安全",
+      "redirect": ""
+    }
+  ],
+  "navigation": {
+    "ai": [
+      {
+        "id": "assistant",
+        "title": "AI 助手",
+        "description": "对话取证、计划执行与核验",
+        "kind": "ai"
+      },
+      {
+        "id": "insight",
+        "title": "诊断洞察",
+        "description": "体检证据、异常根因与建议",
+        "kind": "ai"
+      },
+      {
+        "id": "reports",
+        "title": "报告中心",
+        "description": "巡检报告、趋势与导出",
+        "kind": "ai"
+      },
+      {
+        "id": "automate",
+        "title": "自动化",
+        "description": "安全任务流与运行记录",
+        "kind": "ai"
+      },
+      {
+        "id": "governance",
+        "title": "AI 治理",
+        "description": "模型、凭据、审计与工具边界",
+        "kind": "ai"
+      }
+    ],
+    "service": [
+      {
+        "id": "sites",
+        "label": "网站",
+        "path": "/sites",
+        "children": [
+          {
+            "id": "sites",
+            "label": "站点",
+            "path": "/sites",
+            "tab": "sites"
+          },
+          {
+            "id": "certs",
+            "label": "证书",
+            "path": "/sites",
+            "tab": "certs"
+          },
+          {
+            "id": "dns",
+            "label": "ACME / DNS",
+            "path": "/sites",
+            "tab": "dns"
+          },
+          {
+            "id": "templates",
+            "label": "模板",
+            "path": "/sites",
+            "tab": "templates"
+          },
+          {
+            "id": "runtimes",
+            "label": "运行环境",
+            "path": "/sites",
+            "tab": "runtimes"
+          },
+          {
+            "id": "site-logs",
+            "label": "网站日志",
+            "path": "/sites",
+            "tab": "logs"
+          }
+        ]
+      },
+      {
+        "id": "docker",
+        "label": "Docker",
+        "path": "/docker",
+        "children": [
+          {
+            "id": "overview",
+            "label": "概览",
+            "path": "/docker",
+            "tab": "overview"
+          },
+          {
+            "id": "containers",
+            "label": "容器",
+            "path": "/docker",
+            "tab": "containers"
+          },
+          {
+            "id": "compose",
+            "label": "编排",
+            "path": "/docker",
+            "tab": "compose"
+          },
+          {
+            "id": "images",
+            "label": "镜像",
+            "path": "/docker",
+            "tab": "images"
+          },
+          {
+            "id": "registry",
+            "label": "仓库",
+            "path": "/docker",
+            "tab": "registry"
+          },
+          {
+            "id": "networks",
+            "label": "网络",
+            "path": "/docker",
+            "tab": "networks"
+          },
+          {
+            "id": "volumes",
+            "label": "存储卷",
+            "path": "/docker",
+            "tab": "volumes"
+          }
+        ]
+      },
+      {
+        "id": "databases",
+        "label": "数据库",
+        "path": "/databases",
+        "children": []
+      },
+      {
+        "id": "terminal",
+        "label": "终端",
+        "path": "/terminal",
+        "children": []
+      }
+    ],
+    "dynamic": [
+      {
+        "id": "assistant",
+        "title": "对话助手",
+        "group": "AI",
+        "kind": "dynamic"
+      },
+      {
+        "id": "insight",
+        "title": "诊断与洞察",
+        "group": "AI",
+        "kind": "dynamic"
+      },
+      {
+        "id": "reports",
+        "title": "报告中心",
+        "group": "AI",
+        "kind": "dynamic"
+      },
+      {
+        "id": "governance",
+        "title": "AI 治理",
+        "group": "AI",
+        "kind": "dynamic"
+      },
+      {
+        "id": "openapi",
+        "title": "开放能力",
+        "group": "应用",
+        "kind": "dynamic"
+      },
+      {
+        "id": "native",
+        "title": "原生能力",
+        "group": "应用",
+        "kind": "dynamic"
+      },
+      {
+        "id": "media",
+        "title": "媒体中心",
+        "group": "媒体与文件",
+        "kind": "dynamic"
+      },
+      {
+        "id": "shares",
+        "title": "共享与协议",
+        "group": "基础设施",
+        "kind": "dynamic"
+      },
+      {
+        "id": "users",
+        "title": "用户与权限",
+        "group": "安全",
+        "kind": "dynamic"
+      },
+      {
+        "id": "access",
+        "title": "接入与令牌",
+        "group": "安全",
+        "kind": "dynamic"
+      }
+    ]
+  },
+  "backendRoutes": [
+    {
+      "path": "/api/v1/access-map",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/access-map/aggregates",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/access-map/ipdb/import",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/access-map/ipdb/settings",
+      "method": "PATCH",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/access-map/ipdb/status",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/access-map/ipdb/update",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/ai/ask",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/ai/plan-draft",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/ai/sessions",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/ai/sessions/*",
+      "method": "GET",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/ai/tools",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/alerts",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/alerts/channels/test",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/alerts/fnos-notifications",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/alerts/rules",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/alerts/rules",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/alerts/rules/*",
+      "method": "ANY",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/appstore/action",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/data",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/detail",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/detail",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/fnpack-install/apply",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/fnpack-install/preview",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/fnpack-sources",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/fnpack-sources",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/github-install",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/icon",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/sources",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/sources",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/sources",
+      "method": "DELETE",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/appstore/upload",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/audit/export",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/backups",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/backups",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/capabilities",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/checks",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/checks/run",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/config/credentials",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/config/credentials",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/config/credentials/migrate-ai",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/dashboard/live",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/databases",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/diagnostics",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/diagnostics/export",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/docker/*",
+      "method": "GET",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/compose/projects/*/file",
+      "method": "GET",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/compose/projects/*/file",
+      "method": "POST",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/compose/projects/*/upgrade",
+      "method": "POST",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/containers",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/docker/containers/*/commit",
+      "method": "POST",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/containers/*/exec",
+      "method": "POST",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/containers/*/inspect",
+      "method": "GET",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/containers/*/logs",
+      "method": "GET",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/containers/*/rename",
+      "method": "POST",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/containers/*/stats",
+      "method": "GET",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/docker/overview",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/docker/registry",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/docker/volumes",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/docker/volumes/*/delete",
+      "method": "POST",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/files",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/files/acl",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/files/content",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/files/content",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/files/download",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/files/plan-copy",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/files/plan-delete",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/files/plan-move",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/files/trash",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/files/upload",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/fnos",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/fnos/enable",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/fnos/rules",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/fnos/ssh-probe",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/ipblocker",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/ipblocker/allow/add",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/ipblocker/allow/delete",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/ipblocker/auto-rule",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/ipblocker/deny/add",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/ipblocker/deny/delete",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/port-forwards",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/rules",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/firewall/rules/delete",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/guard",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/guard",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/guard/remove",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/logs/search",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/*",
+      "method": "ANY",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/media-library/compose/preview",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/config",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/config",
+      "method": "PUT",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/config/reveal",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/plans",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/plans",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/scan",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/stack-guides",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/stack-inspection",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/media-library/status",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/metrics",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/monitor/system",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/native/action",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/native/domains",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/native/read/*",
+      "method": "ANY",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/native/status",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/nav",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/notifications",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/notifications",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/notifications/read",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/openapi",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/overview",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/plans",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/plans",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/plans/kinds",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/reports/run",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/restic/*",
+      "method": "ANY",
+      "match": "prefix"
+    },
+    {
+      "path": "/api/v1/restic/backrest",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/restic/jobs",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/restic/jobs",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/restic/repos",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/restic/repos",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/restic/restore",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/restic/restores",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/restic/runs",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/restic/status",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/session",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/session/revoke",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/settings",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/settings/dashboard",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/settings/probe",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/settings/theme",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/acme-account",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/acme-account",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/action",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/backups",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/backups",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/batch",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/batch-cert",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/cert",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/cert/adopt",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/cert/download",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/certs",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/changes",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/config",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/data",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/dns",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/dns",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/install",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/inventory",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/inventory/import",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/logs",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/runtime",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/runtimes",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/templates",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/sites/templates",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/ssh/hosts",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/ssh/hosts",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/t5/finish",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/t5/revoke",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/t5/start",
+      "method": "POST",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/t5/status",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/t5/system",
+      "method": "ANY",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/tasks",
+      "method": "GET",
+      "match": "exact"
+    },
+    {
+      "path": "/api/v1/tasks",
+      "method": "POST",
+      "match": "exact"
+    }
+  ],
+  "vueComponents": [
+    {
+      "rel": "web/src/components/Modal.vue",
+      "buttons": [
+        {
+          "text": "×",
+          "type": "button",
+          "ariaLabel": "关闭",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/components/OfflineAccessMap.vue",
+      "buttons": [
+        {
+          "text": "＋",
+          "type": "button",
+          "ariaLabel": "放大地图",
+          "click": "zoomIn",
+          "disabled": false,
+          "title": "放大"
+        },
+        {
+          "text": "－",
+          "type": "button",
+          "ariaLabel": "缩小地图",
+          "click": "zoomOut",
+          "disabled": false,
+          "title": "缩小"
+        },
+        {
+          "text": "复位",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "resetView",
+          "disabled": false,
+          "title": "复位视图"
+        },
+        {
+          "text": "{{ record.ip }} {{ record.countryName || scopeLabel(record.scope) }} · {{ record.lat.toFixed(2) }}, {{ record.lon.toFixe",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectRecord(record)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectedIp = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "在地图定位",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "focusSelected",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/components/layout/AppShell.vue",
+      "buttons": [
+        {
+          "text": "×",
+          "type": "button",
+          "ariaLabel": "关闭导航",
+          "click": "ui.toggleSidebar(false)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "AI 工作台 证据 · 计划 · 核验 {{ aiNavItems.length }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleGroup(item.name)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ ai.title }} {{ ai.description }} {{ ai.badge }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(`/${ai.id}`)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ item.name }} {{ groupMeta(item.name).description }} {{ item.pages.length }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleGroup(item.name)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ parent.label }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(parent.path)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ child.label }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(child.path)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ page.title }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(`/${page.id}`)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ page.title }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(`/${page.id}`)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "",
+          "type": "button",
+          "ariaLabel": "打开导航",
+          "click": "ui.toggleSidebar(true)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ notifications.unread > 99 ? '99+' : notifications.unread }}",
+          "type": "button",
+          "ariaLabel": "打开通知中心",
+          "click": "notifications.toggleOpen()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "全部已读",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "notifications.markAllRead()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "×",
+          "type": "button",
+          "ariaLabel": "关闭通知中心",
+          "click": "notifications.open = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "搜索 ⌘K",
+          "type": "button",
+          "ariaLabel": "打开全局命令面板",
+          "click": "paletteOpen = true",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "外观",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "概览",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "告警",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "AI",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "容器",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "文件",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "go(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "×",
+          "type": "button",
+          "ariaLabel": "关闭提示",
+          "click": "ui.dismissToast(toast.id)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ ui.confirm.cancelLabel }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "ui.resolveConfirm(false)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ ui.confirm.confirmLabel }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "ui.resolveConfirm(true)",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/components/layout/CommandPalette.vue",
+      "buttons": [
+        {
+          "text": "{{ command.title }} {{ command.group }} {{ command.kind === 'theme' ? '主题' : command.kind === 'action' ? '操作' : '页面' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "execute(command)",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 1,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/AiAssistantPanel.vue",
+      "buttons": [
+        {
+          "text": "新对话",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "newChat",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ prompt }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "input = prompt",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ draftLoading ? '预演中…' : '生成执行预演' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "generatePlanDraft",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ sending ? '分析中…' : '发送' }}",
+          "type": "submit",
+          "ariaLabel": "",
+          "click": "",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重新预演",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "generatePlanDraft",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ applyingDraftId === draft.id ? '执行中…' : '创建计划并执行' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyPlanDraft(draft)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ verifyingPlanId ? '核验中…' : '重新核验' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "verifyPlan(verification.planId)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "刷新",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadAll",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ rollbackDraftingId === plan.id ? '生成中…' : '回滚草案' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "generateRollbackDraft(plan)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ verifyingPlanId === plan.id ? '核验中…' : '只读核验' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "verifyPlan(plan.id)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ applyingPlanId === plan.id ? '执行中…' : plan.state === 'failed' ? '重试' : '执行' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyExistingPlan(plan)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "刷新",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadAll",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ item.question }} {{ formatTime(item.at) }} · {{ item.model || item.provider || 'AI' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadSession(item)",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/AlertsPage.vue",
+      "buttons": [
+        {
+          "text": "新建规则",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreateRule",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "活动告警",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "飞牛通知",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "阈值规则",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "前往接入与令牌授权",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "goAccessTokens",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新读取",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadFnos()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "上一页",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "changeFnosPage(-1)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "= fnosPageCount\" @click=\"changeFnosPage(1)\">下一页",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "认领",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "acknowledge(alert)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "close(alert)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "认领",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "acknowledge(alert)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "close(alert)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ rule.enabled === false ? '启用' : '停用' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleRule(rule)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditRule(rule)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeRule(rule)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ rule.enabled === false ? '启用' : '停用' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleRule(rule)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditRule(rule)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeRule(rule)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "ruleModalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ ruleSaving ? '保存中…' : '保存规则' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitRule",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/AppStorePage.vue",
+      "buttons": [
+        {
+          "text": "源管理",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openSourceManager",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "GitHub 源",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "sourcesOpen = true",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "手动安装",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "manualOpen = true",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ item }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = item",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "返回应用列表",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ fnpackSaving ? '保存中…' : editingSourceId ? '保存修改' : '添加源' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveFnpackSource",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "resetSourceForm",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ syncingSourceId === source.id ? '同步中…' : '同步' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "syncFnpackSource(source)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "editFnpackSource(source)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ source.enabled ? '停用' : '启用' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleFnpackSource(source)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "deleteFnpackSource(source)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "打开",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(app, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(app, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(app, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(app, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更新",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(app, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "卸载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(app, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "安装",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(app, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDetail(app)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(detailApp, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(detailApp, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更新",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(detailApp, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "卸载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(detailApp, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "安装",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(detailApp, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "fnpackPreview = null",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ installingFnpack ? '安装中…' : '确认安装' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "confirmFnpackInstall",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ sourceSaving ? '添加中…' : '添加' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "addSource",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeSource(source)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "manualOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ installing ? '安装中…' : '上传并安装' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "uploadAndInstall",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [
+        {
+          "text": "上游仓库",
+          "href": "detailApp.homepage",
+          "click": ""
+        },
+        {
+          "text": "GitHub 仓库",
+          "href": "detailApp.homepage",
+          "click": ""
+        }
+      ],
+      "passwordInputs": [
+        {
+          "placeholder": "输入 fnbox 高危动作口令",
+          "model": "installPassword",
+          "autocomplete": "current-password"
+        }
+      ],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/CertsPage.vue",
+      "buttons": [
+        {
+          "text": "申请证书",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openIssue()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "上传证书",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openUpload",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "自签证书",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openSelfSign",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "ACME 账户",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openAcme",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "DNS 账户",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "dnsOpen = true",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "接管现有",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "startAdopt",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重新探测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "refresh",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "应用",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openApply(cert)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(cert)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "应用",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openApply(cert)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(cert)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "续签 / 重新签发",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openIssue(menuRow); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑备注与续签",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openEdit(menuRow); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除证书",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openDelete(menuRow); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "issueOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ issueSaving ? '签发中…' : '开始申请' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitIssue",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "uploadOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ uploadSaving ? '校验安装中…' : '上传并安装' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitUpload",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selfOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ selfSaving ? '生成中…' : '生成证书' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitSelfSign",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "acmeOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除本地账户",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitAcmeDelete",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "更新邮箱",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitAcmeUpdate",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ acmeSaving ? '处理中…' : acmeInfo.exists ? '覆盖重建' : '创建账户' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitAcmeCreate",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDnsEdit(account)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "deleteDns(account)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "新建模式",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDnsCreate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "dnsOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ dnsSaving ? '保存中…' : dnsEditing ? '更新账户' : '创建账户' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveDns",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "editOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "保存",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveEdit",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "deleteOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ deleteSaving ? '删除中…' : '确认删除' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "confirmDelete",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ applySaving ? '应用中…' : '应用到选中站点' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitApply",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [
+        {
+          "text": "下载",
+          "href": "certDownloadUrl(cert.domain)",
+          "click": ""
+        },
+        {
+          "text": "下载",
+          "href": "certDownloadUrl(cert.domain)",
+          "click": ""
+        }
+      ],
+      "passwordInputs": [
+        {
+          "placeholder": "",
+          "model": "dnsSecret",
+          "autocomplete": "new-password"
+        }
+      ],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/CredentialsPage.vue",
+      "buttons": [
+        {
+          "text": "{{ migrating ? '迁移中…' : '迁移旧 AI Key' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "migrateAi",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "新建凭据",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "startCreate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ saving ? '保存中…' : '加密保存' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "save",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "startCreate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ revealLoadingId === row.id ? '读取中' : revealedId === row.id ? '隐藏' : '查看' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "reveal(row)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "startEdit(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "remove(row)",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [
+        {
+          "placeholder": "密钥、密码、Token 或私钥内容",
+          "model": "form.secret",
+          "autocomplete": "new-password"
+        }
+      ],
+      "clipboard": [],
+      "revealHits": 22,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/DashboardPage.vue",
+      "buttons": [
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ actionLoading || action.label }} {{ action.detail }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(action)",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/DatabasesPage.vue",
+      "buttons": [
+        {
+          "text": "容器终端",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDocker",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "查询",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openQuery(db)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "containerAction(db, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "containerAction(db, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "containerAction(db, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "查询",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openQuery(db)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "containerAction(db, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "containerAction(db, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "containerAction(db, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "填入示例",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "useTemplate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "queryModalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ querying ? '执行中…' : '执行查询' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "executeQuery",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/DockerPage.vue",
+      "buttons": [
+        {
+          "text": "概览",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "navigateTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "容器",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "navigateTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "镜像",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "navigateTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "数据卷",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "navigateTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "网络",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "navigateTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "Compose",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "navigateTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "仓库",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "navigateTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "设置",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "navigateTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "全部容器 {{ docker.items.length }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "stateFilter = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "运行中 {{ docker.runningCount }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "stateFilter = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "已停止 {{ docker.stoppedCount }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "stateFilter = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "批量启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runBatch(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "批量停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runBatch(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "批量删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runBatch(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "清除选择",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selected.clear()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新探测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "docker.load()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runContainerAction(row, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runContainerAction(row, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runContainerAction(row, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "日志",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openLogs(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "终端",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openExec(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "命令",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCommand(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDetail(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runContainerAction(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runContainerAction(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runContainerAction(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "日志",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openLogs(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "终端",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openExec(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "命令",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCommand(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDetail(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "打开容器终端",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuOpen = false; menuRow && openExec(menuRow)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "一次性执行命令",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuOpen = false; menuRow && openCommand(menuRow)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重命名容器",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openRename(menuRow)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "制作镜像",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openCommit(menuRow)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除容器",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && runContainerAction(menuRow, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "renameOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "保存并重命名",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveRename",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "commitOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "制作镜像",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveCommit",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/DynamicPage.vue",
+      "buttons": [
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ view.title }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "activeView = index",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": ">(section.items)\" :key=\"String(action.label)\" type=\"button\" class=\"action-card\" :class=\"action.tone\" :disabled=\"Boolean(",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ actionLoading || section.submitLabel || '提交' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitForm(section, index)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "发送测试",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "testApi(section)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ prompt }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "chatInput[index] = prompt",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ chatLoading[index] ? '分析中…' : '发送' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "sendChat(index, section)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ searchLoading[index] ? '搜索中…' : '搜索' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runSearch(index, section)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "detailRow = null",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/FilesPage.vue",
+      "buttons": [
+        {
+          "text": "上一级",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "goUp",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ uploading ? '上传中…' : '上传文件' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "triggerUpload",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "新建文件夹",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMkdir",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "文件浏览",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchView(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "回收站",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchView(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "应用导出目录",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectRoot(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ folder.name }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectRoot(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新探测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadRoots",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "根目录",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectRoot(scope, rootPath)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ part }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "goCrumb(index)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "打开",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEntry(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditor(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重命名",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openRename(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "复制",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCopy(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "移动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMove(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeEntry(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "打开",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEntry(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditor(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重命名",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openRename(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "复制",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCopy(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "移动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMove(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeEntry(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadTrash",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "恢复",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "restoreTrashEntry(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "彻底删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "purgeTrashEntry(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "恢复",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "restoreTrashEntry(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "彻底删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "purgeTrashEntry(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "renameOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ renameSaving ? '处理中…' : '确认重命名' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitRename",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "mkdirOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ mkdirSaving ? '创建中…' : '创建' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitMkdir",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "copyOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ copySaving ? '处理中…' : '生成计划并确认' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitCopy",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "moveOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ moveSaving ? '处理中…' : '生成计划并确认' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitMove",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "editorOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ editorSaving ? '保存中…' : '确认保存' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveEditor",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [
+        {
+          "text": "下载",
+          "href": "fileDownloadUrl(entry)",
+          "click": ""
+        },
+        {
+          "text": "下载",
+          "href": "fileDownloadUrl(entry)",
+          "click": ""
+        }
+      ],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/FirewallPage.vue",
+      "buttons": [
+        {
+          "text": "飞牛原生防火墙",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "IP 防护 / 批量删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "Docker 防护",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "端口转发",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "SSH 标准防火墙",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "管理 SSH 主机",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "goTerminal",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "前往 SSH 终端",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "goTerminal",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重试",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadSnapshot",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ backendLabel(item.id) }} {{ item.active ? '运行/可用' : item.available ? '已安装' : '未安装' }} 点击查看该后端规则",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectBackend(item.id)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ saving ? '写入中…' : '二次确认并写入' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitRule",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "查看原始输出",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openRaw(backend)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeRule(rule)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeRule(rule)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "rawModalOpen = false",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/GuardPage.vue",
+      "buttons": [
+        {
+          "text": "加入名单",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "移出",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "remove(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "移出名单",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "remove(entry)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "modalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ saving ? '保存中…' : '加入名单' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submit",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/GuidePage.vue",
+      "buttons": [
+        {
+          "text": "{{ running ? '体检中…' : '立即体检' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runNow",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "体检报告",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "检查项库",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "闭环工单",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ domain.name }} {{ domain.total }} 项 正常 {{ domain.ok }} 警告 {{ domain.warn }} 异常 {{ domain.bad }} 边界 {{ domain.info }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "domainFilter = domain.name; tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "查看全部",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ levelLabel(check.level) }} {{ check.domain }} · {{ check.title }} {{ check.detail }} ›",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCheck(check)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCheck(check)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openPlan(plan)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectedCheck = null",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectedPlan = null",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/LogsPage.vue",
+      "buttons": [
+        {
+          "text": "{{ exporting ? '导出中…' : '导出审计 JSON' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "exportAudit",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ item.label }} {{ item.hint }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchSource(item.id)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "查询",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "search",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "清空",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "query = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selected = null",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/MediaLibraryPage.vue",
+      "buttons": [
+        {
+          "text": "刷新状态",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load()",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "联动总览",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "联动巡检",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "目录与硬链接",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "媒体服务",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "容器配置引导",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "Compose 编排",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "操作记录",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "tab = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "保存配置",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveConfig",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "预览并创建目录",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "ensureDirectories",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "只读扫描媒体库",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runScan",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "生成硬链接计划",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "previewHardlink",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "保存服务配置",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveConfig",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "",
+          "type": "button",
+          "ariaLabel": "visibleApiKeys[row.kind] ? ",
+          "click": "toggleApiKey(row)",
+          "disabled": true,
+          "title": "visibleApiKeys[row.kind] ? "
+        },
+        {
+          "text": "库扫描",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "scanServer(row.kind)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ guide.name }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "activeGuideId = guide.id",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "复制",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "copyGuideCode(step.code)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "生成预览",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "previewCompose",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "写入 Compose 计划",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "writeCompose",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "启动 Compose 计划",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "upCompose",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "执行",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openPlan(plan)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "closePlan",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "确认执行",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyPendingPlan",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [
+        {
+          "text": "{{ doc.label }}",
+          "href": "doc.url",
+          "click": ""
+        }
+      ],
+      "passwordInputs": [],
+      "clipboard": [
+        "code"
+      ],
+      "revealHits": 16,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/MonitorPage.vue",
+      "buttons": [
+        {
+          "text": "{{ item.label }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "range = item.id",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load()",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/SettingsPage.vue",
+      "buttons": [
+        {
+          "text": "恢复默认",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "theme.reset()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ preset.name }} {{ preset.description }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "theme.setPreset(preset.id)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "生成导出",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "exportTheme",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "复制",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "copyTheme",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "导入应用",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "importTheme",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [
+        {
+          "text": "打开凭据中心",
+          "href": "/credentials",
+          "click": ""
+        }
+      ],
+      "passwordInputs": [],
+      "clipboard": [
+        "theme.exportJson("
+      ],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/SitesPage.vue",
+      "buttons": [
+        {
+          "text": "测试",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "engineAction(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "engineAction(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "engineAction(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "engineAction(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "创建网站",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "网站",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "证书",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "DNS 管理",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "模板",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "运行环境",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "网站日志",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新探测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "refresh",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ pending === 'install' ? '安装中…' : '一键安装 OpenResty' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "installEngine",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "证书风险 {{ certRiskCount }} {{ certExpiringCount }} 个 30 天内到期",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "业务网站（{{ store.sites.length }}）",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchSiteView(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "全局配置（{{ store.globals.length }}）",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchSiteView(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "接管扫描",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openInventory",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "分组",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openGroups",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "默认站点",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDefaultSite",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "默认页面",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDefaultPages",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "批量启用",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runBatch(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "批量停用",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runBatch(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "批量删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runBatch(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "清除选择",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selected.clear()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "设置",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openConfig(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "日志",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openLogs(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ row.enabled ? '停用' : '启用' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleSite(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "设置",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openConfig(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "日志",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openLogs(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ row.enabled ? '停用' : '启用' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleSite(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "inventoryOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ inventorySaving ? '登记中…' : `登记选中（${inventorySelected.size}）` }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitInventory",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "metaOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "保存备注",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveMeta",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "保存重命名",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveRenameGroup",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "创建分组",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createSiteGroup",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "cancelRenameGroup",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "设为默认",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "setDefaultGroup(name)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重命名",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "startRenameGroup(name)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "deleteGroup(name)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "访问控制",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openAccess(menuRow); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "设为默认站点",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openDefaultSite(menuRow.file); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "备份与恢复",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openBackups(menuRow); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "分组与备注",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openMeta(menuRow); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除站点",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openDeleteSite(menuRow); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "deleteOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ deleteSaving ? '删除中…' : '确认删除配置' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "confirmDeleteSite",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "立即备份",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "backupRow && backupNow(backupRow)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "恢复",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "restoreBackup(item)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "反向代理 转发到 Docker、本机服务或内网地址",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createType = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "静态网站 托管 HTML、前端构建产物或静态资源",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createType = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "运行环境 绑定 PHP、Node.js、Java、Python 等运行容器",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createType = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "一键部署 从应用商店选择应用后生成站点",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "goAppStore",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ createSaving ? '创建中…' : '创建并检查' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createSite",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "关闭访问控制",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "clearAccess",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "accessOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ accessSaving ? '保存中…' : '保存并生效' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveAccess",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "清除默认标记",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "clearDefaultSite",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "defaultOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ defaultSaving ? '保存中…' : '保存默认站点' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveDefaultSite",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "pagesOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ pagesSaving ? '保存中…' : '保存并应用' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveDefaultPages",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [
+        {
+          "placeholder": "设置 1-128 位密码",
+          "model": "accessPassword",
+          "autocomplete": "new-password"
+        }
+      ],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/TasksPage.vue",
+      "buttons": [
+        {
+          "text": "新建任务",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreateTask",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "创建备份",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreateBackup",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "计划任务",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "配置备份",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重新加载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "执行",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runTaskNow(task)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ task.enabled ? '停用' : '启用' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleTask(task)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditTask(task)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeTask(task)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "执行",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runTaskNow(task)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ task.enabled ? '停用' : '启用' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleTask(task)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditTask(task)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeTask(task)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "配置备份",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchBackupView(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "restic 快照备份",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchBackupView(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "校验",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "verifyBackupNow(backup)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "校验",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "verifyBackupNow(backup)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "taskModalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ taskSaving ? '保存中…' : '保存任务' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitTask",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "backupModalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ backupSaving ? '备份中…' : '创建备份' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitBackup",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "planModalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ planApplying ? '执行中…' : pendingPlan.confirmLabel }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "confirmPendingPlan",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/TerminalPage.vue",
+      "buttons": [
+        {
+          "text": "新增 SSH 主机",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ host.name }} {{ host.username }}@{{ host.host }}:{{ host.port }} {{ host.authType === 'password' ? '密码' : '私钥' }} 特权 ",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selectHost(host)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ testingId === activeSession?.id ? '测试中…' : '测试连接' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "activeSession ? testHost(activeSession.host) : undefined",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "连接",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "activeSession && connect(activeSession.host)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "断开",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "activeSession && disconnectSession(activeSession)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "清屏",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "clearActiveTerminal",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "快捷命令",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "quickCommandModalOpen = true",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ isFullscreen ? '退出全屏' : '全屏' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleTerminalFullscreen",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEdit(activeSession.host)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeHost(activeSession.host)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ tab.host.name }} ×",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "activateSession(tab.id)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "发送",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitBatchCommand",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "管理",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "quickCommandModalOpen = true",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "modalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ saving ? '保存中…' : '保存主机' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveHost",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "清空表单",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "resetQuickForm",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ quickCommandSaving ? '保存中…' : editingQuickCommandId ? '保存修改' : '新增命令' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveQuickCommand",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openQuickEdit(command)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeQuickCommand(command)",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [
+        {
+          "placeholder": "editingId ? ",
+          "model": "form.sudoPassword",
+          "autocomplete": "new-password"
+        },
+        {
+          "placeholder": "editingId ? ",
+          "model": "form.password",
+          "autocomplete": "new-password"
+        },
+        {
+          "placeholder": "私钥有口令时填写；留空表示不修改",
+          "model": "form.passphrase",
+          "autocomplete": "new-password"
+        }
+      ],
+      "clipboard": [],
+      "revealHits": 6,
+      "roleButtons": 1
+    },
+    {
+      "rel": "web/src/pages/backups/ResticBackupPanel.vue",
+      "buttons": [
+        {
+          "text": "重新检测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load()",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "刷新",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load()",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "backrest 只读状态",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openBackrest",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "新建仓库",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreateRepo",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "新建备份任务",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreateJob",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "初始化",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "repoAction(repo, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "检测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "repoAction(repo, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "清锁",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "repoAction(repo, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditRepo(repo)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeRepo(repo)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "预演",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "dryRunJob(job)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "立即备份",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runJob(job)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditJob(job)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeJob(job)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "刷新快照",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadSnapshots()",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "文件树",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openTree(snapshot)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "恢复演练",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openRestore(snapshot)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDeleteSnapshot(snapshot)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "repoModalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "保存仓库",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitRepo",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "jobModalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "保存任务",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitJob",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "读取",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "reloadTree",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "restoreModalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "执行恢复",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitRestore",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "deleteModalOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "确认删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitDeleteSnapshot",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "知道了",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "infoModalOpen = false",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [
+        {
+          "placeholder": "至少 8 位",
+          "model": "repoForm.password",
+          "autocomplete": "new-password"
+        }
+      ],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/docker/ComposeEditorModal.vue",
+      "buttons": [
+        {
+          "text": "重新读取",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "requestClose",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ saving ? '保存中…' : '保存' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "save(false)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ upgrading ? '升级重建中…' : '保存并升级重建' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "save(true)",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/docker/ComposeTab.vue",
+      "buttons": [
+        {
+          "text": "创建项目",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createOpen = true",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重新探测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑 YAML",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditor(row)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runComposeAction(row, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runComposeAction(row, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runComposeAction(row, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "日志",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openLogs(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑 YAML",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditor(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runComposeAction(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runComposeAction(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runComposeAction(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "日志",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openLogs(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ createSaving ? '提交中…' : '确认创建' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitCreate",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "编辑 YAML / 升级重建",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openEditor(menuRow)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "runComposeAction(menuRow, 'docker.compose.build', '构建', 'yellow', 'YES'))\">构建项目",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "openDetail(menuRow))\">查看详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "runComposeAction(menuRow, 'docker.compose.clear', '清理', 'red', 'APPLY'))\">清理项目",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "runComposeAction(menuRow, 'docker.compose.delete', '删除', 'red', 'APPLY'))\">删除项目",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/docker/ContainerCommandModal.vue",
+      "buttons": [
+        {
+          "text": "{{ running ? '执行中…' : '执行命令' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "run",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ item.label }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "command = item.command",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/docker/ContainerExecModal.vue",
+      "buttons": [
+        {
+          "text": "重连",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "connect",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "断开",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "disconnect",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/docker/ImagesTab.vue",
+      "buttons": [
+        {
+          "text": "拉取镜像",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openPull",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "导入镜像",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "importOpen = true",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "清理悬空镜像",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重新探测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "store.load(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "拉取",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openInspect(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "导出",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openExport(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "拉取",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openInspect(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "导出",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openExport(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "pullOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ pullSaving ? '提交中…' : '确认拉取' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitPull",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "importOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ importSaving ? '导入中…' : '确认导入' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitImport",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "exportOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ exportSaving ? '导出中…' : '确认导出' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitExport",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/docker/NetworksTab.vue",
+      "buttons": [
+        {
+          "text": "新建网络",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createOpen = true",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重新探测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "store.load(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "连接容器",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openConnect(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "断开",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openConnect(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDetail(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "连接",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openConnect(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "断开",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openConnect(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDetail(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runAction(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ createSaving ? '创建中…' : '确认创建' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitCreate",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "connectOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ connectSaving ? '执行中…' : '确认执行' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitConnect",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/docker/OverviewTab.vue",
+      "buttons": [
+        {
+          "text": "容器 {{ overview.counts.containers }} {{ overview.counts.running }} 运行中 · {{ overview.counts.stopped }} 已停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "镜像 {{ overview.counts.images }} {{ formatDockerBytes(overview.disk.images.size) }} 占用",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "数据卷 {{ overview.counts.volumes }} {{ formatDockerBytes(overview.disk.volumes.size) }} 占用",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "网络 {{ overview.counts.networks }} 自定义与内置网络",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "Compose 项目 {{ overview.counts.stacks }} 按容器标签聚合",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "镜像仓库 搜索 Docker Hub 公共镜像",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "引擎设置",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "管理镜像",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "管理数据卷",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "Compose",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/docker/RegistryTab.vue",
+      "buttons": [
+        {
+          "text": "{{ loading ? '搜索中…' : '搜索' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "search",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ pending === item.name ? '拉取中' : '拉取' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "pull(item)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ pending === item.name ? '拉取中' : '拉取' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "pull(item)",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/docker/VolumesTab.vue",
+      "buttons": [
+        {
+          "text": "新建数据卷",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createOpen = true",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重新探测",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "store.load(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDetail(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeVolume(row)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openDetail(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeVolume(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "createOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ createSaving ? '创建中…' : '确认创建' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitCreate",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/firewall/AccessCityAggregation.vue",
+      "buttons": [
+        {
+          "text": "24 小时",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "changeRange(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "7 天",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "changeRange(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "30 天",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "changeRange(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "刷新",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load()",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "下钻",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCity(city.key)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "上一页",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "changePage(-1)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "= totalPages || loading\" @click=\"changePage(1)\">下一页",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "返回城市列表",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "backToCities",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "上一页",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "changePage(-1)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "下一页",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "changePage(1)",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/firewall/AccessMapTab.vue",
+      "buttons": [
+        {
+          "text": "{{ tab.label }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "view = tab.id",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ item.label }} {{ item.ok ? '已覆盖' : '未覆盖' }} {{ item.detail }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleSource(item.source)",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/firewall/FnosFirewallTab.vue",
+      "buttons": [
+        {
+          "text": "{{ probing ? '探测中…' : '只读探测' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runSshProbe",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ readOnly ? '只读模式' : busy === 'enable' ? '提交中…' : firewallEnabled ? '停用防火墙' : '启用防火墙' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleFirewall",
+          "disabled": true,
+          "title": "readOnly ? "
+        },
+        {
+          "text": "{{ readOnly ? '需要特权 SSH 或官方授权' : busy === 'rule' ? '写入中…' : '二次确认并写入规则' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitRule",
+          "disabled": true,
+          "title": "readOnly ? "
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selected = rule",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "详情",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selected = rule",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "selected = null",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/firewall/IpBlockerTab.vue",
+      "buttons": [
+        {
+          "text": "{{ busy === 'deny-add' ? '提交中…' : '二次确认并封禁' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "addDeny",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ busy === 'allow-add' ? '提交中…' : '二次确认并加入' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "addAllow",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ busy === 'auto-enable' ? '提交中…' : autoEnabled ? '停用自动封禁' : '启用自动封禁' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "toggleAutoRule",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ busy === 'auto-rule' ? '保存中…' : '保存自动封禁规则' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveAutoRule",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "批量删除（{{ denySelected.size }}）",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "batchDeleteDeny",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "批量删除（{{ allowSelected.size }}）",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "batchDeleteAllow",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/firewall/IpdbManager.vue",
+      "buttons": [
+        {
+          "text": "刷新状态",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "load",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "导入并校验",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "doImport",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "保存配置",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveSettings",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "更新 IPv4",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "doUpdate(4)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "更新 IPv6",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "doUpdate(6)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "全部更新",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "doUpdate(0)",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/sites/SiteDnsTab.vue",
+      "buttons": [
+        {
+          "text": "新建 DNS 账户",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "立即添加",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEdit(account)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "remove(account)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ saving ? '保存中…' : '保存账户' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submit",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [
+        {
+          "placeholder": "编辑时需重新填写",
+          "model": "accessKeySecret",
+          "autocomplete": "new-password"
+        }
+      ],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/sites/SiteExtrasTab.vue",
+      "buttons": [
+        {
+          "text": "模板库（{{ templates.length }}）",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchSubtab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "运行环境（{{ runtimes.length }}）",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchSubtab(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "新建模板",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreateTemplate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "创建运行环境",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openCreateRuntime",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "套用",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyTemplate(template)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditTemplate(template)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeTemplate(template)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "套用",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyTemplate(template)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "编辑",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openEditTemplate(template)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "removeTemplate(template)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "日志",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openLogs(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runtimeAction(row, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runtimeAction(row, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runtimeAction(row, ",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "日志",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openLogs(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "停止",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runtimeAction(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "启动",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runtimeAction(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "重启",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runtimeAction(row, ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "更多",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "openMenu(row)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "templateOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ templateSaving ? '保存中…' : '保存模板' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveTemplate",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "runtimeOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ runtimeSaving ? '创建中…' : '创建并启动' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "submitCreateRuntime",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "logsOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "取消",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "extOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ extSaving ? '安装中…' : '确认安装' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveExt",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "安装 PHP 扩展",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && openExt(menuRow); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "清理构建缓存",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && cleanCache(menuRow); menuOpen = false",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "删除运行环境",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "menuRow && runtimeAction(menuRow, ",
+          "disabled": false,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/sites/SiteLogsTab.vue",
+      "buttons": [
+        {
+          "text": "日志诊断",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "activeView = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "变更时间线",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "activeView = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "刷新",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadLogs",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "下载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "downloadLogs",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "AI 诊断",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "copyDiagnosisAndOpenAi",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "刷新时间线",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadChanges",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [],
+      "clipboard": [
+        "diagnosisPrompt.value"
+      ],
+      "revealHits": 0,
+      "roleButtons": 0
+    },
+    {
+      "rel": "web/src/pages/sites/SiteSettingsPanel.vue",
+      "buttons": [
+        {
+          "text": "{{ item.label }} {{ item.hint }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "switchTab(item.id)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "应用域名/目录/默认文档",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyBasic",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "应用监听端口",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyPorts",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "应用目录",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyBasic",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "应用默认文档",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyBasic",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ rate.enabled ? '生成并加入配置' : '移除限制片段' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyRate",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ proxyForm.enabled ? '生成并加入配置' : '移除代理片段' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyProxy",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ loadBalance.enabled ? '生成并加入配置' : '移除负载均衡片段' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyLoadBalance",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭访问控制",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "clearAccess",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ accessSaving ? '保存中…' : '保存并生效' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveAccess",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ cors.enabled ? '生成并加入配置' : '移除 CORS 片段' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyCors",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ certApplying ? '应用中…' : '应用到本站' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyCert",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ realIp.enabled ? '生成并加入配置' : '移除真实 IP 片段' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyRealIp",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "生成并加入配置",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyRewrite",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ referer.enabled ? '生成并加入配置' : '移除防盗链片段' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyReferer",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ redirectForm.enabled ? '生成并加入配置' : '移除重定向片段' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyRedirect",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ phpForm.enabled ? '生成并加入配置' : '移除 PHP 片段' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "applyPhp",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "保存分组备注",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveMeta",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "全部 {{ logCounts.all }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "logFilter = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "访问 {{ logCounts.access }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "logFilter = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "错误 {{ logCounts.error }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "logFilter = ",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ logsLoading ? '读取中…' : '刷新' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "loadLogs()",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "{{ copiedLogPath === log.path ? '已复制' : '复制' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "copyLog(log)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "下载",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "downloadLog(log)",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ clearingLogPath === log.path ? '清空中…' : '清空' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "clearLog(log)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "立即备份",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "backupNow",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "恢复",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "restoreBackup(item)",
+          "disabled": true,
+          "title": ""
+        },
+        {
+          "text": "关闭",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "emit(",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "text": "{{ saving ? '保存中…' : '保存并重载' }}",
+          "type": "button",
+          "ariaLabel": "",
+          "click": "saveConfig",
+          "disabled": true,
+          "title": ""
+        }
+      ],
+      "links": [],
+      "passwordInputs": [
+        {
+          "placeholder": "设置 1-128 位密码",
+          "model": "accessPassword",
+          "autocomplete": "new-password"
+        }
+      ],
+      "clipboard": [
+        "log.content || ''"
+      ],
+      "revealHits": 0,
+      "roleButtons": 0
+    }
+  ]
+}

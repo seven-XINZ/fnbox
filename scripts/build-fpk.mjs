@@ -89,6 +89,12 @@ function buildOne(platform) {
   for (const rel of ['server/dist/index.js', 'server/public/index.html', `server/bin/linux-${arch}/fnos-cli`, 'ui/config', 'package.json']) {
     if (!payloadMembers.includes(rel)) throw new Error(`app.tgz 缺少 ${rel}`);
   }
+  if (payloadMembers.includes('server/dist/core/password.js')) {
+    throw new Error('app.tgz 残留已删除的额外管理员口令模块');
+  }
+  if (fs.existsSync(path.join(payloadDir, 'openapi.json')) && fs.readFileSync(path.join(payloadDir, 'openapi.json'), 'utf8').includes('adminPassword')) {
+    throw new Error('app.tgz 的 OpenAPI 仍声明旧管理员口令字段');
+  }
 
   let m = fs.readFileSync(path.join(pkg, 'manifest'), 'utf8');
   m = m.replace(/^version\s*=.*$/m, `version         = ${version}`)

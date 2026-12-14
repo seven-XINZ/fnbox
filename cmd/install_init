@@ -4,23 +4,19 @@ require_node || exit 1
 # 全新安装/升级都先幂等补齐运行时文件：旧 FPK 仅内嵌 app.tgz 时在此安全解压。
 # 此处失败不阻断向导（main 启动前会再次兜底），但会写入 lifecycle.log 便于定位。
 ensure_app_files || log "install_init: 运行时文件未就绪，将在 main 启动时重试"
+
+normalize_settings() {
+  "$NODE_BIN" -e 'const fs=require("fs");const [f,mode,port]=process.argv.slice(1);if(!fs.existsSync(f))process.exit(0);const s=JSON.parse(fs.readFileSync(f,"utf8"));delete s.adminPasswordHash;if(mode==="gateway"||mode==="port")s.accessMode=mode;const p=Number(port);if(p>=1024&&p<=65535)s.port=p;s.retention=s.retention||{metricsDays:7,auditDays:30};s.theme=s.theme||"auto";s.updatedAt=new Date().toISOString();fs.writeFileSync(f,JSON.stringify(s,null,2)+"\n",{mode:0o600});' "$SETTINGS" "${wizard_access_mode:-gateway}" "${wizard_service_port:-8621}"
+}
+
 if [ -f "$SETTINGS" ]; then
-  PASS="${wizard_admin_password:-}"
-  if [ -n "$PASS" ]; then
-    HASH="$(printf '%s' "$PASS" | sha256sum | cut -d' ' -f1)"
-    "$NODE_BIN" -e 'const fs=require("fs");const [f,h]=process.argv.slice(1);const s=JSON.parse(fs.readFileSync(f,"utf8"));s.adminPasswordHash=h;s.updatedAt=new Date().toISOString();fs.writeFileSync(f,JSON.stringify(s,null,2)+"\n",{mode:0o600});' "$SETTINGS" "$HASH"
-    log "install_init: existing settings kept, admin password updated"
-  else
-    log "install_init: keep existing settings"
-  fi
+  normalize_settings
+  rm -f "$ETC_DIR/admin-password.txt" 2>/dev/null || true
+  log "install_init: existing settings normalized"
   exit 0
 fi
-MODE="${wizard_access_mode:-gateway}"; PORT="${wizard_service_port:-8621}"; AI="${wizard_ai_enabled:-false}"
-[ "$AI" = "true" ] && AI=true || AI=false
-PROVIDER="${wizard_ai_provider:-none}"; [ -n "$PROVIDER" ] || PROVIDER=none
-BASE="${wizard_ai_base_url:-}"; MODEL="${wizard_ai_model:-}"; KEY="${wizard_ai_key:-}"
-PASS="${wizard_admin_password:-}"
-if [ -z "$PASS" ]; then PASS="fnbox-$(date +%s)-$RANDOM"; printf '%s\n' "$PASS" >"$ETC_DIR/admin-password.txt"; chmod 600 "$ETC_DIR/admin-password.txt"; log "install_init: generated admin password at etc/admin-password.txt"; fi
-HASH="$(printf '%s' "$PASS" | sha256sum | cut -d' ' -f1)"
-"$NODE_BIN" -e 'const fs=require("fs");const [f,mode,port,ai,provider,base,model,key,hash]=process.argv.slice(1);const s={accessMode:mode,port:Number(port),ai:{enabled:ai==="true",provider,baseUrl:base,model,apiKey:key},retention:{metricsDays:7,auditDays:30},theme:"auto",adminPasswordHash:hash,updatedAt:new Date().toISOString()};fs.writeFileSync(f,JSON.stringify(s,null,2)+"\n",{mode:0o600});' "$SETTINGS" "$MODE" "$PORT" "$AI" "$PROVIDER" "$BASE" "$MODEL" "$KEY" "$HASH"
+
+MODE="${wizard_access_mode:-gateway}"; PORT="${wizard_service_port:-8621}"
+"$NODE_BIN" -e 'const fs=require("fs");const [f,mode,port]=process.argv.slice(1);const s={accessMode:mode,port:Number(port),retention:{metricsDays:7,auditDays:30},theme:"auto",updatedAt:new Date().toISOString()};fs.writeFileSync(f,JSON.stringify(s,null,2)+"\n",{mode:0o600});' "$SETTINGS" "$MODE" "$PORT"
+rm -f "$ETC_DIR/admin-password.txt" 2>/dev/null || true
 log "install_init: settings written"

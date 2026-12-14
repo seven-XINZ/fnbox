@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "pageErrors": [],
+  "checks": [
+    {
+      "name": "设置页不再出现管理员确认口令",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AI 面板提供 Provider 与密钥表单",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AI 保存接口返回 200",
+      "ok": true,
+      "detail": "status=200 body={\"ok\":true,\"data\":{\"accessMode\":\"port\",\"port\":8621,\"ai\":{\"enabled\":true,\"provider\":\"local\",\"name\":\"QA 本地 Ollama\",\"baseUrl\":\"\",\"model\":\"qwen2.5:7b\",\"apiKey\":\"••••••\",\"fallback\":{\"enabled\":false,\"name\":\"火山方舟\",\"baseUrl\":\"\",\"model\":\"\",\"apiKey\":\"\"}},\"retention\":{\"metricsDays\":7,\"auditDays\":30},\"theme\":\"a"
+    },
+    {
+      "name": "保存响应不回显明文 Key",
+      "ok": true,
+      "detail": "{\"enabled\":true,\"provider\":\"local\",\"name\":\"QA 本地 Ollama\",\"baseUrl\":\"\",\"model\":\"qwen2.5:7b\",\"apiKey\":\"••••••\",\"fallback\":{\"enabled\":false,\"name\":\"火山方舟\",\"baseUrl\":\"\",\"model\":\"\",\"apiKey\":\"\"}}"
+    },
+    {
+      "name": "刷新后模型名回显",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷新后密钥输入框留空",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷新后启用状态回显",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "应用商店页无管理员口令输入",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "应用商店页无管理员口令文案",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "浏览器无页面级异常",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

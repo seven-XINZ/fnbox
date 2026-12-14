@@ -6,7 +6,6 @@ import { probe, clearCapabilityCache } from '../core/capabilities.js';
 import { docker } from '../adapters/t3.js';
 import { getSettings, saveSettings, publicSettings, Settings } from '../core/settings.js';
 import { migrateAiCredentials, upsertCredential } from './credentials.js';
-import { hashPassword, verifyPassword } from '../core/password.js';
 import { t1 } from '../adapters/t1.js';
 import { safePath, movePath, copyPath } from '../core/fs-safe.js';
 import { createTask, updateTask, deleteTask, runTask } from './tasks.js';
@@ -201,7 +200,7 @@ function mapDomainError(e: unknown): AppError {
   return new AppError('FNBOX_INTERNAL', msg, '查看应用日志或在“设置 → 诊断包”导出上下文');
 }
 
-export async function applyPlan(id: string, input: { actor: string; expectedVersion: string; confirm?: string; adminPassword?: string }): Promise<Plan> {
+export async function applyPlan(id: string, input: { actor: string; expectedVersion: string; confirm?: string }): Promise<Plan> {
   const p = getPlan(id);
   if (p.state === 'applied') return p;
   if (Date.now() > Date.parse(p.expiresAt)) throw new AppError('FNBOX_CONFLICT', '计划已过期', '重新生成计划');

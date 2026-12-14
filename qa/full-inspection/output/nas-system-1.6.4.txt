@@ -1,0 +1,40 @@
+# FnBox NAS final evidence 2026-12-14 22:48:01 CST
+host=xinz-fnos uname=Linux xinz-fnos 6.18.18.c1274-trim #1274 SMP PREEMPT_DYNAMIC Fri Nov 27 10:43:21 UTC 2026 x86_64 GNU/Linux
+node=v22.23.5
+--- health
+{"ok":true,"version":"1.6.4","uptime":104.64036962}
+--- process
+2152824 fnbox          01:44 /usr/bin/node /vol1/@appcenter/fnbox/server/dist/index.js
+--- manifest
+version                    = 1.6.4
+platform                   = x86
+checksum                   = e4a7f5625749711fddabfbbbced54ea2
+--- settings public
+{
+  "ok": true,
+  "accessMode": "gateway",
+  "port": 8621,
+  "ai": {
+    "enabled": true,
+    "provider": "openai-compatible",
+    "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+    "model": "deepseek-v4-1-flash-economy-261017",
+    "hasApiKey": false,
+    "apiKeyMasked": null,
+    "fallbackModel": "minimaxai/minimax-m3.1-flash"
+  }
+}
+--- legacy hash/file check
+adminPasswordHash=absent
+admin-password.txt=absent
+--- wizard input fields
+wizard-ai-admin-fields=absent
+--- deployed generated files
+stale-password-module=absent
+openapi-adminPassword=absent
+--- latest backups
+/vol1/@appdata/fnbox/deploy-backup/pre-hot-20261214-224601
+drwxr-xr-x 2 seven Users 4096 Dec 14 22:46 /vol1/@appdata/fnbox/deploy-backup/pre-hot-20261214-224601
+drwxr-xr-x 4 seven Users 4096 Dec 14 22:47 /vol1/@appdata/fnbox/deploy-backup/wizard-cmd-final-20261214-224714
+drwxr-xr-x 4 root root 4096 Dec 14 22:31 /vol1/@appdata/fnbox/deploy-backup/wizard-cmd-20261214-223107
+-rw------- 1 fnbox fnbox 1558 Dec 14 22:01 /vol1/@appdata/fnbox/deploy-backup/settings-before-hash-clean-20261214-223232.json

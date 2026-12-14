@@ -1,0 +1,38 @@
+[
+  {
+    "i": 0,
+    "tag": "button",
+    "text": "容器终端",
+    "visible": true,
+    "x": 1319,
+    "y": 113,
+    "width": 80,
+    "height": 37,
+    "disabled": false,
+    "type": "submit",
+    "href": "",
+    "name": "",
+    "placeholder": "",
+    "value": "",
+    "passwordEye": "",
+    "classes": "btn ghost"
+  },
+  {
+    "i": 1,
+    "tag": "button",
+    "text": "重新加载",
+    "visible": true,
+    "x": 289,
+    "y": 395,
+    "width": 80,
+    "height": 37,
+    "disabled": false,
+    "type": "submit",
+    "href": "",
+    "name": "",
+    "placeholder": "",
+    "value": "",
+    "passwordEye": "",
+    "classes": "btn primary"
+  }
+]

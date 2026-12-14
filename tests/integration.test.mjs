@@ -49,6 +49,46 @@ test('未认证请求被拒绝', async () => {
   const r = await fetch(`${base}/api/v1/nav`);
   assert.equal(r.status, 401);
 });
+test('AI 设置面板保存：掩码返回、留空不覆盖、CSRF 与管理员门禁', async () => {
+  const s = await req('/api/v1/session');
+  const csrf = s.j.data.csrf;
+  const payload = {
+    enabled: true,
+    provider: 'local',
+    name: 'QA Ollama',
+    baseUrl: 'http://127.0.0.1:11434',
+    model: 'qwen2.5:7b',
+    apiKey: 'qa-secret-key',
+    fallback: { enabled: false, name: '', baseUrl: '', model: '', apiKey: '' },
+  };
+  const saved = await req('/api/v1/settings/ai', { method: 'POST', body: JSON.stringify(payload) }, csrf);
+  assert.equal(saved.r.status, 200, JSON.stringify(saved.j));
+  assert.equal(saved.j.data.ai.model, 'qwen2.5:7b');
+  assert.equal(saved.j.data.ai.apiKey, '••••••');
+
+  const persisted = JSON.parse(fs.readFileSync(path.join(tmp, 'etc', 'settings.json'), 'utf8'));
+  assert.equal(persisted.ai.apiKey, 'qa-secret-key');
+
+  const updated = await req('/api/v1/settings/ai', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, model: 'qwen2.5:14b', apiKey: '' }),
+  }, csrf);
+  assert.equal(updated.r.status, 200);
+  assert.equal(updated.j.data.ai.model, 'qwen2.5:14b');
+  assert.equal(updated.j.data.ai.apiKey, '••••••');
+  const afterBlank = await req('/api/v1/settings');
+  assert.equal(afterBlank.j.data.ai.model, 'qwen2.5:14b');
+  assert.equal(afterBlank.j.data.ai.apiKey, '••••••');
+
+  const noCsrf = await req('/api/v1/settings/ai', { method: 'POST', body: JSON.stringify(payload) });
+  assert.equal(noCsrf.r.status, 403);
+  const nonAdmin = await req('/api/v1/settings/ai', {
+    method: 'POST',
+    headers: { 'x-trim-isadmin': '0' },
+    body: JSON.stringify(payload),
+  }, csrf);
+  assert.equal(nonAdmin.r.status, 403);
+});
 test('36 页导航与每页可渲染', async () => {
   const { j } = await req('/api/v1/nav');
   assert.equal(j.data.pages.length, 36);
@@ -1081,14 +1121,12 @@ test('IMP-002 AC-SEC-009：logs/search 非 GET 落 404 且不返回数据，GET 
   console.log('[IMP-002 AC-SEC-009] POST logs/search=404 FNBOX_NOT_FOUND 无数据；GET events 仍 200 数组');
 });
 
-test('IMP-003 AC-SEC-003：fnpack 安装口令门默认关闭、播种后缺/错口令 403、正确口令越过且无下载副作用', async () => {
+test('fnpack 安装不再要求额外管理员口令，旧字段被忽略且无下载副作用', async () => {
   const s = await req('/api/v1/session');
   const csrf = s.j.data.csrf;
-  const etcDir = path.join(tmp, 'etc');
-  const settingsFile = path.join(etcDir, 'settings.json');
-  const apply = (adminPassword) => req('/api/v1/appstore/fnpack-install/apply', {
+  const apply = (extra = {}) => req('/api/v1/appstore/fnpack-install/apply', {
     method: 'POST',
-    body: JSON.stringify({ sourceId: 'imp-003-nonexistent-source', appKey: 'demo', version: '1.0.0', confirm: 'APPLY', adminPassword }),
+    body: JSON.stringify({ sourceId: 'imp-003-nonexistent-source', appKey: 'demo', version: '1.0.0', confirm: 'APPLY', ...extra }),
   }, csrf);
   const listFpk = (dir) => {
     const out = [];
@@ -1105,42 +1143,18 @@ test('IMP-003 AC-SEC-003：fnpack 安装口令门默认关闭、播种后缺/错
     return out;
   };
   const beforeFpk = listFpk(path.join(tmp, 'var'));
-  try {
-    // 1) 默认空哈希（删除播种文件）：任意口令都不得被口令门 403（因子默认关闭）；后续 preview 因无登记源失败。
-    fs.rmSync(settingsFile, { force: true });
-    const open = await apply('whatever');
-    assert.notEqual(open.r.status, 403, `空哈希默认关闭不应 403，实际 ${open.r.status}/${open.j.error?.code}`);
-    assert.notEqual(open.j.error?.code, 'FNBOX_FORBIDDEN');
 
-    // 2) 播种 legacy 64hex SHA-256 哈希（与 cmd/install_init 的 sha256sum 一致，verifyPassword 兼容旧格式）。
-    const correctHash = crypto.createHash('sha256').update('imp-003-correct').digest('hex');
-    fs.writeFileSync(settingsFile, JSON.stringify({ adminPasswordHash: correctHash }), { mode: 0o600 });
-    const sess2 = await req('/api/v1/session');
-    assert.equal(sess2.j.data.settings.adminPasswordHash, '••••••', '非空哈希应在 session 公开设置中掩码');
+  const noPassword = await apply();
+  assert.notEqual(noPassword.r.status, 403, `无额外口令不应被口令门拒绝，实际 ${noPassword.r.status}/${noPassword.j.error?.code}`);
+  assert.notEqual(noPassword.j.error?.code, 'FNBOX_FORBIDDEN');
 
-    // 3) 缺口令与错误口令：均 403 FNBOX_FORBIDDEN、j.ok=false，且先于 preview/download。
-    const missing = await apply('');
-    assert.equal(missing.r.status, 403);
-    assert.equal(missing.j.error?.code, 'FNBOX_FORBIDDEN');
-    assert.equal(missing.j.ok, false);
-    const wrong = await apply('wrong-password');
-    assert.equal(wrong.r.status, 403);
-    assert.equal(wrong.j.error?.code, 'FNBOX_FORBIDDEN');
-    assert.equal(wrong.j.ok, false);
+  const ignoredLegacyField = await apply({ adminPassword: 'whatever' });
+  assert.notEqual(ignoredLegacyField.r.status, 403, `旧 adminPassword 字段应被忽略，实际 ${ignoredLegacyField.r.status}/${ignoredLegacyField.j.error?.code}`);
+  assert.notEqual(ignoredLegacyField.j.error?.code, 'FNBOX_FORBIDDEN');
 
-    // 4) 正确口令越过口令门：不得为 403/FNBOX_FORBIDDEN（进入 preview 后因无登记源返回 4xx/5xx）。
-    const passed = await apply('imp-003-correct');
-    assert.notEqual(passed.r.status, 403, `正确口令应越过口令门，实际 ${passed.r.status}/${passed.j.error?.code}`);
-    assert.notEqual(passed.j.error?.code, 'FNBOX_FORBIDDEN');
-
-    // 5) 错/缺口令先于下载：tmp/var 不得新增任何 .fpk 落盘。
-    const afterFpk = listFpk(path.join(tmp, 'var'));
-    assert.deepEqual(afterFpk, beforeFpk, '口令门拒绝时不得产生 FPK 下载/安装副作用');
-
-    console.log(`[IMP-003 AC-SEC-003] 空哈希=${open.r.status}/${open.j.error?.code ?? 'ok'}；缺口令=${missing.r.status}；错口令=${wrong.r.status}；正确口令=${passed.r.status}/${passed.j.error?.code ?? 'ok'}；fpk 前后=${beforeFpk.length}/${afterFpk.length}`);
-  } finally {
-    fs.rmSync(settingsFile, { force: true });
-  }
+  const afterFpk = listFpk(path.join(tmp, 'var'));
+  assert.deepEqual(afterFpk, beforeFpk, '预览失败时不得产生 FPK 下载/安装副作用');
+  console.log(`[fnpack-no-admin-password] 无口令=${noPassword.r.status}/${noPassword.j.error?.code ?? 'ok'}；旧字段=${ignoredLegacyField.r.status}/${ignoredLegacyField.j.error?.code ?? 'ok'}；fpk 前后=${beforeFpk.length}/${afterFpk.length}`);
 });
 
 // ===== IMP-004a 集成用例（第5步实施自检）=====

@@ -103,16 +103,15 @@ setInterval(() => {}, 1000);
   try {
     const install = runCmd('install_init', [], {
       ...env,
-      wizard_admin_password: 'test-pass-123',
       wizard_access_mode: 'gateway',
       wizard_service_port: '8621',
-      wizard_ai_enabled: 'false',
     });
     assert.equal(install.status, 0, install.stderr || install.stdout);
     const settings = JSON.parse(fs.readFileSync(path.join(etcDir, 'settings.json'), 'utf8'));
     assert.equal(settings.accessMode, 'gateway');
     assert.equal(settings.port, 8621);
-    assert.ok(settings.adminPasswordHash);
+    assert.equal('adminPasswordHash' in settings, false);
+    assert.equal('wizard_admin_password' in settings, false);
 
     const start = runCmd('main', ['start'], env);
     assert.equal(start.status, 0, `${start.stderr}\n${start.stdout}`);

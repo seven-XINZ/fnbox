@@ -56,11 +56,19 @@ LIVE_CLI="$(sha256sum "$APP/server/bin/linux-x64/fnos-cli" | awk '{print $1}')"
 log "覆盖应用文件，保留 APP 顶层 owner/mode/ACL"
 APP_OWNER_BEFORE="$(stat -c '%U:%G' "$APP")"
 APP_MODE_BEFORE="$(stat -c '%a' "$APP")"
+# 清理旧编译产物与哈希前端资源，避免源码删除后旧文件继续留在线上目录。
+# 完整应用目录已在上面备份，且这里只删除可由载荷重建的生成目录。
+rm -rf "$APP/server/dist" "$APP/server/public/assets"
 find "$STAGE" -mindepth 1 -maxdepth 1 -exec cp -a {} "$APP"/ \;
 APP_OWNER_AFTER="$(stat -c '%U:%G' "$APP")"
 APP_MODE_AFTER="$(stat -c '%a' "$APP")"
 [ "$APP_OWNER_BEFORE" = "$APP_OWNER_AFTER" ] || { echo "APP 顶层 owner 被改变：$APP_OWNER_BEFORE -> $APP_OWNER_AFTER" >&2; exit 1; }
 [ "$APP_MODE_BEFORE" = "$APP_MODE_AFTER" ] || { echo "APP 顶层 mode 被改变：$APP_MODE_BEFORE -> $APP_MODE_AFTER" >&2; exit 1; }
+if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+  sudo chown -R "$APP_OWNER_BEFORE" \
+    "$APP/server" "$APP/ui" "$APP/package.json" "$APP/openapi.json" "$APP/LICENSE" "$APP/PRIVACY.md" \
+    2>/dev/null || true
+fi
 
 log "重启 fnbox"
 if [ -x /tmp/restart_fnbox.sh ]; then

@@ -462,13 +462,13 @@ export async function restoreSiteBackup(id: string, actor: string): Promise<Reco
   const content = fs.readFileSync(p, 'utf8');
   const m = name.match(/^(.*)-\d{4}-\d{2}-\d{2}T.*\.conf$/);
   const file = m ? `${m[1]}.conf` : name;
-  const r = await siteAction('save', { file, content, enabled: true }, () => true, actor);
+  const r = await siteAction('save', { file, content, enabled: true }, actor);
   audit(actor, 'sites.restore', name, { file });
   return { ...r, restoredFrom: name };
 }
 
 export type SiteAction = 'test' | 'reload' | 'restart' | 'start' | 'stop' | 'save' | 'delete' | 'enable' | 'disable' | 'meta' | 'access' | 'access-get' | 'access-clear' | 'default-set' | 'default-get' | 'pages-get' | 'pages-set' | 'logs-clear';
-export type SiteActionInput = { indexHtml?: string; notFoundHtml?: string; confirm?: string; adminPassword?: string; file?: string; content?: string; enabled?: boolean; group?: string; note?: string; force?: boolean; deleteBackups?: boolean; username?: string; password?: string; logPath?: string };
+export type SiteActionInput = { indexHtml?: string; notFoundHtml?: string; confirm?: string; file?: string; content?: string; enabled?: boolean; group?: string; note?: string; force?: boolean; deleteBackups?: boolean; username?: string; password?: string; logPath?: string };
 
 export async function installOpenResty(actor: string): Promise<Record<string, unknown>> {
   const existing = await ensureContainer().catch(() => null);
@@ -505,7 +505,7 @@ export async function installOpenResty(actor: string): Promise<Record<string, un
   return { installed: true, container: 'fnbox-openresty', id: created.Id, image, ports: { http: 18080, https: 18443 }, data: root };
 }
 
-export async function siteAction(action: SiteAction, input: SiteActionInput, _adminPasswordOk: (s: string) => boolean, actor: string): Promise<Record<string, unknown>> {
+export async function siteAction(action: SiteAction, input: SiteActionInput, actor: string): Promise<Record<string, unknown>> {
   if (action === 'pages-get') return defaultPagesGet();
   if (action === 'pages-set') return defaultPagesSet(input, actor);
   const snap = await ensureContainer();
@@ -869,7 +869,7 @@ for f in *.conf; do [ -f "$f" ] || continue; grep -q 'default_server' "$f" && ec
     let next = cur.content;
     if (!next.includes(DEFAULT_PAGE_INCLUDE)) next = next.replace(/\{(\s*)/, `{$1    include ${DEFAULT_PAGE_INCLUDE};\n`);
     if (next !== cur.content) {
-      await siteAction('save', { file: cur.file, content: next, enabled: cur.enabled }, () => true, actor);
+      await siteAction('save', { file: cur.file, content: next, enabled: cur.enabled }, actor);
     }
     applied = true;
   }

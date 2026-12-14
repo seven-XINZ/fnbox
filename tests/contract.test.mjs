@@ -270,7 +270,7 @@ test('敏感配置表单统一使用 SecretInput 明文切换组件', () => {
     'web/src/pages/sites/SiteSettingsPanel.vue',
     'web/src/pages/sites/SiteDnsTab.vue',
     'web/src/pages/backups/ResticBackupPanel.vue',
-    'web/src/pages/AppStorePage.vue',
+    'web/src/pages/SettingsPage.vue',
   ];
   for (const file of pages) {
     const source = fs.readFileSync(file, 'utf8');
@@ -377,4 +377,61 @@ test('通知中心：面板通知、WebSocket 推送、已读删除与顶栏入�
   for (const token of ['notification-wrap', 'notifications.toggleOpen()', 'notification-badge', 'notification-panel', 'notifications.markAllRead()', 'notifications.remove(item.id)', 'watch(() => session.csrf', 'notifications.connect()']) {
     assert.ok(shell.includes(token), `顶栏通知入口缺少 ${token}`);
   }
+});
+
+test('飞牛运行设置只保留访问方式，AI 在面板内配置且无额外管理员口令', () => {
+  const wizardFiles = ['wizard/install', 'wizard/config', 'wizard/upgrade'];
+  for (const file of wizardFiles) {
+    const wizard = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const text = JSON.stringify(wizard);
+    assert.ok(!text.includes('wizard_admin_password'), `${file} 不得再收集管理员口令`);
+    assert.ok(!text.includes('wizard_ai_'), `${file} 不得再收集 AI 配置，AI 应在面板内设置`);
+  }
+  const installWizard = JSON.parse(fs.readFileSync('wizard/install', 'utf8'));
+  const installFields = JSON.stringify(installWizard);
+  assert.ok(installFields.includes('wizard_access_mode') && installFields.includes('wizard_service_port'));
+
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const token of [
+    "pathname === '/api/v1/settings/ai' && method === 'POST'",
+    'verifyCsrf(req, p)',
+    'requireAdmin(p)',
+    'saveAiSettings(',
+    "audit(p.username, 'settings.ai.update'",
+  ]) assert.ok(server.includes(token), `服务端缺少 AI 设置保存闭环：${token}`);
+  assert.ok(!server.includes('adminPasswordOk'), '服务端不得保留额外管理员口令门');
+
+  const settingsPage = fs.readFileSync('web/src/pages/SettingsPage.vue', 'utf8');
+  for (const token of [
+    '/api/v1/settings',
+    '/api/v1/settings/ai',
+    'SecretInput',
+    'aiForm.provider',
+    'aiForm.baseUrl',
+    'aiForm.model',
+    'aiForm.apiKey',
+    'fallbackApiKey',
+    '留空表示不修改',
+  ]) assert.ok(settingsPage.includes(token), `面板设置页缺少 AI 配置项：${token}`);
+
+  const appStore = fs.readFileSync('web/src/pages/AppStorePage.vue', 'utf8');
+  assert.ok(!appStore.includes('installPassword'), '应用商店不得保留管理员确认口令输入');
+  assert.ok(!appStore.includes('adminPassword'), '应用商店不得发送额外管理员口令字段');
+
+  const fnpack = fs.readFileSync('src/domain/fnpack-sources.ts', 'utf8');
+  assert.ok(!fnpack.includes('assertAdminPassword'), 'fnpack 安装域不得保留口令校验');
+  assert.ok(!fnpack.includes('verifyPassword'), 'fnpack 安装域不得依赖口令哈希校验');
+
+  for (const file of ['src/domain/appstore.ts', 'src/domain/sites.ts', 'src/domain/certs.ts', 'src/domain/plans.ts']) {
+    const source = fs.readFileSync(file, 'utf8');
+    assert.ok(!source.includes('adminPassword'), `${file} 不得残留 adminPassword 参数或透传`);
+  }
+
+  const settingsCore = fs.readFileSync('src/core/settings.ts', 'utf8');
+  assert.ok(!/adminPasswordHash\s*:\s*string/.test(settingsCore), 'Settings 类型不得继续声明管理员口令哈希');
+  assert.ok(settingsCore.includes('saveAiSettings'), '设置核心层必须提供 AI 保存函数');
+
+  const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
+  assert.ok(spec.paths['/api/v1/settings/ai']?.post, 'OpenAPI 必须声明 AI 设置保存接口');
+  assert.ok(!JSON.stringify(spec).includes('adminPassword'), 'OpenAPI 不得声明旧管理员口令字段');
 });
