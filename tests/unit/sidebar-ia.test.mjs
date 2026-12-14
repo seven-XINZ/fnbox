@@ -11,6 +11,7 @@ const pagesSource = read('src/domain/pages.ts');
 const navigationSource = read('web/src/config/navigation.ts');
 const appShellSource = read('web/src/components/layout/AppShell.vue');
 const paletteSource = read('web/src/components/layout/CommandPalette.vue');
+const mainCssSource = read('web/src/styles/main.css');
 
 function extractQuotedIds(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -26,17 +27,32 @@ const hiddenIds = extractQuotedIds(navigationSource, 'export const SIDEBAR_HIDDE
 
 test('侧边栏收纳重复、占位和高级入口，但不删除路由与导航契约', () => {
   assert.equal(navIds.length, 36);
-  assert.equal(hiddenIds.length, 11);
+  assert.equal(hiddenIds.length, 7);
   assert.equal(new Set(hiddenIds).size, hiddenIds.length);
   for (const id of hiddenIds) {
     assert.ok(navIds.includes(id), `${id} 必须仍是后端导航页面`);
     assert.ok(migratedIds.includes(id), `${id} 必须保留 Vue 外壳/路由迁移集合`);
   }
-  assert.equal(navIds.filter((id) => !hiddenIds.includes(id)).length, 25);
+  assert.equal(navIds.filter((id) => !hiddenIds.includes(id)).length, 29);
+});
+
+test('AI 工作台导航重新设计为突出主入口与二级能力', () => {
+  const aiBlock = navigationSource.slice(navigationSource.indexOf('export const AI_NAV_ITEMS'), navigationSource.indexOf('// 后端 /api/v1/pages'));
+  for (const id of ['assistant', 'insight', 'reports', 'automate', 'governance']) {
+    assert.match(aiBlock, new RegExp(`id:\\s*'${id}'`), `AI 导航缺少 ${id}`);
+    assert.ok(!hiddenIds.includes(id), `${id} 不应继续隐藏`);
+  }
+  assert.match(appShellSource, /AI_NAV_ITEMS/);
+  assert.match(appShellSource, /aiNavItems/);
+  assert.match(appShellSource, /ai-nav-group/);
+  assert.match(appShellSource, /AI 工作台/);
+  assert.match(appShellSource, /activePath === '\/assistant'/);
+  assert.match(appShellSource, /activePath === '\/files'/);
+  assert.match(mainCssSource, /\.mobilebar[\s\S]*?repeat\(6,\s*1fr\)/);
 });
 
 test('AppShell 只渲染可见分组，命令面板继续搜索全部页面', () => {
-  assert.match(appShellSource, /import \{ SIDEBAR_HIDDEN_IDS \} from '\.\.\/\.\.\/config\/navigation'/);
+  assert.match(appShellSource, /import \{[^}]*SIDEBAR_HIDDEN_IDS[^}]*\} from '\.\.\/\.\.\/config\/navigation'/);
   assert.match(appShellSource, /const visibleGroups = computed/);
   assert.match(appShellSource, /SIDEBAR_HIDDEN_IDS\.has\(page\.id\)/);
   assert.match(appShellSource, /v-for="item in visibleGroups"/);
@@ -50,7 +66,7 @@ test('明确收纳的菜单均有可访问的兼容路由', () => {
   const dynamicHidden = hiddenIds.filter((id) => dynamicIds.includes(id));
   const staticHidden = hiddenIds.filter((id) => !dynamicIds.includes(id));
 
-  assert.deepEqual(dynamicHidden.sort(), ['governance', 'insight', 'media', 'native', 'openapi', 'reports'].sort());
+  assert.deepEqual(dynamicHidden.sort(), ['media', 'native', 'openapi'].sort());
   assert.match(routerSource, /const dynamicRoutes/);
   for (const id of staticHidden) {
     assert.match(routerSource, new RegExp(`path:\\s*'/${id}'`), `${id} 缺少静态路由`);

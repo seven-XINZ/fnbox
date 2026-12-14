@@ -6,7 +6,7 @@ import { useThemeStore, THEME_PRESETS } from '../../stores/theme';
 import { useUiStore } from '../../stores/ui';
 import { useNotificationsStore } from '../../stores/notifications';
 import CommandPalette from './CommandPalette.vue';
-import { SIDEBAR_HIDDEN_IDS } from '../../config/navigation';
+import { AI_NAV_ITEMS, SIDEBAR_HIDDEN_IDS } from '../../config/navigation';
 
 const route = useRoute();
 const router = useRouter();
@@ -50,6 +50,12 @@ onBeforeUnmount(() => {
 const visibleGroups = computed(() => session.groups
   .map((group) => ({ ...group, pages: group.pages.filter((page) => !SIDEBAR_HIDDEN_IDS.has(page.id)) }))
   .filter((group) => group.pages.length > 0));
+const aiNavItems = computed(() => {
+  const aiGroup = visibleGroups.value.find((group) => group.name === 'AI');
+  if (!aiGroup) return [];
+  const available = new Set(aiGroup.pages.map((page) => page.id));
+  return AI_NAV_ITEMS.filter((item) => available.has(item.id));
+});
 const title = computed(() => String(route.meta.title ?? 'fnbox'));
 const group = computed(() => String(route.meta.group ?? '总览'));
 const activePath = computed(() => route.path);
@@ -92,22 +98,59 @@ function notificationLevelLabel(level: string): string {
         <button class="sidebar-close" type="button" aria-label="关闭导航" @click="ui.toggleSidebar(false)">×</button>
       </div>
       <nav class="nav-scroll">
-        <section v-for="item in visibleGroups" :key="item.name" class="nav-group">
-          <div class="nav-group-head">
-            <b>{{ item.name }}</b>
-            <small>{{ item.pages.length }}</small>
-          </div>
-          <button
-            v-for="page in item.pages"
-            :key="page.id"
-            type="button"
-            class="nav-item"
-            :class="{ active: activePageId === page.id }"
-            @click="go(`/${page.id}`)"
-          >
-            <span class="nav-dot"></span>
-            <span>{{ page.title }}</span>
-          </button>
+        <section
+          v-for="item in visibleGroups"
+          :key="item.name"
+          class="nav-group"
+          :class="{ 'ai-nav-group': item.name === 'AI' }"
+        >
+          <template v-if="item.name === 'AI'">
+            <div class="ai-nav-head">
+              <span class="ai-nav-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" fill="currentColor"/></svg>
+              </span>
+              <div>
+                <b>AI 工作台</b>
+                <small>证据 · 计划 · 核验</small>
+              </div>
+            </div>
+            <button
+              v-for="ai in aiNavItems"
+              :key="ai.id"
+              type="button"
+              class="ai-nav-item"
+              :class="{ active: activePageId === ai.id, primary: ai.primary }"
+              @click="go(`/${ai.id}`)"
+            >
+              <span class="ai-nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path :d="ai.iconPath" />
+                </svg>
+              </span>
+              <span class="ai-nav-text">
+                <b>{{ ai.title }}</b>
+                <small>{{ ai.description }}</small>
+              </span>
+              <span v-if="ai.badge" class="ai-nav-badge">{{ ai.badge }}</span>
+            </button>
+          </template>
+          <template v-else>
+            <div class="nav-group-head">
+              <b>{{ item.name }}</b>
+              <small>{{ item.pages.length }}</small>
+            </div>
+            <button
+              v-for="page in item.pages"
+              :key="page.id"
+              type="button"
+              class="nav-item"
+              :class="{ active: activePageId === page.id }"
+              @click="go(`/${page.id}`)"
+            >
+              <span class="nav-dot"></span>
+              <span>{{ page.title }}</span>
+            </button>
+          </template>
         </section>
       </nav>
       <div class="sidebar-foot">
@@ -206,6 +249,7 @@ function notificationLevelLabel(level: string): string {
     <nav class="mobilebar" aria-label="快捷导航">
       <button :class="{ active: activePath === '/dashboard' }" @click="go('/dashboard')">概览</button>
       <button :class="{ active: activePath === '/alerts' }" @click="go('/alerts')">告警</button>
+      <button :class="{ active: activePath === '/assistant' }" @click="go('/assistant')">AI</button>
       <button :class="{ active: activePath === '/docker' }" @click="go('/docker')">容器</button>
       <button :class="{ active: activePath === '/files' }" @click="go('/files')">文件</button>
       <button :class="{ active: activePath === '/settings' }" @click="go('/settings')">更多</button>
@@ -295,5 +339,87 @@ function notificationLevelLabel(level: string): string {
   .notification-panel { position: fixed; top: 64px; right: 12px; left: 12px; width: auto; max-height: 65vh; }
   .notification-item-head { grid-template-columns: auto 1fr; }
   .notification-item-head small { grid-column: 2; }
+}
+
+.ai-nav-group {
+  margin: 10px 6px 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 42%),
+    var(--panel-soft);
+}
+.ai-nav-head { display: flex; align-items: center; gap: 9px; padding: 2px 4px 9px; }
+.ai-nav-mark {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.ai-nav-head b { display: block; font-size: 12px; line-height: 1.35; }
+.ai-nav-head small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+.ai-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.ai-nav-item:hover { background: var(--panel); border-color: var(--line); transform: translateX(1px); }
+.ai-nav-item.active {
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.ai-nav-item.primary {
+  margin-bottom: 4px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+}
+.ai-nav-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.ai-nav-item.active .ai-nav-icon { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.ai-nav-text { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.ai-nav-text b { font-size: 12px; line-height: 1.35; }
+.ai-nav-text small { color: var(--muted); font-size: 10px; line-height: 1.35; }
+.ai-nav-badge {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+}
+[data-sidebar="icon"] .ai-nav-group { padding: 6px; }
+[data-sidebar="icon"] .ai-nav-head { justify-content: center; padding: 2px 0 7px; }
+[data-sidebar="icon"] .ai-nav-head div,
+[data-sidebar="icon"] .ai-nav-text,
+[data-sidebar="icon"] .ai-nav-badge { display: none; }
+[data-sidebar="icon"] .ai-nav-item { justify-content: center; padding: 8px 0; }
+@media (max-width: 900px) {
+  .ai-nav-group { margin: 8px 4px 4px; }
+  .ai-nav-text small { display: none; }
 }
 </style>
