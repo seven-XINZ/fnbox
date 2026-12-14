@@ -276,6 +276,85 @@ export function buildProxyLocationSnippet(form: ProxyLocationForm): string {
   ].join('\n');
 }
 
+export interface LoadBalanceForm {
+  enabled: boolean;
+  name: string;
+  strategy: 'round-robin' | 'least_conn' | 'ip_hash';
+  servers: string;
+  proxyRoot: boolean;
+}
+
+export interface PhpLocationForm {
+  enabled: boolean;
+  runtimeName: string;
+  port: string;
+  root: string;
+}
+
+function normalizeUpstreamName(value: string): string {
+  const name = value.trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, '_').replace(/^[^a-z_]+/, '');
+  if (!name || name.length > 48) throw new Error('负载均衡名称需以字母或下划线开头，且不超过 48 个字符');
+  return name;
+}
+
+function normalizeUpstreamServers(value: string): string[] {
+  const servers = normalizeList(value).map((item) => item.replace(/^http:\/\//i, '').replace(/\/$/, ''));
+  if (!servers.length) throw new Error('至少填写一个后端地址，例如 127.0.0.1:8081');
+  for (const server of servers) {
+    if (!/^[A-Za-z0-9_.-]+:\d{1,5}$/.test(server)) throw new Error(`后端地址格式不正确：${server}，应为 host:port`);
+  }
+  return [...new Set(servers)];
+}
+
+export function buildLoadBalanceUpstream(form: LoadBalanceForm): string {
+  if (!form.enabled) return '';
+  const name = normalizeUpstreamName(form.name);
+  const servers = normalizeUpstreamServers(form.servers);
+  const strategy = form.strategy === 'least_conn' ? 'least_conn;' : form.strategy === 'ip_hash' ? 'ip_hash;' : '';
+  return [
+    `upstream ${name} {`,
+    ...(strategy ? [`    ${strategy}`] : []),
+    ...servers.map((server) => `    server ${server};`),
+    '}'
+  ].join('\n');
+}
+
+export function buildLoadBalanceLocation(form: LoadBalanceForm): string {
+  if (!form.enabled || !form.proxyRoot) return '';
+  const name = normalizeUpstreamName(form.name);
+  return [
+    'location / {',
+    `    proxy_pass http://${name};`,
+    '    proxy_http_version 1.1;',
+    '    proxy_set_header Host $host;',
+    '    proxy_set_header X-Real-IP $remote_addr;',
+    '    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;',
+    '    proxy_set_header X-Forwarded-Proto $scheme;',
+    '    proxy_set_header Upgrade $http_upgrade;',
+    '    proxy_set_header Connection "upgrade";',
+    '}'
+  ].join('\n');
+}
+
+export function buildPhpLocationSnippet(form: PhpLocationForm): string {
+  if (!form.enabled) return '';
+  const runtimeName = form.runtimeName.trim();
+  if (!/^[A-Za-z0-9_.-]{1,64}$/.test(runtimeName)) throw new Error('PHP 运行容器名称不合法');
+  const port = Number(form.port || 9000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('FastCGI 端口不合法');
+  const root = form.root.trim();
+  if (root && !/^\/[A-Za-z0-9._\/-]+$/.test(root)) throw new Error('PHP 运行目录必须是绝对路径');
+  return [
+    'location ~ \\.php$ {',
+    ...(root ? [`    root ${root};`] : []),
+    `    fastcgi_pass ${runtimeName}:${port};`,
+    '    fastcgi_index index.php;',
+    '    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;',
+    '    include fastcgi_params;',
+    '}'
+  ].join('\n');
+}
+
 export const REWRITE_PRESETS: Array<{ id: string; label: string; body: string }> = [
   { id: 'spa', label: 'SPA 前端回退', body: 'try_files $uri $uri/ /index.html;' },
   { id: 'thinkphp', label: 'ThinkPHP / Laravel', body: 'rewrite ^(.*)$ /index.php?s=$1 last;' },

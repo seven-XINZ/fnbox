@@ -44,6 +44,7 @@ const siteView = ref<'business' | 'global'>('business');
 const query = ref('');
 const statusFilter = ref<'all' | 'enabled' | 'disabled'>('all');
 const typeFilter = ref('all');
+const groupFilter = ref('all');
 const selected = ref<Set<string>>(new Set());
 const pending = ref('');
 
@@ -145,6 +146,7 @@ const filtered = computed(() => {
     if (statusFilter.value === 'enabled' && !row.enabled) return false;
     if (statusFilter.value === 'disabled' && row.enabled) return false;
     if (typeFilter.value !== 'all' && row.type !== typeFilter.value) return false;
+    if (groupFilter.value !== 'all' && row.group !== groupFilter.value) return false;
     if (!keyword) return true;
     return `${row.domain} ${row.file} ${row.upstream} ${row.root} ${row.note} ${row.group} ${row.listen}`.toLowerCase().includes(keyword);
   });
@@ -165,12 +167,14 @@ function switchTab(next: 'sites' | 'certs' | 'dns' | 'templates' | 'runtimes'): 
   tab.value = next;
   selected.value.clear();
   typeFilter.value = 'all';
+  groupFilter.value = 'all';
 }
 
 function switchSiteView(next: 'business' | 'global'): void {
   siteView.value = next;
   selected.value.clear();
   typeFilter.value = 'all';
+  groupFilter.value = 'all';
 }
 
 function loadCustomGroups(): string[] {
@@ -1137,6 +1141,10 @@ onMounted(() => void store.load());
         <select v-model="typeFilter">
           <option value="all">全部类型</option>
           <option v-for="type in typeOptions" :key="type" :value="type">{{ type }}</option>
+        </select>
+        <select v-model="groupFilter" aria-label="按分组筛选">
+          <option value="all">全部分组</option>
+          <option v-for="name in allGroups" :key="name" :value="name">{{ name }}</option>
         </select>
         <button class="btn" @click="openGroups">分组</button>
         <button class="btn" @click="openDefaultSite">默认站点</button>

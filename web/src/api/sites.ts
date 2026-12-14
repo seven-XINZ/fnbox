@@ -61,7 +61,7 @@ export interface SiteLogsResponse {
 export type SiteActionName =
   | 'test' | 'reload' | 'restart' | 'start' | 'stop' | 'save' | 'delete'
   | 'enable' | 'disable' | 'meta' | 'access' | 'access-get' | 'access-clear'
-  | 'default-set' | 'default-get' | 'pages-get' | 'pages-set';
+  | 'default-set' | 'default-get' | 'pages-get' | 'pages-set' | 'logs-clear';
 
 export function fetchSitesSnapshot(refresh = false): Promise<OpenRestySnapshot> {
   return api<OpenRestySnapshot>(`/api/v1/sites/data${refresh ? '?refresh=1' : ''}`);
@@ -138,6 +138,10 @@ export function saveSiteAccess(file: string, username: string, password: string)
 
 export function clearSiteAccess(file: string): Promise<SiteAccessStatus> {
   return runSiteAction('access-clear', { file, confirm: 'APPLY' });
+}
+
+export function clearSiteLog(file: string, logPath: string): Promise<Record<string, unknown>> {
+  return runSiteAction('logs-clear', { file, logPath, confirm: 'APPLY' });
 }
 
 export function fetchDefaultSite(): Promise<DefaultSiteStatus> {

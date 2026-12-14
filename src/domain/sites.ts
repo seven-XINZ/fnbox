@@ -357,11 +357,7 @@ function resolveSiteLogPath(raw: string): string {
   return `/usr/local/openresty/nginx/${raw.replace(/^\.\//, '')}`;
 }
 
-export async function readSiteLogs(fileInput: string, tailInput = 300): Promise<{ file: string; logs: SiteLogFile[]; generatedAt: string }> {
-  const snap = await ensureContainer();
-  const file = safeConfFile(fileInput);
-  const config = await readSiteConfig(file.name);
-  const tail = Math.min(2000, Math.max(50, Number(tailInput) || 300));
+function collectSiteLogPaths(configContent: string): Map<string, 'access' | 'error' | 'other'> {
   const paths = new Map<string, 'access' | 'error' | 'other'>();
   const addLogPath = (raw: string, kind: 'access' | 'error' | 'other'): void => {
     const safe = safeSiteLogPath(raw);
@@ -369,14 +365,23 @@ export async function readSiteLogs(fileInput: string, tailInput = 300): Promise<
     const resolved = resolveSiteLogPath(safe);
     if (!paths.has(resolved)) paths.set(resolved, kind);
   };
-  for (const match of config.content.matchAll(/^\s*access_log\s+([^;]+);/gim)) {
+  for (const match of configContent.matchAll(/^\s*access_log\s+([^;]+);/gim)) {
     addLogPath((match[1] ?? '').split(/\s+/)[0] ?? '', 'access');
   }
-  for (const match of config.content.matchAll(/^\s*error_log\s+([^;]+);/gim)) {
+  for (const match of configContent.matchAll(/^\s*error_log\s+([^;]+);/gim)) {
     addLogPath((match[1] ?? '').split(/\s+/)[0] ?? '', 'error');
   }
   addLogPath('/usr/local/openresty/nginx/logs/access.log', 'access');
   addLogPath('/usr/local/openresty/nginx/logs/error.log', 'error');
+  return paths;
+}
+
+export async function readSiteLogs(fileInput: string, tailInput = 300): Promise<{ file: string; logs: SiteLogFile[]; generatedAt: string }> {
+  const snap = await ensureContainer();
+  const file = safeConfFile(fileInput);
+  const config = await readSiteConfig(file.name);
+  const tail = Math.min(2000, Math.max(50, Number(tailInput) || 300));
+  const paths = collectSiteLogPaths(config.content);
 
   const quoted = [...paths.keys()].map((p) => `'${p.replace(/'/g, `'\\''`)}'`).join(' ');
   const script = `for p in ${quoted}; do if [ -f "$p" ]; then printf '@@FNBOX_LOG_BEGIN@@%s\\n' "$p"; tail -n ${tail} "$p"; printf '\\n@@FNBOX_LOG_END@@\\n'; fi; done`;
@@ -390,6 +395,25 @@ export async function readSiteLogs(fileInput: string, tailInput = 300): Promise<
     logs.push({ path, kind: paths.get(path) ?? 'other', content, bytes: Buffer.byteLength(content, 'utf8') });
   }
   return { file: file.name, logs, generatedAt: new Date().toISOString() };
+}
+
+export async function clearSiteLog(fileInput: string, logPathInput: string, actor: string): Promise<{ action: string; file: string; path: string; cleared: boolean }> {
+  const snap = await ensureContainer();
+  const file = safeConfFile(fileInput);
+  const config = await readSiteConfig(file.name);
+  const paths = collectSiteLogPaths(config.content);
+  const logPath = String(logPathInput ?? '').trim();
+  if (!logPath || !paths.has(logPath)) {
+    throw new AppError('FNBOX_BAD_REQUEST', '日志路径不在当前站点配置中', '从站点日志列表选择可清空的文件');
+  }
+  const quoted = `'${logPath.replace(/'/g, `'\''`)}'`;
+  const script = `if [ -f ${quoted} ]; then : > ${quoted} || exit 10; else exit 7; fi`;
+  const result = await execContainer(snap.container.id, ['sh', '-lc', script], 15_000);
+  if (result.exitCode !== 0) {
+    throw new AppError('FNBOX_PRECONDITION', `日志清空失败（exit ${result.exitCode}）：${result.output.trim().slice(0, 300)}`, '确认容器内日志文件可写');
+  }
+  audit(actor, 'sites.logs-clear', `${snap.container.name}/${file.name}`, { path: logPath });
+  return { action: 'logs-clear', file: file.name, path: logPath, cleared: true };
 }
 
 function runScript(id: string, script: string, timeout = 25_000): Promise<{ output: string; exitCode: number }> {
@@ -435,8 +459,8 @@ export async function restoreSiteBackup(id: string, actor: string): Promise<Reco
   return { ...r, restoredFrom: name };
 }
 
-export type SiteAction = 'test' | 'reload' | 'restart' | 'start' | 'stop' | 'save' | 'delete' | 'enable' | 'disable' | 'meta' | 'access' | 'access-get' | 'access-clear' | 'default-set' | 'default-get' | 'pages-get' | 'pages-set';
-export type SiteActionInput = { indexHtml?: string; notFoundHtml?: string; confirm?: string; adminPassword?: string; file?: string; content?: string; enabled?: boolean; group?: string; note?: string; force?: boolean; deleteBackups?: boolean; username?: string; password?: string };
+export type SiteAction = 'test' | 'reload' | 'restart' | 'start' | 'stop' | 'save' | 'delete' | 'enable' | 'disable' | 'meta' | 'access' | 'access-get' | 'access-clear' | 'default-set' | 'default-get' | 'pages-get' | 'pages-set' | 'logs-clear';
+export type SiteActionInput = { indexHtml?: string; notFoundHtml?: string; confirm?: string; adminPassword?: string; file?: string; content?: string; enabled?: boolean; group?: string; note?: string; force?: boolean; deleteBackups?: boolean; username?: string; password?: string; logPath?: string };
 
 export async function installOpenResty(actor: string): Promise<Record<string, unknown>> {
   const existing = await ensureContainer().catch(() => null);
@@ -478,6 +502,11 @@ export async function siteAction(action: SiteAction, input: SiteActionInput, _ad
   if (action === 'pages-set') return defaultPagesSet(input, actor);
   const snap = await ensureContainer();
   const id = snap.container.id;
+
+  if (action === 'logs-clear') {
+    if (input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '清空站点日志需要确认词 APPLY', '传入 confirm=APPLY');
+    return clearSiteLog(String(input.file ?? ''), String(input.logPath ?? ''), actor);
+  }
 
   if (action === 'test' || action === 'reload') {
     if (action === 'reload' && input.confirm !== 'YES') throw new AppError('FNBOX_PRECONDITION', '重载配置需要确认词 YES', '传入 confirm=YES');

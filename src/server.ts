@@ -756,7 +756,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (pathname === '/api/v1/sites/action' && method === 'POST') {
     verifyCsrf(req, p); requireAdmin(p); const b = await body(req);
     const action = String(b.action ?? '') as SiteAction;
-    if (!['test','reload','restart','start','stop','save','delete','enable','disable','meta','access','access-get','access-clear','default-set','default-get','pages-get','pages-set'].includes(action)) throw new AppError('FNBOX_BAD_REQUEST', '未知站点动作', '使用 test/reload/restart/start/stop/save/delete/enable/disable/meta');
+    if (!['test','reload','restart','start','stop','save','delete','enable','disable','meta','access','access-get','access-clear','default-set','default-get','pages-get','pages-set','logs-clear'].includes(action)) throw new AppError('FNBOX_BAD_REQUEST', '未知站点动作', '使用 test/reload/restart/start/stop/save/delete/enable/disable/meta/logs-clear');
     const input: SiteActionInput = {};
     if (b.confirm !== undefined) input.confirm = String(b.confirm);
     if (b.adminPassword !== undefined) input.adminPassword = String(b.adminPassword);
@@ -771,6 +771,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     if (b.notFoundHtml !== undefined) input.notFoundHtml = String(b.notFoundHtml);
     if (b.username !== undefined) input.username = String(b.username);
     if (b.password !== undefined) input.password = String(b.password);
+    if (b.logPath !== undefined) input.logPath = String(b.logPath);
     ok(res, await siteAction(action, input, () => p.isAdmin, p.username)); return;
   }
   if (pathname === '/api/v1/sites/batch' && method === 'POST') {

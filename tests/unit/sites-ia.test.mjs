@@ -13,6 +13,8 @@ const extrasTab = read('web/src/pages/sites/SiteExtrasTab.vue');
 const settingsPanel = read('web/src/pages/sites/SiteSettingsPanel.vue');
 const siteSettingsUtil = read('web/src/utils/siteSettings.ts');
 const sitesApi = read('web/src/api/sites.ts');
+const serverSource = read('src/server.ts');
+const sitesDomain = read('src/domain/sites.ts');
 
 test('站点管理顶层信息架构对齐网站、证书、DNS、模板和运行环境', () => {
   assert.match(sitesPage, /import CertsPage from '\.\/CertsPage\.vue'/);
@@ -83,28 +85,58 @@ test('网站分组支持创建、默认、重命名和删除', () => {
 test('站点设置中心按 1Panel 结构提供完整设置导航', () => {
   assert.match(sitesPage, /import SiteSettingsPanel from '\.\/sites\/SiteSettingsPanel\.vue'/);
   assert.match(sitesPage, /<SiteSettingsPanel/);
-  for (const label of ['域名设置', '网站目录', '默认文档', '流量限制', '反向代理', '密码访问', 'HTTPS', '伪静态', '防盗链', '重定向', '其他设置', '配置文件', '日志', '备份恢复']) {
+  for (const label of ['域名设置', '网站目录', '默认文档', '流量限制', '反向代理', '负载均衡', '密码访问', 'CORS', 'HTTPS', '真实 IP', '伪静态', '防盗链', '重定向', 'PHP', '其他设置', '配置文件', '日志', '备份恢复']) {
     assert.match(settingsPanel, new RegExp(label), `缺少站点设置项：${label}`);
   }
   assert.match(settingsPanel, /batchApplyCert\(\[file\.value\], certDomain\.value\)/);
-  assert.match(settingsPanel, /fetchSiteLogs\(file\.value, 300\)/);
+  assert.match(settingsPanel, /fetchSiteLogs\(file\.value, logTail\.value\)/);
   assert.match(settingsPanel, /fetchSiteBackups\(file\.value\)/);
   assert.match(settingsPanel, /restoreSiteBackup\(item\.id\)/);
   assert.match(settingsPanel, /saveSiteAccess\(file\.value/);
   assert.match(settingsPanel, /clearSiteAccess\(file\.value\)/);
+  assert.match(settingsPanel, /const logFilter = ref<'all' \| 'access' \| 'error'>\('all'\)/);
+  assert.match(settingsPanel, /const logTail = ref\(300\)/);
+  assert.match(settingsPanel, /const logAuto = ref\(true\)/);
+  assert.match(settingsPanel, /const logRecordingEnabled = ref\(true\)/);
+  assert.match(settingsPanel, /function applyLogSwitch\(/);
+  assert.match(settingsPanel, /access_log off;\\nerror_log off;/);
+  assert.match(settingsPanel, /tab !== 'access' && tab !== 'https' && tab !== 'backups'/);
+  assert.match(settingsPanel, /function downloadLog\(/);
+  assert.match(settingsPanel, /async function copyLog\(/);
+  assert.match(settingsPanel, /async function clearLog\(/);
+  assert.match(settingsPanel, /clearSiteLog\(file\.value, log\.path\)/);
+  assert.match(settingsPanel, /function applyLoadBalance\(/);
+  assert.match(settingsPanel, /function applyPhp\(/);
   assert.match(sitesApi, /export interface SiteBackup/);
   assert.match(sitesApi, /export function fetchSiteBackups/);
   assert.match(sitesApi, /export function restoreSiteBackup/);
+  assert.match(sitesApi, /export function clearSiteLog\(/);
+  assert.match(sitesApi, /'logs-clear'/);
+  assert.match(serverSource, /'logs-clear'/);
+  assert.match(serverSource, /if \(b\.logPath !== undefined\) input\.logPath = String\(b\.logPath\)/);
+  assert.match(sitesDomain, /export async function clearSiteLog\(/);
+  assert.match(sitesDomain, /logs-clear/);
 });
 
-test('站点设置纯函数支持受管 Nginx 片段与基础指令改写', () => {
-  for (const name of ['setServerNames', 'setRoot', 'setIndex', 'setListenPorts', 'buildRateLimitSnippet', 'buildProxyLocationSnippet', 'buildRefererSnippet', 'buildRedirectSnippet', 'buildCorsSnippet', 'buildRealIpSnippet', 'buildRewriteSnippet', 'upsertManagedBlock']) {
+test('站点设置纯函数支持受管 Nginx 片段、负载均衡和 PHP 片段', () => {
+  for (const name of ['setServerNames', 'setRoot', 'setIndex', 'setListenPorts', 'buildRateLimitSnippet', 'buildProxyLocationSnippet', 'buildRefererSnippet', 'buildRedirectSnippet', 'buildCorsSnippet', 'buildRealIpSnippet', 'buildRewriteSnippet', 'buildLoadBalanceUpstream', 'buildLoadBalanceLocation', 'buildPhpLocationSnippet', 'upsertManagedBlock']) {
     assert.match(siteSettingsUtil, new RegExp(`export function ${name}\\(`), `缺少 ${name}`);
   }
   assert.match(siteSettingsUtil, /# fnbox:begin:\$\{id\}/);
   assert.match(siteSettingsUtil, /limit_req_zone/);
   assert.match(siteSettingsUtil, /valid_referers/);
   assert.match(siteSettingsUtil, /location = \$\{path\}/);
+  assert.match(siteSettingsUtil, /upstream \$\{name\}/);
+  assert.match(siteSettingsUtil, /fastcgi_pass \$\{runtimeName\}:\$\{port\}/);
+});
+
+test('网站列表支持分组筛选并保留批量操作', () => {
+  assert.match(sitesPage, /const groupFilter = ref\('all'\)/);
+  assert.match(sitesPage, /if \(groupFilter\.value !== 'all' && row\.group !== groupFilter\.value\) return false/);
+  assert.match(sitesPage, /<select v-model="groupFilter" aria-label="按分组筛选">/);
+  assert.match(sitesPage, /runBatch\('enable', '启用'\)/);
+  assert.match(sitesPage, /runBatch\('disable', '停用'\)/);
+  assert.match(sitesPage, /runBatch\('delete', '删除'\)/);
 });
 
 test('DNS 管理页具备账户 CRUD 与正确弹窗状态', () => {

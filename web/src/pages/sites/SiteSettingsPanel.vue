@@ -6,6 +6,8 @@ import { useAutoRefresh } from '../../composables/useAutoRefresh';
 import {
   backupSite,
   clearSiteAccess,
+  clearSiteLog,
+  fetchRuntimes,
   fetchSiteAccess,
   fetchSiteBackups,
   fetchSiteConfig,
@@ -13,6 +15,7 @@ import {
   restoreSiteBackup,
   runSiteAction,
   saveSiteAccess,
+  type RuntimeInfo,
   type SiteAccessStatus,
   type SiteBackup,
   type SiteInfo,
@@ -22,6 +25,9 @@ import { batchApplyCert, fetchCertBundle, type ManagedCert } from '../../api/cer
 import { parseSiteConfigSummary } from '../../utils/siteConfig';
 import {
   buildCorsSnippet,
+  buildLoadBalanceLocation,
+  buildLoadBalanceUpstream,
+  buildPhpLocationSnippet,
   buildProxyLocationSnippet,
   buildRateLimitSnippet,
   buildRealIpSnippet,
@@ -39,6 +45,8 @@ import {
   setServerNames,
   upsertManagedBlock,
   type CorsForm,
+  type LoadBalanceForm,
+  type PhpLocationForm,
   type ProxyLocationForm,
   type RateLimitForm,
   type RealIpForm,
@@ -47,8 +55,8 @@ import {
 } from '../../utils/siteSettings';
 
 type SettingsTab =
-  | 'basic' | 'directory' | 'index' | 'rate' | 'proxy' | 'access' | 'https'
-  | 'rewrite' | 'referer' | 'redirect' | 'other' | 'file' | 'logs' | 'backups';
+  | 'basic' | 'directory' | 'index' | 'rate' | 'proxy' | 'loadbalance' | 'access' | 'cors' | 'https' | 'realip'
+  | 'rewrite' | 'referer' | 'redirect' | 'php' | 'other' | 'file' | 'logs' | 'backups';
 
 const props = defineProps<{
   open: boolean;
@@ -68,14 +76,18 @@ const tabs: Array<{ id: SettingsTab; label: string; hint: string }> = [
   { id: 'index', label: '默认文档', hint: 'index 顺序' },
   { id: 'rate', label: '流量限制', hint: '请求速率与并发连接' },
   { id: 'proxy', label: '反向代理', hint: '代理位置、WebSocket 与上游' },
+  { id: 'loadbalance', label: '负载均衡', hint: '多后端 upstream 与策略' },
   { id: 'access', label: '密码访问', hint: 'Basic Auth 访问控制' },
+  { id: 'cors', label: 'CORS', hint: '跨域来源与方法' },
   { id: 'https', label: 'HTTPS', hint: '证书绑定与 TLS' },
+  { id: 'realip', label: '真实 IP', hint: '可信代理与转发头' },
   { id: 'rewrite', label: '伪静态', hint: 'SPA、框架与自定义 rewrite' },
   { id: 'referer', label: '防盗链', hint: 'Referer 白名单' },
   { id: 'redirect', label: '重定向', hint: '301 / 302 跳转' },
-  { id: 'other', label: '其他设置', hint: '分组备注、CORS、真实 IP' },
+  { id: 'php', label: 'PHP', hint: 'PHP-FPM 与 FastCGI' },
+  { id: 'other', label: '其他设置', hint: '分组与备注' },
   { id: 'file', label: '配置文件', hint: '原始 Nginx 配置' },
-  { id: 'logs', label: '日志', hint: 'access / error 日志' },
+  { id: 'logs', label: '日志', hint: '访问、错误日志与追踪' },
   { id: 'backups', label: '备份恢复', hint: '站点配置备份' }
 ];
 
@@ -108,6 +120,9 @@ const referer = reactive<RefererForm>({ enabled: false, domains: '', allowEmpty:
 const redirectForm = reactive<RedirectForm>({ enabled: false, path: '/old', target: '/new', code: '301' });
 const cors = reactive<CorsForm>({ enabled: false, origin: '*', methods: 'GET, POST, PUT, DELETE, OPTIONS' });
 const realIp = reactive<RealIpForm>({ enabled: false, cidr: '127.0.0.1', header: 'X-Forwarded-For' });
+const loadBalance = reactive<LoadBalanceForm>({ enabled: false, name: 'fnbox_lb', strategy: 'round-robin', servers: '127.0.0.1:8081\n127.0.0.1:8082', proxyRoot: true });
+const phpForm = reactive<PhpLocationForm>({ enabled: false, runtimeName: '', port: '9000', root: '' });
+const phpRuntimes = ref<RuntimeInfo[]>([]);
 
 const accessLoading = ref(false);
 const accessSaving = ref(false);
@@ -118,6 +133,12 @@ const accessPassword = ref('');
 const logsLoading = ref(false);
 const logsError = ref('');
 const siteLogs = ref<SiteLogsResponse | null>(null);
+const logFilter = ref<'all' | 'access' | 'error'>('all');
+const logTail = ref(300);
+const logAuto = ref(true);
+const logRecordingEnabled = ref(true);
+const clearingLogPath = ref('');
+const copiedLogPath = ref('');
 
 const backupLoading = ref(false);
 const backupSaving = ref(false);
@@ -126,6 +147,12 @@ const backupRows = ref<SiteBackup[]>([]);
 const summary = computed(() => parseSiteConfigSummary(content.value));
 const dirty = computed(() => content.value !== original.value);
 const currentTab = computed(() => tabs.find((item) => item.id === tab.value));
+const visibleLogs = computed(() => (siteLogs.value?.logs ?? []).filter((log) => logFilter.value === 'all' || log.kind === logFilter.value));
+const logCounts = computed(() => ({
+  all: siteLogs.value?.logs.length ?? 0,
+  access: siteLogs.value?.logs.filter((log) => log.kind === 'access').length ?? 0,
+  error: siteLogs.value?.logs.filter((log) => log.kind === 'error').length ?? 0
+}));
 
 function splitList(value: string): string[] {
   return [...new Set(value.split(/[\s,，;；]+/).map((item) => item.trim()).filter(Boolean))];
@@ -190,6 +217,28 @@ function detectForms(): void {
     proxyForm.websocket = /Upgrade\s+\$http_upgrade/i.test(text);
   }
 
+  const lbMatch = text.match(/upstream\s+([A-Za-z0-9_.-]+)\s*\{([\s\S]*?)\}/i);
+  if (lbMatch) {
+    loadBalance.enabled = true;
+    loadBalance.name = lbMatch[1]!;
+    const body = lbMatch[2] ?? '';
+    loadBalance.strategy = /least_conn/i.test(body) ? 'least_conn' : /ip_hash/i.test(body) ? 'ip_hash' : 'round-robin';
+    loadBalance.servers = [...body.matchAll(/^\s*server\s+([^;]+);/gim)].map((item) => item[1]!.trim()).join('\n');
+    loadBalance.proxyRoot = text.includes(`proxy_pass http://${loadBalance.name}`);
+  }
+
+  const phpMatch = text.match(/location\s+~\\\.php\$\s*\{([\s\S]*?)\}/i);
+  if (phpMatch) {
+    phpForm.enabled = true;
+    const body = phpMatch[1] ?? '';
+    const fastcgi = body.match(/fastcgi_pass\s+([^;]+);/i)?.[1]?.trim() ?? '';
+    const [runtimeName, port] = fastcgi.split(':');
+    phpForm.runtimeName = runtimeName || '';
+    phpForm.port = port || '9000';
+    phpForm.root = body.match(/^\s*root\s+([^;]+);/im)?.[1]?.trim() ?? '';
+  }
+  logRecordingEnabled.value = !/# fnbox:begin:log-switch/.test(text);
+
   const rewrite = text.match(/# fnbox:begin:rewrite([\s\S]*?)# fnbox:end:rewrite/i);
   if (rewrite) rewriteCustom.value = rewrite[1]!.trim();
 }
@@ -199,9 +248,10 @@ async function load(): Promise<void> {
   loading.value = true;
   error.value = '';
   try {
-    const [config, bundle] = await Promise.all([
+    const [config, bundle, runtimes] = await Promise.all([
       fetchSiteConfig(props.row.file),
-      fetchCertBundle().catch(() => ({ certificates: [] as ManagedCert[] }))
+      fetchCertBundle().catch(() => ({ certificates: [] as ManagedCert[] })),
+      fetchRuntimes().catch(() => [] as RuntimeInfo[])
     ]);
     file.value = config.file;
     enabled.value = config.enabled;
@@ -209,6 +259,7 @@ async function load(): Promise<void> {
     original.value = config.content;
     certs.value = bundle.certificates;
     certDomain.value = bundle.certificates[0]?.domain ?? '';
+    phpRuntimes.value = runtimes;
     detectForms();
     if (tab.value === 'logs') void loadLogs();
     if (tab.value === 'backups') void loadBackups();
@@ -268,6 +319,48 @@ function applyProxy(): void {
     ui.toast(proxyForm.enabled ? '反向代理片段已加入待保存配置' : '代理片段已移除', 'ok');
   } catch (error_) {
     ui.toast(error_ instanceof Error ? error_.message : '反向代理片段生成失败', 'bad');
+  }
+}
+
+function applyLoadBalance(): void {
+  try {
+    if (!loadBalance.enabled) {
+      content.value = removeManagedSetting(content.value, 'lb-upstream');
+      content.value = removeManagedSetting(content.value, 'lb-proxy');
+      ui.toast('负载均衡片段已移除', 'ok');
+      return;
+    }
+    const upstream = buildLoadBalanceUpstream(loadBalance);
+    content.value = upsertManagedBlock(content.value, 'lb-upstream', upstream, 'http');
+    const location = buildLoadBalanceLocation(loadBalance);
+    content.value = location
+      ? upsertManagedBlock(content.value, 'lb-proxy', location, 'server')
+      : removeManagedSetting(content.value, 'lb-proxy');
+    ui.toast('负载均衡片段已加入待保存配置', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '负载均衡片段生成失败', 'bad');
+  }
+}
+
+function selectPhpRuntime(id: string): void {
+  const runtime = phpRuntimes.value.find((item) => item.id === id);
+  if (!runtime) return;
+  phpForm.runtimeName = runtime.name;
+  if (runtime.kind === 'PHP') phpForm.port = '9000';
+  else {
+    const privatePort = runtime.ports.match(/->(\d+)\//)?.[1];
+    if (privatePort) phpForm.port = privatePort;
+  }
+}
+
+function applyPhp(): void {
+  try {
+    content.value = phpForm.enabled
+      ? upsertManagedBlock(content.value, 'php-location', buildPhpLocationSnippet(phpForm), 'server')
+      : removeManagedSetting(content.value, 'php-location');
+    ui.toast(phpForm.enabled ? 'PHP FastCGI 片段已加入待保存配置' : 'PHP 片段已移除', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : 'PHP 片段生成失败', 'bad');
   }
 }
 
@@ -338,6 +431,7 @@ async function saveConfig(): Promise<void> {
     original.value = content.value;
     ui.toast('配置已保存并重载', 'ok');
     emit('saved');
+    if (tab.value === 'logs') void loadLogs(true);
   } catch (error_) {
     ui.toast(error_ instanceof Error ? error_.message : '保存失败，已回滚', 'bad');
   } finally {
@@ -436,11 +530,66 @@ async function loadLogs(silent = false): Promise<void> {
   if (!silent) logsLoading.value = true;
   logsError.value = '';
   try {
-    siteLogs.value = await fetchSiteLogs(file.value, 300);
+    siteLogs.value = await fetchSiteLogs(file.value, logTail.value);
   } catch (error_) {
     logsError.value = error_ instanceof Error ? error_.message : '站点日志读取失败';
   } finally {
     logsLoading.value = false;
+  }
+}
+
+function applyLogSwitch(): void {
+  try {
+    content.value = logRecordingEnabled.value
+      ? removeManagedSetting(content.value, 'log-switch')
+      : upsertManagedBlock(content.value, 'log-switch', 'access_log off;\nerror_log off;', 'server');
+    ui.toast(logRecordingEnabled.value ? '日志记录开关已恢复为配置文件原值' : '已加入关闭访问/错误日志的受管片段', 'ok');
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '日志开关生成失败', 'bad');
+  }
+}
+
+function downloadLog(log: SiteLogsResponse['logs'][number]): void {
+  const blob = new Blob([log.content || ''], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `${log.path.split('/').pop() || 'site.log'}.log`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  ui.toast('日志已开始下载', 'ok');
+}
+
+async function copyLog(log: SiteLogsResponse['logs'][number]): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(log.content || '');
+    copiedLogPath.value = log.path;
+    ui.toast('日志内容已复制', 'ok');
+    window.setTimeout(() => { if (copiedLogPath.value === log.path) copiedLogPath.value = ''; }, 1800);
+  } catch {
+    ui.toast('浏览器拒绝剪贴板访问，请使用下载', 'bad');
+  }
+}
+
+async function clearLog(log: SiteLogsResponse['logs'][number]): Promise<void> {
+  const ok = await ui.confirmAction({
+    title: `确认清空日志「${log.path}」？`,
+    detail: '该操作会截断容器内当前日志文件，不可恢复；建议先下载留存。站点配置不会被删除。',
+    tone: 'danger',
+    confirmLabel: '确认清空'
+  });
+  if (!ok) return;
+  clearingLogPath.value = log.path;
+  try {
+    await clearSiteLog(file.value, log.path);
+    ui.toast('日志已清空', 'ok');
+    await loadLogs(true);
+  } catch (error_) {
+    ui.toast(error_ instanceof Error ? error_.message : '日志清空失败', 'bad');
+  } finally {
+    clearingLogPath.value = '';
   }
 }
 
@@ -487,7 +636,7 @@ async function restoreBackup(item: SiteBackup): Promise<void> {
 }
 
 useAutoRefresh(() => {
-  if (props.open && tab.value === 'logs') void loadLogs(true);
+  if (props.open && tab.value === 'logs' && logAuto.value) void loadLogs(true);
 }, 10_000, { immediate: false });
 
 watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , initialTab]) => {
@@ -564,6 +713,24 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
           <div class="modal-actions"><button class="btn primary" @click="applyProxy">{{ proxyForm.enabled ? '生成并加入配置' : '移除代理片段' }}</button></div>
         </section>
 
+        <section v-show="tab === 'loadbalance'" class="sp-panel">
+          <label class="form-field checkbox-field"><input v-model="loadBalance.enabled" type="checkbox" /><span>启用负载均衡</span></label>
+          <div class="sp-grid">
+            <label class="form-field"><span>upstream 名称</span><input v-model="loadBalance.name" placeholder="fnbox_lb" /></label>
+            <label class="form-field"><span>调度策略</span>
+              <select v-model="loadBalance.strategy">
+                <option value="round-robin">轮询 round-robin</option>
+                <option value="least_conn">最少连接 least_conn</option>
+                <option value="ip_hash">IP Hash</option>
+              </select>
+            </label>
+          </div>
+          <label class="form-field"><span>后端地址（每行一个 host:port）</span><textarea v-model="loadBalance.servers" rows="5" class="sp-code" placeholder="127.0.0.1:8081\n127.0.0.1:8082"></textarea></label>
+          <label class="form-field checkbox-field"><input v-model="loadBalance.proxyRoot" type="checkbox" /><span>同时生成根路径 location / 代理到该 upstream</span></label>
+          <p class="help-text">upstream 写入 http 上下文，根路径代理写入当前 server；保存时由 OpenResty 执行语法检查。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyLoadBalance">{{ loadBalance.enabled ? '生成并加入配置' : '移除负载均衡片段' }}</button></div>
+        </section>
+
         <section v-show="tab === 'access'" class="sp-panel">
           <div v-if="accessLoading" class="muted">正在读取访问控制…</div>
           <template v-else>
@@ -578,6 +745,16 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
               <button class="btn primary" :disabled="accessSaving" @click="saveAccess">{{ accessSaving ? '保存中…' : '保存并生效' }}</button>
             </div>
           </template>
+        </section>
+
+        <section v-show="tab === 'cors'" class="sp-panel">
+          <label class="form-field checkbox-field"><input v-model="cors.enabled" type="checkbox" /><span>启用 CORS 跨域响应头</span></label>
+          <div class="sp-grid">
+            <label class="form-field"><span>允许来源 Origin</span><input v-model="cors.origin" placeholder="* 或 https://app.example.com" /></label>
+            <label class="form-field"><span>允许方法</span><input v-model="cors.methods" placeholder="GET, POST, PUT, DELETE, OPTIONS" /></label>
+          </div>
+          <p class="help-text">片段会写入当前 server 块；带凭据的跨域请求不应使用 *，请填写明确来源。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyCors">{{ cors.enabled ? '生成并加入配置' : '移除 CORS 片段' }}</button></div>
         </section>
 
         <section v-show="tab === 'https'" class="sp-panel">
@@ -598,6 +775,16 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
             <button class="btn" @click="emit('close')">关闭</button>
             <button class="btn primary" :disabled="certApplying || !certDomain" @click="applyCert">{{ certApplying ? '应用中…' : '应用到本站' }}</button>
           </div>
+        </section>
+
+        <section v-show="tab === 'realip'" class="sp-panel">
+          <label class="form-field checkbox-field"><input v-model="realIp.enabled" type="checkbox" /><span>启用真实 IP 还原</span></label>
+          <div class="sp-grid">
+            <label class="form-field"><span>可信代理 CIDR</span><input v-model="realIp.cidr" placeholder="127.0.0.1 或 10.0.0.0/8" /></label>
+            <label class="form-field"><span>真实 IP 请求头</span><input v-model="realIp.header" placeholder="X-Forwarded-For" /></label>
+          </div>
+          <p class="help-text">仅在请求确实经过可信代理或 CDN 时启用；错误信任外部来源会导致访问 IP 被伪造。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyRealIp">{{ realIp.enabled ? '生成并加入配置' : '移除真实 IP 片段' }}</button></div>
         </section>
 
         <section v-show="tab === 'rewrite'" class="sp-panel">
@@ -629,26 +816,29 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
           <div class="modal-actions"><button class="btn primary" @click="applyRedirect">{{ redirectForm.enabled ? '生成并加入配置' : '移除重定向片段' }}</button></div>
         </section>
 
+        <section v-show="tab === 'php'" class="sp-panel">
+          <label class="form-field checkbox-field"><input v-model="phpForm.enabled" type="checkbox" /><span>启用 PHP FastCGI 解析</span></label>
+          <div class="sp-grid">
+            <label class="form-field"><span>PHP 运行环境</span>
+              <select :value="phpForm.runtimeName" @change="selectPhpRuntime(($event.target as HTMLSelectElement).value)">
+                <option value="" disabled>{{ phpRuntimes.length ? '选择 PHP 运行容器' : '暂无运行环境，可先在运行环境页创建' }}</option>
+                <option v-for="runtime in phpRuntimes.filter((item) => item.kind === 'PHP')" :key="runtime.id" :value="runtime.name">{{ runtime.name }} · {{ runtime.image }} · {{ runtime.state || runtime.status }}</option>
+              </select>
+            </label>
+            <label class="form-field"><span>FastCGI 端口</span><input v-model="phpForm.port" inputmode="numeric" placeholder="9000" /></label>
+          </div>
+          <label class="form-field"><span>PHP 运行目录（可选）</span><input v-model="phpForm.root" placeholder="/www/sites/app.example.com" /></label>
+          <p class="help-text">生成 location ~ \.php$ 与 fastcgi_pass；请确保 OpenResty 与 PHP-FPM 容器网络可达，保存前会执行 nginx -t。</p>
+          <div class="modal-actions"><button class="btn primary" @click="applyPhp">{{ phpForm.enabled ? '生成并加入配置' : '移除 PHP 片段' }}</button></div>
+        </section>
+
         <section v-show="tab === 'other'" class="sp-panel">
           <div class="sp-grid">
             <label class="form-field"><span>分组</span><input v-model="group" placeholder="例如 媒体、办公" /></label>
             <label class="form-field"><span>备注</span><input v-model="note" placeholder="用途、负责人或注意事项" /></label>
           </div>
-          <div class="sp-grid">
-            <label class="form-field checkbox-field"><input v-model="cors.enabled" type="checkbox" /><span>启用 CORS</span></label>
-            <label class="form-field"><span>允许来源</span><input v-model="cors.origin" /></label>
-            <label class="form-field span-2"><span>允许方法</span><input v-model="cors.methods" /></label>
-          </div>
-          <div class="sp-grid">
-            <label class="form-field checkbox-field"><input v-model="realIp.enabled" type="checkbox" /><span>启用真实 IP 还原</span></label>
-            <label class="form-field"><span>可信代理 CIDR</span><input v-model="realIp.cidr" /></label>
-            <label class="form-field"><span>真实 IP 头</span><input v-model="realIp.header" /></label>
-          </div>
-          <div class="modal-actions">
-            <button class="btn" @click="applyCors">{{ cors.enabled ? '加入 CORS 片段' : '移除 CORS 片段' }}</button>
-            <button class="btn" @click="applyRealIp">{{ realIp.enabled ? '加入真实 IP 片段' : '移除真实 IP 片段' }}</button>
-            <button class="btn primary" :disabled="saving" @click="saveMeta">保存分组备注</button>
-          </div>
+          <p class="help-text">CORS 与真实 IP 已拆到独立设置页；分组和备注保存在 fnbox 站点元数据中，不直接改写 Nginx 配置。</p>
+          <div class="modal-actions"><button class="btn primary" :disabled="saving" @click="saveMeta">保存分组备注</button></div>
         </section>
 
         <section v-show="tab === 'file'" class="sp-panel">
@@ -658,12 +848,41 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
         </section>
 
         <section v-show="tab === 'logs'" class="sp-panel">
+          <div class="logs-toolbar">
+            <div class="segmented" role="tablist" aria-label="日志类型">
+              <button type="button" :class="{ active: logFilter === 'all' }" @click="logFilter = 'all'">全部 {{ logCounts.all }}</button>
+              <button type="button" :class="{ active: logFilter === 'access' }" @click="logFilter = 'access'">访问 {{ logCounts.access }}</button>
+              <button type="button" :class="{ active: logFilter === 'error' }" @click="logFilter = 'error'">错误 {{ logCounts.error }}</button>
+            </div>
+            <div class="logs-tools">
+              <label class="form-field checkbox-field"><input v-model="logRecordingEnabled" type="checkbox" @change="applyLogSwitch" /><span>记录日志</span></label>
+              <select v-model.number="logTail" @change="loadLogs()" aria-label="日志行数">
+                <option :value="100">最近 100 行</option>
+                <option :value="300">最近 300 行</option>
+                <option :value="1000">最近 1000 行</option>
+                <option :value="2000">最近 2000 行</option>
+              </select>
+              <label class="form-field checkbox-field"><input v-model="logAuto" type="checkbox" /><span>实时追踪（10 秒轮询）</span></label>
+              <button class="btn" :disabled="logsLoading" @click="loadLogs()">{{ logsLoading ? '读取中…' : '刷新' }}</button>
+            </div>
+          </div>
           <div v-if="logsLoading" class="muted">正在读取站点日志…</div>
           <div v-else-if="logsError" class="card error-card"><b>站点日志读取失败</b><p>{{ logsError }}</p></div>
           <template v-else>
-            <div v-if="!siteLogs?.logs.length" class="empty-row">当前配置没有可读取的 access/error 日志文件。</div>
-            <section v-for="log in siteLogs?.logs ?? []" :key="log.path" class="sp-log-block">
-              <header><b>{{ log.kind === 'access' ? '访问日志' : log.kind === 'error' ? '错误日志' : '日志' }}</b><span>{{ log.path }}</span></header>
+            <div class="logs-meta">
+              <span class="muted">生成时间：{{ siteLogs?.generatedAt ? new Date(siteLogs.generatedAt).toLocaleString('zh-CN', { hour12: false }) : '—' }}</span>
+              <span class="muted">当前显示 {{ visibleLogs.length }} 个日志文件；清空操作会截断容器内文件且不可恢复。</span>
+            </div>
+            <div v-if="!visibleLogs.length" class="empty-row">当前筛选下没有可读取的 access/error 日志文件。</div>
+            <section v-for="log in visibleLogs" :key="log.path" class="sp-log-block">
+              <header>
+                <div class="log-title"><b>{{ log.kind === 'access' ? '访问日志' : log.kind === 'error' ? '错误日志' : '日志' }}</b><span>{{ log.path }} · {{ log.bytes }} bytes</span></div>
+                <div class="log-actions">
+                  <button class="btn mini" @click="copyLog(log)">{{ copiedLogPath === log.path ? '已复制' : '复制' }}</button>
+                  <button class="btn mini" @click="downloadLog(log)">下载</button>
+                  <button class="btn mini danger" :disabled="clearingLogPath === log.path" @click="clearLog(log)">{{ clearingLogPath === log.path ? '清空中…' : '清空' }}</button>
+                </div>
+              </header>
               <pre>{{ log.content || '（空文件）' }}</pre>
             </section>
           </template>
@@ -684,7 +903,7 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
           </div>
         </section>
 
-        <div v-if="tab !== 'access' && tab !== 'https' && tab !== 'logs' && tab !== 'backups'" class="sp-footer">
+        <div v-if="tab !== 'access' && tab !== 'https' && tab !== 'backups'" class="sp-footer">
           <span class="muted">{{ dirty ? '配置已修改，尚未保存' : '配置与容器内一致' }}</span>
           <div class="modal-actions">
             <button class="btn ghost" @click="emit('close')">关闭</button>
@@ -720,6 +939,17 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
 .sp-log-block header b { font-size: 13px; }
 .sp-log-block header span { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-log-block pre { margin: 0; padding: 12px; max-height: 260px; overflow: auto; color: #dbeafe; background: #0b1220; font: 11px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.logs-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.logs-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.logs-tools select { width: auto; min-width: 132px; }
+.logs-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.segmented button { border: 0; background: transparent; padding: 7px 12px; color: var(--muted); cursor: pointer; font-size: 12px; }
+.segmented button.active { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+.sp-log-block header { flex-wrap: wrap; }
+.log-title { display: grid; gap: 3px; min-width: 0; }
+.log-title span { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .https-current { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); }
 .https-current div { display: grid; gap: 5px; min-width: 0; }
 .https-current b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
