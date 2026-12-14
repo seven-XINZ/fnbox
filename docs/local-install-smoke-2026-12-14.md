@@ -90,12 +90,27 @@ http://127.0.0.1:18621/app/fnbox/#/assistant
 - 执行成功提示与工具目录：`docs/assets/local-ai-plan-applied-2026-12-14.png`
 - 执行后核验卡片：`docs/assets/local-ai-plan-verified-2026-12-14.png`
 
+凭据中心浏览器冒烟：
+
+1. 打开 `/#/credentials`，页面正常渲染加密存储说明、新建表单、凭据列表和安全边界。
+2. 新建一条本地测试凭据，列表只显示掩码 `loca••••cret`，不返回明文。
+3. 点击“查看”，弹出 30 秒限时明文卡片；关闭后可删除测试凭据，列表恢复 0 条。
+4. 截图：`docs/assets/local-credentials-smoke-2026-12-14.png`。
+
+通知中心浏览器冒烟：
+
+1. 顶栏铃铛显示未读角标，点击后打开通知下拉面板。
+2. 面板展示计划执行成功通知、来源、计划 ID 和删除操作。
+3. 修复会话初始化竞态后，面板显示“实时连接已建立”。
+4. 截图：`docs/assets/local-notifications-ws-connected-2026-12-14.png`。
+
 ## 6. 本轮本地测试发现并修复的问题
 
 1. `/api/v1/ai/tools` 原先返回旧的 6 条静态元数据，和实际 8 个只读工具注册表不一致；已改为从 `src/ai/tool-registry.ts` 的实际注册表生成目录。
 2. AI 助手面板的 `loadAll()` 误用 `/ai/tools`、`/ai/sessions`、`/settings` 路径，缺少 `/api/v1` 前缀，导致页面提示“AI 状态加载失败”；已修正为 `/api/v1/ai/tools`、`/api/v1/ai/sessions`、`/api/v1/settings`。
 3. 补充集成测试与契约测试，防止工具目录和 AI 面板 API 前缀回退。
 4. 新增 AI 计划执行后只读核验：`GET /api/v1/plans/:id/verify` 会复查备份记录与快照目录、Docker 容器状态、告警状态、防护名单、任务记录、任务运行结果和设置项；AI 面板在 apply 成功后自动调用并展示逐项检查，核验本身不触发写操作。
+5. 修复通知 WebSocket 初始化竞态：AppShell 原先在会话 CSRF 就绪前调用 `connect()`，空 CSRF 会直接返回且不再重试；现已监听 `session.csrf`，会话启动完成后自动建立连接。
 
 ## 7. 边界说明
 

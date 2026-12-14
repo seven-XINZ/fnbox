@@ -327,7 +327,7 @@ test('通知中心：面板通知、WebSocket 推送、已读删除与顶栏入�
     assert.ok(store.includes(token), `通知 store 缺少 ${token}`);
   }
   const shell = fs.readFileSync('web/src/components/layout/AppShell.vue', 'utf8');
-  for (const token of ['notification-wrap', 'notifications.toggleOpen()', 'notification-badge', 'notification-panel', 'notifications.markAllRead()', 'notifications.remove(item.id)']) {
+  for (const token of ['notification-wrap', 'notifications.toggleOpen()', 'notification-badge', 'notification-panel', 'notifications.markAllRead()', 'notifications.remove(item.id)', 'watch(() => session.csrf', 'notifications.connect()']) {
     assert.ok(shell.includes(token), `顶栏通知入口缺少 ${token}`);
   }
 });

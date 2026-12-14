@@ -17,6 +17,10 @@ const notifications = useNotificationsStore();
 const paletteOpen = ref(false);
 const confirmCancelRef = ref<HTMLButtonElement | null>(null);
 
+watch(() => session.csrf, (csrf) => {
+  if (csrf) notifications.connect();
+}, { immediate: true });
+
 watch(() => ui.confirm.open, async (open) => {
   if (open) {
     await nextTick();
