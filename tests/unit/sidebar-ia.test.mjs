@@ -72,11 +72,26 @@ test('普通导航分组统一图标、描述和卡片样式', () => {
   assert.match(mainCssSource, /\[data-sidebar="icon"\][\s\S]*?\.nav-label/);
 });
 
+test('侧边栏分组子菜单可折叠并保留无障碍状态', () => {
+  assert.match(appShellSource, /GROUP_COLLAPSE_STORAGE_KEY/);
+  assert.match(appShellSource, /const groupOverrides/);
+  assert.match(appShellSource, /function isGroupCollapsed/);
+  assert.match(appShellSource, /function toggleGroup/);
+  assert.match(appShellSource, /return name !== activeGroupName\.value/);
+  assert.match(appShellSource, /:aria-expanded="!isGroupCollapsed\(item\.name\)"/);
+  assert.match(appShellSource, /:aria-controls="`nav-group-\$\{index\}`"/);
+  assert.match(appShellSource, /class="nav-group-body/);
+  assert.match(appShellSource, /nav-chevron/);
+  assert.match(appShellSource, /localStorage\.setItem\(GROUP_COLLAPSE_STORAGE_KEY/);
+  assert.match(mainCssSource, /\.nav-group-body\.collapsed/);
+  assert.match(mainCssSource, /\.nav-group-head\.collapsed \.nav-chevron/);
+});
+
 test('AppShell 只渲染可见分组，命令面板继续搜索全部页面', () => {
   assert.match(appShellSource, /import \{[^}]*SIDEBAR_HIDDEN_IDS[^}]*\} from '\.\.\/\.\.\/config\/navigation'/);
   assert.match(appShellSource, /const visibleGroups = computed/);
   assert.match(appShellSource, /SIDEBAR_HIDDEN_IDS\.has\(page\.id\)/);
-  assert.match(appShellSource, /v-for="item in visibleGroups"/);
+  assert.match(appShellSource, /v-for="\(item, index\) in visibleGroups"/);
   assert.doesNotMatch(paletteSource, /SIDEBAR_HIDDEN_IDS/);
   assert.match(paletteSource, /session\.pages\.map/);
 });

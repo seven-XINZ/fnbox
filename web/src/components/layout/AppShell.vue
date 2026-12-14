@@ -39,6 +39,7 @@ function onShellKeydown(event: KeyboardEvent): void {
 
 onMounted(() => {
   window.addEventListener('keydown', onShellKeydown);
+  expandActiveGroup();
   void notifications.load();
   notifications.connect();
 });
@@ -67,7 +68,61 @@ const group = computed(() => String(route.meta.group ?? '总览'));
 const activePath = computed(() => route.path);
 const activePageId = computed(() => route.path.slice(1));
 
-watch(() => route.path, () => ui.toggleSidebar(false));
+const GROUP_COLLAPSE_STORAGE_KEY = 'fnbox.sidebar.group-collapse.v1';
+const groupOverrides = ref<Record<string, boolean>>(loadGroupOverrides());
+
+function loadGroupOverrides(): Record<string, boolean> {
+  try {
+    if (typeof window === 'undefined') return {};
+    const raw = window.localStorage.getItem(GROUP_COLLAPSE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).filter(([, value]) => typeof value === 'boolean'),
+    ) as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+
+function persistGroupOverrides(): void {
+  try {
+    window.localStorage.setItem(GROUP_COLLAPSE_STORAGE_KEY, JSON.stringify(groupOverrides.value));
+  } catch {
+    // 本地存储不可用时仅保留当前会话状态。
+  }
+}
+
+const activeGroupName = computed(() => visibleGroups.value
+  .find((item) => item.pages.some((page) => page.id === activePageId.value))?.name ?? '');
+
+function isGroupCollapsed(name: string): boolean {
+  const override = groupOverrides.value[name];
+  if (typeof override === 'boolean') return override;
+  // 默认只展开当前页面所属分组，其余分组收起到组标题。
+  return name !== activeGroupName.value;
+}
+
+function toggleGroup(name: string): void {
+  groupOverrides.value = {
+    ...groupOverrides.value,
+    [name]: !isGroupCollapsed(name),
+  };
+  persistGroupOverrides();
+}
+
+function expandActiveGroup(): void {
+  const name = activeGroupName.value;
+  if (!name || groupOverrides.value[name] === false) return;
+  groupOverrides.value = { ...groupOverrides.value, [name]: false };
+  persistGroupOverrides();
+}
+
+watch(() => route.path, () => {
+  ui.toggleSidebar(false);
+  expandActiveGroup();
+});
 
 function go(path: string): void {
   void router.push(path);
@@ -105,43 +160,70 @@ function notificationLevelLabel(level: string): string {
       </div>
       <nav class="nav-scroll">
         <section
-          v-for="item in visibleGroups"
+          v-for="(item, index) in visibleGroups"
           :key="item.name"
           class="nav-group"
           :class="{ 'ai-nav-group': item.name === 'AI' }"
         >
           <template v-if="item.name === 'AI'">
-            <div class="ai-nav-head">
+            <button
+              type="button"
+              class="ai-nav-head nav-group-head nav-group-toggle"
+              :class="{ collapsed: isGroupCollapsed(item.name) }"
+              :aria-expanded="!isGroupCollapsed(item.name)"
+              :aria-controls="`nav-group-${index}`"
+              @click="toggleGroup(item.name)"
+            >
               <span class="ai-nav-mark" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" fill="currentColor"/></svg>
               </span>
-              <div>
+              <span class="ai-nav-head-text">
                 <b>AI 工作台</b>
                 <small>证据 · 计划 · 核验</small>
+              </span>
+              <span class="nav-group-count">{{ aiNavItems.length }}</span>
+              <svg class="nav-chevron" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div
+              :id="`nav-group-${index}`"
+              class="nav-group-body ai-nav-body"
+              :class="{ collapsed: isGroupCollapsed(item.name) }"
+              :aria-hidden="isGroupCollapsed(item.name)"
+            >
+              <div class="nav-group-body-inner">
+                <button
+                  v-for="ai in aiNavItems"
+                  :key="ai.id"
+                  type="button"
+                  class="ai-nav-item"
+                  :class="{ active: activePageId === ai.id, primary: ai.primary }"
+                  @click="go(`/${ai.id}`)"
+                >
+                  <span class="ai-nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path :d="ai.iconPath" />
+                    </svg>
+                  </span>
+                  <span class="ai-nav-text">
+                    <b>{{ ai.title }}</b>
+                    <small>{{ ai.description }}</small>
+                  </span>
+                  <span v-if="ai.badge" class="ai-nav-badge">{{ ai.badge }}</span>
+                </button>
               </div>
             </div>
-            <button
-              v-for="ai in aiNavItems"
-              :key="ai.id"
-              type="button"
-              class="ai-nav-item"
-              :class="{ active: activePageId === ai.id, primary: ai.primary }"
-              @click="go(`/${ai.id}`)"
-            >
-              <span class="ai-nav-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path :d="ai.iconPath" />
-                </svg>
-              </span>
-              <span class="ai-nav-text">
-                <b>{{ ai.title }}</b>
-                <small>{{ ai.description }}</small>
-              </span>
-              <span v-if="ai.badge" class="ai-nav-badge">{{ ai.badge }}</span>
-            </button>
           </template>
           <template v-else>
-            <div class="nav-group-head">
+            <button
+              type="button"
+              class="nav-group-head nav-group-toggle"
+              :class="{ collapsed: isGroupCollapsed(item.name) }"
+              :aria-expanded="!isGroupCollapsed(item.name)"
+              :aria-controls="`nav-group-${index}`"
+              @click="toggleGroup(item.name)"
+            >
               <span class="nav-group-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path :d="groupMeta(item.name).iconPath" />
@@ -152,23 +234,35 @@ function notificationLevelLabel(level: string): string {
                 <small>{{ groupMeta(item.name).description }}</small>
               </span>
               <span class="nav-group-count">{{ item.pages.length }}</span>
-            </div>
-            <button
-              v-for="page in item.pages"
-              :key="page.id"
-              type="button"
-              class="nav-item"
-              :class="{ active: activePageId === page.id }"
-              @click="go(`/${page.id}`)"
-            >
-              <span class="nav-icon" aria-hidden="true">
-                <svg v-if="navIcon(page.id)" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path :d="navIcon(page.id)" />
-                </svg>
-                <span v-else class="nav-dot"></span>
-              </span>
-              <span class="nav-label">{{ page.title }}</span>
+              <svg class="nav-chevron" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
             </button>
+            <div
+              :id="`nav-group-${index}`"
+              class="nav-group-body"
+              :class="{ collapsed: isGroupCollapsed(item.name) }"
+              :aria-hidden="isGroupCollapsed(item.name)"
+            >
+              <div class="nav-group-body-inner">
+                <button
+                  v-for="page in item.pages"
+                  :key="page.id"
+                  type="button"
+                  class="nav-item"
+                  :class="{ active: activePageId === page.id }"
+                  @click="go(`/${page.id}`)"
+                >
+                  <span class="nav-icon" aria-hidden="true">
+                    <svg v-if="navIcon(page.id)" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path :d="navIcon(page.id)" />
+                    </svg>
+                    <span v-else class="nav-dot"></span>
+                  </span>
+                  <span class="nav-label">{{ page.title }}</span>
+                </button>
+              </div>
+            </div>
           </template>
         </section>
       </nav>
@@ -370,6 +464,9 @@ function notificationLevelLabel(level: string): string {
     var(--panel-soft);
 }
 .ai-nav-head { display: flex; align-items: center; gap: 9px; padding: 2px 4px 9px; }
+.ai-nav-head.nav-group-toggle { width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+.ai-nav-head.nav-group-toggle:hover { background: color-mix(in srgb, var(--panel) 72%, transparent); }
+.ai-nav-head-text { min-width: 0; flex: 1; display: grid; gap: 2px; }
 .ai-nav-mark {
   width: 28px;
   height: 28px;
@@ -433,7 +530,7 @@ function notificationLevelLabel(level: string): string {
 }
 [data-sidebar="icon"] .ai-nav-group { padding: 6px; }
 [data-sidebar="icon"] .ai-nav-head { justify-content: center; padding: 2px 0 7px; }
-[data-sidebar="icon"] .ai-nav-head div,
+[data-sidebar="icon"] .ai-nav-head-text,
 [data-sidebar="icon"] .ai-nav-text,
 [data-sidebar="icon"] .ai-nav-badge { display: none; }
 [data-sidebar="icon"] .ai-nav-item { justify-content: center; padding: 8px 0; }

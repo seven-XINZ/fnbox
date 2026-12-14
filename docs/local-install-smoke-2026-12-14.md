@@ -22,7 +22,7 @@ npm test
 
 - `npm ci`：成功，安装 118 个包。
 - `npm run build`：成功，服务端 TypeScript 与前端 Vite 产物均生成。
-- `npm test`：首轮 **210/210 通过**；新增 AI 执行后核验闭环后复跑 **211/211 通过**；AI 导航改版后复跑 **212/212 通过**；全量导航美化后复跑 **213/213 通过**，0 失败、0 跳过。
+- `npm test`：首轮 **210/210 通过**；新增 AI 执行后核验闭环后复跑 **211/211 通过**；AI 导航改版后复跑 **212/212 通过**；全量导航美化后复跑 **213/213 通过**；侧边栏分组折叠后复跑 **214/214 通过**，0 失败、0 跳过。
 
 ## 3. 本地服务启动
 
@@ -119,6 +119,14 @@ AI 导航菜单重设计浏览器冒烟：
 4. 在外观设置切换到“图标栏”，侧边栏收缩为 72px，分组图标和导航图标居中显示，文字与数量徽标隐藏；恢复“展开”后布局正常。
 5. 截图：`docs/assets/local-nav-polish-desktop-2026-12-14.png`、`docs/assets/local-nav-polish-groups-2026-12-14.png`、`docs/assets/local-nav-polish-active-2026-12-14.png`、`docs/assets/local-nav-polish-icon-mode-2026-12-14.png`。
 
+侧边栏分组折叠浏览器冒烟：
+
+1. 桌面端默认只展开当前页面所属分组；总览页仅“总览”展开，AI 工作台、应用、运行、媒体与文件、基础设施、安全、系统与设置均收起到组标题，右侧箭头变为向右。
+2. 点击“应用”组标题可展开“飞牛应用商店”；点击“运行”组标题可展开 Docker、数据库、站点和计划任务；点击 Docker 后 URL 切换到 `/#/docker`，当前子菜单显示激活态。
+3. 手动折叠当前“运行”组后刷新页面，折叠状态仍保留；手动展开的“应用”组也按本地偏好恢复。
+4. 分组标题使用 `aria-expanded`、`aria-controls` 和 `nav-group-body` 折叠区域；图标栏模式下仅显示分组图标，折叠/展开行为保持可用。
+5. 截图：`docs/assets/local-nav-group-collapse-default-2026-12-14.png`、`docs/assets/local-nav-group-collapse-expanded-2026-12-14.png`、`docs/assets/local-nav-group-collapse-active-2026-12-14.png`、`docs/assets/local-nav-group-collapse-persisted-2026-12-14.png`、`docs/assets/local-nav-group-collapse-icon-mode-2026-12-14.png`。
+
 凭据中心浏览器冒烟：
 
 1. 打开 `/#/credentials`，页面正常渲染加密存储说明、新建表单、凭据列表和安全边界。
@@ -144,6 +152,7 @@ AI 导航菜单重设计浏览器冒烟：
 7. AI 助手新增安全回滚草案：已执行计划可生成反向动作草案（如 `guard.add` → `guard.remove`、容器停止 → 启动、任务创建 → 删除、文件移动 → 反向移动），草案仍需全局确认后执行；不支持自动回滚的动作会明确提示手动恢复。
 8. AI 导航菜单重新设计：AI 组从仅显示“对话助手”改为“AI 工作台”卡片，突出 AI 助手主入口，并恢复诊断洞察、报告中心、自动化和 AI 治理入口；移动端底部快捷栏增加 AI 直达。
 9. 全量侧边导航美化：普通分组统一卡片化，补齐分组图标/说明/数量和导航项图标，优化悬停、激活态与图标栏模式；命令面板、路由和后端导航契约保持不变。
+10. 侧边栏分组折叠：普通分组与 AI 工作台均支持点击组标题折叠/展开；默认仅展开当前路由所属分组，手动状态写入 localStorage，路由切换时自动展开当前组；补充 `aria-expanded`、`aria-controls`、折叠动画和图标栏兼容，命令面板仍搜索全部页面。
 
 ## 7. 边界说明
 
