@@ -228,3 +228,38 @@ sudo -n -u fnbox env \
 3. 若后续通过飞牛 Web 应用中心重新安装/升级，应先重新备份 `@appcenter/fnbox`、`@appdata/fnbox`、`@appconf/fnbox`，并避免重复使用已验证失败的 `install-local` 路径。
 4. 历史未跟踪截图 `docs/assets/task-b-nas-*.png` 仍未提交，本次未使用 `git add -A`。
 5. NAS 真实 OpenResty/Docker 环境的建站、证书绑定、备份恢复和日志读取应在登录飞牛网关后补做业务冒烟；本次部署验收覆盖应用启动、静态资源、版本、数据保留和前端产物标记。
+
+## 8. NAS 真机只读冒烟（2026-12-14 13:55，UTC+8）
+
+部署后通过 SSH 在 NAS 本机 Unix socket `/vol1/@appdata/fnbox/app.sock` 上建立管理员测试会话，对 1.5.5 站点管理后端做真机只读验证；未修改站点配置、未执行 reload、未新增/删除 DNS 或证书。
+
+### 8.1 会话与站点快照
+
+- `GET /api/v1/session`：`ok=true`，principal=`seven`，`source=gateway`，`isAdmin=true`，版本 `1.5.5`。
+- `GET /api/v1/sites/data?refresh=1`：
+  - OpenResty 容器：`1Panel-openresty-dBxw`
+  - 镜像：`1panel/openresty:1.31.9.1-2-1-noble`
+  - 状态：`running`，`Up 12 days`
+  - 配置目录：`/usr/local/openresty/nginx/conf/conf.d`
+  - 站点：**19 个，全部 enabled、全部 TLS，0 个全局配置**
+  - 类型：反向代理 13 个、静态网站 6 个
+  - 示例域名：`api.xinz.fun`、`blog.xinz.fun`、`bncr.xinz.fun`、`cs.xinz.fun`、`dh.xinz.fun`、`emby.xinz.fun`、`id.xinz.fun`、`ko.xinz.fun`
+
+### 8.2 站点管理子能力
+
+- `GET /api/v1/sites/dns`：2 个阿里云 DNS 账户，AccessKey 均脱敏为 `LTAI••••`，均启用。
+- `GET /api/v1/sites/certs`：18 张证书，全部 `state=ok`，最短剩余有效期 36 天，签发方均为 Let's Encrypt。
+- `GET /api/v1/sites/templates`：3 个内置模板（静态网站、反向代理、PHP 站点）。
+- `GET /api/v1/sites/runtimes`：0 个运行环境；接口正常返回空数组。
+- `GET /api/v1/sites/backups`：1 条 `api.xinz.fun.conf` 备份，大小 1802 bytes。
+- `GET /api/v1/sites/config?file=api.xinz.fun.conf`：成功读取配置，内容长度 1802。
+- `GET /api/v1/sites/logs?file=api.xinz.fun.conf&tail=20`：成功读取站点日志，返回日志行与生成时间。
+- `POST /api/v1/sites/action {"action":"test"}`：`exitCode=0`，OpenResty 配置检查通过；仅有 `listen ... http2` 指令弃用警告，未执行 reload。
+- `POST /api/v1/sites/action {"action":"default-get"}`：未发现 `default_server` 站点，`defaultFile=""`。
+- `POST /api/v1/sites/action {"action":"pages-get"}`：返回默认 404/站点就绪页内容，`applied=false`。
+- `GET /api/v1/sites/cert/adopt`：扫描完成，`adopted=0`、`skipped=19`、`failed=0`；19 个站点均提示“已由 fnbox 管理”。
+
+### 8.3 清理与限制
+
+- 测试期间在 NAS `/tmp` 创建的临时 TCP 代理、会话 Cookie 和 session JSON 已删除；临时 SSH 隧道已关闭。
+- 外网入口 `https://www.xinz.fun:4443/app/fnbox/` 未携带飞牛网关会话时仍返回 `invalid token`；飞牛 fnOS 登录页可正常打开。浏览器人工登录接管超时，因此本次未完成外网浏览器点击级 UI 冒烟；NAS 本机后端、真实 OpenResty 数据、证书/DNS/模板/备份/日志和只读配置检查均已通过。
