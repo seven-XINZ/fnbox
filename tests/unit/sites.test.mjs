@@ -23,6 +23,19 @@ test('OpenResty 站点解析：域名、端口、TLS、上游与证书', () => {
   assert.equal(rows[0].file, 'mr.xinz.fun.conf');
 });
 
+test('OpenResty 站点解析：不会把 proxy_ssl_server_name 误判为 server_name', () => {
+  const rows = parseSiteConfig('1p.xinz.fun.conf', `
+server {
+  listen 4444 ssl proxy_protocol;
+  server_name 1p.xinz.fun;
+  proxy_ssl_server_name on;
+  proxy_pass https://127.0.0.1:26911;
+}
+`);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].domain, '1p.xinz.fun');
+});
+
 test('OpenResty 站点解析：一个文件多个 server 块分别成行', () => {
   const rows = parseSiteConfig('multi.conf', `
 server { listen 80; server_name a.example.com; root /srv/a; }

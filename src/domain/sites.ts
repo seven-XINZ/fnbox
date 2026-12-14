@@ -145,7 +145,7 @@ export function parseSiteConfig(file: string, text: string): SiteInfo[] {
   blocks.forEach((block, blockIndex) => {
     // 跳过仅做 upstream/stream 的 server 块。
     if (!/listen\s|server_name\s|proxy_pass\s|root\s/.test(block)) return;
-    const serverNames = all(block, /server_name\s+([^;]+);/gi).flatMap((x) => x.split(/\s+/)).filter((x) => x && x !== '_');
+    const serverNames = all(block, /\bserver_name\s+([^;]+);/gi).flatMap((x) => x.split(/\s+/)).filter((x) => x && x !== '_');
     const listens = all(block, /listen\s+([^;]+);/gi);
     const tls = listens.some((x) => /\bssl\b/i.test(x)) || /ssl_certificate\s+/.test(block);
     const up = first(block, /proxy_pass\s+([^;]+);/i);
