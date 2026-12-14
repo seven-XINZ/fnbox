@@ -1,6 +1,6 @@
 {
   "name": "fnbox",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "type": "module",
   "description": "飞牛 fnOS 应用层统一管理面板与 AI 智能层",

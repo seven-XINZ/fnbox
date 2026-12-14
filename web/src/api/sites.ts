@@ -28,12 +28,22 @@ export interface OpenRestyContainer {
   managedBy: string;
 }
 
+export interface SiteCertificateSummary {
+  path: string;
+  domain: string;
+  subject: string;
+  issuer: string;
+  expiresAt: string;
+  daysLeft: number;
+  state: 'ok' | 'warn' | 'bad' | 'missing';
+}
+
 export interface OpenRestySnapshot {
   provider: 'openresty' | 'nginx' | 'none';
   container: OpenRestyContainer | null;
   sites: SiteInfo[];
   globals: SiteInfo[];
-  certificates: Array<Record<string, unknown>>;
+  certificates: SiteCertificateSummary[];
   version: string;
   checkedAt: string;
   error?: string;

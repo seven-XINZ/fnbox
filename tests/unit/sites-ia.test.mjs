@@ -196,3 +196,28 @@ test('网站日志支持时间范围、异常摘要、AI 诊断入口和变更�
   assert.match(siteChangesDomain, /listJsonlFiles\('audit'\)/);
   assert.match(siteChangesDomain, /listSiteBackups\(file\)/);
 });
+
+test('网站概览展示证书风险并提供受控删除影响确认', () => {
+  assert.match(sitesApi, /export interface SiteCertificateSummary/);
+  assert.match(sitesPage, /const certRiskCount = computed/);
+  assert.match(sitesPage, /const certExpiringCount = computed/);
+  assert.match(sitesPage, /<button type="button" class="stat-tile stat-tile-button" @click="switchTab\('certs'\)">/);
+  assert.match(sitesPage, /证书风险/);
+  assert.match(sitesPage, /30 天内到期/);
+
+  assert.match(sitesPage, /const deleteOpen = ref\(false\)/);
+  assert.match(sitesPage, /const deleteRow = ref<SiteInfo \| null>\(null\)/);
+  assert.match(sitesPage, /const deleteBackups = ref\(false\)/);
+  assert.match(sitesPage, /const deleteConfirmWord = ref\(''\)/);
+  assert.match(sitesPage, /function openDeleteSite\(row: SiteInfo\)/);
+  assert.match(sitesPage, /async function confirmDeleteSite\(\)/);
+  assert.match(sitesPage, /<Modal :open="deleteOpen" :title="`删除站点 · \$\{deleteRow\?\.domain \?\? ''\}`"/);
+  assert.match(sitesPage, /不会删除网站目录、证书、DNS 记录、反向代理上游或运行容器/);
+  assert.match(sitesPage, /v-model="deleteBackups"/);
+  assert.match(sitesPage, /v-model="deleteConfirmWord"/);
+  assert.match(sitesPage, /deleteConfirmWord\.trim\(\) !== 'DELETE'/);
+  assert.match(sitesPage, /runSiteAction\('delete', \{ file: row\.file, confirm: 'DELETE', deleteBackups: deleteBackups\.value \}\)/);
+  assert.match(serverSource, /if \(b\.deleteBackups !== undefined\) input\.deleteBackups = b\.deleteBackups === true \|\| b\.deleteBackups === 'YES'/);
+  assert.match(sitesDomain, /if \(input\.deleteBackups\)/);
+  assert.match(sitesDomain, /audit\(actor, 'sites\.delete'/);
+});

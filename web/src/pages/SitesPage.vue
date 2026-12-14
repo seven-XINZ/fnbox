@@ -103,6 +103,12 @@ const defaultGroup = ref(loadDefaultGroup());
 const menuOpen = ref(false);
 const menuRow = ref<SiteInfo | null>(null);
 
+const deleteOpen = ref(false);
+const deleteRow = ref<SiteInfo | null>(null);
+const deleteBackups = ref(false);
+const deleteConfirmWord = ref('');
+const deleteSaving = ref(false);
+
 const createOpen = ref(false);
 const createSaving = ref(false);
 const createType = ref<'proxy' | 'static' | 'runtime'>('proxy');
@@ -177,6 +183,8 @@ const filtered = computed(() => {
 
 const allSelected = computed(() => filtered.value.length > 0 && filtered.value.every((row) => selected.value.has(row.file)));
 const enabledCount = computed(() => store.sites.filter((row) => row.enabled).length);
+const certRiskCount = computed(() => (store.snapshot?.certificates ?? []).filter((cert) => cert.state === 'warn' || cert.state === 'bad' || cert.state === 'missing').length);
+const certExpiringCount = computed(() => (store.snapshot?.certificates ?? []).filter((cert) => cert.daysLeft >= 0 && cert.daysLeft <= 30).length);
 const defaultSiteOptions = computed(() => {
   const files = new Set<string>();
   for (const site of store.sites) {
@@ -485,24 +493,33 @@ async function toggleSite(row: SiteInfo): Promise<void> {
   }
 }
 
-async function deleteSite(row: SiteInfo): Promise<void> {
+function openDeleteSite(row: SiteInfo): void {
   if (pending.value) return;
-  const ok = await ui.confirmAction({
-    title: `确认删除「${row.domain}」？`,
-    detail: '配置会移动到容器内 .trash 目录，删除前执行语法检查；不会自动删除网站目录和证书。',
-    tone: 'danger',
-    confirmLabel: '确认删除'
-  });
-  if (!ok) return;
+  deleteRow.value = row;
+  deleteBackups.value = false;
+  deleteConfirmWord.value = '';
+  deleteOpen.value = true;
+}
+
+async function confirmDeleteSite(): Promise<void> {
+  const row = deleteRow.value;
+  if (!row || deleteSaving.value) return;
+  if (deleteConfirmWord.value.trim() !== 'DELETE') {
+    ui.toast('请输入 DELETE 后再确认删除', 'bad');
+    return;
+  }
+  deleteSaving.value = true;
   pending.value = `delete:${row.file}`;
   try {
-    await runSiteAction('delete', { file: row.file, confirm: 'DELETE' });
-    ui.toast('站点已删除', 'ok');
+    await runSiteAction('delete', { file: row.file, confirm: 'DELETE', deleteBackups: deleteBackups.value });
+    ui.toast('站点配置已移入回收站', 'ok');
     selected.value.delete(row.file);
+    deleteOpen.value = false;
     await store.load({ soft: true, refresh: true });
   } catch (error) {
     ui.toast(error instanceof Error ? error.message : '删除失败', 'bad');
   } finally {
+    deleteSaving.value = false;
     pending.value = '';
   }
 }
@@ -1224,6 +1241,9 @@ onMounted(() => void store.load());
         <div class="stat-tile"><span>引擎状态</span><b :class="store.running ? 'ok' : 'warn'">{{ store.snapshot?.container?.state || '—' }}</b><small>{{ store.snapshot?.container?.name || '无容器' }}</small></div>
         <div class="stat-tile"><span>业务站点</span><b>{{ store.sites.length }}</b><small>{{ enabledCount }} 个启用</small></div>
         <div class="stat-tile"><span>HTTPS 配置</span><b class="ok">{{ store.httpsCount }}</b><small>含全局配置</small></div>
+        <button type="button" class="stat-tile stat-tile-button" @click="switchTab('certs')">
+          <span>证书风险</span><b :class="certRiskCount ? 'warn' : 'ok'">{{ certRiskCount }}</b><small>{{ certExpiringCount }} 个 30 天内到期</small>
+        </button>
         <div class="stat-tile"><span>全局配置</span><b>{{ store.globals.length }}</b><small>00-* 公共入口</small></div>
         <div class="stat-tile"><span>配置目录</span><b :class="store.snapshot?.container?.confDir ? 'ok' : 'warn'">{{ store.snapshot?.container?.confDir ? '已挂载' : '未挂载' }}</b><small>{{ store.snapshot?.container?.confDir || '未找到 conf.d' }}</small></div>
       </div>
@@ -1426,7 +1446,33 @@ onMounted(() => void store.load());
         <button class="btn" @click="menuRow && openDefaultSite(menuRow.file); menuOpen = false">设为默认站点</button>
         <button class="btn" @click="menuRow && openBackups(menuRow); menuOpen = false">备份与恢复</button>
         <button class="btn" @click="menuRow && openMeta(menuRow); menuOpen = false">分组与备注</button>
-        <button class="btn danger" @click="menuRow && deleteSite(menuRow); menuOpen = false">删除站点</button>
+        <button class="btn danger" @click="menuRow && openDeleteSite(menuRow); menuOpen = false">删除站点</button>
+      </div>
+    </Modal>
+
+    <Modal :open="deleteOpen" :title="`删除站点 · ${deleteRow?.domain ?? ''}`" width="620px" @close="deleteOpen = false">
+      <div class="delete-impact">
+        <p class="help-text">删除前请确认影响范围：</p>
+        <ul class="delete-impact-list">
+          <li>站点配置会移动到网站引擎配置目录的 <code>.trash</code>，执行语法检查和重载；失败时自动回滚。</li>
+          <li>不会删除网站目录、证书、DNS 记录、反向代理上游或运行容器；这些资源需要在对应模块单独处理。</li>
+          <li>默认保留 fnbox 保存的站点配置备份；勾选后会同时删除该站点的配置备份，删除后不可从备份恢复。</li>
+        </ul>
+        <label class="form-field checkbox-field">
+          <input type="checkbox" v-model="deleteBackups" />
+          <span>同时删除该站点的 fnbox 配置备份</span>
+        </label>
+        <label class="form-field">
+          <span>输入 DELETE 确认删除配置</span>
+          <input v-model="deleteConfirmWord" autocomplete="off" placeholder="DELETE" />
+        </label>
+        <p class="help-text">该操作只影响网站引擎配置和可选的 fnbox 备份，不会清空网站文件或证书。</p>
+        <div class="modal-actions">
+          <button class="btn ghost" type="button" @click="deleteOpen = false">取消</button>
+          <button class="btn danger" type="button" :disabled="deleteSaving || deleteConfirmWord.trim() !== 'DELETE'" @click="confirmDeleteSite">
+            {{ deleteSaving ? '删除中…' : '确认删除配置' }}
+          </button>
+        </div>
       </div>
     </Modal>
 
@@ -1600,13 +1646,18 @@ onMounted(() => void store.load());
 .engine-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); background: var(--warn-soft); }
 .engine-card h2 { margin: 0 0 6px; font-size: 18px; }
 .engine-card p { margin: 0; color: var(--muted); line-height: 1.7; }
-.stat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .stat-tile { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 14px; display: grid; gap: 5px; box-shadow: var(--shadow); }
+.stat-tile-button { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .16s ease, transform .16s ease; }
+.stat-tile-button:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); transform: translateY(-1px); }
 .stat-tile span { color: var(--muted); font-size: 12px; }
 .stat-tile b { font-size: 21px; font-variant-numeric: tabular-nums; }
 .stat-tile b.ok { color: var(--ok); }
 .stat-tile b.warn { color: var(--warn); }
 .stat-tile small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.delete-impact { display: grid; gap: 12px; }
+.delete-impact-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.delete-impact-list code { padding: 1px 5px; border-radius: 6px; background: var(--panel-soft); color: var(--text); font-size: 11px; }
 .filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .view-tabs { display: flex; gap: 8px; overflow-x: auto; }
 .view-tab { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 7px 14px; white-space: nowrap; }
