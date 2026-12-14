@@ -18,7 +18,84 @@ PID_FILE="$DATA_DIR/app.pid"
 SETTINGS="$ETC_DIR/settings.json"
 mkdir -p "$DATA_DIR" "$ETC_DIR" "$LOG_DIR" "$DATA_DIR/run" 2>/dev/null || true
 log() { printf '%s %s\n' "$(date -Iseconds)" "$*" >>"$LOG_DIR/lifecycle.log" 2>/dev/null || true; }
-json_get() { node -e 'try{const s=require(process.argv[1]);let v=s;for(const k of process.argv[2].split("."))v=v?.[k];process.stdout.write(String(v??""))}catch(e){}' "$SETTINGS" "$1" 2>/dev/null; }
+
+# 飞牛官方 Node.js 运行时通常位于 /var/apps/nodejs_v22/target/bin；
+# 干净安装环境的 PATH 不一定包含 node，因此生命周期脚本必须显式探测绝对路径。
+resolve_node_bin() {
+  if [ -n "${FNBOX_NODE_BIN:-}" ] && [ -x "$FNBOX_NODE_BIN" ]; then
+    printf '%s\n' "$FNBOX_NODE_BIN"
+    return 0
+  fi
+  local candidate
+  for candidate in \
+    "/var/apps/nodejs_v22/target/bin/node" \
+    /vol*/@appcenter/nodejs_v22/target/bin/node \
+    /vol*/@appcenter/nodejs_v22/bin/node \
+    "/usr/local/nodejs_v22/bin/node" \
+    "/usr/local/bin/node" \
+    "/usr/bin/node"; do
+    if [ -x "$candidate" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  candidate="$(command -v node 2>/dev/null || true)"
+  if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+    printf '%s\n' "$candidate"
+    return 0
+  fi
+  return 1
+}
+
+NODE_BIN="$(resolve_node_bin || true)"
+if [ -n "$NODE_BIN" ]; then
+  NODE_DIR="$(dirname "$NODE_BIN")"
+  case ":${PATH:-}:" in
+    *":$NODE_DIR:"*) ;;
+    *) export PATH="$NODE_DIR:${PATH:-}" ;;
+  esac
+  NODE_VERSION="$("$NODE_BIN" -p 'process.versions.node' 2>/dev/null || true)"
+  NODE_MAJOR="${NODE_VERSION%%.*}"
+  if ! [[ "$NODE_MAJOR" =~ ^[0-9]+$ ]] || [ "$NODE_MAJOR" -lt 20 ]; then
+    log "node runtime version unsupported: $NODE_VERSION ($NODE_BIN)"
+    NODE_BIN=""
+  fi
+fi
+export NODE_BIN
+
+require_node() {
+  if [ -z "${NODE_BIN:-}" ] || [ ! -x "$NODE_BIN" ]; then
+    local msg="未找到可用的 nodejs_v22 运行时；请确认 manifest 已声明 install_dep_apps=nodejs_v22，且官方运行时已安装。"
+    log "$msg"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+      printf '%s\n' "$msg" >>"$TRIM_TEMP_LOGFILE" 2>/dev/null || true
+    fi
+    return 1
+  fi
+}
+
+json_get() {
+  [ -n "$NODE_BIN" ] || return 1
+  "$NODE_BIN" -e 'try{const s=require(process.argv[1]);let v=s;for(const k of process.argv[2].split("."))v=v?.[k];process.stdout.write(String(v??""))}catch(e){}' "$SETTINGS" "$1" 2>/dev/null
+}
+
+gateway_health_once() {
+  local socket="$1"
+  [ -n "$NODE_BIN" ] || return 1
+  [ -S "$socket" ] || return 1
+  "$NODE_BIN" -e 'const http=require("http");const socket=process.argv[1];const req=http.request({socketPath:socket,path:"/app/fnbox/api/health",method:"GET",timeout:1500},res=>{let body="";res.on("data",chunk=>body+=chunk);res.on("end",()=>process.exit(res.statusCode===200&&body.includes("\"ok\":true")?0:1));});req.on("error",()=>process.exit(1));req.on("timeout",()=>{req.destroy();process.exit(1);});req.end();' "$socket" >/dev/null 2>&1
+}
+
+wait_for_gateway_ready() {
+  local socket="$1" timeout="${2:-30}" i
+  for ((i = 1; i <= timeout; i += 1)); do
+    if gateway_health_once "$socket"; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
 
 # 运行时入口（node 启动脚本）。
 app_entry() { printf '%s/server/dist/index.js' "$APP_ROOT"; }

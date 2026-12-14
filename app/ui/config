@@ -8,7 +8,8 @@
       "gatewayPrefix": "/app/fnbox",
       "gatewaySocket": "app.sock",
       "url": "/app/fnbox",
-      "allUsers": true,
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" },
       "feature": { "app": { "navigationStyle": "default", "backgroundColor": "F6F7F9", "pageOrientation": "auto" } }
     }
   }

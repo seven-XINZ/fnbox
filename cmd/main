@@ -26,17 +26,41 @@ if [ ! -f "$APP_ROOT/server/dist/index.js" ]; then
   exit 1
 fi
 
-NODE_BIN="$(command -v node || true)"
-if [ ! -x "$NODE_BIN" ]; then fail_msg "nodejs_v22 运行环境缺失，请在飞牛应用中心安装 Node.js"; exit 1; fi
+require_node || {
+  fail_msg "fnbox 启动失败：未找到官方 nodejs_v22 运行时。"
+  fail_msg "请确认 manifest 已声明 install_dep_apps=nodejs_v22，且运行时已安装；已检查 /var/apps/nodejs_v22/target/bin 与 PATH。"
+  exit 1
+}
 MODE="$(json_get accessMode)"; [ -n "$MODE" ] || MODE=gateway
 PORT="$(json_get port)"; [ -n "$PORT" ] || PORT=8621
 export FNBOX_ACCESS_MODE="$MODE"
 export FNBOX_PUBLIC_DIR="$APP_ROOT/server/public"
+# 统一网关固定转发到 target 目录下的 app.sock；同时保留数据目录 socket 兼容旧部署。
+export FNBOX_SOCKETS="$APP_DIR/app.sock:$DATA_DIR/app.sock"
 if [ "$MODE" = port ]; then export TRIM_SERVICE_PORT="$PORT"; fi
 cd "$APP_ROOT" || { fail_msg "应用目录不可访问：$APP_DIR"; exit 1; }
 nohup "$NODE_BIN" "$APP_ROOT/server/dist/index.js" >>"$LOG_DIR/app.log" 2>&1 &
-echo $! >"$PID_FILE"
-log "start pid=$(cat "$PID_FILE") mode=$MODE root=$APP_ROOT"
-sleep 1
-if ! kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then fail_msg "fnbox 启动失败，请查看 $LOG_DIR/app.log"; tail -20 "$LOG_DIR/app.log" >&2; exit 1; fi
-exit 0
+PID="$!"
+echo "$PID" >"$PID_FILE"
+log "start pid=$PID mode=$MODE root=$APP_ROOT socket=$APP_DIR/app.sock node=$NODE_BIN"
+READY=0
+for _ in $(seq 1 30); do
+  if ! kill -0 "$PID" 2>/dev/null; then break; fi
+  if gateway_health_once "$APP_DIR/app.sock"; then
+    READY=1
+    break
+  fi
+  sleep 1
+done
+if [ "$READY" = 1 ]; then
+  log "ready pid=$PID socket=$APP_DIR/app.sock"
+  exit 0
+fi
+fail_msg "fnbox 启动失败：服务进程未在 30 秒内通过统一网关健康检查。"
+if ! kill -0 "$PID" 2>/dev/null; then
+  fail_msg "Node 进程已退出，请查看 $LOG_DIR/app.log。"
+else
+  fail_msg "Node 进程仍在运行，但网关健康检查未通过；请检查 $APP_DIR/app.sock 权限与 $LOG_DIR/app.log。"
+fi
+tail -40 "$LOG_DIR/app.log" >&2 2>/dev/null || true
+exit 1
