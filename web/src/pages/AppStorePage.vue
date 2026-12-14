@@ -473,7 +473,7 @@ onMounted(() => void load());
         </div>
         <p class="muted">回滚方式：{{ fnpackPreview.rollback }}</p>
         <label class="form-field"><span>输入 APPLY 确认</span><input v-model="installConfirmText" placeholder="APPLY" autocomplete="off" /></label>
-        <label v-if="session.settings?.adminPasswordHash" class="form-field"><span>管理员确认口令</span><input v-model="installPassword" type="password" autocomplete="current-password" placeholder="输入 fnbox 高危动作口令" /></label>
+        <label v-if="session.settings?.adminPasswordHash" class="form-field"><span>管理员确认口令</span><SecretInput v-model="installPassword" autocomplete="current-password" placeholder="输入 fnbox 高危动作口令" /></label>
         <div class="modal-actions">
           <button class="btn ghost" @click="fnpackPreview = null">取消</button>
           <button class="btn danger" :disabled="installingFnpack || installConfirmText !== 'APPLY' || (Boolean(session.settings?.adminPasswordHash) && !installPassword)" @click="confirmFnpackInstall">{{ installingFnpack ? '安装中…' : '确认安装' }}</button>

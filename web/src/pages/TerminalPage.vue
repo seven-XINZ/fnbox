@@ -811,16 +811,16 @@ onBeforeUnmount(() => {
           </select>
         </label>
         <label v-if="form.privilegeMode === 'sudo'" class="field wide">sudo 密码（可选）
-          <input v-model="form.sudoPassword" type="password" autocomplete="new-password" :placeholder="editingId ? '留空表示不修改；免密 sudo 可留空' : '需要 sudo 密码时填写；免密 sudo 可留空'" />
+          <SecretInput v-model="form.sudoPassword" :placeholder="editingId ? '留空表示不修改；免密 sudo 可留空' : '需要 sudo 密码时填写；免密 sudo 可留空'" />
         </label>
         <label v-if="form.authType === 'password'" class="field">SSH 密码
-          <input v-model="form.password" type="password" autocomplete="new-password" :placeholder="editingId ? '留空表示不修改原密码' : '输入 SSH 密码'" />
+          <SecretInput v-model="form.password" :placeholder="editingId ? '留空表示不修改原密码' : '输入 SSH 密码'" />
         </label>
         <label v-else class="field wide">SSH 私钥
           <textarea v-model="form.privateKey" class="json-editor key-editor" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----"></textarea>
         </label>
         <label v-if="form.authType === 'privateKey'" class="field wide">私钥口令（可选）
-          <input v-model="form.passphrase" type="password" autocomplete="new-password" placeholder="私钥有口令时填写；留空表示不修改" />
+          <SecretInput v-model="form.passphrase" placeholder="私钥有口令时填写；留空表示不修改" />
         </label>
         <p v-if="form.authType === 'password'" class="field wide help-text" style="margin:0">
           若远端 SSH 已关闭密码登录，保存后可点“测试连接”查看服务端允许的认证方式；飞牛 NAS 默认可能仅允许公钥。

@@ -576,7 +576,7 @@ useAutoRefresh(() => load(true), 20_000, { immediate: false });
           </select>
         </label>
         <label class="form-field rb-span-2"><span>仓库地址</span><input v-model="repoForm.location" :placeholder="repoForm.type === 'local' ? '/srv/fnbox-restic-repo' : repoForm.type === 'sftp' ? 'sftp:user@host:/backup/fnbox' : repoForm.type === 'webdav' ? 'https://host/webdav/fnbox' : 's3:s3.amazonaws.com/bucket/prefix'" /></label>
-        <label class="form-field"><span>仓库密码{{ editingRepo ? '（留空表示不修改）' : '' }}</span><input v-model="repoForm.password" type="password" autocomplete="new-password" placeholder="至少 8 位" /></label>
+        <label class="form-field"><span>仓库密码{{ editingRepo ? '（留空表示不修改）' : '' }}</span><SecretInput v-model="repoForm.password" placeholder="至少 8 位" /></label>
         <label class="form-field"><span>SFTP/WebDAV 用户名</span><input v-model="repoForm.username" autocomplete="off" /></label>
         <label class="form-field rb-span-2"><span>S3 Access Key ID</span><input v-model="repoForm.accessKeyId" autocomplete="off" /></label>
       </div>

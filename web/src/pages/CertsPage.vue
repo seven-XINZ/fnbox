@@ -715,7 +715,7 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
         <label class="form-field"><span>账户名称</span><input v-model="dnsName" placeholder="阿里云主账号" /></label>
         <label class="form-field"><span>DNS 区域</span><input v-model="dnsZone" placeholder="xinz.fun" /></label>
         <label class="form-field"><span>AccessKey ID</span><input v-model="dnsKeyId" autocomplete="off" /></label>
-        <label class="form-field"><span>AccessKey Secret</span><input v-model="dnsSecret" type="password" autocomplete="new-password" /></label>
+        <label class="form-field"><span>AccessKey Secret</span><SecretInput v-model="dnsSecret" /></label>
         <label class="check-field"><input type="checkbox" v-model="dnsEnabled" /> 启用该账户</label>
       </div>
       <p class="help-text">密钥使用 fnbox 本地密封存储；编辑账户时需要重新填写 Secret。</p>

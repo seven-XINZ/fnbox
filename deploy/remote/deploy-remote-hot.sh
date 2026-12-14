@@ -116,7 +116,7 @@ for name in ['nav.json', 'access-map.json', 'alerts.json', 'docker.json']:
     assert payload.get('ok') is True, (name, payload)
 nav = json.loads((base / 'nav.json').read_text())
 pages = (nav.get('data') or {}).get('pages') or []
-assert len(pages) == 35, f'nav pages={len(pages)}'
+assert len(pages) == 36, f'nav pages={len(pages)}'
 print(f'nav_pages={len(pages)} access_map=ok alerts=ok docker=ok')
 PY
 

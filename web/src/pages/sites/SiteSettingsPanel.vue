@@ -739,7 +739,7 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
               <span v-if="accessStatus?.users?.length" class="muted">已有用户：{{ accessStatus.users.join('、') }}</span>
             </div>
             <label class="form-field"><span>用户名</span><input v-model="accessUsername" autocomplete="off" /></label>
-            <label class="form-field"><span>新密码</span><input v-model="accessPassword" type="password" autocomplete="new-password" placeholder="设置 1-128 位密码" /></label>
+            <label class="form-field"><span>新密码</span><SecretInput v-model="accessPassword" placeholder="设置 1-128 位密码" /></label>
             <div class="modal-actions">
               <button v-if="accessStatus?.enabled" class="btn danger" :disabled="accessSaving" @click="clearAccess">关闭访问控制</button>
               <button class="btn primary" :disabled="accessSaving" @click="saveAccess">{{ accessSaving ? '保存中…' : '保存并生效' }}</button>

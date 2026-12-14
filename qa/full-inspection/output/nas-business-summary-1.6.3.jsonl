@@ -1,0 +1,28 @@
+{"path":"/api/health","status":200,"ok":true,"code":null,"summary":null}
+{"path":"/api/v1/session","status":200,"ok":true,"code":null,"summary":"{\"principal\":\"object(4)\",\"csrf\":\"[REDACTED]\",\"settings\":\"object(16)\",\"version\":\"1.6.3\"}"}
+{"path":"/api/v1/nav","status":200,"ok":true,"code":null,"summary":"{\"groups\":\"array=8\",\"pages\":\"array=36\"}"}
+{"path":"/api/v1/docker/overview","status":200,"ok":true,"code":null,"summary":"{\"generatedAt\":\"2026-12-14T12:34:33.953Z\",\"daemon\":\"object(14)\",\"counts\":\"object(7)\",\"disk\":\"object(5)\"}"}
+{"path":"/api/v1/docker/containers","status":200,"ok":true,"code":null,"summary":"array=20"}
+{"path":"/api/v1/docker/images","status":200,"ok":true,"code":null,"summary":"array=121"}
+{"path":"/api/v1/docker/volumes","status":200,"ok":true,"code":null,"summary":"{\"Volumes\":\"array=6\",\"Warnings\":null}"}
+{"path":"/api/v1/docker/networks","status":200,"ok":true,"code":null,"summary":"array=15"}
+{"path":"/api/v1/docker/stacks","status":200,"ok":true,"code":null,"summary":"array=18"}
+{"path":"/api/v1/sites/data","status":200,"ok":true,"code":null,"summary":"{\"provider\":\"openresty\",\"container\":\"object(9)\",\"sites\":\"array=20\",\"globals\":\"array=2\",\"certificates\":\"array=18\",\"version\":\"nginx version: openresty/1.31.9.1\",\"checkedAt\":\"2026-12-14T12:34:35.389Z\"}"}
+{"path":"/api/v1/sites/certs","status":200,"ok":true,"code":null,"summary":"{\"certificates\":\"array=18\",\"dnsAccounts\":\"array=2\"}"}
+{"path":"/api/v1/sites/dns","status":200,"ok":true,"code":null,"summary":"array=2"}
+{"path":"/api/v1/sites/runtimes","status":200,"ok":true,"code":null,"summary":"array=0"}
+{"path":"/api/v1/sites/templates","status":200,"ok":true,"code":null,"summary":"array=3"}
+{"path":"/api/v1/firewall/fnos","status":200,"ok":true,"code":null,"summary":"{\"at\":\"2026-12-14T12:34:35.761Z\",\"available\":true,\"source\":\"SSH 特权文件 /usr/trim/etc/fw.conf（sudo）\",\"profiles\":\"array=1\",\"rules\":\"array=4\",\"interfaces\":null,\"services\":null,\"errors\":\"array=2\",\"readOnly\":false,\"writable\":true,\"channel\":\"ssh-file\",\"hostId\":\"ssh-2d532aad47d8\"}"}
+{"path":"/api/v1/firewall/ipblocker","status":200,"ok":true,"code":null,"summary":"{\"at\":\"2026-12-14T12:34:36.129Z\",\"available\":true,\"source\":\"SSH 特权文件 /var/trim/ipblocker（sudo）\",\"deny\":\"array=259\",\"allow\":\"array=1\",\"autoRule\":\"object(5)\",\"errors\":\"array=2\",\"readOnly\":false,\"writable\":true,\"channel\":\"ssh-privileged-file\",\"hostId\":\"ssh-2d532aad47d8\"}"}
+{"path":"/api/v1/firewall/port-forwards","status":200,"ok":true,"code":null,"summary":"{\"available\":true,\"channel\":\"ssh-privileged-readonly\",\"hostId\":\"ssh-2d532aad47d8\",\"host\":\"192.168.3.20\",\"generatedAt\":\"2026-12-14T12:34:36.134Z\",\"rules\":\"array=10\",\"raw\":\"-P PREROUTING ACCEPT\\n-P INPUT ACCEPT\\n-P OUTPUT ACCEPT\\n-P POSTROUTING ACCEPT\\n-N 1PANEL_POSTROUTING\\n-N 1PANEL_PREROUTING\\n-N DOCKER\\n-A PREROUTING -j 1PANEL_PREROUTING\\n-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER\\n-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER\\n-A POSTROUTING -s 172.21.0.0/16 ! -o br-55dcb6dbbad9 -j MASQUERADE\\n-A POSTROUTING -s 172.20.0.0/16 ! -o br-aab1b6c374e8 -j MASQUERADE\\n-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE\\n-A POSTROUTING -s 172.22.0.0/16 ! -o br-6b616d742de0 -j MASQUERADE\\n-A POSTROUTING -s 172.30.0.0/16 ! -o br-469ed01221d4 -j MASQUERADE\\n-A P"}
+{"path":"/api/v1/access-map/aggregates","status":200,"ok":true,"code":null,"summary":"{\"range\":\"24h\",\"generatedAt\":\"2026-12-14T12:34:37.288Z\",\"totalRecords\":304,\"matchedRecords\":46,\"unknownCount\":43,\"page\":1,\"pageSize\":20,\"totalCities\":2,\"cities\":\"array=2\"}"}
+{"path":"/api/v1/alerts","status":200,"ok":true,"code":null,"summary":"array=0"}
+{"path":"/api/v1/alerts/rules","status":200,"ok":true,"code":null,"summary":"array=0"}
+{"path":"/api/v1/config/credentials","status":200,"ok":true,"code":null,"summary":"array=2"}
+{"path":"/api/v1/ssh/hosts","status":200,"ok":true,"code":null,"summary":"array=1"}
+{"path":"/api/v1/backups","status":200,"ok":true,"code":null,"summary":"{\"backups\":\"array=0\",\"verifications\":\"array=0\"}"}
+{"path":"/api/v1/appstore/data","status":401,"ok":false,"code":"FNBOX_UNAUTHORIZED","summary":null}
+{"path":"/api/v1/media-library/status","status":200,"ok":true,"code":null,"summary":"{\"generatedAt\":\"2026-12-14T12:34:37.346Z\",\"config\":\"object(14)\",\"dockerAvailable\":true,\"containers\":\"array=20\",\"paths\":\"array=47\",\"servers\":\"array=0\",\"checks\":\"array=5\",\"hardware\":\"object(1)\"}"}
+{"path":"/api/v1/monitor/system","status":200,"ok":true,"code":null,"summary":"{\"at\":\"2026-12-14T12:34:37.384Z\",\"cpu\":\"object(2)\",\"memory\":\"object(4)\",\"load\":\"array=3\",\"uptime\":1110385.13,\"temp\":31,\"disks\":\"array=19\",\"blockDevices\":\"array=8\",\"nets\":\"array=21\",\"processes\":\"array=15\",\"ports\":\"array=52\",\"routes\":\"array=15\"}"}
+{"path":"/api/v1/metrics","status":200,"ok":true,"code":null,"summary":"{\"range\":\"1h\",\"samples\":\"array=61\"}"}
+{"path":"/api/v1/settings","status":200,"ok":true,"code":null,"summary":"{\"accessMode\":\"gateway\",\"port\":8621,\"ai\":\"object(7)\",\"retention\":\"object(2)\",\"theme\":\"auto\",\"density\":\"compact\",\"notify\":\"object(2)\",\"backup\":\"object(3)\",\"dockerDataRoot\":\"/vol1/1000/docker/1panel/apps\",\"roles\":\"object(3)\",\"experimental\":\"object(2)\",\"t5\":\"object(2)\"}"}

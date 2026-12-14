@@ -1,0 +1,38 @@
+[
+  {
+    "i": 0,
+    "tag": "button",
+    "text": "重新探测",
+    "visible": true,
+    "x": 289,
+    "y": 386,
+    "width": 549,
+    "height": 60,
+    "disabled": false,
+    "type": "button",
+    "href": "",
+    "name": "",
+    "placeholder": "",
+    "value": "",
+    "passwordEye": "",
+    "classes": "action-card primary"
+  },
+  {
+    "i": 1,
+    "tag": "button",
+    "text": "查看能力矩阵",
+    "visible": true,
+    "x": 850,
+    "y": 384,
+    "width": 549,
+    "height": 60,
+    "disabled": false,
+    "type": "button",
+    "href": "",
+    "name": "",
+    "placeholder": "",
+    "value": "",
+    "passwordEye": "",
+    "classes": "action-card"
+  }
+]

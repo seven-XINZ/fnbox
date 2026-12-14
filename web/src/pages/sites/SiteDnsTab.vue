@@ -155,7 +155,7 @@ onMounted(() => void load());
         <label class="form-field"><span>账户名称</span><input v-model="name" placeholder="阿里云 DNS" /></label>
         <label class="form-field"><span>DNS 区域</span><input v-model="zone" placeholder="xinz.fun" /></label>
         <label class="form-field"><span>AccessKey ID</span><input v-model="accessKeyId" autocomplete="off" placeholder="LTAI..." /></label>
-        <label class="form-field"><span>AccessKey Secret</span><input v-model="accessKeySecret" type="password" autocomplete="new-password" placeholder="编辑时需重新填写" /></label>
+        <label class="form-field"><span>AccessKey Secret</span><SecretInput v-model="accessKeySecret" placeholder="编辑时需重新填写" /></label>
         <label class="form-field check-field"><input v-model="enabled" type="checkbox" /> 启用该账户</label>
       </div>
       <p class="help-text">RAM 用户仅需 DNS 读写权限；Secret 不会回显，保存后仅显示脱敏 AccessKey ID。</p>

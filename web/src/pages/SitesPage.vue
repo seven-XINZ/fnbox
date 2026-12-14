@@ -64,6 +64,7 @@ const typeFilter = ref('all');
 const groupFilter = ref('all');
 const selected = ref<Set<string>>(new Set());
 const pending = ref('');
+const engineAvailable = computed(() => !store.error && Boolean(store.snapshot?.container));
 
 const configOpen = ref(false);
 const configRow = ref<SiteInfo | null>(null);
@@ -440,6 +441,10 @@ async function installEngine(): Promise<void> {
 
 async function engineAction(action: 'test' | 'reload' | 'restart' | 'stop', label: string, risk: 'yellow' | 'red', confirmWord?: 'YES' | 'APPLY'): Promise<void> {
   if (pending.value) return;
+  if (!engineAvailable.value) {
+    ui.toast('未检测到可用站点引擎，请先安装或恢复 OpenResty/Nginx', 'bad');
+    return;
+  }
   const ok = await ui.confirmAction({
     title: `确认${label}？`,
     detail: action === 'test' ? '只执行 nginx -t 语法检查，不会中断服务。' : '该操作会影响所有站点，执行前会先做配置检查；失败时后端自动回滚。',
@@ -1199,10 +1204,10 @@ onMounted(() => void store.load());
       </div>
       <div v-if="tab === 'sites'" class="toolbar-actions">
         <span v-if="store.lastUpdated" class="muted">更新 {{ store.lastUpdated }}</span>
-        <button class="btn" :disabled="!!pending" @click="engineAction('test', '测试配置', 'yellow')">测试</button>
-        <button class="btn" :disabled="!!pending" @click="engineAction('reload', '重载引擎', 'yellow', 'YES')">重载</button>
-        <button class="btn" :disabled="!!pending" @click="engineAction('restart', '重启引擎', 'red', 'APPLY')">重启</button>
-        <button class="btn danger" :disabled="!!pending" @click="engineAction('stop', '停止引擎', 'red', 'APPLY')">停止</button>
+        <button class="btn" :disabled="!!pending || !engineAvailable" :title="engineAvailable ? '' : '未检测到可用站点引擎'" @click="engineAction('test', '测试配置', 'yellow')">测试</button>
+        <button class="btn" :disabled="!!pending || !engineAvailable" :title="engineAvailable ? '' : '未检测到可用站点引擎'" @click="engineAction('reload', '重载引擎', 'yellow', 'YES')">重载</button>
+        <button class="btn" :disabled="!!pending || !engineAvailable" :title="engineAvailable ? '' : '未检测到可用站点引擎'" @click="engineAction('restart', '重启引擎', 'red', 'APPLY')">重启</button>
+        <button class="btn danger" :disabled="!!pending || !engineAvailable" :title="engineAvailable ? '' : '未检测到可用站点引擎'" @click="engineAction('stop', '停止引擎', 'red', 'APPLY')">停止</button>
         <button class="btn primary" @click="openCreate">创建网站</button>
       </div>
     </div>
@@ -1588,7 +1593,7 @@ onMounted(() => void store.load());
           <span v-if="accessStatus?.users?.length" class="muted">已有用户：{{ accessStatus.users.join('、') }}</span>
         </div>
         <label class="form-field"><span>用户名</span><input v-model="accessUsername" autocomplete="off" placeholder="admin" /></label>
-        <label class="form-field"><span>新密码</span><input v-model="accessPassword" type="password" autocomplete="new-password" placeholder="设置 1-128 位密码" /></label>
+        <label class="form-field"><span>新密码</span><SecretInput v-model="accessPassword" placeholder="设置 1-128 位密码" /></label>
         <p class="help-text">保存会覆盖该站点的 Basic Auth 用户文件；密码不会回显。关闭访问控制会移除引用和密码文件。</p>
         <div class="modal-actions">
           <button v-if="accessStatus?.enabled" class="btn danger" type="button" :disabled="accessSaving" @click="clearAccess">关闭访问控制</button>

@@ -1,0 +1,149 @@
+[
+  {
+    "name": "凭据中心空表单",
+    "route": "/credentials",
+    "open": "新建凭据",
+    "submit": "加密保存",
+    "at": "2026-12-14T12:11:49.232Z",
+    "status": "validated",
+    "inlineForm": true,
+    "modalTitle": null,
+    "submitVisible": true,
+    "submitDisabled": false,
+    "toast": "请填写凭据名称\n×",
+    "modalAfterSubmit": null,
+    "blockedMutations": [],
+    "modalStillOpen": false,
+    "validationText": "",
+    "screenshot": "screenshots/form--.png"
+  },
+  {
+    "name": "新建站点空表单",
+    "route": "/sites",
+    "open": "创建网站",
+    "submit": "创建并检查",
+    "at": "2026-12-14T12:11:54.342Z",
+    "status": "validated",
+    "inlineForm": false,
+    "modalTitle": "新建网站",
+    "submitVisible": true,
+    "submitDisabled": false,
+    "toast": "请填写凭据名称\n× | 证书列表加载失败：Docker 不可用\n× | 请输入合法域名，例如 app.example.com\n×",
+    "modalAfterSubmit": {
+      "title": "新建网站",
+      "text": "新建网站\n×\n反向代理\n转发到 Docker、本机服务或内网地址\n静态网站\n托管 HTML、前端构建产物或静态资源\n运行环境\n绑定 PHP、Node.js、Java、Python 等运行容器\n一键部署\n从应用商店选择应用后生成站点\n主域名\nHTTP 端口\n网站代号\n其他域名（逗号或空格分隔）\n代理地址\n监听 IPv6\n分组\n备注\n启用 HTTPS（创建时绑定证书）\n高级 server 配置 / 模板覆盖（可选）\n\nHTTP 配置会先通过 nginx -t；启用 HTTPS 后自动写入证书路径、TLS 参数和 PROXY protocol 真实 IP。\n\n取消\n创建并检查",
+      "buttons": [
+        {
+          "text": "×",
+          "disabled": false
+        },
+        {
+          "text": "反向代理\n转发到 Docker、本机服务或内网地址",
+          "disabled": false
+        },
+        {
+          "text": "静态网站\n托管 HTML、前端构建产物或静态资源",
+          "disabled": false
+        },
+        {
+          "text": "运行环境\n绑定 PHP、Node.js、Java、Python 等运行容器",
+          "disabled": false
+        },
+        {
+          "text": "一键部署\n从应用商店选择应用后生成站点",
+          "disabled": false
+        },
+        {
+          "text": "取消",
+          "disabled": false
+        },
+        {
+          "text": "创建并检查",
+          "disabled": false
+        }
+      ]
+    },
+    "blockedMutations": [],
+    "modalStillOpen": true,
+    "validationText": "新建网站\n×\n反向代理\n转发到 Docker、本机服务或内网地址\n静态网站\n托管 HTML、前端构建产物或静态资源\n运行环境\n绑定 PHP、Node.js、Java、Python 等运行容器\n一键部署\n从应用商店选择应用后生成站点\n主域名\nHTTP 端口\n网站代号\n其他域名（逗号或空格分隔）\n代理地址\n监听 IPv6\n分组\n备注\n启用 HTTPS（创建时绑定证书）\n高级 server 配置 / 模板覆盖（可选）\n\nHTTP 配置会先通过 nginx -t；启用 HTTPS 后自动写入证书路径、TLS 参数和 PROXY protocol 真实 IP。\n\n取消\n创建并检查",
+    "screenshot": "screenshots/form--.png"
+  },
+  {
+    "name": "SSH 主机空表单",
+    "route": "/terminal",
+    "open": "新增 SSH 主机",
+    "submit": "保存主机",
+    "at": "2026-12-14T12:11:58.069Z",
+    "status": "validated",
+    "inlineForm": false,
+    "modalTitle": "新增 SSH 主机",
+    "submitVisible": true,
+    "submitDisabled": false,
+    "toast": "请填写主机名称\n×",
+    "modalAfterSubmit": {
+      "title": "新增 SSH 主机",
+      "text": "新增 SSH 主机\n×\n主机名称\nSSH 地址\n端口\n用户名\n认证方式\n密码\n私钥\n执行权限\n直接登录（root 或普通用户）\nsudo 提权（普通用户）\nSSH 密码\n\n若远端 SSH 已关闭密码登录，保存后可点“测试连接”查看服务端允许的认证方式；飞牛 NAS 默认可能仅允许公钥。\n\n保存后凭据使用 AES-256-GCM 加密；首次连接时仍需核对并确认远端主机指纹。\n\n取消\n保存主机",
+      "buttons": [
+        {
+          "text": "×",
+          "disabled": false
+        },
+        {
+          "text": "显示密钥",
+          "disabled": false
+        },
+        {
+          "text": "取消",
+          "disabled": false
+        },
+        {
+          "text": "保存主机",
+          "disabled": false
+        }
+      ]
+    },
+    "blockedMutations": [],
+    "modalStillOpen": true,
+    "validationText": "新增 SSH 主机\n×\n主机名称\nSSH 地址\n端口\n用户名\n认证方式\n密码\n私钥\n执行权限\n直接登录（root 或普通用户）\nsudo 提权（普通用户）\nSSH 密码\n\n若远端 SSH 已关闭密码登录，保存后可点“测试连接”查看服务端允许的认证方式；飞牛 NAS 默认可能仅允许公钥。\n\n保存后凭据使用 AES-256-GCM 加密；首次连接时仍需核对并确认远端主机指纹。\n\n取消\n保存主机",
+    "screenshot": "screenshots/form-SSH-.png"
+  },
+  {
+    "name": "DNS 账户空表单",
+    "route": "/certs",
+    "open": "DNS 账户",
+    "submit": "创建账户",
+    "at": "2026-12-14T12:12:01.546Z",
+    "status": "validated",
+    "inlineForm": false,
+    "modalTitle": "DNS 账户",
+    "submitVisible": true,
+    "submitDisabled": false,
+    "toast": "请填写主机名称\n× | 名称和 DNS 区域不能为空\n×",
+    "modalAfterSubmit": {
+      "title": "DNS 账户",
+      "text": "DNS 账户\n×\n\n还没有 DNS 账户；ACME DNS-01 签发需要阿里云 RAM AccessKey。\n\n账户名称\nDNS 区域\nAccessKey ID\nAccessKey Secret\n启用该账户\n\n密钥使用 fnbox 本地密封存储；编辑账户时需要重新填写 Secret。\n\n关闭\n创建账户",
+      "buttons": [
+        {
+          "text": "×",
+          "disabled": false
+        },
+        {
+          "text": "显示密钥",
+          "disabled": false
+        },
+        {
+          "text": "关闭",
+          "disabled": false
+        },
+        {
+          "text": "创建账户",
+          "disabled": false
+        }
+      ]
+    },
+    "blockedMutations": [],
+    "modalStillOpen": true,
+    "validationText": "DNS 账户\n×\n\n还没有 DNS 账户；ACME DNS-01 签发需要阿里云 RAM AccessKey。\n\n账户名称\nDNS 区域\nAccessKey ID\nAccessKey Secret\n启用该账户\n\n密钥使用 fnbox 本地密封存储；编辑账户时需要重新填写 Secret。\n\n关闭\n创建账户",
+    "screenshot": "screenshots/form-DNS-.png"
+  }
+]

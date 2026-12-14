@@ -1,0 +1,25 @@
+time=2026-12-14T20:34:38+08:00
+HOST=xinz-fnos
+NODE_OFFICIAL=v22.23.5
+NODE_PATH=v22.22.2
+HEALTH={"ok":true,"version":"1.6.3","uptime":1163.394283302}
+PROCESS= PID USER ELAPSED CMD 2097597 fnbox 19:23 /usr/bin/node /vol1/@appcenter/fnbox/server/dist/index.js
+MEMORY
+               total        used        free      shared  buff/cache   available
+Mem:           7.7Gi       2.9Gi       2.7Gi        37Mi       2.3Gi       4.7Gi
+DISK
+/dev/mapper/trim_232ced72_d7ee_4f6c_9ec0_9fb6f84b7404-0  3.7T  382G  3.3T  11% /vol1
+APP_LOG_ERRORS
+LIFECYCLE
+2026-12-14T16:45:51+08:00 start pid=1995889 mode=gateway root=/vol1/@appcenter/fnbox
+2026-12-14T16:50:55+08:00 stop pid=1995889
+2026-12-14T16:50:58+08:00 start pid=1998344 mode=gateway root=/vol1/@appcenter/fnbox
+2026-12-14T17:07:49+08:00 stop pid=1998344
+2026-12-14T17:07:52+08:00 start pid=2005373 mode=gateway root=/vol1/@appcenter/fnbox
+2026-12-14T17:17:28+08:00 stop pid=2005373
+2026-12-14T17:17:30+08:00 start pid=2010448 mode=gateway root=/vol1/@appcenter/fnbox
+2026-12-14T18:09:44+08:00 stop pid=2010448
+2026-12-14T18:09:45+08:00 start pid=2047652 mode=gateway root=/vol1/@appcenter/fnbox socket=/vol1/@appcenter/fnbox/app.sock node=/var/apps/nodejs_v22/target/bin/node
+2026-12-14T18:09:46+08:00 ready pid=2047652 socket=/vol1/@appcenter/fnbox/app.sock
+2026-12-14T20:15:09+08:00 stop pid=2047652
+2026-12-14T20:15:15+08:00 start pid=2097597 mode=gateway root=/vol1/@appcenter/fnbox

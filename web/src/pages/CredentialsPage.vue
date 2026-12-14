@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import {
   deleteCredential,
   listCredentials,
@@ -10,9 +10,13 @@ import {
   type CredentialInput,
   type CredentialKind,
 } from '../api/credentials';
+import { useSessionStore } from '../stores/session';
 import { useUiStore } from '../stores/ui';
 
 const ui = useUiStore();
+const session = useSessionStore();
+const isAdmin = computed(() => session.principal?.isAdmin === true);
+const loaded = ref(false);
 const items = ref<Credential[]>([]);
 const loading = ref(false);
 const saving = ref(false);
@@ -148,7 +152,12 @@ async function migrateAi(): Promise<void> {
   }
 }
 
-onMounted(load);
+watch(() => session.principal?.isAdmin, (isAdminValue) => {
+  if (isAdminValue === true && !loaded.value) {
+    loaded.value = true;
+    void load();
+  }
+}, { immediate: true });
 onBeforeUnmount(hideReveal);
 </script>
 
@@ -160,7 +169,7 @@ onBeforeUnmount(hideReveal);
         <h1>统一加密存储、掩码展示与限时查看</h1>
         <p>AI 主备 Key、SSH、媒体、Webhook 与渠道凭据均使用 AES-256-GCM 密文保存；列表不返回明文，单条查看需管理员权限、CSRF 并写入审计。</p>
       </div>
-      <div class="button-row">
+      <div v-if="isAdmin" class="button-row">
         <button class="btn" type="button" :disabled="migrating" @click="migrateAi">
           {{ migrating ? '迁移中…' : '迁移旧 AI Key' }}
         </button>
@@ -168,7 +177,18 @@ onBeforeUnmount(hideReveal);
       </div>
     </section>
 
-    <section class="card">
+    <section v-if="!session.booted" class="card">
+      <div class="card-head"><h2>正在加载会话权限…</h2></div>
+    </section>
+
+    <section v-else-if="!isAdmin" class="card">
+      <div class="card-head">
+        <h2>仅管理员可访问凭据中心</h2>
+      </div>
+      <p class="help-text">当前会话没有管理员权限，无法查看、创建、编辑或解密凭据。后端接口也会拒绝非管理员请求。</p>
+    </section>
+
+    <section v-if="isAdmin" class="card">
       <div class="card-head">
         <h2>{{ editingId ? '编辑凭据' : '新建凭据' }}</h2>
         <span class="muted">编辑时留空凭据值表示不轮换</span>
@@ -190,7 +210,7 @@ onBeforeUnmount(hideReveal);
         </label>
         <label class="field wide">
           <span>{{ editingId ? '新凭据值（留空不修改）' : '凭据值' }}</span>
-          <input v-model="form.secret" class="input mono" type="password" autocomplete="new-password" maxlength="500" placeholder="密钥、密码、Token 或私钥内容" />
+          <SecretInput v-model="form.secret" mono :maxlength="500" placeholder="密钥、密码、Token 或私钥内容" />
         </label>
       </div>
       <div class="button-row">
@@ -199,7 +219,7 @@ onBeforeUnmount(hideReveal);
       </div>
     </section>
 
-    <section v-if="revealedId" class="card reveal-card">
+    <section v-if="isAdmin && revealedId" class="card reveal-card">
       <div class="card-head">
         <h2>临时明文</h2>
         <span class="state-pill warn">30 秒限时 · {{ remaining }} 秒后自动隐藏</span>
@@ -208,7 +228,7 @@ onBeforeUnmount(hideReveal);
       <p class="help-text">明文仅保留在当前页面内存中；刷新、关闭页面或倒计时结束后立即清除。请不要截图或转发。</p>
     </section>
 
-    <section class="card">
+    <section v-if="isAdmin" class="card">
       <div class="card-head">
         <h2>凭据列表</h2>
         <span class="muted">{{ loading ? '加载中…' : `${items.length} 条` }}</span>

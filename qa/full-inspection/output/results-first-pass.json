@@ -1,0 +1,6224 @@
+{
+  "meta": {
+    "startedAt": "2026-12-14T11:01:20.500Z",
+    "base": "http://127.0.0.1:8621/app/fnbox/",
+    "routes": 50,
+    "completedRoutes": 50
+  },
+  "routes": [
+    {
+      "path": "/dashboard",
+      "title": "fnbox",
+      "group": "总览",
+      "source": "router",
+      "index": 0,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//dashboard",
+      "status": "ok",
+      "textLength": 767,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-00--dashboard.png",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/alerts",
+      "title": "fnbox",
+      "group": "总览",
+      "source": "router",
+      "index": 1,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//alerts",
+      "status": "ok",
+      "textLength": 767,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-01--alerts.png",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/guide",
+      "title": "fnbox",
+      "group": "总览",
+      "source": "router",
+      "index": 2,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//guide",
+      "status": "ok",
+      "textLength": 767,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-02--guide.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/docker",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "router",
+      "index": 3,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//docker",
+      "status": "ok",
+      "textLength": 767,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-03--docker.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/databases",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "router",
+      "index": 4,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//databases",
+      "status": "ok",
+      "textLength": 767,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-04--databases.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/sites",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "router",
+      "index": 5,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//sites",
+      "status": "ok",
+      "textLength": 767,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-05--sites.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/certs",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "router",
+      "index": 6,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//certs",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-06--certs.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/files",
+      "title": "fnbox",
+      "group": "媒体与文件",
+      "source": "router",
+      "index": 7,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//files",
+      "status": "ok",
+      "textLength": 767,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-07--files.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/medialib",
+      "title": "fnbox",
+      "group": "媒体与文件",
+      "source": "router",
+      "index": 8,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//medialib",
+      "status": "ok",
+      "textLength": 767,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-08--medialib.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/tasks",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "router",
+      "index": 9,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//tasks",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-09--tasks.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/backups",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "router",
+      "index": 10,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//backups",
+      "status": "ok",
+      "textLength": 770,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-10--backups.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/monitor",
+      "title": "fnbox",
+      "group": "基础设施",
+      "source": "router",
+      "index": 11,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//monitor",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-11--monitor.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/logs",
+      "title": "fnbox",
+      "group": "基础设施",
+      "source": "router",
+      "index": 12,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//logs",
+      "status": "ok",
+      "textLength": 770,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-12--logs.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/audit",
+      "title": "fnbox",
+      "group": "安全",
+      "source": "router",
+      "index": 13,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//audit",
+      "status": "ok",
+      "textLength": 770,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-13--audit.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/network",
+      "title": "fnbox",
+      "group": "基础设施",
+      "source": "router",
+      "index": 14,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//network",
+      "status": "ok",
+      "textLength": 770,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-14--network.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/storage",
+      "title": "fnbox",
+      "group": "基础设施",
+      "source": "router",
+      "index": 15,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//storage",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-15--storage.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/hardware",
+      "title": "fnbox",
+      "group": "系统与设置",
+      "source": "router",
+      "index": 16,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//hardware",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-16--hardware.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/guard",
+      "title": "fnbox",
+      "group": "安全",
+      "source": "router",
+      "index": 17,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//guard",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-17--guard.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/firewall",
+      "title": "fnbox",
+      "group": "安全",
+      "source": "router",
+      "index": 18,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//firewall",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-18--firewall.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/map",
+      "title": "fnbox",
+      "group": "基础设施",
+      "source": "router",
+      "index": 19,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//map",
+      "status": "ok",
+      "textLength": 770,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-19--map.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/security",
+      "title": "fnbox",
+      "group": "",
+      "source": "router",
+      "index": 20,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//security",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-20--security.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/apps",
+      "title": "fnbox",
+      "group": "",
+      "source": "router",
+      "index": 21,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//apps",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-21--apps.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/appstore",
+      "title": "fnbox",
+      "group": "应用",
+      "source": "router",
+      "index": 22,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//appstore",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-22--appstore.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/automate",
+      "title": "fnbox",
+      "group": "AI",
+      "source": "router",
+      "index": 23,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//automate",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-23--automate.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/terminal",
+      "title": "fnbox",
+      "group": "系统与设置",
+      "source": "router",
+      "index": 24,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//terminal",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-24--terminal.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/settings",
+      "title": "fnbox",
+      "group": "系统与设置",
+      "source": "router",
+      "index": 25,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//settings",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-25--settings.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/credentials",
+      "title": "fnbox",
+      "group": "系统与设置",
+      "source": "router",
+      "index": 26,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//credentials",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-26--credentials.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/assistant",
+      "title": "fnbox",
+      "group": "AI",
+      "source": "router",
+      "index": 27,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//assistant",
+      "status": "ok",
+      "textLength": 770,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-27--assistant.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/insight",
+      "title": "fnbox",
+      "group": "AI",
+      "source": "router",
+      "index": 28,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//insight",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-28--insight.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/reports",
+      "title": "fnbox",
+      "group": "AI",
+      "source": "router",
+      "index": 29,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//reports",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-29--reports.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/governance",
+      "title": "fnbox",
+      "group": "AI",
+      "source": "router",
+      "index": 30,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//governance",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-30--governance.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/openapi",
+      "title": "fnbox",
+      "group": "应用",
+      "source": "router",
+      "index": 31,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//openapi",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-31--openapi.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/native",
+      "title": "fnbox",
+      "group": "应用",
+      "source": "router",
+      "index": 32,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//native",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-32--native.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/media",
+      "title": "fnbox",
+      "group": "媒体与文件",
+      "source": "router",
+      "index": 33,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//media",
+      "status": "ok",
+      "textLength": 771,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-33--media.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/shares",
+      "title": "fnbox",
+      "group": "基础设施",
+      "source": "router",
+      "index": 34,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//shares",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-34--shares.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/users",
+      "title": "fnbox",
+      "group": "安全",
+      "source": "router",
+      "index": 35,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//users",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-35--users.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/access",
+      "title": "fnbox",
+      "group": "安全",
+      "source": "router",
+      "index": 36,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//access",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-36--access.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/sites?tab=sites",
+      "title": "fnbox",
+      "group": "服务管理",
+      "source": "deep-link",
+      "index": 37,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//sites?tab=sites",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-37--sites-tab-sites.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/sites?tab=certs",
+      "title": "fnbox",
+      "group": "服务管理",
+      "source": "deep-link",
+      "index": 38,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//sites?tab=certs",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-38--sites-tab-certs.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/sites?tab=dns",
+      "title": "fnbox",
+      "group": "服务管理",
+      "source": "deep-link",
+      "index": 39,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//sites?tab=dns",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-39--sites-tab-dns.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/sites?tab=templates",
+      "title": "fnbox",
+      "group": "服务管理",
+      "source": "deep-link",
+      "index": 40,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//sites?tab=templates",
+      "status": "ok",
+      "textLength": 768,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-40--sites-tab-templates.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/sites?tab=runtimes",
+      "title": "fnbox",
+      "group": "服务管理",
+      "source": "deep-link",
+      "index": 41,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//sites?tab=runtimes",
+      "status": "ok",
+      "textLength": 769,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-41--sites-tab-runtimes.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/sites?tab=logs",
+      "title": "fnbox",
+      "group": "服务管理",
+      "source": "deep-link",
+      "index": 42,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//sites?tab=logs",
+      "status": "ok",
+      "textLength": 769,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-42--sites-tab-logs.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/docker?tab=overview",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "deep-link",
+      "index": 43,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//docker?tab=overview",
+      "status": "ok",
+      "textLength": 769,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-43--docker-tab-overview.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/docker?tab=containers",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "deep-link",
+      "index": 44,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//docker?tab=containers",
+      "status": "ok",
+      "textLength": 769,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-44--docker-tab-containers.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/docker?tab=compose",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "deep-link",
+      "index": 45,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//docker?tab=compose",
+      "status": "ok",
+      "textLength": 769,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-45--docker-tab-compose.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/docker?tab=images",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "deep-link",
+      "index": 46,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//docker?tab=images",
+      "status": "ok",
+      "textLength": 769,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-46--docker-tab-images.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/docker?tab=registry",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "deep-link",
+      "index": 47,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//docker?tab=registry",
+      "status": "ok",
+      "textLength": 769,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-47--docker-tab-registry.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/docker?tab=networks",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "deep-link",
+      "index": 48,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//docker?tab=networks",
+      "status": "ok",
+      "textLength": 769,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-48--docker-tab-networks.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    },
+    {
+      "path": "/docker?tab=volumes",
+      "title": "fnbox",
+      "group": "运行",
+      "source": "deep-link",
+      "index": 49,
+      "url": "http://127.0.0.1:8621/app/fnbox/#//docker?tab=volumes",
+      "status": "ok",
+      "textLength": 769,
+      "elements": 4,
+      "visibleElements": 4,
+      "screenshot": "screenshots/route-49--docker-tab-volumes.png",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false
+    }
+  ],
+  "interactions": [
+    {
+      "route": "/dashboard",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:01:31.212Z"
+    },
+    {
+      "route": "/alerts",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:01:33.359Z"
+    },
+    {
+      "route": "/guide",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:01:35.292Z"
+    },
+    {
+      "route": "/guide",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:01:36.651Z"
+    },
+    {
+      "route": "/docker",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:01:39.079Z"
+    },
+    {
+      "route": "/docker",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:01:40.458Z"
+    },
+    {
+      "route": "/databases",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:01:42.884Z"
+    },
+    {
+      "route": "/databases",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:01:44.423Z"
+    },
+    {
+      "route": "/sites",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:01:46.745Z"
+    },
+    {
+      "route": "/sites",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:01:48.069Z"
+    },
+    {
+      "route": "/certs",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:01:50.488Z"
+    },
+    {
+      "route": "/certs",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:01:51.805Z"
+    },
+    {
+      "route": "/files",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:01:54.080Z"
+    },
+    {
+      "route": "/files",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:01:55.517Z"
+    },
+    {
+      "route": "/medialib",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:01:57.815Z"
+    },
+    {
+      "route": "/medialib",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:01:59.159Z"
+    },
+    {
+      "route": "/tasks",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:01.521Z"
+    },
+    {
+      "route": "/tasks",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:02.832Z"
+    },
+    {
+      "route": "/backups",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:05.246Z"
+    },
+    {
+      "route": "/backups",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:06.629Z"
+    },
+    {
+      "route": "/monitor",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:08.898Z"
+    },
+    {
+      "route": "/monitor",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:10.217Z"
+    },
+    {
+      "route": "/logs",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:12.519Z"
+    },
+    {
+      "route": "/logs",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:13.849Z"
+    },
+    {
+      "route": "/audit",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:16.198Z"
+    },
+    {
+      "route": "/audit",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:17.516Z"
+    },
+    {
+      "route": "/network",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:19.794Z"
+    },
+    {
+      "route": "/network",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:21.272Z"
+    },
+    {
+      "route": "/storage",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:23.677Z"
+    },
+    {
+      "route": "/storage",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:25.038Z"
+    },
+    {
+      "route": "/hardware",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:27.355Z"
+    },
+    {
+      "route": "/hardware",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:28.835Z"
+    },
+    {
+      "route": "/guard",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:31.252Z"
+    },
+    {
+      "route": "/guard",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:32.828Z"
+    },
+    {
+      "route": "/firewall",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:35.305Z"
+    },
+    {
+      "route": "/firewall",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:36.665Z"
+    },
+    {
+      "route": "/map",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:38.952Z"
+    },
+    {
+      "route": "/map",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:40.324Z"
+    },
+    {
+      "route": "/security",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:42.641Z"
+    },
+    {
+      "route": "/security",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:43.972Z"
+    },
+    {
+      "route": "/apps",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:46.312Z"
+    },
+    {
+      "route": "/apps",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:47.814Z"
+    },
+    {
+      "route": "/appstore",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:50.112Z"
+    },
+    {
+      "route": "/appstore",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:51.480Z"
+    },
+    {
+      "route": "/automate",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:53.842Z"
+    },
+    {
+      "route": "/automate",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:55.234Z"
+    },
+    {
+      "route": "/terminal",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:02:57.498Z"
+    },
+    {
+      "route": "/terminal",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:02:59.031Z"
+    },
+    {
+      "route": "/settings",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:01.375Z"
+    },
+    {
+      "route": "/settings",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:02.777Z"
+    },
+    {
+      "route": "/credentials",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:05.192Z"
+    },
+    {
+      "route": "/credentials",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:06.572Z"
+    },
+    {
+      "route": "/assistant",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:08.917Z"
+    },
+    {
+      "route": "/assistant",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:10.396Z"
+    },
+    {
+      "route": "/insight",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:12.725Z"
+    },
+    {
+      "route": "/insight",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:14.175Z"
+    },
+    {
+      "route": "/reports",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:16.485Z"
+    },
+    {
+      "route": "/reports",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:17.930Z"
+    },
+    {
+      "route": "/governance",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:20.301Z"
+    },
+    {
+      "route": "/governance",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:21.680Z"
+    },
+    {
+      "route": "/openapi",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:24.025Z"
+    },
+    {
+      "route": "/openapi",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:25.572Z"
+    },
+    {
+      "route": "/native",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:27.855Z"
+    },
+    {
+      "route": "/native",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:29.235Z"
+    },
+    {
+      "route": "/media",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:31.559Z"
+    },
+    {
+      "route": "/media",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:32.907Z"
+    },
+    {
+      "route": "/shares",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:35.308Z"
+    },
+    {
+      "route": "/shares",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:36.639Z"
+    },
+    {
+      "route": "/users",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:38.942Z"
+    },
+    {
+      "route": "/users",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:40.284Z"
+    },
+    {
+      "route": "/access",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:42.579Z"
+    },
+    {
+      "route": "/access",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:43.923Z"
+    },
+    {
+      "route": "/sites?tab=sites",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:46.205Z"
+    },
+    {
+      "route": "/sites?tab=sites",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:47.633Z"
+    },
+    {
+      "route": "/sites?tab=certs",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:49.922Z"
+    },
+    {
+      "route": "/sites?tab=certs",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:51.421Z"
+    },
+    {
+      "route": "/sites?tab=dns",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:53.722Z"
+    },
+    {
+      "route": "/sites?tab=dns",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:55.100Z"
+    },
+    {
+      "route": "/sites?tab=templates",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:03:57.388Z"
+    },
+    {
+      "route": "/sites?tab=templates",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:03:58.731Z"
+    },
+    {
+      "route": "/sites?tab=runtimes",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:04:01.095Z"
+    },
+    {
+      "route": "/sites?tab=runtimes",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:04:02.519Z"
+    },
+    {
+      "route": "/sites?tab=logs",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:04:04.991Z"
+    },
+    {
+      "route": "/sites?tab=logs",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:04:06.342Z"
+    },
+    {
+      "route": "/docker?tab=overview",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:04:08.613Z"
+    },
+    {
+      "route": "/docker?tab=overview",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:04:09.946Z"
+    },
+    {
+      "route": "/docker?tab=containers",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:04:12.206Z"
+    },
+    {
+      "route": "/docker?tab=containers",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:04:13.757Z"
+    },
+    {
+      "route": "/docker?tab=compose",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:04:16.007Z"
+    },
+    {
+      "route": "/docker?tab=compose",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:04:17.357Z"
+    },
+    {
+      "route": "/docker?tab=images",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:04:19.820Z"
+    },
+    {
+      "route": "/docker?tab=images",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:04:21.175Z"
+    },
+    {
+      "route": "/docker?tab=registry",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:04:23.573Z"
+    },
+    {
+      "route": "/docker?tab=registry",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:04:24.988Z"
+    },
+    {
+      "route": "/docker?tab=networks",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:04:27.315Z"
+    },
+    {
+      "route": "/docker?tab=networks",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:04:28.670Z"
+    },
+    {
+      "route": "/docker?tab=volumes",
+      "element": "查看告警 活动告警、规则与渠道 null",
+      "clicked": true,
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "modal": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/alerts",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/alerts/rules",
+          "status": 200
+        }
+      ],
+      "at": "2026-12-14T11:04:31.056Z"
+    },
+    {
+      "route": "/docker?tab=volumes",
+      "element": "文件容量 浏览应用数据与回收站",
+      "highRiskProbe": true,
+      "clicked": true,
+      "modal": null,
+      "modalText": null,
+      "toast": "",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=app",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503
+        }
+      ],
+      "at": "2026-12-14T11:04:32.433Z"
+    }
+  ],
+  "copies": [],
+  "secrets": [],
+  "permissions": [],
+  "mobile": [],
+  "shell": [],
+  "consoleErrors": [
+    {
+      "at": "2026-12-14T11:01:36.188Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:01:39.927Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:01:43.893Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:01:47.546Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:01:51.277Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:01:54.947Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:01:58.619Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:02.304Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:06.092Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:09.757Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:13.318Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:16.979Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:20.728Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:24.512Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:28.360Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:32.285Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:36.139Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:39.854Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:43.439Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:47.278Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:50.953Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:54.694Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:02:58.492Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:02.231Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:06.047Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:09.852Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:13.673Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:17.390Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:21.154Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:25.045Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:28.683Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:32.387Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:36.101Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:39.871Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:43.389Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:47.105Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:50.881Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:54.556Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:03:58.186Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:04:01.974Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:04:05.806Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:04:09.409Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:04:13.219Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:04:16.817Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:04:20.638Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:04:24.445Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:04:28.147Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "at": "2026-12-14T11:04:31.909Z",
+      "tag": "admin",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    }
+  ],
+  "pageErrors": [],
+  "apiRequests": [
+    {
+      "at": "2026-12-14T11:01:25.416Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/notifications?limit=50",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:25.433Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/session",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:25.777Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/nav",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:25.842Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:31.113Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:31.116Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:31.471Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:33.181Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:33.184Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:33.694Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:35.112Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:35.113Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:35.509Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:36.149Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:36.153Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:01:37.805Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:38.908Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:38.908Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:39.292Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:39.891Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:39.892Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:01:41.602Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:42.699Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:42.705Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:43.106Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:43.862Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:43.862Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:01:45.293Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:46.573Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:46.577Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:46.953Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:47.512Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:47.515Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:01:48.916Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:50.309Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:50.311Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:50.706Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:51.242Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:51.244Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:01:52.659Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:53.906Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:53.911Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:54.289Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:54.913Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:54.914Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:01:56.357Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:57.639Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:57.648Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:58.035Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:58.592Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:01:58.597Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:00.088Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:01.349Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:01.349Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:01.735Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:02.262Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:02.266Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:04.026Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:05.064Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:05.067Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:05.474Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:06.064Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:06.066Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:07.658Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:08.721Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:08.726Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:09.118Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:09.658Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:09.660Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:11.249Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:12.341Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:12.342Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:12.736Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:13.289Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:13.292Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:14.936Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:16.025Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:16.027Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:16.418Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:16.954Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:16.957Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:18.353Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:19.628Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:19.629Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:20.002Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:20.701Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:20.701Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:22.118Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:23.515Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:23.515Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:23.885Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:24.474Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:24.475Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:25.875Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:27.188Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:27.189Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:27.569Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:28.279Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:28.279Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:29.669Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:31.070Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:31.070Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:31.468Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:32.261Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:32.265Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:33.954Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:35.141Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:35.141Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:35.517Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:36.108Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:36.108Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:37.508Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:38.774Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:38.779Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:39.168Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:39.759Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:39.762Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:41.364Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:42.471Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:42.472Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:42.849Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:43.414Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:43.415Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:44.877Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:46.140Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:46.141Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:46.534Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:47.255Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:47.257Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:48.852Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:49.941Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:49.942Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:50.325Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:50.921Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:50.923Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:52.596Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:53.670Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:53.671Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:54.053Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:54.665Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:54.666Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:02:56.054Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:57.321Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:57.323Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:57.717Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:58.471Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:02:58.471Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:00.136Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:01.203Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:01.204Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:01.585Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:02.205Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:02.209Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:03.962Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:05.023Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:05.028Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:05.400Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:06.013Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:06.014Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:07.644Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:08.741Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:08.742Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:09.120Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:09.822Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:09.824Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:11.437Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:12.540Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:12.544Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:12.938Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:13.610Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:13.614Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:15.019Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:16.306Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:16.309Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:16.704Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:17.361Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:17.364Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:18.974Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:20.129Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:20.130Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:20.514Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:21.121Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:21.121Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:22.732Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:23.845Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:23.845Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:24.233Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:25.013Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:25.017Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:26.771Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:27.676Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:27.677Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:28.065Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:28.653Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:28.656Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:30.131Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:31.387Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:31.387Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:31.768Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:32.367Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:32.368Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:33.736Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:35.125Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:35.127Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:35.516Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:36.069Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:36.070Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:37.664Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:38.777Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:38.777Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:39.153Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:39.738Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:39.739Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:41.319Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:42.404Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:42.405Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:42.798Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:43.362Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:43.364Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:44.987Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:46.036Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:46.039Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:46.419Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:47.075Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:47.076Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:48.642Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:49.753Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:49.755Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:50.132Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:50.857Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:50.860Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:52.303Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:53.550Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:53.554Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:53.930Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:54.527Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:54.528Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:56.148Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:57.208Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:57.209Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:57.599Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:58.156Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:03:58.157Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:03:59.864Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:00.921Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:00.922Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:01.314Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:01.953Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:01.955Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:04:03.469Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:04.823Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:04.823Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:05.200Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:05.772Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:05.774Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:04:07.417Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:08.453Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:08.454Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:08.830Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:09.385Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:09.386Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:04:10.986Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:12.034Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:12.036Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:12.421Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:13.187Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:13.190Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:04:14.573Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:15.841Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:15.846Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:16.217Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:16.784Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:16.784Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:04:18.381Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:19.627Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:19.628Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:20.032Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:20.605Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:20.607Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:04:21.995Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:23.386Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:23.386Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:23.782Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:24.418Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:24.421Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:04:25.818Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:27.140Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:27.140Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:27.530Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:28.105Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:28.106Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    },
+    {
+      "at": "2026-12-14T11:04:29.533Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:30.884Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:30.888Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/alerts/rules",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:31.265Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/pages/dashboard",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:31.868Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=app",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "at": "2026-12-14T11:04:31.869Z",
+      "tag": "admin",
+      "method": "GET",
+      "url": "api/v1/files?scope=granted",
+      "postData": "",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+    }
+  ],
+  "blockedMutations": [],
+  "passwordInputs": []
+}

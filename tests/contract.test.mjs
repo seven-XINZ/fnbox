@@ -243,6 +243,8 @@ test('凭据中心：加密存储、管理员限时查看、审计与前端入�
   for (const token of ['凭据中心', 'AES-256-GCM', 'revealCredential', 'migrateAiCredentials', '30 秒']) {
     assert.ok(page.includes(token), `凭据页面缺少 ${token}`);
   }
+  assert.ok(page.includes('useSessionStore') && page.includes('isAdmin'), '凭据页面必须按管理员权限收敛 UI');
+  assert.ok(page.includes('<SecretInput'), '凭据表单必须使用统一密钥输入组件');
   const api = fs.readFileSync('web/src/api/credentials.ts', 'utf8');
   for (const fn of ['listCredentials', 'saveCredential', 'deleteCredential', 'revealCredential', 'migrateAiCredentials']) {
     assert.ok(api.includes(fn), `前端 API 缺少 ${fn}`);
@@ -253,6 +255,32 @@ test('凭据中心：加密存储、管理员限时查看、审计与前端入�
   assert.ok(navigation.includes("'credentials'"));
   const settingsPage = fs.readFileSync('web/src/pages/SettingsPage.vue', 'utf8');
   assert.ok(settingsPage.includes("to=\"/credentials\""));
+});
+
+test('敏感配置表单统一使用 SecretInput 明文切换组件', () => {
+  const component = fs.readFileSync('web/src/components/SecretInput.vue', 'utf8');
+  assert.ok(component.includes("'password'") && component.includes('eye-btn'), 'SecretInput 必须默认掩码并提供眼睛按钮');
+  assert.ok(component.includes('visible = !visible'), 'SecretInput 必须支持本地明文切换');
+
+  const pages = [
+    'web/src/pages/CredentialsPage.vue',
+    'web/src/pages/TerminalPage.vue',
+    'web/src/pages/CertsPage.vue',
+    'web/src/pages/SitesPage.vue',
+    'web/src/pages/sites/SiteSettingsPanel.vue',
+    'web/src/pages/sites/SiteDnsTab.vue',
+    'web/src/pages/backups/ResticBackupPanel.vue',
+    'web/src/pages/AppStorePage.vue',
+  ];
+  for (const file of pages) {
+    const source = fs.readFileSync(file, 'utf8');
+    assert.ok(!/type=["']password["']/.test(source), `${file} 不应再使用裸 password 输入框`);
+    assert.ok(source.includes('<SecretInput'), `${file} 必须使用 SecretInput`);
+  }
+
+  const sitesPage = fs.readFileSync('web/src/pages/SitesPage.vue', 'utf8');
+  assert.ok(sitesPage.includes('engineAvailable'), '站点引擎操作必须具备能力状态门禁');
+  assert.ok(sitesPage.includes(':disabled="!!pending || !engineAvailable"'), '引擎不可用时必须禁用高危操作按钮');
 });
 
 test('AI 只读工具闭环：注册表、模型工具循环、SSE 时间线与会话留痕', () => {

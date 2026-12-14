@@ -1,0 +1,20 @@
+[
+  {
+    "i": 0,
+    "tag": "button",
+    "text": "前往授权",
+    "visible": true,
+    "x": 289,
+    "y": 386,
+    "width": 1110,
+    "height": 60,
+    "disabled": false,
+    "type": "button",
+    "href": "",
+    "name": "",
+    "placeholder": "",
+    "value": "",
+    "passwordEye": "",
+    "classes": "action-card"
+  }
+]
