@@ -38,6 +38,7 @@ import {
 import { AI_TOOLS } from './ai/tools.js';
 import { listAiToolDefinitions, executeAiToolCall, type AiToolContext } from './ai/tool-registry.js';
 import { generateAiPlanDrafts } from './ai/plan-draft.js';
+import { buildPlanRollbackDraft } from './ai/rollback-draft.js';
 import { startAuthorization, finishAuthorization, status as t5Status, revoke as t5Revoke, systemInfo as t5SystemInfo } from './adapters/t5.js';
 import { status as nativeStatus, readDomain, listActions, execute as nativeExecute, DOMAINS as NATIVE_DOMAINS } from './adapters/native.js';
 import { appStoreData, appDetail, appAction, addSource, removeSource, readSources, uploadedDir, installGithub } from './domain/appstore.js';
@@ -831,6 +832,14 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     requireAdmin(p);
     const id = decodeURIComponent(pathname.split('/')[4] ?? '');
     ok(res, await verifyAppliedPlan(id));
+    return;
+  }
+  if (/^\/api\/v1\/plans\/[^/]+\/rollback-draft$/.test(pathname) && method === 'POST') {
+    verifyCsrf(req, p); requireAdmin(p);
+    const id = decodeURIComponent(pathname.split('/')[4] ?? '');
+    const draft = buildPlanRollbackDraft(id);
+    audit(p.username, 'ai.rollback-draft', id, { kind: draft.kind, target: draft.target });
+    ok(res, { generator: 'rule-engine', generatedAt: new Date().toISOString(), planId: id, draft });
     return;
   }
   const pm = pathname.match(/^\/api\/v1\/plans\/([^/]+)(?:\/(apply))?$/);

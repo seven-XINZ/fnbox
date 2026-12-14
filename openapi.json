@@ -12345,6 +12345,18 @@
         }
       }
     },
+    "/api/v1/plans/{id}/rollback-draft": {
+      "post": {
+        "operationId": "plans.rollbackDraft",
+        "summary": "生成已执行计划的回滚草案",
+        "tags": ["plans"],
+        "security": [{ "gateway": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "data": { "type": "object" } } } } } }
+        }
+      }
+    },
     "/api/v1/ai/tools": {
       "get": {
         "operationId": "ai.tools",

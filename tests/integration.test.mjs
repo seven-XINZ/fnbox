@@ -216,6 +216,26 @@ test('AI 计划执行后只读核验备份结果', async () => {
   }, csrf);
   const pendingVerify = await req(`/api/v1/plans/${pending.j.data.id}/verify`);
   assert.equal(pendingVerify.r.status, 412);
+
+  const pendingRollback = await req(`/api/v1/plans/${pending.j.data.id}/rollback-draft`, { method: 'POST' }, csrf);
+  assert.equal(pendingRollback.r.status, 412);
+
+  const guardPlan = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'guard.add', target: '198.51.100.77', params: { type: 'IP', reason: 'AI 回滚集成测试' } }),
+  }, csrf);
+  assert.equal(guardPlan.j.ok, true, JSON.stringify(guardPlan.j));
+  const guardApplied = await req(`/api/v1/plans/${guardPlan.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: guardPlan.j.data.resourceVersion, confirm: 'YES' }),
+  }, csrf);
+  assert.equal(guardApplied.j.data.state, 'applied', JSON.stringify(guardApplied.j));
+
+  const rollback = await req(`/api/v1/plans/${guardPlan.j.data.id}/rollback-draft`, { method: 'POST' }, csrf);
+  assert.equal(rollback.r.status, 200, JSON.stringify(rollback.j));
+  assert.equal(rollback.j.data.draft.kind, 'guard.remove');
+  assert.equal(rollback.j.data.draft.target, '198.51.100.77');
+  assert.equal(rollback.j.data.draft.params.type, 'IP');
 });
 test('通知中心 REST 与 WebSocket 实时推送', async () => {
   const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;

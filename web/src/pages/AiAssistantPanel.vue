@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api/client';
-import { verifyAppliedPlan, type PlanVerification } from '../api/ai';
+import { verifyAppliedPlan, createPlanRollbackDraft, type PlanVerification } from '../api/ai';
 import { useSessionStore } from '../stores/session';
 import { useUiStore } from '../stores/ui';
 
@@ -122,6 +122,7 @@ const planDrafts = ref<AiPlanDraft[]>([]);
 const applyingDraftId = ref('');
 const plans = ref<AiPlanHistory[]>([]);
 const applyingPlanId = ref('');
+const rollbackDraftingId = ref('');
 const verification = ref<PlanVerification | null>(null);
 const verifyingPlanId = ref('');
 const verifyError = ref('');
@@ -383,6 +384,20 @@ async function applyExistingPlan(plan: AiPlanHistory): Promise<void> {
   }
 }
 
+async function generateRollbackDraft(plan: AiPlanHistory): Promise<void> {
+  if (rollbackDraftingId.value) return;
+  rollbackDraftingId.value = plan.id;
+  try {
+    const result = await createPlanRollbackDraft(plan.id);
+    planDrafts.value = [result.draft, ...planDrafts.value];
+    ui.toast('已生成回滚草案，仍需确认后执行', 'ok');
+  } catch (e) {
+    ui.toast(e instanceof Error ? e.message : '回滚草案生成失败', 'bad');
+  } finally {
+    rollbackDraftingId.value = '';
+  }
+}
+
 function planStateLabel(state: string): string {
   if (state === 'applied') return '已执行';
   if (state === 'failed') return '失败';
@@ -583,6 +598,15 @@ onMounted(() => void loadAll());
                 v-if="plan.state === 'applied'"
                 class="btn ghost mini"
                 type="button"
+                :disabled="Boolean(rollbackDraftingId)"
+                @click="generateRollbackDraft(plan)"
+              >
+                {{ rollbackDraftingId === plan.id ? '生成中…' : '回滚草案' }}
+              </button>
+              <button
+                v-if="plan.state === 'applied'"
+                class="btn ghost mini"
+                type="button"
                 :disabled="Boolean(verifyingPlanId)"
                 @click="verifyPlan(plan.id)"
               >
@@ -703,7 +727,7 @@ onMounted(() => void loadAll());
 .plan-history-item code { color: var(--accent); font-size: 10px; word-break: break-all; }
 .plan-history-item small { color: var(--muted); font-size: 11px; }
 .plan-error { margin: 0; color: var(--bad); font-size: 11px; line-height: 1.5; }
-.plan-history-actions { display: flex; justify-content: flex-end; }
+.plan-history-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .ai-side { display: grid; gap: 14px; }
 .side-card { display: grid; gap: 10px; }
 .side-card .refresh { justify-self: start; }
