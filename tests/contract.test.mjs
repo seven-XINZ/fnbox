@@ -262,6 +262,9 @@ test('AI 只读工具闭环：注册表、模型工具循环、SSE 时间线与�
   }
   assert.ok(!/docker\.container\.(start|stop|restart)/.test(registry), 'AI 工具注册表不得包含容器写操作');
 
+  const toolsCatalog = fs.readFileSync('src/ai/tools.ts', 'utf8');
+  assert.ok(toolsCatalog.includes('listAiToolDefinitions()'), '对外 AI 工具目录必须来自实际注册表');
+
   const provider = fs.readFileSync('src/ai/provider.ts', 'utf8');
   for (const token of ['AiToolExecutor', 'runOpenAiWithTools', 'tool_calls', "role: 'tool'", 'toolCalls']) {
     assert.ok(provider.includes(token), `AI provider 缺少工具循环 ${token}`);
@@ -288,9 +291,10 @@ test('AI 执行预演：草案生成、计划确认、执行与审计入口契�
     assert.ok(server.includes(token), `服务端缺少 AI 计划草案路由 ${token}`);
   }
   const panel = fs.readFileSync('web/src/pages/AiAssistantPanel.vue', 'utf8');
-  for (const token of ['/api/v1/ai/plan-draft', 'generatePlanDraft', 'applyPlanDraft', 'planDrafts', 'confirmAction', '/api/v1/plans/${encodeURIComponent(plan.id)}/apply']) {
+  for (const token of ['/api/v1/ai/plan-draft', '/api/v1/ai/tools', '/api/v1/ai/sessions', '/api/v1/settings', 'generatePlanDraft', 'applyPlanDraft', 'planDrafts', 'confirmAction', '/api/v1/plans/${encodeURIComponent(plan.id)}/apply']) {
     assert.ok(panel.includes(token), `AI 面板缺少执行预演闭环 ${token}`);
   }
+  assert.ok(!panel.includes("api<AiTool[]>('/ai/tools')"), 'AI 面板工具目录必须使用 /api/v1 前缀');
 });
 
 test('通知中心：面板通知、WebSocket 推送、已读删除与顶栏入口进入契约', () => {

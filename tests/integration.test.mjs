@@ -157,6 +157,9 @@ test('AI 助手模型工具调用：只读工具执行、证据回灌与会话�
     assert.ok(requests[1].messages.some((message) => message.role === 'tool' && message.tool_call_id === 'call_1'));
     const sessions = await req('/api/v1/ai/sessions');
     assert.equal(sessions.j.data[0].toolCalls.length, 1);
+    const tools = await req('/api/v1/ai/tools');
+    assert.equal(tools.j.data.length, 8);
+    assert.ok(tools.j.data.every((tool) => tool.name.endsWith('.read')));
   } finally {
     await new Promise((resolve) => mock.close(resolve));
   }

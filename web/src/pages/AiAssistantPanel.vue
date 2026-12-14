@@ -168,9 +168,9 @@ async function loadAll(): Promise<void> {
   loading.value = true;
   error.value = '';
   const [toolsResult, sessionsResult, settingsResult] = await Promise.allSettled([
-    api<AiTool[]>('/ai/tools'),
-    api<AiSession[]>('/ai/sessions'),
-    api<Record<string, unknown>>('/settings')
+    api<AiTool[]>('/api/v1/ai/tools'),
+    api<AiSession[]>('/api/v1/ai/sessions'),
+    api<Record<string, unknown>>('/api/v1/settings')
   ]);
   if (toolsResult.status === 'fulfilled') tools.value = toolsResult.value;
   if (sessionsResult.status === 'fulfilled') sessions.value = sessionsResult.value;

@@ -1,0 +1,98 @@
+# fnbox 本地安装与冒烟测试记录（2026-12-14）
+
+## 1. 环境
+
+- 执行环境：云主机 Linux x86_64
+- Node.js：v22.23.4
+- npm：10.9.9
+- 项目分支：`feat/fnbox-ai-batch`
+- 测试数据目录：`/tmp/fnbox-local-var`（隔离临时目录，未使用 NAS 数据）
+- 本地服务端口：`127.0.0.1:18621`
+- 访问前缀：`/app/fnbox`
+
+## 2. 安装、构建与全量测试
+
+```bash
+npm ci
+npm run build
+npm test
+```
+
+结果：
+
+- `npm ci`：成功，安装 118 个包。
+- `npm run build`：成功，服务端 TypeScript 与前端 Vite 产物均生成。
+- `npm test`：**210/210 通过**，0 失败、0 跳过。
+
+## 3. 本地服务启动
+
+```bash
+FNBOX_DEV_IDENTITY=1 \
+FNBOX_ACCESS_MODE=port \
+TRIM_SERVICE_PORT=18621 \
+TRIM_PKGVAR=/tmp/fnbox-local-var \
+TRIM_PKGETC=/tmp/fnbox-local-etc \
+FNBOX_SOCKETS=/tmp/fnbox-local.sock \
+npm start
+```
+
+健康检查：
+
+```bash
+curl http://127.0.0.1:18621/app/fnbox/api/health
+```
+
+返回：
+
+```json
+{"ok":true,"version":"1.5.2"}
+```
+
+## 4. REST 与 WebSocket 冒烟
+
+使用开发身份会话和 CSRF 头完成以下链路：
+
+1. `GET /api/health`：200，版本 1.5.2。
+2. `GET /api/v1/session`：返回 CSRF。
+3. `GET /app/fnbox/`：返回前端 HTML，包含 `#app` 挂载点和构建后的 JS 资源。
+4. `GET /api/v1/ai/tools`：返回 8 个实际注册的 L0 只读工具。
+5. `GET /api/v1/notifications`：返回通知列表与未读数。
+6. `GET /api/v1/config/credentials`：隔离环境初始为空。
+7. `POST /api/v1/ai/plan-draft`：输入“现在创建一个配置备份”，生成 `backup.create/new` 草案。
+8. `POST /api/v1/plans`：创建黄色风险备份计划。
+9. `POST /api/v1/plans/:id/apply`：使用 `expectedVersion` 与 `confirm=YES` 执行，计划状态为 `applied`。
+10. `GET /api/v1/backups`：可读回本次备份记录。
+11. 计划执行后自动生成面板通知。
+12. 通知创建、全部已读、删除 REST 链路通过。
+13. WebSocket `/app/fnbox/ws` 收到新通知推送。
+
+## 5. 浏览器 UI 冒烟
+
+浏览器打开：
+
+```text
+http://127.0.0.1:18621/app/fnbox/#/assistant
+```
+
+验证路径：
+
+1. AI 助手页面正常渲染，侧边栏、对话区、工具边界和最近会话区域可见。
+2. 工具边界显示 8/8 个只读工具。
+3. 输入“现在创建一个配置备份”，点击“生成执行预演”。
+4. 页面展示 `backup.create · new` 草案、执行影响、回滚说明和置信度。
+5. 点击“创建计划并执行”，在全局确认框中点击“确认执行”。
+6. 页面出现“AI 计划已执行：applied”提示，草案卡片消失。
+
+截图：`docs/assets/local-ai-plan-applied-2026-12-14.png`。
+
+## 6. 本轮本地测试发现并修复的问题
+
+1. `/api/v1/ai/tools` 原先返回旧的 6 条静态元数据，和实际 8 个只读工具注册表不一致；已改为从 `src/ai/tool-registry.ts` 的实际注册表生成目录。
+2. AI 助手面板的 `loadAll()` 误用 `/ai/tools`、`/ai/sessions`、`/settings` 路径，缺少 `/api/v1` 前缀，导致页面提示“AI 状态加载失败”；已修正为 `/api/v1/ai/tools`、`/api/v1/ai/sessions`、`/api/v1/settings`。
+3. 补充集成测试与契约测试，防止工具目录和 AI 面板 API 前缀回退。
+
+## 7. 边界说明
+
+- 本次只在云主机本地隔离目录运行，未部署到 NAS，未修改 NAS 现网 1.5.2。
+- 未执行 `git push`。
+- 本地冒烟产生的备份、通知和计划均位于 `/tmp/fnbox-local-var`，可直接删除该临时目录清理。
