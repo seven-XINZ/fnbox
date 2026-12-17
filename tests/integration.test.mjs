@@ -2736,6 +2736,27 @@ test('安全红线：plan.apply 审计哈希链完整且 412 无成功 apply（A
   console.log(`[AC-SEC-007] plan.apply ${planId} 成功，审计哈希链 ${rows.length} 条衔接、actor=seven；412 计划 ${id2} 无成功 apply（plan.create 仍在）`);
 });
 
+test('D3.3-01 文件删除计划缺少 APPLY 时在执行前拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const target = path.join(tmp, 'var', 'd3-3-01-delete-target');
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'files.delete', target, params: {} }),
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  const plan = created.j.data;
+  const missing = await req(`/api/v1/plans/${plan.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: plan.resourceVersion }),
+  }, csrf);
+  assert.equal(missing.r.status, 412);
+  assert.equal(missing.j.error?.code, 'FNBOX_PRECONDITION');
+  assert.ok(!fs.existsSync(target), '缺少确认词时不得执行文件删除');
+  const rows = readAuditRows();
+  assert.equal(rows.some((r) => r.action === 'plan.apply' && r.detail?.planId === plan.id), false);
+});
+
 test('安全红线：能力缺失降级明确且不伪造数据（AC-SEC-009）', async () => {
   const caps = await req('/api/v1/capabilities');
   assert.equal(caps.r.status, 200);

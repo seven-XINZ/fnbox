@@ -239,6 +239,14 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
   const caps = await probe();
   if (p.kind.startsWith('docker.') && !caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 能力不可用', caps.t3.reason);
   // 文件动作的边界由 safePath 校验：应用目录始终允许，授权目录仅在 T1 可用时存在。
+  if (p.kind.startsWith('files.')) {
+    if (p.risk === 'yellow' && (input.confirm ?? '') !== 'YES') {
+      throw new AppError('FNBOX_PRECONDITION', '文件变更需要确认词 YES', '确认影响清单后传入 confirm=YES');
+    }
+    if (p.risk === 'red' && (input.confirm ?? '') !== 'APPLY') {
+      throw new AppError('FNBOX_PRECONDITION', '高危文件动作需要确认词 APPLY', '确认影响清单后传入 confirm=APPLY');
+    }
+  }
   if (p.risk === 'red') {
     if ((input.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '高危动作需要确认词 APPLY', '确认影响清单后传入 confirm=APPLY');
     // 管理员会话 + 确认词即可执行；不再依赖额外的应用口令。

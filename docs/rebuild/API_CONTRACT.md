@@ -616,3 +616,10 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 镜像详情弹窗必须区分加载中、读取失败和 JSON 详情；失败时提供重试，不得把 `{error}` 当作镜像 inspect 结果展示。
 - 本切片不改变 `GET /api/v1/docker/containers/:id/logs`、`GET /api/v1/docker/containers/:id/inspect` 或 `docker.image.inspect` 的服务端权限模型；这些接口仍需管理员、CSRF（如适用）和 Docker 能力。
 - 日志截断、流式追踪、详情字段结构化、Docker 不可用降级和 NAS 真机读回仍在 D3.2-03c 剩余项中，不得因前端状态完成而标记整个 Docker 域完成。
+
+## 35. D3.3-01 文件计划确认词契约
+
+- `POST /api/v1/plans` 创建 `files.copy`、`files.move`、`files.delete`、`files.restore`、`files.purge` 计划时仍要求管理员、CSRF 和对应文件能力；计划只生成预览，不直接执行文件写操作。
+- `POST /api/v1/plans/:id/apply` 对 `files.*` 计划在执行器前按风险校验：`files.copy`、`files.move`、`files.restore` 为 yellow，必须传 `confirm=YES`；`files.delete`、`files.purge` 为 red，必须传 `confirm=APPLY`。缺失或错误确认词返回 412 `FNBOX_PRECONDITION`，不得执行文件操作，也不得写成功 `plan.apply` 审计。
+- 前端文件页必须先创建计划，再通过全局危险确认内核展示 `summary`、`impacts`、`rollback`，并要求用户准确输入 `YES`/`APPLY`；复制、移动、恢复成功后使用 `YES`，删除、彻底删除使用 `APPLY`。删除按钮在提交期间禁用并显示处理中。
+- 文件计划成功后仍由统一 `plan.apply` 审计记录 `planId/kind/risk`，文件域执行器保留目标、来源和结果；本切片不替代 `safePath`、ACL、符号链接、空字节和大小限制专项验收。

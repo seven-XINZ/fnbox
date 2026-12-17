@@ -1080,3 +1080,27 @@ test('D3.2-03c Docker 日志与镜像详情：加载/错误/重试状态', () =>
     '@retry="inspectRow && openInspect(inspectRow)"',
   ]) assert.ok(images.includes(token), `镜像详情缺少：${token}`);
 });
+
+test('D3.3-01 文件计划：复制/移动/恢复 YES，删除/彻底删除 APPLY', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  for (const token of [
+    "if (p.kind.startsWith('files.'))",
+    "if (p.risk === 'yellow' && (input.confirm ?? '') !== 'YES')",
+    "if (p.risk === 'red' && (input.confirm ?? '') !== 'APPLY')",
+  ]) assert.ok(plans.includes(token), `文件计划后端缺少：${token}`);
+
+  const page = fs.readFileSync('web/src/pages/FilesPage.vue', 'utf8');
+  for (const token of [
+    "createFilePlan('files.copy'",
+    "createFilePlan('files.move'",
+    "createFilePlan('files.delete'",
+    "createFilePlan('files.restore'",
+    "createFilePlan('files.purge'",
+    "requireConfirmWord: true",
+    "confirmWord: 'YES'",
+    "confirmWord: 'APPLY'",
+    "applyFilePlan(plan.id, plan.resourceVersion, 'YES')",
+    "applyFilePlan(plan.id, plan.resourceVersion, 'APPLY')",
+    "const deleteSaving = ref(false)",
+  ]) assert.ok(page.includes(token), `文件页缺少：${token}`);
+});

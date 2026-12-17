@@ -193,12 +193,16 @@ async function submitCopy(): Promise<void> {
     const plan = await createFilePlan('files.copy', copyRow.value.path, { dest: copyDest.value.trim() });
     const confirmed = await ui.confirmAction({
       title: `确认复制「${copyRow.value.name}」？`,
-      detail: `目标路径：${copyDest.value.trim()}\n${plan.impacts.join('\n')}`,
+      detail: `目标路径：${copyDest.value.trim()}\n${plan.summary}\n${plan.impacts.join('\n')}\n回滚：${plan.rollback}`,
       tone: 'warn',
+      impact: plan.impacts,
+      requireConfirmWord: true,
+      confirmWord: 'YES',
+      confirmWordLabel: '确认词',
       confirmLabel: '确认复制'
     });
     if (!confirmed) return;
-    await applyFilePlan(plan.id, plan.resourceVersion, '');
+    await applyFilePlan(plan.id, plan.resourceVersion, 'YES');
     ui.toast('复制计划已执行', 'ok');
     copyOpen.value = false;
     await load(currentPath.value, false);
@@ -223,12 +227,16 @@ async function submitMove(): Promise<void> {
     const plan = await createFilePlan('files.move', moveRow.value.path, { dest: moveDest.value.trim() });
     const confirmed = await ui.confirmAction({
       title: `确认移动「${moveRow.value.name}」？`,
-      detail: `目标路径：${moveDest.value.trim()}\n${plan.impacts.join('\n')}`,
+      detail: `目标路径：${moveDest.value.trim()}\n${plan.summary}\n${plan.impacts.join('\n')}\n回滚：${plan.rollback}`,
       tone: 'warn',
+      impact: plan.impacts,
+      requireConfirmWord: true,
+      confirmWord: 'YES',
+      confirmWordLabel: '确认词',
       confirmLabel: '确认移动'
     });
     if (!confirmed) return;
-    await applyFilePlan(plan.id, plan.resourceVersion, '');
+    await applyFilePlan(plan.id, plan.resourceVersion, 'YES');
     ui.toast('移动计划已执行', 'ok');
     moveOpen.value = false;
     await load(currentPath.value, false);
@@ -239,21 +247,30 @@ async function submitMove(): Promise<void> {
   }
 }
 
+const deleteSaving = ref(false);
+
 async function removeEntry(entry: FileEntry): Promise<void> {
-  const confirmed = await ui.confirmAction({
-    title: `确认删除「${entry.name}」？`,
-    detail: '文件会进入 fnbox 回收站；删除计划执行后可在回收站恢复。',
-    tone: 'danger',
-    confirmLabel: '确认删除'
-  });
-  if (!confirmed) return;
+  deleteSaving.value = true;
   try {
     const plan = await createFilePlan('files.delete', entry.path);
+    const confirmed = await ui.confirmAction({
+      title: `确认删除「${entry.name}」？`,
+      detail: `${plan.summary}\n${plan.impacts.join('\n')}\n回滚：${plan.rollback}`,
+      tone: 'danger',
+      impact: plan.impacts,
+      requireConfirmWord: true,
+      confirmWord: 'APPLY',
+      confirmWordLabel: '确认词',
+      confirmLabel: '确认删除'
+    });
+    if (!confirmed) return;
     await applyFilePlan(plan.id, plan.resourceVersion, 'APPLY');
     ui.toast('已移入回收站', 'ok');
     await load(currentPath.value, false);
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '删除失败', 'bad');
+  } finally {
+    deleteSaving.value = false;
   }
 }
 
@@ -302,16 +319,20 @@ async function submitRename(): Promise<void> {
 }
 
 async function restoreTrashEntry(row: TrashEntry): Promise<void> {
-  const confirmed = await ui.confirmAction({
-    title: `确认恢复「${row.name}」？`,
-    detail: `将恢复到：${row.original}；若原路径已存在，需要先改名或清理。`,
-    tone: 'warn',
-    confirmLabel: '确认恢复'
-  });
-  if (!confirmed) return;
   try {
     const plan = await createFilePlan('files.restore', row.id);
-    await applyFilePlan(plan.id, plan.resourceVersion, '');
+    const confirmed = await ui.confirmAction({
+      title: `确认恢复「${row.name}」？`,
+      detail: `${plan.summary}\n${plan.impacts.join('\n')}\n回滚：${plan.rollback}`,
+      tone: 'warn',
+      impact: plan.impacts,
+      requireConfirmWord: true,
+      confirmWord: 'YES',
+      confirmWordLabel: '确认词',
+      confirmLabel: '确认恢复'
+    });
+    if (!confirmed) return;
+    await applyFilePlan(plan.id, plan.resourceVersion, 'YES');
     ui.toast('已恢复到原路径', 'ok');
     await loadTrash();
     if (view.value === 'browser') await load(currentPath.value, false);
@@ -321,15 +342,19 @@ async function restoreTrashEntry(row: TrashEntry): Promise<void> {
 }
 
 async function purgeTrashEntry(row: TrashEntry): Promise<void> {
-  const confirmed = await ui.confirmAction({
-    title: `确认彻底删除「${row.name}」？`,
-    detail: '彻底删除后不可恢复；该操作会删除回收站中的实际文件或目录。',
-    tone: 'danger',
-    confirmLabel: '彻底删除'
-  });
-  if (!confirmed) return;
   try {
     const plan = await createFilePlan('files.purge', row.id);
+    const confirmed = await ui.confirmAction({
+      title: `确认彻底删除「${row.name}」？`,
+      detail: `${plan.summary}\n${plan.impacts.join('\n')}\n回滚：${plan.rollback}`,
+      tone: 'danger',
+      impact: plan.impacts,
+      requireConfirmWord: true,
+      confirmWord: 'APPLY',
+      confirmWordLabel: '确认词',
+      confirmLabel: '彻底删除'
+    });
+    if (!confirmed) return;
     await applyFilePlan(plan.id, plan.resourceVersion, 'APPLY');
     ui.toast('已彻底删除', 'ok');
     await loadTrash();
@@ -507,7 +532,7 @@ onMounted(() => void loadRoots());
                     <a v-if="entry.type !== 'dir'" class="btn mini" :href="fileDownloadUrl(entry)" download>下载</a>
                     <button class="btn mini" @click="openCopy(entry)">复制</button>
                     <button class="btn mini" @click="openMove(entry)">移动</button>
-                    <button class="btn mini danger" @click="removeEntry(entry)">删除</button>
+                    <button class="btn mini danger" :disabled="deleteSaving" @click="removeEntry(entry)">{{ deleteSaving ? '处理中…' : '删除' }}</button>
                   </div>
                 </td>
               </tr>
@@ -535,7 +560,7 @@ onMounted(() => void loadRoots());
               <a v-if="entry.type !== 'dir'" class="btn mini" :href="fileDownloadUrl(entry)" download>下载</a>
               <button class="btn mini" @click="openCopy(entry)">复制</button>
               <button class="btn mini" @click="openMove(entry)">移动</button>
-              <button class="btn mini danger" @click="removeEntry(entry)">删除</button>
+              <button class="btn mini danger" :disabled="deleteSaving" @click="removeEntry(entry)">{{ deleteSaving ? '处理中…' : '删除' }}</button>
             </div>
           </article>
           <div v-if="!entries.length" class="empty-row">{{ loading ? '正在读取目录…' : '当前目录为空。' }}</div>
