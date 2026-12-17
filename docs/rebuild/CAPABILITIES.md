@@ -198,3 +198,13 @@ web/src/
 - 现有 FnBox 已覆盖用户要求中的大部分高频域，但完成度不均：Docker、站点、文件、防火墙、媒体库、告警、通知、AI 已有较完整代码；下载、相册、百度网盘主要停留在原生读取域；用户、存储、系统以只读监控为主。
 - 最大工程风险不是“从零开发”，而是：服务端路由集中在 `server.ts`、OpenAPI 漂移、动态页面与前端专用页面并存、敏感配置揭示/复制/审计契约需要统一、真机能力未在重构分支重新验证。
 - 阶段 1 必须把“代码存在”推进为“路由—权限—审计—测试—前端入口—验收状态”六列矩阵；没有测试或读回证据的能力保持 UNVERIFIED。
+
+## 10. 阶段 3 逐域实现进展
+
+### 10.1 D3.1-01 应用中心首批页面级收敛（2026-12-18）
+
+- 前端入口：`web/src/pages/AppStorePage.vue`，覆盖官方应用、GitHub 源、fnpack 源、应用详情、fnpack 安装预览、GitHub 安装和手动 FPK 安装。
+- 已完成：首次加载/错误/空态接入 `StateView`；安装、更新、卸载、手动 FPK 红色动作接入影响说明和 `APPLY`；启动、停止、重启黄色动作接入 `YES`；手动 FPK 改为先确认后上传。
+- 后端边界：`src/domain/appstore.ts` 保留管理员/CSRF、动作白名单、红/黄确认词、原生应用中心调用、`appstore.action`、`appstore.github.install`、`appstore.upload.install` 审计；上传路由保留文件名校验、`.fpk` 校验、大小限制和 `appstore.upload` 审计。
+- 测试证据：`tests/contract.test.mjs` D3.1-01 用例；`npm run build:web` 成功；契约 23/23、UI 100/100、完整 `npm test` 329/329。
+- 未完成/不得宣称：GitHub/fnpack 源管理页状态与提交态迁移、fnpack 预览执行 UI 全量验收、图标代理真机验证、安装/更新/卸载结果读回、NAS 浏览器级高危取消和只读巡查；真实安装/卸载仍为 BLOCKED，等待用户明确批准。

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import Modal from '../components/Modal.vue';
+import StateView from '../components/StateView.vue';
 import { api } from '../api/client';
 import { useUiStore } from '../stores/ui';
 import { useSessionStore } from '../stores/session';
@@ -146,12 +147,31 @@ async function runAction(app: StoreApp, action: string, release?: StoreRelease |
   if (action === 'open') { openUrl(app); return; }
   if ((action === 'install' || action === 'update') && app.source === 'fnpack') { await openFnpackPreview(app); return; }
   const red = ['install', 'update', 'uninstall', 'install-fpk'].includes(action);
+  const yellow = ['start', 'stop', 'restart'].includes(action);
   const verb: Record<string, string> = { install: '安装', update: '更新', uninstall: '卸载', start: '启动', stop: '停止', restart: '重启', 'install-fpk': '安装' };
+  const confirmWord = red ? 'APPLY' : yellow ? 'YES' : '';
+  const impact = red
+    ? [
+      `目标：${app.name} v${release?.version ?? app.version}（${app.sourceLabel || app.source || '应用商店'}）。`,
+      action === 'uninstall'
+        ? '将调用飞牛应用中心卸载应用入口与程序文件；应用数据是否保留以飞牛应用中心行为为准，不会自动删除备份或旧面板数据。'
+        : action === 'update'
+          ? '将下载并安装新版本，可能改变应用文件、配置和运行状态，过程中可能短暂中断服务。'
+          : '将下载/调用官方安装器安装应用，可能写入应用目录、数据目录和服务配置。',
+      '后端会校验管理员、CSRF、APPLY 确认词和动作权限；成功、失败与拒绝均写入审计。'
+    ]
+    : yellow
+      ? ['运行状态会立即改变，应用或容器可能短暂中断。', '后端会校验管理员、CSRF 和 YES 确认词，操作结果写入审计。']
+      : undefined;
   const ok = await ui.confirmAction({
     title: `确认${verb[action] ?? action}「${app.name}」？`,
     detail: red ? '该操作会改变应用文件或运行状态，过程中可能短暂停止服务；确认后结果写入审计。' : '该操作会立即改变应用运行状态。',
     tone: red ? 'danger' : 'warn',
-    confirmLabel: red ? '确认 APPLY' : '确认执行'
+    confirmLabel: red ? '确认 APPLY' : yellow ? '确认 YES' : '确认执行',
+    impact,
+    requireConfirmWord: red || yellow,
+    confirmWord: confirmWord || undefined,
+    confirmWordLabel: '确认词'
   });
   if (!ok) return;
   try {
@@ -267,10 +287,30 @@ async function confirmFnpackInstall(): Promise<void> {
   finally { installingFnpack.value = false; }
 }
 async function uploadAndInstall(): Promise<void> {
-  let filePath = manualPath.value.trim();
-  if (!filePath && !manualFile.value) return ui.toast('选择 FPK 文件或填写 NAS 绝对路径', 'bad');
+  const existingPath = manualPath.value.trim();
+  if (!existingPath && !manualFile.value) return ui.toast('选择 FPK 文件或填写 NAS 绝对路径', 'bad');
+  const targetLabel = manualFile.value
+    ? `${manualFile.value.name}（${humanBytes(manualFile.value.size)}）`
+    : existingPath;
+  const ok = await ui.confirmAction({
+    title: '确认安装手动 FPK？',
+    detail: `安装包：${targetLabel}。安装会调用飞牛应用中心，过程中可能短暂中断服务。`,
+    tone: 'danger',
+    confirmLabel: '确认 APPLY',
+    impact: [
+      manualFile.value ? '确认后才会上传 FPK 到应用数据临时目录；取消不会产生上传写操作。' : '将直接使用 NAS 上的 FPK 绝对路径，不会复制或移动原文件。',
+      '安装/升级会改变应用文件、服务配置和运行状态，可能短暂中断服务。',
+      '后端校验管理员、CSRF、APPLY 确认词和安装动作；成功、失败与拒绝均写入审计。',
+      '不会自动卸载或删除其他应用，也不会删除旧面板数据。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词'
+  });
+  if (!ok) return;
   installing.value = true;
   try {
+    let filePath = existingPath;
     if (manualFile.value) {
       const response = await fetch('/app/fnbox/api/v1/appstore/upload', {
         method: 'POST', credentials: 'same-origin',
@@ -281,8 +321,6 @@ async function uploadAndInstall(): Promise<void> {
       if (!response.ok || !payload.ok || !payload.data?.path) throw new Error(payload.error?.message || '上传失败');
       filePath = payload.data.path;
     }
-    const ok = await ui.confirmAction({ title: '确认安装手动 FPK？', detail: `安装包：${filePath}。安装会调用飞牛应用中心，过程中可能短暂中断服务。`, tone: 'danger', confirmLabel: '确认 APPLY' });
-    if (!ok) return;
     await api('/api/v1/appstore/action', { method: 'POST', body: JSON.stringify({ action: 'install-fpk', appName: 'manual', path: filePath, confirm: 'APPLY' }) });
     ui.toast('安装任务已提交', 'ok');
     manualOpen.value = false;
@@ -309,8 +347,12 @@ onMounted(() => void load());
       </div>
     </div>
 
-    <div v-if="loading" class="card loading-card"><div class="skeleton-line title"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
-    <div v-else-if="error" class="card error-card"><b>应用商店不可用</b><p>{{ error }}</p><button class="btn primary" @click="load">重新加载</button></div>
+    <section v-if="loading" class="card">
+      <StateView variant="loading" title="正在加载应用商店" message="正在读取官方应用、GitHub 源与 fnpack 源。" />
+    </section>
+    <section v-else-if="error" class="card">
+      <StateView variant="error" title="应用商店不可用" :message="error" @retry="load" />
+    </section>
 
     <template v-else-if="data">
       <div v-if="tab !== '源管理'" class="stat-grid">
@@ -409,7 +451,12 @@ onMounted(() => void load());
             </div>
           </article>
         </div>
-        <div v-if="!filteredApps.length" class="card empty-card">没有匹配应用；可更换关键词、来源、分类或添加 fnpack/GitHub 源。</div>
+        <StateView
+          v-if="!filteredApps.length"
+          variant="empty"
+          title="没有匹配应用"
+          message="可更换关键词、来源、分类，或添加 fnpack/GitHub 源。"
+        />
       </template>
     </template>
 

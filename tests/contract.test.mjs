@@ -799,3 +799,35 @@ test('P2-13e 敏感输入收敛：多行密钥组件、动态密码字段与裸 
   assert.ok(media.includes('toggleApiKey'));
   assert.ok(media.includes('revealMediaApiKey'));
 });
+
+test('D3.1-01 应用中心：五态、红/黄动作确认词、手动 FPK 先确认后上传与后端审计', () => {
+  const page = fs.readFileSync('web/src/pages/AppStorePage.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../components/StateView.vue'",
+    'variant="loading"',
+    'variant="error"',
+    '@retry="load"',
+    'variant="empty"',
+    'requireConfirmWord: red || yellow',
+    'confirmWord: confirmWord || undefined',
+    'action === \'uninstall\'',
+    '不会自动删除备份或旧面板数据',
+    "confirmWord: 'APPLY'",
+  ]) assert.ok(page.includes(token), `AppStorePage 缺少：${token}`);
+
+  const uploadStart = page.indexOf('async function uploadAndInstall');
+  const confirmIndex = page.indexOf('await ui.confirmAction', uploadStart);
+  const uploadIndex = page.indexOf("fetch('/app/fnbox/api/v1/appstore/upload'", uploadStart);
+  assert.ok(uploadStart >= 0 && confirmIndex > uploadStart, '手动 FPK 安装函数缺少确认流程');
+  assert.ok(uploadIndex > confirmIndex, '手动 FPK 必须先完成 APPLY 确认，再上传安装包');
+
+  const domain = fs.readFileSync('src/domain/appstore.ts', 'utf8');
+  for (const token of [
+    'if (RED.has(action)) requireRed(confirm)',
+    "if (YELLOW.has(action) && confirm !== 'YES')",
+    "if (confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 APPLY'",
+    "audit(actor, 'appstore.action', action",
+    "audit(actor, 'appstore.github.install', repo",
+    "audit(actor, 'appstore.upload.install'",
+  ]) assert.ok(domain.includes(token), `appstore 域缺少：${token}`);
+});

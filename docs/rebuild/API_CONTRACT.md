@@ -518,3 +518,28 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 每个业务域仍必须按“代码 + 权限校验 + 错误处理 + 审计点 + 测试点 + 验收说明”完成；前端组件存在不能替代后端授权、审计和真机证据。
 - 明文复制的统一剪贴板、复制审计和失败降级归入 P2-11；`SecretInput` 与共享小眼睛组件的进一步收敛归入 P2-13。
 - P2-10 测试覆盖媒体揭示 TTL/时间戳、凭据揭示审计、契约中的管理员/CSRF 路由、组合式函数的失焦/隐藏/卸载清理标记和两个页面的接入点；完整 `npm test` 316/316 通过。
+
+## 25. D3.1-01 应用中心页面级确认与状态契约
+
+### 25.1 页面状态
+
+- `web/src/pages/AppStorePage.vue` 的首次加载、加载失败和筛选空结果必须使用 `StateView`：加载态显示 `role="status"`，错误态显示 `role="alert"` 并提供 `retry`，空态说明更换关键词/来源/分类或添加源。
+- `StateView` 只负责展示和重试事件，不直接调用 API；应用列表数据、来源、fnpack 源和错误仍由页面通过统一 `api()` client 获取。
+
+### 25.2 动作确认
+
+- 红色动作 `install`、`update`、`uninstall`、`install-fpk` 必须通过全局确认内核展示目标版本、动作影响、后端校验和审计说明，并要求输入 `APPLY`；黄色动作 `start`、`stop`、`restart` 必须要求输入 `YES`。
+- 卸载影响文案不得承诺删除或保留用户数据；必须说明应用入口/程序文件由飞牛应用中心处理，且 FnBox 不自动删除备份或旧面板数据。
+- 前端确认词只降低误操作风险；`src/domain/appstore.ts` 仍独立执行管理员/CSRF、`RED` 动作 `APPLY`、`YELLOW` 动作 `YES`、动作白名单、原生执行和 `appstore.action` 审计。
+
+### 25.3 手动 FPK 上传顺序
+
+- 手动安装 FPK 必须先弹出影响说明和 `APPLY` 确认；用户取消时不得调用 `/api/v1/appstore/upload`，不得产生上传写操作。
+- 确认后若选择本地文件，才允许 `POST /api/v1/appstore/upload` 流式上传；上传成功后再调用 `/api/v1/appstore/action`，`appName=manual`、`action=install-fpk`、`confirm=APPLY`。
+- 后端上传路由继续要求管理员和 CSRF，校验文件名、`.fpk` 后缀、最小体积和落盘路径，并写 `appstore.upload` 审计；安装执行继续写 `appstore.action` 或 `appstore.upload.install` 审计。
+
+### 25.4 测试与边界
+
+- `tests/contract.test.mjs` 的 D3.1-01 用例静态固定 `StateView` 接入、红/黄确认词、手动 FPK 确认先于上传，以及后端 `requireRed`、`YES` 校验、GitHub/上传安装 `APPLY` 和审计标记。
+- 本批不执行真实 NAS 安装、更新、卸载或 FPK 上传；真机高危动作只允许在用户明确批准后按 plan → 影响 → 确认词 → 执行 → 读回 → 审计流程进行。
+- 应用中心域尚未整体 DONE：GitHub/fnpack 源管理页、fnpack 预览/执行 UI、图标代理真机验证、安装结果读回和 NAS 浏览器巡检仍在 BACKLOG D3.1-02 及后续切片。
