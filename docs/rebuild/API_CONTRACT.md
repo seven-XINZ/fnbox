@@ -543,3 +543,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - `tests/contract.test.mjs` 的 D3.1-01 用例静态固定 `StateView` 接入、红/黄确认词、手动 FPK 确认先于上传，以及后端 `requireRed`、`YES` 校验、GitHub/上传安装 `APPLY` 和审计标记。
 - 本批不执行真实 NAS 安装、更新、卸载或 FPK 上传；真机高危动作只允许在用户明确批准后按 plan → 影响 → 确认词 → 执行 → 读回 → 审计流程进行。
 - 应用中心域尚未整体 DONE：GitHub/fnpack 源管理页、fnpack 预览/执行 UI、图标代理真机验证、安装结果读回和 NAS 浏览器巡检仍在 BACKLOG D3.1-02 及后续切片。
+
+## 26. D3.1-02 应用中心源管理契约
+
+- fnpack 源管理页必须区分首次加载、加载失败、空列表和有数据静默刷新：首次加载且无数据时显示 `StateView loading`；失败且无数据时显示 `StateView error` 并可调用 `loadFnpackSources()` 重试；空列表显示 `StateView empty`。
+- fnpack 源同步、编辑、启停、删除必须有独立提交态：`syncingSourceId`、`fnpackSaving`、`togglingSourceId`、`deletingSourceId`；提交期间对应按钮禁用并显示“同步中/切换中/删除中/保存中”，避免重复提交。
+- GitHub 源删除和 fnpack 源删除属于源登记写操作，不要求额外 `APPLY` 确认词，但必须通过全局确认框展示目标源、影响范围、后端管理员/CSRF/审计和“不卸载已安装应用、不删除应用数据或备份”的边界。
+- GitHub 源弹窗空态使用 `StateView compact`；删除按钮在 `sourceRemovingId` 命中时禁用并显示“移除中…”。
+- 后端 fnpack 源 CRUD/同步继续由注册器路由、CSRF、管理员和 `src/domain/fnpack-sources.ts` 审计保护；源同步只读取/刷新源清单与缓存，fnpack 安装必须另行经过预览和 `APPLY` 执行。
+- 本批不执行真实源同步、源删除或应用安装；外部 fnpack URL 的内网访问策略、缓存摘要和同步失败降级仍需在 D3.1-03/真机只读巡查中复核。

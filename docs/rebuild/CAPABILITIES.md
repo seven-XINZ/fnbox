@@ -208,3 +208,11 @@ web/src/
 - 后端边界：`src/domain/appstore.ts` 保留管理员/CSRF、动作白名单、红/黄确认词、原生应用中心调用、`appstore.action`、`appstore.github.install`、`appstore.upload.install` 审计；上传路由保留文件名校验、`.fpk` 校验、大小限制和 `appstore.upload` 审计。
 - 测试证据：`tests/contract.test.mjs` D3.1-01 用例；`npm run build:web` 成功；契约 23/23、UI 100/100、完整 `npm test` 329/329。
 - 未完成/不得宣称：GitHub/fnpack 源管理页状态与提交态迁移、fnpack 预览执行 UI 全量验收、图标代理真机验证、安装/更新/卸载结果读回、NAS 浏览器级高危取消和只读巡查；真实安装/卸载仍为 BLOCKED，等待用户明确批准。
+
+### 10.2 D3.1-02 应用中心源管理收敛（2026-12-18）
+
+- 前端入口：`AppStorePage.vue` 的“源管理”Tab 与“GitHub 源”Modal。
+- 已完成：fnpack 源加载/错误/空态、错误重试、同步/编辑/启停/删除提交态；GitHub/fnpack 源删除影响说明、目标信息、审计说明和删除中状态；GitHub 源空态接入 `StateView`。
+- 后端边界：fnpack 源 CRUD/同步继续走注册器路由、CSRF、管理员和 `src/domain/fnpack-sources.ts` 审计；源删除不触发应用卸载，源同步不触发安装。
+- 测试证据：契约测试 D3.1-02；typecheck 0、`build:web` 成功、契约 24/24、完整 `npm test` 330/330。
+- 未完成/不得宣称：fnpack 预览/执行弹窗深度验收、源同步失败读回、外部 URL/内网策略真机验证、真实源同步/删除和应用安装；这些操作仍需后续切片或用户批准。

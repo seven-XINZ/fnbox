@@ -55,10 +55,15 @@ const manualFile = ref<File | null>(null);
 const installing = ref(false);
 
 const fnpackSources = ref<FnpackSource[]>([]);
+const fnpackLoading = ref(false);
+const fnpackError = ref('');
 const sourceForm = ref({ name: '', url: '', type: 'fnpack', priority: 100, enabled: true, allowInternal: false });
 const editingSourceId = ref('');
 const fnpackSaving = ref(false);
 const syncingSourceId = ref('');
+const sourceRemovingId = ref('');
+const deletingSourceId = ref('');
+const togglingSourceId = ref('');
 const sourceFilter = ref('all');
 const onlyUninstalled = ref(false);
 const onlyUpdatable = ref(false);
@@ -103,11 +108,16 @@ function humanBytes(n?: number): string {
   return `${value >= 10 ? value.toFixed(0) : value.toFixed(1)} ${units[i]}`;
 }
 async function loadFnpackSources(silent = false): Promise<void> {
+  fnpackLoading.value = true;
+  fnpackError.value = '';
   try {
     const result = await api<{ sources: FnpackSource[] }>('/api/v1/appstore/fnpack-sources');
     fnpackSources.value = result.sources;
   } catch (e) {
-    if (!silent) ui.toast(e instanceof Error ? e.message : 'fnpack 源加载失败', 'bad');
+    fnpackError.value = e instanceof Error ? e.message : 'fnpack 源加载失败';
+    if (!silent) ui.toast(fnpackError.value, 'bad');
+  } finally {
+    fnpackLoading.value = false;
   }
 }
 async function load(silent = false): Promise<void> {
@@ -200,14 +210,26 @@ async function addSource(): Promise<void> {
   finally { sourceSaving.value = false; }
 }
 async function removeSource(source: StoreSource): Promise<void> {
-  const ok = await ui.confirmAction({ title: `移除 GitHub 源「${source.repo}」？`, detail: '已安装应用不受影响；该源提供的版本入口会消失。', tone: 'danger' });
-  if (!ok) return;
+  sourceRemovingId.value = source.id;
   try {
+    const ok = await ui.confirmAction({
+      title: `移除 GitHub 源「${source.repo}」？`,
+      detail: '仅删除 FnBox 内的 GitHub Release 源登记，不会卸载应用或删除已下载安装包。',
+      tone: 'danger',
+      confirmLabel: '确认移除',
+      impact: [
+        `目标源：${source.repo}（${source.count ?? 0} 个版本）。`,
+        '该源提供的版本入口和后续更新检查会消失；已安装应用不受影响。',
+        '后端校验管理员、CSRF 和源 ID，删除动作写入审计；失败不会假装成功。'
+      ]
+    });
+    if (!ok) return;
     const result = await api<{ sources: StoreSource[] }>(`/api/v1/appstore/sources?id=${encodeURIComponent(source.id)}`, { method: 'DELETE' });
     if (data.value) data.value.sources = result.sources;
     ui.toast('源已移除', 'ok');
     await load();
   } catch (e) { ui.toast(e instanceof Error ? e.message : '移除源失败', 'bad'); }
+  finally { sourceRemovingId.value = ''; }
 }
 function resetSourceForm(): void {
   editingSourceId.value = '';
@@ -248,21 +270,35 @@ async function syncFnpackSource(source: FnpackSource): Promise<void> {
   finally { syncingSourceId.value = ''; }
 }
 async function toggleFnpackSource(source: FnpackSource): Promise<void> {
+  togglingSourceId.value = source.id;
   try {
     const result = await api<{ sources: FnpackSource[] }>(`/api/v1/appstore/fnpack-sources/${encodeURIComponent(source.id)}`, { method: 'PATCH', body: JSON.stringify({ enabled: !source.enabled }) });
     fnpackSources.value = result.sources;
     await load(true);
   } catch (e) { ui.toast(e instanceof Error ? e.message : '切换源失败', 'bad'); }
+  finally { togglingSourceId.value = ''; }
 }
 async function deleteFnpackSource(source: FnpackSource): Promise<void> {
-  const ok = await ui.confirmAction({ title: `删除 fnpack 源「${source.name}」？`, detail: '仅删除源登记与本地索引缓存；已安装应用不会被卸载。', tone: 'danger' });
-  if (!ok) return;
+  deletingSourceId.value = source.id;
   try {
+    const ok = await ui.confirmAction({
+      title: `删除 fnpack 源「${source.name}」？`,
+      detail: '仅删除源登记与本地索引缓存；已安装应用不会被卸载。',
+      tone: 'danger',
+      confirmLabel: '确认删除',
+      impact: [
+        `目标源：${source.name}（${source.url}）。`,
+        '将删除 FnBox 保存的源配置和本地 fnpack 索引缓存；不会卸载已安装应用，也不会删除应用数据或备份。',
+        '后端校验管理员、CSRF 和源 ID，删除动作写入审计；删除后可重新添加同一 fnpack.json 源。'
+      ]
+    });
+    if (!ok) return;
     const result = await api<{ sources: FnpackSource[] }>(`/api/v1/appstore/fnpack-sources/${encodeURIComponent(source.id)}`, { method: 'DELETE' });
     fnpackSources.value = result.sources;
     ui.toast('fnpack 源已删除', 'ok');
     await load();
   } catch (e) { ui.toast(e instanceof Error ? e.message : '删除源失败', 'bad'); }
+  finally { deletingSourceId.value = ''; }
 }
 async function confirmFnpackInstall(): Promise<void> {
   const preview = fnpackPreview.value;
@@ -398,24 +434,44 @@ onMounted(() => void load());
           <button class="btn primary" :disabled="fnpackSaving" @click="saveFnpackSource">{{ fnpackSaving ? '保存中…' : editingSourceId ? '保存修改' : '添加源' }}</button>
           <button v-if="editingSourceId" class="btn ghost" @click="resetSourceForm">取消编辑</button>
         </div>
-        <div class="source-list">
-          <div v-for="source in fnpackSources" :key="source.id" class="source-row fnpack-source-row">
-            <div class="source-main">
-              <b>{{ source.name }}</b>
-              <small class="break-all">{{ source.url }}</small>
-              <small>类型 {{ source.type || 'fnpack' }} · 优先级 {{ source.priority }} · {{ source.appCount ?? 0 }} 个应用 · {{ source.lastSyncAt ? new Date(source.lastSyncAt).toLocaleString() : '未同步' }} · {{ source.lastSyncStatus === 'cached' ? '缓存数据' : source.lastSyncStatus === 'failed' ? '同步失败' : source.lastSyncStatus === 'success' ? '已同步' : '未同步' }}</small>
-              <small v-if="source.lastSyncError" class="bad-text">{{ source.lastSyncError }}</small>
-              <small v-if="source.cacheFetchedAt">缓存时间：{{ new Date(source.cacheFetchedAt).toLocaleString() }}<span v-if="source.cacheSha256"> · sha256 {{ source.cacheSha256.slice(0, 12) }}</span></small>
-            </div>
-            <div class="source-actions">
-              <button class="btn mini primary" :disabled="syncingSourceId === source.id" @click="syncFnpackSource(source)">{{ syncingSourceId === source.id ? '同步中…' : '同步' }}</button>
-              <button class="btn mini" @click="editFnpackSource(source)">编辑</button>
-              <button class="btn mini" @click="toggleFnpackSource(source)">{{ source.enabled ? '停用' : '启用' }}</button>
-              <button class="btn mini danger" @click="deleteFnpackSource(source)">删除</button>
+        <StateView
+          v-if="fnpackLoading && !fnpackSources.length"
+          variant="loading"
+          title="正在加载 fnpack 源"
+          message="正在读取本地源登记与最近同步状态。"
+        />
+        <StateView
+          v-else-if="fnpackError && !fnpackSources.length"
+          variant="error"
+          title="fnpack 源加载失败"
+          :message="fnpackError"
+          @retry="loadFnpackSources"
+        />
+        <template v-else>
+          <div class="source-list">
+            <div v-for="source in fnpackSources" :key="source.id" class="source-row fnpack-source-row">
+              <div class="source-main">
+                <b>{{ source.name }}</b>
+                <small class="break-all">{{ source.url }}</small>
+                <small>类型 {{ source.type || 'fnpack' }} · 优先级 {{ source.priority }} · {{ source.appCount ?? 0 }} 个应用 · {{ source.lastSyncAt ? new Date(source.lastSyncAt).toLocaleString() : '未同步' }} · {{ source.lastSyncStatus === 'cached' ? '缓存数据' : source.lastSyncStatus === 'failed' ? '同步失败' : source.lastSyncStatus === 'success' ? '已同步' : '未同步' }}</small>
+                <small v-if="source.lastSyncError" class="bad-text">{{ source.lastSyncError }}</small>
+                <small v-if="source.cacheFetchedAt">缓存时间：{{ new Date(source.cacheFetchedAt).toLocaleString() }}<span v-if="source.cacheSha256"> · sha256 {{ source.cacheSha256.slice(0, 12) }}</span></small>
+              </div>
+              <div class="source-actions">
+                <button class="btn mini primary" :disabled="fnpackLoading || syncingSourceId === source.id" @click="syncFnpackSource(source)">{{ syncingSourceId === source.id ? '同步中…' : '同步' }}</button>
+                <button class="btn mini" :disabled="fnpackLoading" @click="editFnpackSource(source)">编辑</button>
+                <button class="btn mini" :disabled="fnpackLoading || togglingSourceId === source.id" @click="toggleFnpackSource(source)">{{ togglingSourceId === source.id ? '切换中…' : source.enabled ? '停用' : '启用' }}</button>
+                <button class="btn mini danger" :disabled="fnpackLoading || deletingSourceId === source.id" @click="deleteFnpackSource(source)">{{ deletingSourceId === source.id ? '删除中…' : '删除' }}</button>
+              </div>
             </div>
           </div>
-          <div v-if="!fnpackSources.length" class="empty-row">还没有 fnpack 源；添加第三方 FPK 仓库根目录的 fnpack.json。</div>
-        </div>
+          <StateView
+            v-if="!fnpackSources.length"
+            variant="empty"
+            title="还没有 fnpack 源"
+            message="添加第三方 FPK 仓库根目录的 fnpack.json；同步只读取源清单和安装预览，不会直接安装。"
+          />
+        </template>
       </section>
 
       <template v-else>
@@ -532,9 +588,15 @@ onMounted(() => void load());
       <div class="source-list">
         <div v-for="source in data?.sources ?? []" :key="source.id" class="source-row">
           <div><b>{{ source.repo }}</b><small>{{ source.count ?? 0 }} 个版本 · {{ source.ok ? '可访问' : source.error || '读取失败' }}</small></div>
-          <button class="btn mini danger" @click="removeSource(source)">删除</button>
+          <button class="btn mini danger" :disabled="sourceRemovingId === source.id" @click="removeSource(source)">{{ sourceRemovingId === source.id ? '移除中…' : '删除' }}</button>
         </div>
-        <div v-if="!(data?.sources ?? []).length" class="empty-row">还没有 GitHub 源。</div>
+        <StateView
+          v-if="!(data?.sources ?? []).length"
+          variant="empty"
+          compact
+          title="还没有 GitHub 源"
+          message="添加公开 GitHub 仓库后，可读取 Release 中的 .fpk 资产。"
+        />
       </div>
     </Modal>
 

@@ -831,3 +831,30 @@ test('D3.1-01 应用中心：五态、红/黄动作确认词、手动 FPK 先确
     "audit(actor, 'appstore.upload.install'",
   ]) assert.ok(domain.includes(token), `appstore 域缺少：${token}`);
 });
+
+test('D3.1-02 应用中心源管理：fnpack/GitHub 源状态、删除影响与提交中状态', () => {
+  const page = fs.readFileSync('web/src/pages/AppStorePage.vue', 'utf8');
+  for (const token of [
+    'const fnpackLoading = ref(false)',
+    'const fnpackError = ref(\'\')',
+    'const sourceRemovingId = ref(\'\')',
+    'const deletingSourceId = ref(\'\')',
+    'const togglingSourceId = ref(\'\')',
+    'variant="loading"\n          title="正在加载 fnpack 源"',
+    'variant="error"\n          title="fnpack 源加载失败"',
+    '@retry="loadFnpackSources"',
+    'variant="empty"\n            title="还没有 fnpack 源"',
+    'impact: [\n        `目标源：${source.repo}',
+    'impact: [\n        `目标源：${source.name}（${source.url}）。`',
+    ':disabled="fnpackLoading || deletingSourceId === source.id"',
+    ':disabled="fnpackLoading || togglingSourceId === source.id"',
+    'sourceRemovingId === source.id ? \'移除中…\' : \'删除\'',
+    'deletingSourceId === source.id ? \'删除中…\' : \'删除\'',
+  ]) assert.ok(page.includes(token), `AppStorePage 源管理缺少：${token}`);
+
+  const domain = fs.readFileSync('src/domain/fnpack-sources.ts', 'utf8');
+  assert.ok(domain.includes('audit('), 'fnpack 源域应保留审计写入');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  assert.ok(server.includes("path: '/api/v1/appstore/fnpack-sources/:id'"), 'fnpack 源动态路由应在注册器中');
+  assert.ok(server.includes("path: '/api/v1/appstore/sources'"), 'GitHub 源路由应在注册器中');
+});
