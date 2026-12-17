@@ -817,7 +817,7 @@ onBeforeUnmount(() => {
           <SecretInput v-model="form.password" :placeholder="editingId ? '留空表示不修改原密码' : '输入 SSH 密码'" />
         </label>
         <label v-else class="field wide">SSH 私钥
-          <textarea v-model="form.privateKey" class="json-editor key-editor" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----"></textarea>
+          <SecretTextarea v-model="form.privateKey" :rows="6" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----" />
         </label>
         <label v-if="form.authType === 'privateKey'" class="field wide">私钥口令（可选）
           <SecretInput v-model="form.passphrase" placeholder="私钥有口令时填写；留空表示不修改" />

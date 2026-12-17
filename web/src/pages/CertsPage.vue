@@ -657,7 +657,7 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
         <label class="form-field"><span>应用到站点（可选）</span><select v-model="uploadSite"><option value="">不自动绑定</option><option v-for="site in sites.sites" :key="site.file" :value="site.file">{{ site.domain }}</option></select></label>
         <label class="form-field span-2"><span>其他域名</span><input v-model="uploadAlt" placeholder="逗号分隔" /></label>
         <label class="form-field span-2"><span>证书链 PEM</span><textarea v-model="uploadCert" rows="8" placeholder="-----BEGIN CERTIFICATE-----"></textarea></label>
-        <label class="form-field span-2"><span>私钥 PEM</span><textarea v-model="uploadKey" rows="6" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></label>
+        <label class="form-field span-2"><span>私钥 PEM</span><SecretTextarea v-model="uploadKey" :rows="6" placeholder="-----BEGIN PRIVATE KEY-----" /></label>
       </div>
       <div class="modal-actions"><button class="btn ghost" @click="uploadOpen = false">取消</button><button class="btn primary" :disabled="uploadSaving" @click="submitUpload">{{ uploadSaving ? '校验安装中…' : '上传并安装' }}</button></div>
     </Modal>

@@ -1569,7 +1569,7 @@ onMounted(() => void store.load());
             </label>
             <template v-else>
               <label class="form-field span-2"><span>证书链 PEM</span><textarea v-model="createCertCert" rows="4" :disabled="createTemplateOverridden" placeholder="-----BEGIN CERTIFICATE-----"></textarea></label>
-              <label class="form-field span-2"><span>私钥 PEM</span><textarea v-model="createCertKey" rows="4" :disabled="createTemplateOverridden" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></label>
+              <label class="form-field span-2"><span>私钥 PEM</span><SecretTextarea v-model="createCertKey" :rows="4" :disabled="createTemplateOverridden" placeholder="-----BEGIN PRIVATE KEY-----" /></label>
             </template>
           </template>
           <details class="advanced-details span-2">

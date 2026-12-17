@@ -477,7 +477,12 @@ onMounted(() => void load());
                 <option v-for="option in asArray<Record<string, unknown>>(field.options)" :key="String(option.value)" :value="option.value">{{ option.label }}</option>
               </select>
               <textarea v-else-if="field.type === 'textarea' || field.type === 'json'" v-model="formValues[index][String(field.key)]" rows="4"></textarea>
-              <input v-else :type="field.type === 'number' ? 'number' : field.type === 'password' ? 'password' : field.type === 'checkbox' ? 'checkbox' : 'text'" v-model="formValues[index][String(field.key)]" :min="field.min" :max="field.max" :placeholder="field.placeholder" />
+              <SecretInput
+                v-else-if="field.type === 'password'"
+                v-model="formValues[index][String(field.key)]"
+                :placeholder="field.placeholder"
+              />
+              <input v-else :type="field.type === 'number' ? 'number' : field.type === 'checkbox' ? 'checkbox' : 'text'" v-model="formValues[index][String(field.key)]" :min="field.min" :max="field.max" :placeholder="field.placeholder" />
               <small v-if="field.help">{{ field.help }}</small>
             </label>
           </div>

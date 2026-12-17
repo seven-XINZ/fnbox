@@ -501,5 +501,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 桌面端为右侧固定面板；≤560px 变为底部 sheet，最大高度 92dvh，并使用安全区内边距。
 - `NetworksTab.vue` 的网络详情已从居中 Modal 迁移到 Drawer，底部提供关闭操作；创建/连接等带表单校验的弹窗仍保留 Modal。
 - 边界：Drawer 不承担表单校验、API 请求或权限判断；详情/设置类侧栏优先使用 Drawer，复杂多步表单继续使用 Modal，避免为统一组件而破坏交互。
+
+## 23. P2-13e 敏感输入收敛契约
+
+- `web/src/components/SecretTextarea.vue` 用于多行私钥/PEM：默认显示只读掩码和字符数，点击眼睛后切换为可编辑 textarea；组件不直接请求后端，不保存明文到 localStorage。
+- SSH 私钥、站点新建证书私钥、证书上传私钥必须使用 `SecretTextarea`；证书链 PEM 属于公开材料，可继续使用普通 textarea。
+- `DynamicPage.vue` 的 `field.type === 'password'` 必须渲染全局 `SecretInput`，不得再渲染裸 `type="password"` input。
+- 契约测试递归扫描 `web/src/pages/**/*.vue`，页面中禁止字面量裸 `type="password"`；媒体库 API Key 是唯一允许的专用服务端 reveal 输入，必须保留 `useSecretReveal`、`revealMediaApiKey` 和手动/倒计时隐藏逻辑。
+- 边界：前端掩码不是安全边界；后端仍必须密封存储、拒绝普通用户读取、记录 reveal 审计、限制响应缓存，并在错误/日志/导出中脱敏。
 - 明文复制的统一剪贴板、复制审计和失败降级归入 P2-11；`SecretInput` 与共享小眼睛组件的进一步收敛归入 P2-13。
 - P2-10 测试覆盖媒体揭示 TTL/时间戳、凭据揭示审计、契约中的管理员/CSRF 路由、组合式函数的失焦/隐藏/卸载清理标记和两个页面的接入点；完整 `npm test` 316/316 通过。

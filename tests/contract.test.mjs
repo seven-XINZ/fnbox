@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { PAGE_DEFS, PAGE_GROUPS } from '../app/server/dist/domain/pages.js';
 import { CHECK_DEFS } from '../app/server/dist/domain/checks.js';
 
@@ -748,4 +749,53 @@ test('P2-13d 统一抽屉：焦点循环、滚动锁定、Esc、移动底部 she
     '关闭详情',
   ]) assert.ok(networks.includes(token), `NetworksTab 未接入统一抽屉：${token}`);
   assert.ok(!networks.includes('<Modal :open="detailOpen"'), '网络详情不应继续使用居中 Modal');
+});
+
+test('P2-13e 敏感输入收敛：多行密钥组件、动态密码字段与裸 password 扫描', () => {
+  const secretTextarea = fs.readFileSync('web/src/components/SecretTextarea.vue', 'utf8');
+  for (const token of [
+    'const visible = ref(false)',
+    'const maskedDisplay = computed',
+    'v-if="visible"',
+    'v-else',
+    'readonly',
+    'aria-readonly="true"',
+    'class="eye-btn"',
+    ':aria-pressed="visible"',
+    'spellcheck="false"',
+  ]) assert.ok(secretTextarea.includes(token), `SecretTextarea 缺少：${token}`);
+
+  const main = fs.readFileSync('web/src/main.ts', 'utf8');
+  assert.ok(main.includes("import SecretTextarea from './components/SecretTextarea.vue'"));
+  assert.ok(main.includes("app.component('SecretTextarea', SecretTextarea)"));
+
+  const terminal = fs.readFileSync('web/src/pages/TerminalPage.vue', 'utf8');
+  assert.ok(terminal.includes('<SecretTextarea v-model="form.privateKey"'));
+  assert.ok(!terminal.includes('<textarea v-model="form.privateKey"'), 'SSH 私钥不应使用明文 textarea');
+
+  const sites = fs.readFileSync('web/src/pages/SitesPage.vue', 'utf8');
+  assert.ok(sites.includes('<SecretTextarea v-model="createCertKey"'));
+  assert.ok(!sites.includes('<textarea v-model="createCertKey"'), '站点证书私钥不应使用明文 textarea');
+
+  const certs = fs.readFileSync('web/src/pages/CertsPage.vue', 'utf8');
+  assert.ok(certs.includes('<SecretTextarea v-model="uploadKey"'));
+  assert.ok(!certs.includes('<textarea v-model="uploadKey"'), '上传证书私钥不应使用明文 textarea');
+
+  const dynamic = fs.readFileSync('web/src/pages/DynamicPage.vue', 'utf8');
+  assert.ok(dynamic.includes("field.type === 'password'"));
+  assert.ok(dynamic.includes('<SecretInput'));
+  assert.ok(!dynamic.includes("field.type === 'password' ? 'password'"), '动态表单不应再渲染裸 password input');
+
+  const pageFiles = fs.readdirSync('web/src/pages', { recursive: true }).filter((file) => file.endsWith('.vue'));
+  const rawPasswordInputs = [];
+  for (const file of pageFiles) {
+    const content = fs.readFileSync(path.join('web/src/pages', file), 'utf8');
+    if (/<input\b[^>]*\btype=["']password["']/.test(content)) rawPasswordInputs.push(file);
+  }
+  assert.deepEqual(rawPasswordInputs, [], `页面仍存在裸 password input：${rawPasswordInputs.join(', ')}`);
+
+  const media = fs.readFileSync('web/src/pages/MediaLibraryPage.vue', 'utf8');
+  assert.ok(media.includes('useSecretReveal'));
+  assert.ok(media.includes('toggleApiKey'));
+  assert.ok(media.includes('revealMediaApiKey'));
 });
