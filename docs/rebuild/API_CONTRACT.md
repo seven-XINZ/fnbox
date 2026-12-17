@@ -1,0 +1,323 @@
+# FnBox API 契约基线
+
+> 状态：阶段 0 只读基线。本文描述当前代码中可确认的契约、重构必须保留的安全边界，以及阶段 1 待冻结项。所有“目标契约”在测试和代码落地前不得标记为已实现。
+
+## 1. 访问入口
+
+- 飞牛网关入口：`https://<NAS 地址>/app/fnbox/#/dashboard`
+- 网关前缀：`/app/fnbox`
+- API 前缀：`/app/fnbox/api/v1`
+- 健康检查：`GET /app/fnbox/api/health`，当前返回 `{ ok:true, version, uptime }`
+- 本地开发：Vite 前端与 Node 服务通过开发代理/同源访问；生产以 Unix Socket 或端口模式运行。
+- 端口模式仅监听 `127.0.0.1:SERVICE_PORT`；网关模式由飞牛网关转发到应用 Socket。
+
+## 2. 统一响应信封
+
+### 2.1 成功
+
+当前 `ok(res, data, meta?)` 输出：
+
+```json
+{
+  "ok": true,
+  "data": { },
+  "meta": { }
+}
+```
+
+- `meta` 仅在显式传入时出现。
+- 列表接口应在阶段 1 统一为 `{ items, total, limit, offset, hasMore }` 或保留现有 `{ items }` 并在契约测试中固定；不得在前端随意猜测字段。
+- 所有 JSON 响应设置 `cache-control: no-store`。
+
+### 2.2 失败
+
+P2-03 起由 `sendErrorResponse(res, error, requestId, context)` 统一输出：
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "FNBOX_BAD_REQUEST",
+    "message": "人类可读错误",
+    "hint": "下一步建议",
+    "retriable": false,
+    "requestId": "与 X-Request-Id 相同的追踪 ID"
+  }
+}
+```
+
+- `AppError` 保留既定 HTTP 状态、错误码、消息、hint 和 retriable。
+- 非 `AppError` 的未预期异常对客户端统一返回 `FNBOX_INTERNAL` 与通用提示，不回传原始 message/stack；服务端将完整 stack、requestId、method/path、状态码和错误码写入 `data/errors/YYYY-MM-DD.jsonl`，并在控制台输出带 requestId 的诊断行。
+- `GET /api/v1/diagnostics` 与 `GET /api/v1/diagnostics/export` 返回最近 100 条错误摘要；管理员可获得完整错误记录，非管理员仅获得 `ts/requestId/method/path/status/code/retriable`，不返回 message、hint 或 stack。
+
+已定义错误码与 HTTP 状态：
+
+| Code | HTTP | 含义 |
+| --- | --- | --- |
+| `FNBOX_BAD_REQUEST` | 400 | 参数、JSON、格式或业务校验失败 |
+| `FNBOX_UNAUTHORIZED` | 401 | 缺少可信身份、会话过期或 WebSocket 身份失败 |
+| `FNBOX_FORBIDDEN` | 403 | 非管理员、CSRF、权限或确认词失败 |
+| `FNBOX_NOT_FOUND` | 404 | 路由、资源或计划不存在 |
+| `FNBOX_CONFLICT` | 409 | 状态冲突、计划过期等 |
+| `FNBOX_PRECONDITION` | 412 | 乐观锁版本不匹配、缺少确认词等前置条件失败 |
+| `FNBOX_CAPABILITY` | 503 | T1/T3/T5/native 等能力不可用 |
+| `FNBOX_NOT_IMPLEMENTED` | 501 | 未实现能力 |
+| `FNBOX_INTERNAL` | 500 | 未预期服务端错误 |
+| `FNBOX_RATE_LIMIT` | 429 | 限流 |
+| `FNBOX_SSH_FAILED` | 502 | SSH 通道失败 |
+| `FNBOX_TIMEOUT` | 504 | 外部调用超时 |
+| `FNBOX_EXEC_FAILED` | 500 | 命令执行失败 |
+
+阶段 1 必须为每个错误码补充：是否可重试、前端提示策略、是否写审计、是否触发通知。
+
+## 3. 身份、会话与 CSRF
+
+### 3.1 可信身份
+
+`src/core/identity.ts` 从飞牛网关注入的请求头构造 `Principal`：
+
+- `X-Trim-Userid`：用户 ID。
+- `X-Trim-Username`：用户名；缺失时回退 `user-<uid>`。
+- `X-Trim-Isadmin`：`1/true/yes` 视为管理员。
+- 本地开发仅在 `FNBOX_DEV_IDENTITY=1` 时使用 `dev/dev/admin` 身份；生产不得启用。
+
+所有 `/api/` 路由在 `handle()` 中先经过 `principalOf(req)`；缺少身份直接返回 `FNBOX_UNAUTHORIZED`。`ensureRequestId()` 在业务处理前生成或复用 `X-Request-Id`，合法入站 ID 限定为 8–128 位 `A-Za-z0-9._-`，非法值替换为 UUID，并在响应头回写。
+
+### 3.2 会话
+
+- `GET /api/v1/session` 创建或复用内存会话，返回 `principal`、`csrf`、`settings`、`version`，并设置：
+  - `fnbox_session`：`HttpOnly; SameSite=Lax`，HTTPS 下加 `Secure`。
+  - `fnbox_csrf`：`HttpOnly; SameSite=Lax`，HTTPS 下加 `Secure`；前端从 `/session` 响应体读取 `csrf` 并通过 `X-Fnbox-Csrf` 回传，不依赖 JS 读取 Cookie。
+- 会话空闲过期 8 小时、绝对过期 12 小时；`POST /api/v1/session/revoke` 撤销当前 uid 的全部会话并清除 Cookie。
+- 当前会话存储为进程内 `Map`。FnBox 作为飞牛应用沙箱中的单一 Node 进程运行，网关 Unix Socket 与端口模式 HTTP 服务在同一进程内共享会话表；阶段 2 评估结论为保持单实例内存会话，不引入外部共享存储。若未来支持多进程/多实例，必须先改为带签名和过期时间的共享会话存储，并补充跨实例撤销测试。
+
+### 3.3 CSRF
+
+- `GET/HEAD/OPTIONS` 不校验 CSRF。
+- 其他方法必须同时满足：
+  1. `fnbox_session` Cookie 对应会话存在且 uid 匹配；
+  2. `X-Fnbox-Csrf` 请求头等于会话 CSRF；
+  3. `fnbox_csrf` Cookie 等于会话 CSRF；
+  4. 会话未超过绝对有效期。
+- 失败返回 `FNBOX_FORBIDDEN`，提示刷新页面；会话不存在、uid 不匹配或绝对过期返回 `FNBOX_UNAUTHORIZED`。
+- P2-02 起，注册器条目的 `csrf: true` 元数据由 `enforceRoutePolicy()` 在处理器前统一执行；处理器内既有 `verifyCsrf()` 暂作纵深防御，后续清理重复调用。
+- WebSocket 升级也必须通过身份和 CSRF 校验：`/ws/ssh`、`/ws/docker-exec` 从 `fnbox_session` Cookie 定位会话，并从 `?csrf=` 查询参数读取令牌；失败在升级阶段返回 403。访问日志不记录 query string，避免 CSRF 令牌落入日志。
+- P2-06 已补 `tests/unit/identity.test.mjs`，固定 Cookie 属性、CSRF 双提交、空闲/绝对过期、按 uid 撤销、WebSocket CSRF 和安全请求识别。
+
+### 3.4 管理员权限
+
+- `requireAdmin(p)` 用于管理员写操作、审计导出、能力探测、原生动作、凭据揭示等敏感路径。
+- 普通用户访问管理员接口必须返回 403，不得只在前端隐藏按钮。
+- P2-02 起，注册器条目的 `admin: true` 元数据由 `enforceRoutePolicy()` 在 CSRF 校验后、处理器前统一执行；处理器内既有 `requireAdmin()` 暂作纵深防御，后续清理重复调用。
+- 阶段 1 建立“路由 × 管理员要求 × CSRF × 能力层 × 审计点”矩阵；当前 `server.ts` 中部分路由显式调用 `requireAdmin`，部分依赖业务函数内部校验，必须逐项核对。
+
+## 4. 安全响应头与请求限制
+
+当前 `securityHeaders()` 设置：
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: SAMEORIGIN`
+- `Referrer-Policy: no-referrer`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- CSP：`default-src 'self'`，允许同源脚本/样式、`data:` 图片、`ws:/wss:` 连接，`frame-ancestors` 允许 `https://*.fnnas.com`。
+
+请求限制：
+
+- JSON body 由 `readJsonBody()` 统一读取，默认上限 1MB，仅接受 JSON 对象；空体按 `{}` 处理，数组、`null`、非法 JSON 或超限均返回 `FNBOX_BAD_REQUEST`，超限同时销毁请求。
+- API 请求完成后写入 `data/access/YYYY-MM-DD.jsonl`，字段包含 `ts/requestId/method/path/status/durationMs/user/uid/source/ip`；不记录 query string、请求体或敏感头。
+- 应用安装包上传流上限 512MB，写入 `0600` 临时文件；中断时清理。
+- 外部命令使用参数数组和超时，不使用 shell 字符串拼接；原生 CLI 输出上限 4MB。
+
+## 5. 当前接口分组（OpenAPI 110 个操作）
+
+> 以下计数来自当前 `openapi.json` 解析。OpenAPI 文档标题仍为 `fnbox API 1.5.0`，且未覆盖全部服务端路由，不能作为唯一契约。
+
+| 前缀 | 路径数 | 操作数 | 当前主要能力 |
+| --- | ---: | ---: | --- |
+| `config` | 4 | 5 | 凭据列表、创建、迁移、揭示、删除 |
+| `media-library` | 9 | 11 | 媒体库配置、巡检、Compose 预览、计划与应用 |
+| `restic` | 15 | 19 | 仓库、任务、快照、恢复、backrest 检测 |
+| `session` | 1 | 1 | 会话 |
+| `nav` | 1 | 1 | 前端导航 |
+| `capabilities` | 1 | 1 | T0–T5 能力探测 |
+| `overview` | 1 | 1 | 总览 |
+| `metrics` | 1 | 1 | 指标采样 |
+| `checks` | 2 | 2 | 体检与执行 |
+| `plans` | 6 | 6 | 计划创建、查询、验证、应用、回滚草稿 |
+| `alerts` | 6 | 6 | 告警、规则、认领、关闭、渠道测试 |
+| `docker` | 6 | 6 | 容器、镜像、网络、卷、Compose、日志 |
+| `sites` | 7 | 7 | 站点、证书、配置、数据 |
+| `files` | 5 | 5 | 文件列表、ACL、复制/删除/移动计划 |
+| `pages` | 1 | 1 | 动态页面区块 |
+| `logs` | 1 | 1 | 日志搜索 |
+| `audit` | 1 | 1 | 审计导出 |
+| `settings` | 3 | 3 | 设置读取、AI 设置、探测 |
+| `reports` | 1 | 1 | 报告执行 |
+| `ai` | 5 | 5 | AI 会话、工具、提问、计划草稿 |
+| `notifications` | 3 | 4 | 通知列表、创建、已读、删除 |
+| `diagnostics` | 2 | 2 | 诊断信息与导出 |
+| `native` | 4 | 4 | 原生状态、域、读取、动作 |
+| `openapi` | 1 | 1 | OpenAPI 文档 |
+| `other` | 1 | 1 | 健康检查 |
+| `dashboard` | 1 | 1 | 仪表盘实时数据 |
+| `appstore` | 6 | 8 | 应用商店、fnpack 源、安装预览/应用 |
+| `access-map` | 5 | 5 | IP 地图、IPDB 状态/导入/更新/设置、聚合 |
+
+## 6. 服务端实际路由漂移
+
+`src/server.ts` 中除 OpenAPI 已登记接口外，还存在大量精确路由，例如：
+
+- 会话：`/api/v1/session/revoke`
+- T5：`/api/v1/t5/status|start|finish|revoke|system`
+- 应用商店：`/api/v1/appstore/data|detail|action|icon|sources|upload|github-install`
+- 文件：`/api/v1/files/content|download|trash|upload`
+- Docker：`/api/v1/docker/overview|registry`
+- 数据库：`/api/v1/databases`
+- 防火墙：`/api/v1/firewall`、`/api/v1/firewall/fnos/*`、`/api/v1/firewall/ipblocker/*`、`/api/v1/firewall/port-forwards`、`/api/v1/firewall/rules*`
+- 防护名单：`/api/v1/guard`、`/api/v1/guard/remove`
+- 监控：`/api/v1/monitor/system`
+- 站点：`/api/v1/sites/acme-account|backups|batch|batch-cert|cert/download|changes|install|inventory|inventory/import|logs|runtime|runtimes|templates`；其中 `cert/download` 返回证书与私钥 PEM，已收紧为管理员接口，成功下载写 `cert.download` 审计并使用 `no-store`。
+- 任务备份：`/api/v1/tasks`、`/api/v1/backups`
+- SSH：`/api/v1/ssh/hosts` 及其测试/更新/删除
+- 设置：`/api/v1/settings/theme|dashboard`
+- restic：`/api/v1/restic/runs|restores`
+- 告警：`/api/v1/alerts/fnos-notifications`
+
+阶段 1 第一个小任务是生成完整差异表：
+
+1. 从 `src/server.ts` 提取方法、路径、正则、前缀和处理函数。
+2. 与 `openapi.json` 的 path/method 对比。
+3. 与 `web/src/api/*.ts` 实际调用对比。
+4. 标注鉴权、CSRF、管理员、能力层、审计、测试和前端入口。
+5. 对未登记接口补 OpenAPI 或明确标记为内部兼容接口；不得删除仍被前端使用的路由。
+
+## 7. 写操作与计划契约
+
+### 7.1 通用原则
+
+所有生产写操作保持：
+
+```text
+plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
+```
+
+- 自动模式不得替用户输入 `APPLY`、`YES` 等确认词。
+- 高危写操作只在本地/测试环境验证到预览、校验、确认弹窗和取消；NAS 真实执行必须等待用户明确批准。
+- 存储、硬盘、电源、重启永远只读；不提供格式化、关机、重启等宿主级写动作。
+- 不修改宿主系统文件；优先官方 API；SSH 写桥仅作受控回退。
+
+### 7.2 计划接口
+
+当前路由包括：
+
+- `GET /api/v1/plans/kinds`
+- `POST /api/v1/plans`
+- `GET /api/v1/plans/{id}`
+- `GET /api/v1/plans/{id}/verify`
+- `POST /api/v1/plans/{id}/apply`
+- `POST /api/v1/plans/{id}/cancel`
+- `POST /api/v1/plans/{id}/rollback-draft`
+
+计划对象固定字段：`id`、`kind`、`target`、`risk`、`summary`、`diff`、`impacts`、`rollback`、`expiresAt`、`resourceVersion`、`state`、`actor`、`createdAt`；`state` 取值为 `planned | applied | failed | canceled`，取消时追加 `canceledAt/canceledBy/cancelReason`。
+
+- `apply` 必须携带 `expectedVersion`；版本不匹配返回 412。
+- 计划过期、已取消或已执行终态重复执行返回 409；已取消计划不得再 apply。
+- `cancel` 仅管理员且需要 CSRF；`planned` 可取消，`applied/failed` 返回 409，可选 `expectedVersion` 做乐观锁，重复取消幂等返回同一计划；取消成功写 `plan.cancel` 审计。
+- 执行成功后必须读回目标状态并写审计；失败保留错误、阶段和可回滚信息。
+- 前端不得把“计划创建成功”显示为“执行成功”。
+- 执行器通过 `src/core/plan-executor-registry.ts` 注册精确动作或前缀动作；`applyPlan()` 优先匹配注册执行器，未注册动作继续走既有领域分支。执行器只返回 `{result, before}`，统一状态落盘、变更账本和 `plan.apply` 审计仍由计划内核负责。
+
+### 7.3 原生动作确认
+
+`POST /api/v1/native/action` 当前规则：
+
+- 必须通过 CSRF 和管理员校验。
+- `yellow` 动作要求 `confirm=YES`。
+- `red` 动作要求 `confirm=APPLY`。
+- `black` 动作不应由 FnBox 执行。
+- 未知动作返回 400。
+
+阶段 1 需为每个动作补：参数 schema、影响说明、回滚方式、审计字段、前端确认文案和测试。
+
+## 8. 审计契约
+
+审计入口为 `core/store.ts` 的 `audit(actor, action, target, metadata, extra)`，写入 `data/audit/YYYY-MM-DD.jsonl` 哈希链；`securityEvent()` 写入 `data/security/YYYY-MM-DD.jsonl` 记录鉴权拒绝等安全事件。重构后统一要求：
+
+- 操作人：网关用户名/uid；系统动作使用 `system`。
+- 时间：ISO 8601。
+- 动作：`<domain>.<verb>`，例如 `notification.create`、`native.action`、`media-library.plan.apply`。
+- 对象：资源类型与 ID。
+- 元数据：只记录必要字段；`redactAuditValue()` 递归脱敏 `password/secret/token/apiKey/privateKey/authorization/cookie/csrf/credential` 等键，以及 `v1:` 密文和 PEM 私钥值；禁止记录明文密钥、完整 Cookie、Authorization 头或未脱敏连接串。
+- 敏感查看：凭据揭示、媒体 Key 揭示、明文复制必须记录操作人、时间、IP、配置项和结果。
+- 审计导出：`GET /api/v1/audit/export` 仅管理员可访问，导出最近 500 条/文件的审计行；导出动作本身写 `audit.export` 审计。
+- 审计校验：`GET /api/v1/audit/verify` 仅管理员可访问，返回 `{ok,files,entries,brokenAt?,reason?}`；校验动作写 `audit.verify`。
+- 鉴权拒绝：注册器 `csrf/admin` 策略失败时写 `authz.denied` 安全事件，包含 `uid/source/requestId/method/path/reason`，但不写入业务审计哈希链，避免失败请求污染成功操作链；业务审计失败/取消记录在对应域实现和计划内核中继续补齐。
+
+## 9. WebSocket 契约
+
+当前升级路径：
+
+- `/app/fnbox/ws`：通用通知/实时事件；升级前校验可信身份、`Sec-Fetch-Site` 跨站来源和 `?csrf=` 双提交令牌。连接成功后发送 `hello`，注册到 `ws-hub`（可按 uid 定向广播），服务端每 30 秒发送协议层 Ping，未收到 Pong 时以 1001 关闭；文本消息默认限制 30 条/10 秒，超限以 1008 关闭，非法 JSON 以 1003 关闭。连接成功写 `ws.connect` 审计，鉴权/跨站拒绝写 `ws.authz.denied`/`ws.cross-origin.denied` 安全事件。
+- `/app/fnbox/ws/ssh`：SSH 终端；升级前校验身份、CSRF、跨站来源和主机 ID，连接后处理协议 Ping/Pong、客户端关闭、Socket 错误、Shell 关闭和 SSH 错误事件。
+- `/app/fnbox/ws/docker-exec`：Docker exec 终端；升级前校验身份、CSRF、跨站来源和容器/执行参数，连接后处理协议 Ping/Pong、客户端关闭、Socket 错误、上游关闭和 exec 错误事件。
+
+要求：
+
+- 升级前必须验证可信身份；非 GET 语义的握手参数需 CSRF 或等价一次性令牌。
+- 终端 WebSocket 必须校验主机/容器 ID、权限、会话归属和命令白名单。
+- 断线重连不得自动重放高危写命令；终端输入需有大小限制和超时。
+- 通知 WS 只推送事件元数据，不推送密钥明文。
+- P2-07 收尾项：SSH/Docker 交互式 PTY 不套用通用通知 WS 的文本消息限流（避免打断终端高频输入/输出），但仍需在后续逐域实现中补齐服务端主动心跳、输入帧大小限制和空闲超时的专项测试。
+
+## 10. 敏感配置查看与复制契约（来自全功能巡检任务）
+
+### 10.1 小眼睛/明文查看
+
+目标契约：
+
+1. 列表接口和普通详情接口默认返回掩码或 `hasSecret=true`，不返回明文。
+2. 点击小眼睛调用独立 reveal 接口；必须通过管理员/对应权限、CSRF、二次验证或确认。
+3. 每次只揭示当前一条配置，不提供“全部显示”。
+4. 明文仅在内存/临时响应中短期存在；前端不得写入 `localStorage`、`sessionStorage`、URL、普通缓存或日志。
+5. 超时、切页、锁屏、失焦、再次点击后恢复掩码；刷新页面后不保留明文。
+6. 揭示成功写审计：操作人、时间、IP、配置项、结果；可触发管理员通知。
+7. 外部渠道、AI、WebSocket、Koishi/ClawBot 等请求不得获得明文；AI 上下文只允许引用脱敏配置和工具结果。
+8. 编辑表单默认不回填密钥；留空表示不修改。
+9. 无权限、二次验证取消、超时、接口失败均不得显示明文，并给出明确提示。
+10. 手机端需显示窥视风险，小眼睛和复制按钮不得被遮挡。
+
+当前代码已有 `POST /api/v1/config/credentials/{id}/reveal` 与 `POST /api/v1/media-library/config/reveal`，但统一权限、超时、通知、审计、前端状态和测试覆盖需在阶段 1/2 核验。
+
+### 10.2 复制功能
+
+目标契约：
+
+1. 所有可复制内容必须有明确来源和成功/失败反馈。
+2. 优先使用安全上下文 Clipboard API；权限被拒或非安全上下文时不得假成功，应提供手动选择/降级方案。
+3. 复制内容必须与页面/接口读回一致；不得复制未授权字段。
+4. 明文复制属于敏感操作，必须审计并可追溯。
+5. 复制按钮需有 `aria-label`、禁用态、加载态和失败提示。
+6. 复制 Compose、命令、证书、日志、站点配置、分享链接、错误信息时，前端只复制已授权展示内容。
+
+## 11. 前端 API client 契约
+
+- `web/src/api/*.ts` 应统一使用 `web/src/api/client.ts` 的 baseURL、CSRF 头、错误解析和 401 处理。
+- 禁止在组件中散落 `fetch('/api/v1/...')`；阶段 1 用静态检查或契约测试统计例外。
+- 所有写操作必须经过统一 client 注入 CSRF；GET 不携带 CSRF 头。
+- 前端不得把错误响应吞成空列表；空状态、加载态、错误态和能力受限态必须分离。
+- 列表请求需支持取消/竞态保护，避免快速切换 Tab 时旧响应覆盖新数据。
+
+## 12. 阶段 1 契约冻结交付物
+
+1. `docs/rebuild/route-matrix.md`：路由、方法、前端入口、鉴权、CSRF、管理员、能力层、审计、测试状态。
+2. `docs/rebuild/api-drift.md`：OpenAPI 与服务端/前端调用差异。
+3. `docs/rebuild/permission-matrix.md`：普通用户、管理员、无密钥查看权限、能力缺失场景。
+4. `docs/rebuild/audit-matrix.md`：每个写操作和敏感查看的审计点。
+5. `tests/contract/rebuild-contract.test.mjs` 或等价测试：固定信封、错误码、CSRF、关键路由存在性和敏感字段不泄露。
+6. 更新 `openapi.json` 或明确内部兼容接口策略；不得为了好看虚构未实现接口。
+
+## 13. 当前契约结论
+
+- 现有系统已具备统一成功/错误信封、网关身份、CSRF、管理员门槛、计划/确认、审计和能力探测的基础。
+- 主要债务是：路由集中且 OpenAPI 漂移、权限/审计点未矩阵化、敏感揭示与复制缺少统一前端契约、WebSocket 安全测试不足、部分域只有适配器没有完整 UI/测试。
+- 重构不得破坏现有前端路由和已验证 API；阶段 1 先补矩阵和测试，再在阶段 2 收敛实现。

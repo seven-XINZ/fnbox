@@ -1,0 +1,268 @@
+# FnBox 重构 BACKLOG
+
+> 规则：每次只做一个可验证小任务；完成后更新 `STATUS.md` 并回本文件勾选。禁止一次性生成整个项目；禁止把 UNVERIFIED 标成完成。
+
+## 0. 阶段 0：仓库盘点与重建文档
+
+### 0.1 已完成
+
+- [x] 确认主工作树、当前分支、基线提交和远端。
+- [x] 读取 `package.json`、README、前端路由、导航配置。
+- [x] 盘点 `src/server.ts`、`src/core/capabilities.ts`、`src/adapters/native.ts`、`src/domain/pages.ts`。
+- [x] 解析 `openapi.json`：100 路径、110 操作。
+- [x] 盘点 `web/src/pages`、`api`、`stores`、组件和终端相关文件。
+- [x] 盘点 1.6.4 历史 QA 报告和巡检产物位置。
+- [x] 创建 `docs/rebuild/STATUS.md`。
+- [x] 创建 `docs/rebuild/CAPABILITIES.md`。
+- [x] 创建 `docs/rebuild/API_CONTRACT.md`。
+- [x] 创建 `docs/rebuild/RISK_REGISTER.md`。
+- [x] 创建 `docs/rebuild/BACKLOG.md`。
+
+### 0.2 阶段 0 自检
+
+- [x] 回收 `npm run typecheck` 结果：PASS，退出码 0。
+- [x] 回收 `npm run test:unit` 结果：PASS，173/173。
+- [x] 回收 `npm run test:contract`：PASS，14/14。
+- [x] 回收 `npm run test:ui`：PASS，100/100。
+- [x] 回收 `npm run build`：PASS，前端 220 模块构建成功。
+- [x] 检查五份文档中的计数和路径是否与当前分支一致。
+- [x] 确认未执行 `git add -A`、未提交、未推送、未触碰 NAS 写操作。
+- [x] 将 `STATUS.md` 阶段 0 状态更新为 DONE。
+
+## 1. 阶段 1：契约、权限、审计与测试点冻结
+
+> 目标：先建立“路由—前端入口—权限—能力—审计—测试—验收”矩阵，再改代码。每个小任务必须可运行、可复核。
+
+### 1.1 路由与契约矩阵
+
+- [x] **P1-01 服务端路由提取脚本**：从 `src/server.ts` 提取方法、精确路径、前缀、正则、处理函数和行号，输出 `docs/rebuild/route-matrix.generated.json`。结果：128 个精确路径、149 个精确出现位置、15 个前缀/后缀族、17 条正则路由、59 个精确路径未登记 OpenAPI。
+- [x] **P1-02 OpenAPI 差异表**：对比服务端路由、`openapi.json`、`web/src/api/*.ts` 实际调用，输出 `docs/rebuild/api-drift.md`。结果：147 个前端调用点；OpenAPI 独有 0、前端未匹配服务端 0；61 个前端调用点未被 OpenAPI 覆盖。
+- [x] **P1-03 前端元素清单**：汇总历史 Playwright 运行时元素与当前 Vue 静态入口，输出 `docs/rebuild/ui-element-inventory.md`。结果：50 路由、435 个历史运行时元素、199 次交互、5 条复制记录、19 次高危阻断、51 个 Vue 文件；历史证据需在重构分支重跑。
+- [x] **P1-04 权限矩阵**：标注每个 API 的匿名/普通用户/管理员/CSRF/能力层要求；输出 `docs/rebuild/permission-matrix.md`。结果为静态启发式：128 路由、72 写路由、68 静态管理员路由、70 项复核队列。
+- [x] **P1-05 审计矩阵**：标注每个写操作、敏感揭示、复制、登录/会话、原生动作和 SSH/Docker exec 的审计点；输出 `docs/rebuild/audit-matrix.md`。结果：134 个静态 audit() 调用、83 个动作族、12 类必审域；拒绝/取消/复制审计边界待阶段 2 决策。
+- [x] **P1-06 错误码与前端提示矩阵**：固定错误码、HTTP 状态、是否可重试、前端文案和是否需要通知；输出 `docs/rebuild/error-matrix.md`。结果：13 个错误码、537 个服务端抛出点；前端 client 需在阶段 2 透传 status/hint/retriable。
+- [x] **P1-07 计划/确认契约测试**：为 plan 创建、过期、版本冲突、`YES/APPLY`、取消、执行、读回和审计补契约测试；输出 `docs/rebuild/plan-confirm-test-design.md`，当前为设计稿。
+- [x] **P1-08 敏感字段清单**：列出 SSH 密码、API Key、Webhook、机器人 Token、ACME/DNS、证书私钥、镜像仓库凭据、媒体 Key、数据库密码等字段及脱敏/reveal 策略；输出 `docs/rebuild/sensitive-fields.md`。
+- [x] **P1-09 复制与小眼睛专项测试设计**：按巡检任务生成测试用例，覆盖掩码、权限、二次验证、单条揭示、自动隐藏、审计、复制失败、剪贴板权限和移动端；输出 `docs/rebuild/copy-secret-test-design.md`。
+- [x] **P1-10 阶段 1 自检**：运行 `npm run typecheck`、`npm run test:unit`、`npm run test:contract`、`npm run test:ui`；失败修复后再进入阶段 2。结果：typecheck 0、unit 173/173、contract 14/14、UI 100/100、build 成功（220 模块）。
+
+### 1.2 全功能巡检清单（来自用户上传任务）
+
+- [ ] 建立页面 → 元素名称 → 定位方式 → 预期行为 → 是否高危的完整清单。
+- [ ] 覆盖 Vue Router 全部路由、隐藏路由、弹窗、抽屉和二级页面。
+- [ ] 覆盖侧边导航、三级导航、Tab、分页、筛选、搜索、刷新、开关、复选框、单选和表单。
+- [ ] 覆盖空状态、加载态、错误态、权限不足态和能力缺失态。
+- [ ] 高危元素只验证二次确认弹窗、取消和不提交；禁止真实执行删除、重启、停止、覆盖。
+- [ ] 小眼睛专项：默认掩码、列表不返回明文、有权限揭示、无权限拒绝、取消不显示、单条、自动隐藏、再次隐藏、审计、通知、禁止外部渠道获取、编辑不回填、移动端提示。
+- [ ] 复制专项：配置片段、Compose、命令、证书/公钥、日志、站点配置、明文配置、分享链接、错误信息；验证剪贴板、提示、失败、审计和权限。
+- [ ] 网络专项：请求方法、参数、状态码、返回结构、前端真实值、失败提示、超时/断网/服务未启动。
+- [ ] 导航与移动端：菜单可达、返回、无死链、390px 宽度可点、弹窗/抽屉/表格横滚、小眼睛和复制不被遮挡。
+- [ ] 报告格式：页面 | 元素 | 预期 | 实际 | 网络 | 控制台 | 截图 | 结论 | 问题 | 建议；单独列出缺失、无反应、接口报错、假成功、明文泄露、小眼睛缺失、复制失效、权限绕过、高危保护缺失。
+- [ ] 输出 P0/P1/P2/P3 分级、可复现步骤、请求、报错、截图和最小修复建议。
+- [ ] 给出“全功能验收通过”的量化判定标准。
+
+## 2. 阶段 2：共享内核收敛
+
+> 原则：先抽公共能力和测试网，不改变外部行为；每完成一个小任务运行相关测试。
+
+- [x] **P2-01 HTTP 路由注册器**：把 `server.ts` 的 `if pathname` 分支逐步迁移为路由表，保留现有路径、方法和响应信封。进展：`src/core/router.ts` 骨架与 6 个单测已完成；`server.ts` 已接入注册器并迁移 `GET /api/v1/alerts/rules`、`GET /api/v1/alerts`、`GET /api/v1/sites/templates`、`GET /api/v1/sites/runtimes`、`GET /api/v1/checks`、`GET /api/v1/access-map/ipdb/status`、`GET /api/v1/access-map/aggregates`、`GET /api/v1/firewall/port-forwards`、`GET /api/v1/plans`、`GET /api/v1/ai/tools`、`GET /api/v1/sites/dns`、`GET /api/v1/sites/acme-account`、`GET /api/v1/sites/cert/adopt`、`GET /api/v1/settings`、`GET /api/v1/session`、`POST /api/v1/session/revoke`、`POST /api/v1/t5/start`、`POST /api/v1/t5/finish`、`POST /api/v1/t5/revoke`、`POST /api/v1/native/action`、`POST /api/v1/appstore/sources`、`DELETE /api/v1/appstore/sources`、`POST /api/v1/appstore/fnpack-sources`、`PATCH /api/v1/appstore/fnpack-sources/:id`、`DELETE /api/v1/appstore/fnpack-sources/:id`、`POST /api/v1/appstore/fnpack-sources/:id/sync`、`POST /api/v1/appstore/fnpack-install/preview`、`POST /api/v1/appstore/fnpack-install/apply`、`POST /api/v1/appstore/detail`、`POST /api/v1/appstore/action`、`POST /api/v1/appstore/github-install`、`POST /api/v1/checks/run`、`POST /api/v1/appstore/upload`、`POST /api/v1/guard`、`POST /api/v1/guard/remove`、`POST /api/v1/notifications`、`POST /api/v1/notifications/read`、`POST /api/v1/settings/probe`、`GET /api/v1/nav`、`GET /api/v1/openapi`、`GET /api/v1/capabilities`、`GET /api/v1/t5/status`、`GET /api/v1/t5/system`、`GET /api/v1/overview`、`GET /api/v1/metrics`、`GET /api/v1/plans/kinds`、`GET /api/v1/ssh/hosts`、`GET /api/v1/notifications`、`GET /api/v1/ai/sessions`、`GET /api/v1/tasks`、`GET /api/v1/backups`、`GET /api/v1/guard`、`GET /api/v1/appstore/sources`、`GET /api/v1/appstore/fnpack-sources`、`GET /api/v1/sites/backups`、`GET /api/v1/sites/changes`、`GET /api/v1/restic/repos`、`GET /api/v1/restic/jobs`、`GET /api/v1/restic/runs`、`GET /api/v1/restic/restores`、`GET /api/v1/restic/backrest`、`GET /api/v1/media-library/stack-guides`、`GET /api/v1/media-library/plans`、`GET /api/v1/media-library/config`、`GET /api/v1/media-library/status`、`GET /api/v1/media-library/stack-inspection`、`GET /api/v1/dashboard/live`、`GET /api/v1/logs/search`、`GET /api/v1/monitor/system`、`GET /api/v1/databases`、`GET /api/v1/firewall`、`GET /api/v1/firewall/fnos`、`GET /api/v1/firewall/ipblocker`、`GET /api/v1/docker/overview`、`GET /api/v1/sites/data`、`GET /api/v1/sites/inventory`、`GET /api/v1/access-map`、`GET /api/v1/docker/registry`、`GET /api/v1/sites/certs`、`GET /api/v1/sites/cert/download`、`GET /api/v1/config/credentials`、`GET /api/v1/diagnostics`、`GET /api/v1/audit/export`、`GET /api/v1/appstore/data`、`GET /api/v1/appstore/detail`、`GET /api/v1/appstore/icon`、`GET /api/v1/docker/containers`、`GET /api/v1/docker/{resource}` 正则资源族、`GET /api/v1/sites/config`、`GET /api/v1/sites/logs`、`GET /api/v1/diagnostics/export`、`GET /api/v1/alerts/fnos-notifications`、`GET /api/v1/files/trash`、`GET /api/v1/restic/status`、`GET /api/v1/files`、`GET /api/v1/files/content`、`GET /api/v1/files/download`、`GET /api/v1/plans/:id`、`GET /api/v1/plans/:id/verify`、`GET /api/v1/pages/:id`、`GET /api/v1/ai/sessions/:id`、`GET /api/v1/appstore/fnpack-sources/:id/cache`、`GET /api/v1/restic/repos/:id/snapshots`、`GET /api/v1/restic/repos/:id/snapshots/:snapshot/tree`、`GET /api/v1/docker/containers/:id/logs`、`GET /api/v1/docker/containers/:id/inspect`、`GET /api/v1/docker/containers/:id/stats`、`GET /api/v1/docker/compose/projects/:project/file`、`GET /api/v1/native/status`、`GET /api/v1/native/domains`、`GET /api/v1/native/read/:id`，集成测试 87/87、单元 179/179、契约 14/14、UI 100/100、build 通过；路由/权限静态提取器已识别注册器块，支持 `:param` 与 OpenAPI `{param}` 归一化（含参数名差异），API 漂移提取器支持注册器动态参数路由匹配和注册器正则路由；第 75–78 批继续迁移飞牛防火墙、IP 防护、Docker 只读资源族，并将证书私钥下载收紧为管理员 + 审计；第 79–80 批迁移基础只读与会话 GET；第 81 批修复宽正则遮蔽具体动态路由的匹配优先级；第 82 批迁移首个 POST 写路由会话撤销；第 83 批迁移 T5 授权开始/完成/撤销写路由；第 84 批迁移原生动作写路由；第 85 批迁移应用商店源 POST/DELETE；第 86 批迁移 fnpack 源创建/更新/删除/同步；第 87 批迁移 fnpack 安装预览/执行；第 88 批迁移应用商店详情/动作/GitHub 安装 POST；第 89 批迁移体检运行 POST；第 90 批迁移应用商店 FPK 上传 POST；第 91 批迁移防护新增/移除 POST；第 92 批迁移通知创建/已读 POST；第 93 批迁移能力探测刷新 POST；第 94 批迁移文件 ACL 检查 POST；第 95 批迁移巡检报告生成 POST；第 96 批迁移 AI 设置/主题/仪表盘偏好/SSH 主机创建 POST；第 97 批迁移凭据新增/AI 凭据迁移/限时揭示/删除；第 98 批迁移 SSH 主机测试/更新/删除；第 99 批迁移通知删除与告警渠道测试；第 100 批迁移告警规则增改删与告警确认/关闭；第 101 批迁移宿主防火墙、飞牛防火墙与 IP 防护写族；第 102 批迁移 IPDB 导入/设置/更新；第 103 批迁移数据库查询与 Docker 卷创建/删除；第 104 批迁移 Docker 容器执行/重命名/提交与 Compose 保存/升级；第 105 批迁移站点备份/安装/模板/运行时/清单导入；第 106 批迁移站点动作/批量/批量证书/ACME/DNS/证书；第 107 批迁移计划创建、`:id/apply` 与 `:id/rollback-draft`，同步更新契约静态断言；第 108 批迁移文件上传、在线保存与复制/移动/删除计划；第 109 批迁移任务增改删/运行与备份创建/校验计划，并更新 IMP-004a 静态收敛锁；第 110 批迁移 restic 仓库、任务、快照删除与恢复写族；第 111 批迁移联动媒体库配置、Key 揭示、扫描、Compose 预览、计划创建/执行，并更新契约静态断言；第 112 批迁移 AI 问答/SSE 与计划草案，同步更新 AI 契约断言；第 113 批完成 `api()` 旧 `if pathname` 分发清零、未注册 API 404 兜底测试和全量自检。P2-01 完成：静态矩阵为 170 条精确路由、1 条正则路由，集成 88/88、单元 179/179、契约 14/14、UI 100/100、build 通过；注册器 `admin/csrf/capability` 元数据的统一强制执行留到 P2-02。
+- [x] **P2-02 统一中间件**：身份、CSRF、管理员、JSON body、错误转换、安全头、请求 ID 和访问日志。进展：已新增 `src/core/middleware.ts`，落地 `applySecurityHeaders()`、`ensureRequestId()`（合法入站 ID 复用、非法值 UUID、响应头回写）、`enforceRoutePolicy()`（注册器 `csrf/admin` 元数据在处理器前统一执行，顺序为 CSRF → 管理员）、`readJsonBody()`（1MB、JSON 对象、空体 `{}`、超限销毁）和 `installAccessLog()`（`data/access/YYYY-MM-DD.jsonl`，不记录 query/body/敏感头）；`server.ts` 已接入安全头、请求 ID、访问日志、策略执行，并将 79 处本地 `body(req)` 收敛到统一 JSON 读取器。错误转换继续由 HTTP 入口 `asAppError() + fail()` 输出统一信封，P2-03 深化未知错误脱敏与诊断关联。新增 5 个中间件单测和 1 个集成测试；最终集成 89/89、单元 184/184、契约 14/14、UI 100/100、build 通过。处理器内既有 CSRF/admin 调用暂保留为纵深防御，后续逐域清理；`capability` 元数据随逐域实现标注并复核顺序；访问日志查询/保留策略在审计与运维内核中继续收敛。
+- [x] **P2-03 统一错误处理**：所有路由使用 `AppError`，未知错误不泄露堆栈到客户端，诊断包可追溯。进展：`src/core/middleware.ts` 新增 `sendErrorResponse()`，HTTP 入口统一捕获 `handle()` 异常；`AppError` 保留状态码/错误码/message/hint/retriable，非 `AppError` 对客户端统一返回 `FNBOX_INTERNAL` 通用提示，完整 stack 仅写入 `data/errors/YYYY-MM-DD.jsonl` 并在控制台带 requestId 输出。错误信封新增 `requestId`，与 `X-Request-Id` 对齐；`GET /api/v1/diagnostics` 与 `/diagnostics/export` 返回最近 100 条错误摘要，管理员可见完整记录，非管理员仅见 `ts/requestId/method/path/status/code/retriable`。新增 2 个错误响应单测和诊断脱敏集成断言；最终集成 89/89、单元 186/186、契约 14/14、UI 100/100、build 通过。历史领域层 raw `throw new Error` 已不会向客户端泄漏堆栈，后续逐域实现时替换为显式 `AppError` 并补充领域错误码。
+- [x] **P2-04 审计服务**：统一 `audit()` 调用、敏感字段脱敏、失败/拒绝/取消记录、审计导出权限。进展：`src/core/store.ts` 新增 `redactAuditValue()` 递归脱敏敏感键、`v1:` 密文和 PEM 私钥；`audit()` 写入前统一脱敏，新增 `verifyAuditChain()` 校验每日哈希链，新增 `securityEvent()` 写入 `data/security/YYYY-MM-DD.jsonl`。`enforceRoutePolicy()` 在 CSRF/admin 拒绝时写 `authz.denied` 安全事件（uid/source/requestId/method/path/reason），不污染业务审计哈希链；`GET /api/v1/audit/export` 保持管理员专属并记录 `audit.export`，新增管理员专属 `GET /api/v1/audit/verify` 并记录 `audit.verify`。新增 3 个审计存储单测、拒绝事件单测和审计校验集成测试；最终集成 89/89、单元 189/189、契约 14/14、UI 100/100、build 通过；静态矩阵为精确路由 171、管理员静态路由 119、审计调用 137。`audit()` 已支持 `*.cancel` 动作；P2-05 已落地计划取消端点与 `plan.cancel` 审计。
+- [x] **P2-05 计划与确认内核**：统一 plan schema、TTL、乐观锁、确认词、执行器注册、读回、回滚草稿和审计。进展：既有 `src/domain/plans.ts` 已具备统一 `Plan` schema、10 分钟 TTL、`resourceVersion` 乐观锁、红级 `APPLY` 确认、`verifyAppliedPlan()` 读回、`rollback-draft` 草案和 `plan.create/apply` 审计；本批新增 `src/core/plan-executor-registry.ts` 执行器注册表（精确动作、最长前缀匹配、重复 ID/动作拒绝），新增 `src/domain/plan-executors.ts` 并将 `alerts.ack/alerts.close` 迁移为注册执行器，`applyPlan()` 优先走注册表，未注册动作保留旧领域分支。新增 `POST /api/v1/plans/:id/cancel`（管理员+CSRF、可选 expectedVersion、重复取消幂等、applied/failed 拒绝、取消后禁止 apply），取消写 `plan.cancel` 审计；计划状态扩展 `canceled/canceledAt/canceledBy/cancelReason`。新增 2 个执行器注册单测和 1 个取消全链路集成测试；最终集成 90/90、单元 191/191、契约 14/14、UI 100/100、build 通过；静态矩阵为精确路由 172、管理员静态路由 120、审计调用 138。前端计划中心的取消按钮和执行器可视化在 P2-13/逐域页面实现中接入；后续域迁移时按注册执行器模式逐步替换 `applyPlan()` 内联分支。
+- [x] **P2-06 会话与 CSRF 加固**：评估多实例会话、Cookie 属性、WS CSRF、会话撤销和过期测试。进展：`src/core/identity.ts` 保持进程内单实例会话，固定 `HttpOnly; SameSite=Lax`、HTTPS `Secure`、8 小时空闲/12 小时绝对过期、按 uid 撤销和双提交 CSRF；WebSocket `/ws/ssh`、`/ws/docker-exec` 已使用会话 Cookie + `?csrf=` 校验，访问日志不记录 query string。新增 `tests/unit/identity.test.mjs` 5 个用例，覆盖 Cookie 属性、CSRF 有效/错误/缺失、空闲与绝对过期、按 uid 撤销、WS CSRF 和安全请求识别；最终集成 90/90、单元 196/196、契约 14/14、UI 100/100、build 通过。多实例共享会话结论已写入 API_CONTRACT：飞牛应用单 Node 进程内网关 Socket 与端口服务共享 Map，未来多实例必须先改共享签名会话存储。
+- [ ] **P2-07 WebSocket 内核**：通用通知 WS、SSH、Docker exec 的鉴权、心跳、限流、关闭和错误事件。进展（第 120 批，未标 DONE）：新增 `src/core/ws-gateway.ts`，通用 `/ws` 已补齐 CSRF、跨站来源、协议 Ping/Pong、30 秒心跳超时、30 条/10 秒消息限流、非法 JSON/超限关闭、断线清理、`ws.connect` 审计和拒绝安全事件；`src/core/ws-hub.ts` 支持 uid 元数据与定向广播；`src/core/ws.ts` 新增 `sendWsPing()`。SSH/Docker exec 已具备 CSRF、跨站来源、协议 Ping/Pong、关闭/错误事件和上游错误清理。已验证 build、单元 199/199、集成 90/90、契约 14/14、UI 100/100。剩余收尾：SSH/Docker PTY 的服务端主动心跳、输入帧大小限制、空闲超时和专项集成测试；交互式终端不直接套用通知 WS 文本限流。
+- [ ] **P2-08 设置内核**：公开设置、AI 设置、主题、仪表盘偏好、通知渠道和敏感配置分离。
+- [ ] **P2-09 通知中心**：站内通知、未读、已读、删除、WS 广播、Webhook 测试；搜索并确认 ClawBot/Koishi 等渠道是否已有实现。
+- [ ] **P2-10 密钥揭示内核**：统一掩码、reveal 权限、短期明文、超时、审计、通知和前端状态。
+- [ ] **P2-11 剪贴板内核**：统一 `CopyButton`/`useClipboard`、安全上下文检测、失败提示、明文复制审计。
+- [ ] **P2-12 前端 API client**：统一 baseURL、CSRF、错误、401、取消请求、竞态保护和 loading/error 状态。
+- [ ] **P2-13 通用 UI 组件**：确认弹窗、危险操作确认、空态/错误态/加载态、表格、抽屉、移动端表格、敏感输入框和复制按钮。
+- [ ] **P2-14 阶段 2 自检**：`npm run typecheck`、`npm run test:unit`、`npm run test:contract`、`npm run test:integration`、`npm run test:ui`、`npm run build`。
+
+## 3. 逐域实现顺序
+
+> 每域完成标准：代码 + 权限校验 + 错误处理 + 审计点 + 测试点 + 验收说明。未完成测试和读回前不得标 DONE。
+
+### 3.1 应用中心
+
+- [ ] 应用列表、详情、图标、来源、fnpack 源、缓存和同步。
+- [ ] 安装预览、下载校验、`APPLY` 确认、执行、读回和审计。
+- [ ] GitHub Release 源、上传安装包和外部源安全策略。
+- [ ] 验收：普通用户不能安装；管理员/CSRF/确认词缺失被拒；预览不产生写；失败可追踪；不自动卸载旧应用。
+
+### 3.2 Docker
+
+- [ ] 概览、容器、镜像、网络、卷、Compose、仓库、设置和日志。
+- [ ] 容器启停重启删除、exec、一次性命令、重命名、提交、统计。
+- [ ] Compose 文件读取/保存、升级、项目容器和卷挂载展示。
+- [ ] 验收：Docker 不可用时明确降级；高危动作只到确认；写操作有计划、审计和读回；终端 WS 鉴权和归属校验。
+
+### 3.3 文件
+
+- [ ] 授权根浏览、目录、搜索、文本编辑、上传下载、回收站。
+- [ ] 复制、移动、删除计划；ACL 检查；路径 realpath 和符号链接防护。
+- [ ] 验收：越权路径、`..`、符号链接、空字节和超大文件被拒；删除/移动/复制走预览和确认；审计记录目标和结果。
+
+### 3.4 存储只读
+
+- [ ] 磁盘、挂载、容量、inode、块设备、SMART/温度等只读展示（以官方/系统可获得证据为准）。
+- [ ] 明确不提供格式化、挂载、卸载、删除、电源和重启。
+- [ ] 验收：前端无危险写入口；后端禁用动作有测试；能力缺失显示原因。
+
+### 3.5 用户
+
+- [ ] 用户列表、状态、角色、共享/权限监控（只读优先）。
+- [ ] 若官方支持用户写操作，先补接口证据、权限、审计和确认；否则保持只读并说明边界。
+- [ ] 验收：不虚构创建/删除/改密能力；敏感字段脱敏；普通用户不可越权。
+
+### 3.6 日志
+
+- [ ] 应用日志、系统日志、审计日志、搜索、导出和实时刷新。
+- [ ] 验收：日志查询有范围和上限；审计导出需管理员；敏感字段脱敏；导出动作写审计。
+
+### 3.7 下载
+
+- [ ] 阶段 1 确认 native `download` 域返回结构和官方能力。
+- [ ] 若仅支持只读列表：实现状态/列表 UI 和能力受限说明；不虚构下载任务写操作。
+- [ ] 若官方支持任务管理：补 API、权限、确认、审计、错误和测试。
+
+### 3.8 相册
+
+- [ ] 阶段 1 确认 native `photos` 域 scope、返回字段和真机可用性。
+- [ ] 只读相册目录/状态展示；不删除、移动或上传用户照片，除非官方接口和批准流程齐备。
+- [ ] 验收：无官方能力时显示 UNVERIFIED/受限，不使用 mock 数据。
+
+### 3.9 百度网盘
+
+- [ ] 阶段 1 确认 native `baidu` 状态域和授权模型。
+- [ ] 仅展示连接状态/授权引导；不额外保存长期令牌，除非加密、审计和撤销机制完整。
+- [ ] 验收：令牌不进日志/URL/AI 上下文；撤销后状态更新。
+
+### 3.10 系统
+
+- [ ] CPU、内存、负载、网络、温度、进程、运行时间、系统版本和硬件信息。
+- [ ] 电源、重启、关机保持只读/禁用；不提供宿主级控制。
+- [ ] 验收：监控数据真实；能力缺失有降级；无危险电源按钮。
+
+### 3.11 网络
+
+- [ ] 网络接口、路由、DNS、监听端口、连接和端口转发只读/受控展示。
+- [ ] IP 访问地图、离线 IPDB、城市聚合和下钻。
+- [ ] 验收：地图数据来源和更新校验明确；IPDB 导入/更新有校验和审计；端口转发写操作走确认。
+
+### 3.12 数据库
+
+- [ ] MySQL/MariaDB/PostgreSQL/Redis/MongoDB 容器发现、版本、端口、环境键和凭据状态。
+- [ ] 只读查询与写 SQL 分离；写 SQL 需确认、审计、结果截断和错误处理。
+- [ ] 验收：不返回密码明文；容器 ID 校验；写操作可追溯；查询超时和输出上限生效。
+
+### 3.13 宿主防火墙
+
+- [ ] 飞牛防火墙快照、规则、接口、服务、IP 封禁、自动规则和 SSH 探测。
+- [ ] 官方 T5/native/T1 通道优先；SSH 写桥仅受控回退。
+- [ ] 验收：规则新增/删除/启用/封禁均有 plan、影响、确认、读回和审计；普通用户拒绝；SSH 失败不假装成功。
+
+### 3.14 站点接管
+
+- [ ] 站点清单、配置快照、默认页、404、日志、变更时间线、备份和恢复。
+- [ ] 反向代理/静态站点新建向导、证书选择、HTTPS、ACME/DNS、模板和运行环境。
+- [ ] 证书上传、自签、ACME、DNS 账户、批量应用和私钥保护。
+- [ ] 验收：覆盖站点前有影响说明和备份；证书私钥不进普通列表/日志；回滚草稿可生成；写后读回配置和服务状态。
+
+### 3.15 告警
+
+- [ ] 活动告警、规则、阈值、级别、认领、关闭、历史和飞牛通知接入。
+- [ ] Webhook 渠道测试和通知去重。
+- [ ] 验收：规则创建走计划；测试渠道不泄露密钥；告警状态更新有审计；失败可重试/提示。
+
+### 3.16 通知中心
+
+- [ ] 站内通知、未读计数、单条/全部已读、删除、WS 实时推送。
+- [ ] Webhook/HTTP 渠道；阶段 1 搜索 ClawBot/Koishi 等渠道并决定实现或明确缺口。
+- [ ] 验收：通知不含密钥；删除/已读有审计；WS 断线有降级；外部渠道失败有错误状态。
+
+### 3.17 联动媒体库
+
+- [ ] MoviePilot、Emby、Jellyfin、Plex、qBittorrent、Jackett、FlareSolverr、SubFinderPro 等只读巡检。
+- [ ] 媒体根一致性、端口/挂载/链路、容器配置引导、Compose 预览和计划应用。
+- [ ] 验收：不读取容器环境变量/用户数据库/密钥；不擅自启停、改写 Compose、移动媒体或清理字幕；应用计划需确认和读回。
+
+### 3.18 AI 面板
+
+- [ ] 对话、会话历史、工具白名单、诊断洞察、报告、自动化和治理入口。
+- [ ] AI 提问、计划草稿、工具调用、写操作计划和回滚草稿。
+- [ ] 设置页 AI Provider、服务地址、模型、API Key、备用模型；不再出现额外管理员确认口令。
+- [ ] 验收：AI 不获得明文密钥；写工具必须走计划/确认；会话和工具调用有审计；失败不伪造执行结果。
+
+## 4. 前端重构与移动端
+
+- [ ] 统一页面骨架、导航、面包屑、标题、操作区和移动端卡片。
+- [ ] 所有列表具备加载、空态、错误、重试、分页/筛选/搜索和竞态保护。
+- [ ] 所有弹窗/抽屉具备焦点、Esc、遮罩关闭、滚动锁定和移动端全屏/底部抽屉适配。
+- [ ] 所有危险按钮具备二次确认、影响说明、确认词、取消和提交中状态。
+- [ ] 所有小眼睛和复制按钮使用共享组件，具备权限、超时、反馈、审计和移动端布局。
+- [ ] 终端页支持重连、标签、指纹确认、移动端输入和断线提示。
+- [ ] 390px 视口逐页检查：按钮可点、表格横滚、弹窗可关闭、无横向溢出、敏感按钮不遮挡。
+- [ ] 产品界面扫描：不得出现其他同类面板名称；新增文案使用 FnBox 自身术语。
+
+## 5. 构建、测试与 QA
+
+### 5.1 本地自动化
+
+- [ ] `npm run typecheck`
+- [ ] `npm run test:unit`
+- [ ] `npm run test:contract`
+- [ ] `npm run test:integration`
+- [ ] `npm run test:ui`
+- [ ] `npm run build`
+- [ ] 必要时 `npm run build:fpk -- --platform x86` 与 ARM 构建（不自动安装）。
+
+### 5.2 Playwright 全功能巡检
+
+- [ ] 生成完整页面/元素清单和可复现脚本。
+- [ ] 覆盖 50+ 路由、所有可点击元素、Tab、弹窗、抽屉、表单、复制和小眼睛。
+- [ ] 采集 console.error/warning、未捕获异常、4xx/5xx、请求体/响应体、截图和移动视口。
+- [ ] 高危操作只到确认弹窗并取消；不提交真实写操作。
+- [ ] 输出 `docs/qa/rebuild-inspection-<date>.md` 和机器可读 `results.json`。
+- [ ] 对 P0/P1 问题补回归测试，修复后复跑。
+
+### 5.3 NAS 只读巡查（需用户允许后执行）
+
+- [ ] 只读 SSH 命令清单：`appcenter-cli status fnbox`、健康接口、进程、端口、Socket、版本和日志摘要。
+- [ ] 浏览器访问 `https://www.xinz.fun:4443/app/fnbox/#/dashboard`，只做只读页面遍历和高危确认取消。
+- [ ] 采集 NAS 真机控制台、网络、移动端、复制、小眼睛和权限场景。
+- [ ] 不执行安装、升级、卸载、重启、停止、删除、防火墙写入或存储写操作。
+- [ ] 若需要登录/验证码/用户接管，在 STATUS 标记 BLOCKED 并请求用户操作。
+
+## 6. 明确阻塞项
+
+| 阻塞项 | 原因 | 解除条件 |
+| --- | --- | --- |
+| NAS 生产写操作 | 用户要求明确批准和确认词 | 用户针对具体 plan 明确批准并提供确认词 |
+| NAS 浏览器登录/验证码 | 可能需要人工接管 | 用户完成登录或授权浏览器会话 |
+| 真机安装/升级 FPK | 历史 CLI 安装曾触发卸载和权限失败 | 备份完成、安装 plan 批准、优先应用中心手动上传 |
+| 存储/电源/重启写操作 | 永久只读边界 | 不解除；不实现 |
+| 宿主系统文件修改/root 绕过 | 应用边界和安全规则 | 不解除；优先官方 API/受控 SSH 回退 |
+| GitHub 重构分支同步 | 2026-12-18 用户已明确要求同步 GitHub 并开源；仓库已 PUBLIC | 本批推送 `refactor/fnbox-rebuild`；合并 `main` 仍需单独确认 |
+| 飞牛开发者中心提交审核/推送主分支 | 不自动提交开发者中心审核、不自动合并 main | 用户针对发布目标明确批准 |
+| 下载/相册/百度网盘写能力 | 官方能力和返回结构未验证 | 官方文档/CLI 只读证据 + 产品取舍确认 |
+
+## 7. 每域完成定义（DoD）
+
+一个域只有同时满足以下条件才能在 STATUS 标记 DONE：
+
+1. 代码在重构分支落地，未破坏现有路由和前端入口。
+2. 后端权限校验、CSRF、管理员/能力层检查完整。
+3. 参数校验、错误码、超时、限流和失败提示完整。
+4. 写操作具备 plan、影响说明、确认、执行、读回、审计和回滚草稿。
+5. 敏感字段默认掩码，reveal/复制具备权限、审计、超时和前端状态。
+6. 单元/契约/集成测试覆盖成功、拒绝、参数错误、能力缺失和审计。
+7. 前端具备加载、空态、错误、权限受限、移动端和危险确认状态。
+8. 本地静态检查、测试和构建通过；若涉及真机，有只读或批准后的读回证据。
+9. `STATUS.md` 记录变更文件、测试命令、结果、未完成项和下一步。
+10. 不提交密钥，不自动推送主分支，不混入无关截图或旧数据删除。
+
+## 8. 当前下一步
+
+阶段 0 基线检查回收后，立即执行 **P1-01 服务端路由提取脚本**，生成 `docs/rebuild/route-matrix.generated.json`，随后做 P1-02 OpenAPI 差异表。

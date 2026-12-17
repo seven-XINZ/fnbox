@@ -1,0 +1,7502 @@
+{
+  "generatedAt": "2026-12-17T18:22:33.665Z",
+  "evidenceStatus": "STATIC_HEURISTIC_NEEDS_CONTRACT_TEST",
+  "globalModel": {
+    "anonymous": "handle() 对 /api/ 调用 principalOf(req)；无网关身份且未启用 FNBOX_DEV_IDENTITY 时返回 401。",
+    "normalUser": "可访问普通 GET 和业务允许的写接口；非 GET 必须通过 CSRF；requireAdmin 路由返回 403。",
+    "admin": "在普通用户基础上可访问 requireAdmin 路由、审计导出、敏感揭示、原生动作、防火墙和部分系统写操作。",
+    "csrf": "非 GET/HEAD/OPTIONS 必须匹配 fnbox_session、X-Fnbox-Csrf 与 fnbox_csrf；会话过期返回 401/403。",
+    "capability": "T1/T3/T5/native 等能力缺失时返回 FNBOX_CAPABILITY(503)，前端必须显示原因和下一步。",
+    "secretReveal": "凭据/媒体 Key 等揭示接口必须管理员、CSRF、审计、短期明文和前端掩码；当前静态矩阵需逐项测试。"
+  },
+  "counts": {
+    "exactRoutes": 172,
+    "writeRoutes": 104,
+    "adminStaticRoutes": 120,
+    "sensitiveRoutes": 116,
+    "reviewQueue": 78
+  },
+  "routes": [
+    {
+      "route": "/api/health",
+      "methods": [
+        "GET?"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 3024,
+      "evidence": [
+        {
+          "line": 3024,
+          "methods": []
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/access-map",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 4,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2328,
+      "evidence": [
+        {
+          "line": 2328,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/access-map/aggregates",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 474,
+      "evidence": [
+        {
+          "line": 474,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/access-map/ipdb/import",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "upload"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 2337,
+      "evidence": [
+        {
+          "line": 2337,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/access-map/ipdb/settings",
+      "methods": [
+        "PATCH"
+      ],
+      "openapiMethods": [
+        "PATCH"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 2363,
+      "evidence": [
+        {
+          "line": 2363,
+          "methods": [
+            "PATCH"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/access-map/ipdb/status",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 465,
+      "evidence": [
+        {
+          "line": 465,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/access-map/ipdb/update",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 2382,
+      "evidence": [
+        {
+          "line": 2382,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ai/ask",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T1",
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "cert"
+      ],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
+      ],
+      "firstLine": 629,
+      "evidence": [
+        {
+          "line": 629,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ai/plan-draft",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 729,
+      "evidence": [
+        {
+          "line": 729,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ai/sessions",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1087,
+      "evidence": [
+        {
+          "line": 1087,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ai/sessions/:id",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1094,
+      "evidence": [
+        {
+          "line": 1094,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ai/tools",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 622,
+      "evidence": [
+        {
+          "line": 622,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/alerts",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 6,
+      "review": [],
+      "firstLine": 208,
+      "evidence": [
+        {
+          "line": 208,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/alerts/:id/ack",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 182,
+      "evidence": [
+        {
+          "line": 182,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/alerts/:id/close",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 195,
+      "evidence": [
+        {
+          "line": 195,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/alerts/channels/test",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "webhook"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 224,
+      "evidence": [
+        {
+          "line": 224,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/alerts/fnos-notifications",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 215,
+      "evidence": [
+        {
+          "line": 215,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/alerts/rules",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [],
+      "firstLine": 110,
+      "evidence": [
+        {
+          "line": 110,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 117,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/alerts/rules/:id",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "openapiMethods": [
+        "DELETE"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 140,
+      "evidence": [
+        {
+          "line": 140,
+          "methods": [
+            "PATCH"
+          ]
+        },
+        {
+          "line": 161,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/action",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2641,
+      "evidence": [
+        {
+          "line": 2641,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/data",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2612,
+      "evidence": [
+        {
+          "line": 2612,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/detail",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2619,
+      "evidence": [
+        {
+          "line": 2619,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 2631,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-install/apply",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply",
+        "install"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1401,
+      "evidence": [
+        {
+          "line": 1401,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-install/preview",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "install"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1389,
+      "evidence": [
+        {
+          "line": 1389,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-sources",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 3,
+      "review": [],
+      "firstLine": 1323,
+      "evidence": [
+        {
+          "line": 1323,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1340,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-sources/:id",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "openapiMethods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1352,
+      "evidence": [
+        {
+          "line": 1352,
+          "methods": [
+            "PATCH"
+          ]
+        },
+        {
+          "line": 1365,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-sources/:id/cache",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1330,
+      "evidence": [
+        {
+          "line": 1330,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-sources/:id/sync",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1377,
+      "evidence": [
+        {
+          "line": 1377,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/github-install",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "install"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2653,
+      "evidence": [
+        {
+          "line": 2653,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/icon",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2683,
+      "evidence": [
+        {
+          "line": 2683,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/sources",
+      "methods": [
+        "DELETE",
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1291,
+      "evidence": [
+        {
+          "line": 1291,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1298,
+          "methods": [
+            "POST"
+          ]
+        },
+        {
+          "line": 1310,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/upload",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "upload"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2665,
+      "evidence": [
+        {
+          "line": 2665,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/audit/export",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 2590,
+      "evidence": [
+        {
+          "line": 2590,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/audit/verify",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2601,
+      "evidence": [
+        {
+          "line": 2601,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/backups",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1112,
+      "evidence": [
+        {
+          "line": 1112,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1198,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/backups/:id/verify",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1220,
+      "evidence": [
+        {
+          "line": 1220,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/capabilities",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 903,
+      "evidence": [
+        {
+          "line": 903,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/checks",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 2,
+      "review": [],
+      "firstLine": 445,
+      "evidence": [
+        {
+          "line": 445,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/checks/run",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 454,
+      "evidence": [
+        {
+          "line": 454,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/config/credentials",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "credential"
+      ],
+      "write": true,
+      "frontendCalls": 4,
+      "review": [],
+      "firstLine": 2469,
+      "evidence": [
+        {
+          "line": 2469,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 2478,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/config/credentials/:id",
+      "methods": [
+        "DELETE"
+      ],
+      "openapiMethods": [
+        "DELETE"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "credential",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2512,
+      "evidence": [
+        {
+          "line": 2512,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/config/credentials/:id/reveal",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "credential",
+        "reveal"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2501,
+      "evidence": [
+        {
+          "line": 2501,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/config/credentials/migrate-ai",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "credential"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 2490,
+      "evidence": [
+        {
+          "line": 2490,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/dashboard/live",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2017,
+      "evidence": [
+        {
+          "line": 2017,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/databases",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 2,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2064,
+      "evidence": [
+        {
+          "line": 2064,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/databases/:id/query",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2073,
+      "evidence": [
+        {
+          "line": 2073,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/diagnostics",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2523,
+      "evidence": [
+        {
+          "line": 2523,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/diagnostics/export",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2567,
+      "evidence": [
+        {
+          "line": 2567,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/compose/projects/:project/file",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2842,
+      "evidence": [
+        {
+          "line": 2842,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 2855,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/compose/projects/:project/upgrade",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2872,
+      "evidence": [
+        {
+          "line": 2872,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 7,
+      "review": [],
+      "firstLine": 2707,
+      "evidence": [
+        {
+          "line": 2707,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/commit",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2824,
+      "evidence": [
+        {
+          "line": 2824,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/exec",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2777,
+      "evidence": [
+        {
+          "line": 2777,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/inspect",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2755,
+      "evidence": [
+        {
+          "line": 2755,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/logs",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2740,
+      "evidence": [
+        {
+          "line": 2740,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/rename",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2806,
+      "evidence": [
+        {
+          "line": 2806,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/stats",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2766,
+      "evidence": [
+        {
+          "line": 2766,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/overview",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2300,
+      "evidence": [
+        {
+          "line": 2300,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/registry",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T5",
+        "native-cli"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2398,
+      "evidence": [
+        {
+          "line": 2398,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/volumes",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [],
+      "firstLine": 2087,
+      "evidence": [
+        {
+          "line": 2087,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/volumes/:name/delete",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2105,
+      "evidence": [
+        {
+          "line": 2105,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T1",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 4,
+      "review": [],
+      "firstLine": 258,
+      "evidence": [
+        {
+          "line": 258,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/acl",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T1",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "acl"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
+      ],
+      "firstLine": 287,
+      "evidence": [
+        {
+          "line": 287,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/content",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 299,
+      "evidence": [
+        {
+          "line": 299,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 333,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/download",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 412,
+      "evidence": [
+        {
+          "line": 412,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/plan-copy",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 352,
+      "evidence": [
+        {
+          "line": 352,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/plan-delete",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 392,
+      "evidence": [
+        {
+          "line": 392,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/plan-move",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 372,
+      "evidence": [
+        {
+          "line": 372,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/trash",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 251,
+      "evidence": [
+        {
+          "line": 251,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/upload",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "upload"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 311,
+      "evidence": [
+        {
+          "line": 311,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh",
+        "firewall"
+      ],
+      "write": false,
+      "frontendCalls": 14,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2122,
+      "evidence": [
+        {
+          "line": 2122,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/fnos",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": false,
+      "frontendCalls": 3,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2133,
+      "evidence": [
+        {
+          "line": 2133,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/fnos/enable",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2190,
+      "evidence": [
+        {
+          "line": 2190,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/fnos/rules",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2202,
+      "evidence": [
+        {
+          "line": 2202,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/fnos/ssh-probe",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh",
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2176,
+      "evidence": [
+        {
+          "line": 2176,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": false,
+      "frontendCalls": 5,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2143,
+      "evidence": [
+        {
+          "line": 2143,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/allow/add",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2270,
+      "evidence": [
+        {
+          "line": 2270,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/allow/delete",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2243,
+      "evidence": [
+        {
+          "line": 2243,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/auto-rule",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2283,
+      "evidence": [
+        {
+          "line": 2283,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/deny/add",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2256,
+      "evidence": [
+        {
+          "line": 2256,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/deny/delete",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2230,
+      "evidence": [
+        {
+          "line": 2230,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/port-forwards",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 492,
+      "evidence": [
+        {
+          "line": 492,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/rules",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2152,
+      "evidence": [
+        {
+          "line": 2152,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/rules/delete",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2164,
+      "evidence": [
+        {
+          "line": 2164,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/guard",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1241,
+      "evidence": [
+        {
+          "line": 1241,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1251,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/guard/remove",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1275,
+      "evidence": [
+        {
+          "line": 1275,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/logs/search",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 2024,
+      "evidence": [
+        {
+          "line": 2024,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/media-library/compose/preview",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1968,
+      "evidence": [
+        {
+          "line": 1968,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/media-library/config",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "openapiMethods": [
+        "GET",
+        "PUT"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [],
+      "firstLine": 1905,
+      "evidence": [
+        {
+          "line": 1905,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1944,
+          "methods": [
+            "PUT"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/media-library/config/reveal",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "reveal",
+        "apikey"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1932,
+      "evidence": [
+        {
+          "line": 1932,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/media-library/plans",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [],
+      "firstLine": 1896,
+      "evidence": [
+        {
+          "line": 1896,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1980,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/media-library/plans/:id/apply",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1998,
+      "evidence": [
+        {
+          "line": 1998,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/media-library/scan",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1956,
+      "evidence": [
+        {
+          "line": 1956,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/media-library/stack-guides",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1887,
+      "evidence": [
+        {
+          "line": 1887,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/media-library/stack-inspection",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1923,
+      "evidence": [
+        {
+          "line": 1923,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/media-library/status",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1914,
+      "evidence": [
+        {
+          "line": 1914,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/metrics",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 975,
+      "evidence": [
+        {
+          "line": 975,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/monitor/system",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "dns"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2040,
+      "evidence": [
+        {
+          "line": 2040,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/native/action",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "native-cli"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "native/action",
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 3,
+      "review": [],
+      "firstLine": 2911,
+      "evidence": [
+        {
+          "line": 2911,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/native/domains",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2896,
+      "evidence": [
+        {
+          "line": 2896,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/native/read/:id",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "native-cli"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2903,
+      "evidence": [
+        {
+          "line": 2903,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/native/status",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "native-cli"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2889,
+      "evidence": [
+        {
+          "line": 2889,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/nav",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 884,
+      "evidence": [
+        {
+          "line": 884,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/notifications",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 3,
+      "review": [],
+      "firstLine": 1044,
+      "evidence": [
+        {
+          "line": 1044,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1052,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/notifications/:id",
+      "methods": [
+        "DELETE"
+      ],
+      "openapiMethods": [
+        "DELETE"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1075,
+      "evidence": [
+        {
+          "line": 1075,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/notifications/read",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
+      ],
+      "firstLine": 1064,
+      "evidence": [
+        {
+          "line": 1064,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/openapi",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 894,
+      "evidence": [
+        {
+          "line": 894,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/overview",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 956,
+      "evidence": [
+        {
+          "line": 956,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/pages/:id",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2952,
+      "evidence": [
+        {
+          "line": 2952,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/plans",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 11,
+      "review": [],
+      "firstLine": 501,
+      "evidence": [
+        {
+          "line": 501,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 508,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/plans/:id",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 604,
+      "evidence": [
+        {
+          "line": 604,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/plans/:id/apply",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 562,
+      "evidence": [
+        {
+          "line": 562,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/plans/:id/cancel",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 530,
+      "evidence": [
+        {
+          "line": 530,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/plans/:id/rollback-draft",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 548,
+      "evidence": [
+        {
+          "line": 548,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/plans/:id/verify",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 612,
+      "evidence": [
+        {
+          "line": 612,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/plans/kinds",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 983,
+      "evidence": [
+        {
+          "line": 983,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/reports/run",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2542,
+      "evidence": [
+        {
+          "line": 2542,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/backrest",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1689,
+      "evidence": [
+        {
+          "line": 1689,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/jobs",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 4,
+      "review": [],
+      "firstLine": 1662,
+      "evidence": [
+        {
+          "line": 1662,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1806,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/jobs/:id",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "openapiMethods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1818,
+      "evidence": [
+        {
+          "line": 1818,
+          "methods": [
+            "PATCH"
+          ]
+        },
+        {
+          "line": 1830,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/jobs/:id/dry-run",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1841,
+      "evidence": [
+        {
+          "line": 1841,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/jobs/:id/run",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1852,
+      "evidence": [
+        {
+          "line": 1852,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/repos",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 8,
+      "review": [],
+      "firstLine": 1653,
+      "evidence": [
+        {
+          "line": 1653,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1738,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/repos/:id",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "openapiMethods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1750,
+      "evidence": [
+        {
+          "line": 1750,
+          "methods": [
+            "PATCH"
+          ]
+        },
+        {
+          "line": 1762,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/init",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1773,
+      "evidence": [
+        {
+          "line": 1773,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/snapshots",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1714,
+      "evidence": [
+        {
+          "line": 1714,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/snapshots/:snapshot",
+      "methods": [
+        "DELETE"
+      ],
+      "openapiMethods": [
+        "DELETE"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1863,
+      "evidence": [
+        {
+          "line": 1863,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/snapshots/:snapshot/tree",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1722,
+      "evidence": [
+        {
+          "line": 1722,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/test",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1784,
+      "evidence": [
+        {
+          "line": 1784,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/unlock",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1795,
+      "evidence": [
+        {
+          "line": 1795,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/restore",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "restore"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1875,
+      "evidence": [
+        {
+          "line": 1875,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/restores",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "restore"
+      ],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1680,
+      "evidence": [
+        {
+          "line": 1680,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/runs",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1671,
+      "evidence": [
+        {
+          "line": 1671,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/status",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "restore"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1698,
+      "evidence": [
+        {
+          "line": 1698,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/session",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "token"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 856,
+      "evidence": [
+        {
+          "line": 856,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/session/revoke",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 872,
+      "evidence": [
+        {
+          "line": 872,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/settings",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 5,
+      "review": [],
+      "firstLine": 782,
+      "evidence": [
+        {
+          "line": 782,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/settings/ai",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apikey",
+        "settings/ai"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 801,
+      "evidence": [
+        {
+          "line": 801,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/settings/dashboard",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 844,
+      "evidence": [
+        {
+          "line": 844,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/settings/probe",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 789,
+      "evidence": [
+        {
+          "line": 789,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/settings/theme",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 832,
+      "evidence": [
+        {
+          "line": 832,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/acme-account",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 768,
+      "evidence": [
+        {
+          "line": 768,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1567,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/action",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "password",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 1513,
+      "evidence": [
+        {
+          "line": 1513,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/backups",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "restore"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1413,
+      "evidence": [
+        {
+          "line": 1413,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1420,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/batch",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1543,
+      "evidence": [
+        {
+          "line": 1543,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/batch-cert",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "cert",
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1555,
+      "evidence": [
+        {
+          "line": 1555,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/cert",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "cert",
+        "apply",
+        "delete",
+        "upload"
+      ],
+      "write": true,
+      "frontendCalls": 3,
+      "review": [],
+      "firstLine": 1608,
+      "evidence": [
+        {
+          "line": 1608,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/cert/adopt",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "cert"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 775,
+      "evidence": [
+        {
+          "line": 775,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/cert/download",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "cert"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2448,
+      "evidence": [
+        {
+          "line": 2448,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/certs",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "cert",
+        "dns"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 2439,
+      "evidence": [
+        {
+          "line": 2439,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/changes",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1640,
+      "evidence": [
+        {
+          "line": 1640,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/config",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 2930,
+      "evidence": [
+        {
+          "line": 2930,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/data",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2309,
+      "evidence": [
+        {
+          "line": 2309,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/dns",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "secret",
+        "dns"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [],
+      "firstLine": 761,
+      "evidence": [
+        {
+          "line": 761,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1588,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/install",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply",
+        "install"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1433,
+      "evidence": [
+        {
+          "line": 1433,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/inventory",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2318,
+      "evidence": [
+        {
+          "line": 2318,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/inventory/import",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1497,
+      "evidence": [
+        {
+          "line": 1497,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/logs",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2939,
+      "evidence": [
+        {
+          "line": 2939,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/runtime",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1468,
+      "evidence": [
+        {
+          "line": 1468,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/runtimes",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 438,
+      "evidence": [
+        {
+          "line": 438,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/templates",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 431,
+      "evidence": [
+        {
+          "line": 431,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1446,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ssh/hosts",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh"
+      ],
+      "write": true,
+      "frontendCalls": 3,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 990,
+      "evidence": [
+        {
+          "line": 990,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 997,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ssh/hosts/:id",
+      "methods": [
+        "DELETE",
+        "PUT"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1020,
+      "evidence": [
+        {
+          "line": 1020,
+          "methods": [
+            "PUT"
+          ]
+        },
+        {
+          "line": 1032,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ssh/hosts/:id/test",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1009,
+      "evidence": [
+        {
+          "line": 1009,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/finish",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 934,
+      "evidence": [
+        {
+          "line": 934,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/revoke",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 944,
+      "evidence": [
+        {
+          "line": 944,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/start",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 924,
+      "evidence": [
+        {
+          "line": 924,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/status",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T5"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 910,
+      "evidence": [
+        {
+          "line": 910,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/system",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 917,
+      "evidence": [
+        {
+          "line": 917,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/tasks",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1105,
+      "evidence": [
+        {
+          "line": 1105,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1119,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/tasks/:id",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1141,
+      "evidence": [
+        {
+          "line": 1141,
+          "methods": [
+            "PATCH"
+          ]
+        },
+        {
+          "line": 1163,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/tasks/:id/run",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1184,
+      "evidence": [
+        {
+          "line": 1184,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    }
+  ],
+  "reviewQueue": [
+    {
+      "route": "/api/v1/access-map",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 4,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2328,
+      "evidence": [
+        {
+          "line": 2328,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ai/ask",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T1",
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "cert"
+      ],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
+      ],
+      "firstLine": 629,
+      "evidence": [
+        {
+          "line": 629,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/alerts/fnos-notifications",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 215,
+      "evidence": [
+        {
+          "line": 215,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/action",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2641,
+      "evidence": [
+        {
+          "line": 2641,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/data",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2612,
+      "evidence": [
+        {
+          "line": 2612,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/detail",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2619,
+      "evidence": [
+        {
+          "line": 2619,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 2631,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/github-install",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "install"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2653,
+      "evidence": [
+        {
+          "line": 2653,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/icon",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2683,
+      "evidence": [
+        {
+          "line": 2683,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/sources",
+      "methods": [
+        "DELETE",
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1291,
+      "evidence": [
+        {
+          "line": 1291,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1298,
+          "methods": [
+            "POST"
+          ]
+        },
+        {
+          "line": 1310,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/appstore/upload",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "upload"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2665,
+      "evidence": [
+        {
+          "line": 2665,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/audit/verify",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2601,
+      "evidence": [
+        {
+          "line": 2601,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/backups",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1112,
+      "evidence": [
+        {
+          "line": 1112,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1198,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/backups/:id/verify",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1220,
+      "evidence": [
+        {
+          "line": 1220,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/databases",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 2,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2064,
+      "evidence": [
+        {
+          "line": 2064,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/databases/:id/query",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2073,
+      "evidence": [
+        {
+          "line": 2073,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/compose/projects/:project/file",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2842,
+      "evidence": [
+        {
+          "line": 2842,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 2855,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/compose/projects/:project/upgrade",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2872,
+      "evidence": [
+        {
+          "line": 2872,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/commit",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2824,
+      "evidence": [
+        {
+          "line": 2824,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/exec",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2777,
+      "evidence": [
+        {
+          "line": 2777,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/inspect",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2755,
+      "evidence": [
+        {
+          "line": 2755,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/rename",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2806,
+      "evidence": [
+        {
+          "line": 2806,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/stats",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2766,
+      "evidence": [
+        {
+          "line": 2766,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/overview",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2300,
+      "evidence": [
+        {
+          "line": 2300,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/registry",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T5",
+        "native-cli"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2398,
+      "evidence": [
+        {
+          "line": 2398,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/volumes/:name/delete",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2105,
+      "evidence": [
+        {
+          "line": 2105,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/acl",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T1",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "acl"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
+      ],
+      "firstLine": 287,
+      "evidence": [
+        {
+          "line": 287,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/content",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 299,
+      "evidence": [
+        {
+          "line": 299,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 333,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/download",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 412,
+      "evidence": [
+        {
+          "line": 412,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/trash",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 251,
+      "evidence": [
+        {
+          "line": 251,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/files/upload",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "upload"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 311,
+      "evidence": [
+        {
+          "line": 311,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh",
+        "firewall"
+      ],
+      "write": false,
+      "frontendCalls": 14,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2122,
+      "evidence": [
+        {
+          "line": 2122,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/fnos",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": false,
+      "frontendCalls": 3,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2133,
+      "evidence": [
+        {
+          "line": 2133,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/fnos/enable",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2190,
+      "evidence": [
+        {
+          "line": 2190,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/fnos/rules",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2202,
+      "evidence": [
+        {
+          "line": 2202,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/fnos/ssh-probe",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh",
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2176,
+      "evidence": [
+        {
+          "line": 2176,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": false,
+      "frontendCalls": 5,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2143,
+      "evidence": [
+        {
+          "line": 2143,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/allow/add",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2270,
+      "evidence": [
+        {
+          "line": 2270,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/allow/delete",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2243,
+      "evidence": [
+        {
+          "line": 2243,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/auto-rule",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2283,
+      "evidence": [
+        {
+          "line": 2283,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/deny/add",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2256,
+      "evidence": [
+        {
+          "line": 2256,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/deny/delete",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2230,
+      "evidence": [
+        {
+          "line": 2230,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/port-forwards",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 492,
+      "evidence": [
+        {
+          "line": 492,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/rules",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall"
+      ],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2152,
+      "evidence": [
+        {
+          "line": 2152,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/firewall/rules/delete",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "firewall",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2164,
+      "evidence": [
+        {
+          "line": 2164,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/guard",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1241,
+      "evidence": [
+        {
+          "line": 1241,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1251,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/guard/remove",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1275,
+      "evidence": [
+        {
+          "line": 1275,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/monitor/system",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "dns"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2040,
+      "evidence": [
+        {
+          "line": 2040,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/notifications/read",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
+      ],
+      "firstLine": 1064,
+      "evidence": [
+        {
+          "line": 1064,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/plans/:id/cancel",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 530,
+      "evidence": [
+        {
+          "line": 530,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/restores",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "restore"
+      ],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1680,
+      "evidence": [
+        {
+          "line": 1680,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/runs",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1671,
+      "evidence": [
+        {
+          "line": 1671,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/session/revoke",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 872,
+      "evidence": [
+        {
+          "line": 872,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/settings/dashboard",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 844,
+      "evidence": [
+        {
+          "line": 844,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/settings/theme",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 832,
+      "evidence": [
+        {
+          "line": 832,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/acme-account",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 768,
+      "evidence": [
+        {
+          "line": 768,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1567,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/backups",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "restore"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1413,
+      "evidence": [
+        {
+          "line": 1413,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1420,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/batch",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1543,
+      "evidence": [
+        {
+          "line": 1543,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/batch-cert",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "cert",
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1555,
+      "evidence": [
+        {
+          "line": 1555,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/cert/download",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "cert"
+      ],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2448,
+      "evidence": [
+        {
+          "line": 2448,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/changes",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1640,
+      "evidence": [
+        {
+          "line": 1640,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/install",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply",
+        "install"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1433,
+      "evidence": [
+        {
+          "line": 1433,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/inventory",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2318,
+      "evidence": [
+        {
+          "line": 2318,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/inventory/import",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "apply"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1497,
+      "evidence": [
+        {
+          "line": 1497,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/logs",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2939,
+      "evidence": [
+        {
+          "line": 2939,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/runtime",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1468,
+      "evidence": [
+        {
+          "line": 1468,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/runtimes",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 438,
+      "evidence": [
+        {
+          "line": 438,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/sites/templates",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 1,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 431,
+      "evidence": [
+        {
+          "line": 431,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1446,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ssh/hosts",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh"
+      ],
+      "write": true,
+      "frontendCalls": 3,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 990,
+      "evidence": [
+        {
+          "line": 990,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 997,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ssh/hosts/:id",
+      "methods": [
+        "DELETE",
+        "PUT"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh",
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1020,
+      "evidence": [
+        {
+          "line": 1020,
+          "methods": [
+            "PUT"
+          ]
+        },
+        {
+          "line": 1032,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/ssh/hosts/:id/test",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "ssh"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1009,
+      "evidence": [
+        {
+          "line": 1009,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/finish",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 934,
+      "evidence": [
+        {
+          "line": 934,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/revoke",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 944,
+      "evidence": [
+        {
+          "line": 944,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/start",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 924,
+      "evidence": [
+        {
+          "line": 924,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/status",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T5"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 910,
+      "evidence": [
+        {
+          "line": 910,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/system",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 917,
+      "evidence": [
+        {
+          "line": 917,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/tasks",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 2,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1105,
+      "evidence": [
+        {
+          "line": 1105,
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "line": 1119,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/tasks/:id",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "delete"
+      ],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1141,
+      "evidence": [
+        {
+          "line": 1141,
+          "methods": [
+            "PATCH"
+          ]
+        },
+        {
+          "line": 1163,
+          "methods": [
+            "DELETE"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/tasks/:id/run",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 1184,
+      "evidence": [
+        {
+          "line": 1184,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    }
+  ],
+  "testPlan": [
+    "匿名访问每个 /api/v1 路由：期望 401（/api/health 与静态资源除外）。",
+    "普通用户访问管理员路由：期望 403，且前端不显示入口或按钮禁用不能替代后端校验。",
+    "写请求缺少/错误 CSRF：期望 403。",
+    "管理员写请求缺少 confirm=YES/APPLY：期望 412 或 400，不执行。",
+    "T1/T3/T5/native 缺失：期望 503 FNBOX_CAPABILITY，不返回 mock 数据。",
+    "reveal 接口：普通用户拒绝；管理员成功但审计记录；响应不含长期明文缓存。",
+    "WebSocket：未身份/错误 CSRF/跨用户终端访问必须拒绝。"
+  ]
+}

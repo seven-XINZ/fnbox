@@ -45,6 +45,558 @@ test('健康接口与安全头', async () => {
   assert.match(r.headers.get('content-security-policy') ?? '', /default-src/);
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
 });
+test('P2-02 请求 ID 与 API 访问日志贯通', async () => {
+  const incoming = await req('/api/v1/session', { headers: { 'x-request-id': 'it-req-1234567890' } });
+  assert.equal(incoming.r.headers.get('x-request-id'), 'it-req-1234567890');
+  const generated = await req('/api/v1/session');
+  assert.match(generated.r.headers.get('x-request-id') ?? '', /^[0-9a-f-]{36}$/);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const accessDir = path.join(tmp, 'var', 'access');
+  const files = fs.existsSync(accessDir) ? fs.readdirSync(accessDir).filter((name) => name.endsWith('.jsonl')) : [];
+  assert.ok(files.length >= 1);
+  const rows = files.flatMap((file) => fs.readFileSync(path.join(accessDir, file), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse));
+  const row = rows.find((item) => item.requestId === 'it-req-1234567890');
+  assert.ok(row, '访问日志应包含入站请求 ID');
+  assert.equal(row.method, 'GET');
+  assert.equal(row.path, '/api/v1/session');
+  assert.equal(row.status, 200);
+  assert.equal(row.user, 'seven');
+  assert.equal(row.uid, '1000');
+  assert.ok(!('query' in row));
+});
+test('P2-01 session GET 经注册器返回会话与 Cookie', async () => {
+  const session = await req('/api/v1/session');
+  assert.equal(session.r.status, 200);
+  assert.equal(session.j.ok, true);
+  assert.equal(typeof session.j.data.csrf, 'string');
+  assert.equal(session.j.data.principal.username, 'seven');
+  assert.equal(typeof session.j.data.settings, 'object');
+  assert.equal(typeof session.j.data.version, 'string');
+  const setCookie = session.r.headers.get('set-cookie') ?? '';
+  assert.match(setCookie, /fnbox_session=/);
+  assert.match(setCookie, /fnbox_csrf=/);
+});
+test('P2-01 session revoke POST 经注册器撤销会话并清除 Cookie', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const revoked = await req('/api/v1/session/revoke', { method: 'POST' }, csrf);
+  assert.equal(revoked.r.status, 200);
+  assert.equal(revoked.j.ok, true);
+  assert.ok(revoked.j.data.revoked >= 1);
+  assert.match(revoked.r.headers.get('set-cookie') ?? '', /fnbox_session=;/);
+  assert.match(revoked.r.headers.get('set-cookie') ?? '', /Max-Age=0/);
+  const restored = await req('/api/v1/session');
+  assert.equal(restored.r.status, 200);
+  assert.equal(typeof restored.j.data.csrf, 'string');
+});
+test('P2-01 T5 revoke POST 经注册器保留 CSRF 与撤销语义', async () => {
+  const missingCsrf = await req('/api/v1/t5/revoke', { method: 'POST' });
+  assert.equal(missingCsrf.r.status, 403);
+  const session = await req('/api/v1/session');
+  const revoked = await req('/api/v1/t5/revoke', { method: 'POST' }, session.j.data.csrf);
+  assert.equal(revoked.r.status, 200);
+  assert.equal(revoked.j.ok, true);
+  assert.equal(typeof revoked.j.data.removed, 'boolean');
+  const status = await req('/api/v1/t5/status');
+  assert.equal(status.r.status, 200);
+  assert.equal(status.j.data.authorized, false);
+});
+test('P2-01 native action POST 经注册器保留 CSRF、管理员与未知动作门禁', async () => {
+  const payload = JSON.stringify({ action: '__unknown_native_action__' });
+  const missingCsrf = await req('/api/v1/native/action', { method: 'POST', body: payload });
+  assert.equal(missingCsrf.r.status, 403);
+  const session = await req('/api/v1/session');
+  const nonAdmin = await req('/api/v1/native/action', {
+    method: 'POST',
+    body: payload,
+    headers: { 'x-trim-isadmin': '0' },
+  }, session.j.data.csrf);
+  assert.equal(nonAdmin.r.status, 403);
+  const unknown = await req('/api/v1/native/action', { method: 'POST', body: payload }, session.j.data.csrf);
+  assert.equal(unknown.r.status, 400);
+  assert.equal(unknown.j.error.code, 'FNBOX_BAD_REQUEST');
+});
+test('P2-01 appstore sources POST/DELETE 经注册器保留管理员、CSRF 与本地 CRUD', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const repo = 'seven-xinz/fnbox-rebuild-source-test';
+  const missingCsrf = await req('/api/v1/appstore/sources', {
+    method: 'POST',
+    body: JSON.stringify({ repo }),
+  });
+  assert.equal(missingCsrf.r.status, 403);
+  const nonAdmin = await req('/api/v1/appstore/sources', {
+    method: 'POST',
+    body: JSON.stringify({ repo }),
+    headers: { 'x-trim-isadmin': '0' },
+  }, csrf);
+  assert.equal(nonAdmin.r.status, 403);
+  const invalid = await req('/api/v1/appstore/sources', {
+    method: 'POST',
+    body: JSON.stringify({ repo: 'not-a-valid-repo' }),
+  }, csrf);
+  assert.equal(invalid.r.status, 400);
+  const added = await req('/api/v1/appstore/sources', {
+    method: 'POST',
+    body: JSON.stringify({ repo }),
+  }, csrf);
+  assert.equal(added.r.status, 200);
+  const source = added.j.data.sources.find((item) => item.repo === repo);
+  assert.ok(source?.id);
+  const missingId = await req('/api/v1/appstore/sources', { method: 'DELETE' }, csrf);
+  assert.equal(missingId.r.status, 400);
+  const removed = await req(`/api/v1/appstore/sources?id=${encodeURIComponent(source.id)}`, { method: 'DELETE' }, csrf);
+  assert.equal(removed.r.status, 200);
+  assert.ok(!removed.j.data.sources.some((item) => item.id === source.id));
+});
+test('P2-01 appstore detail/action/github POST 经注册器保留 CSRF 与管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const emptyBody = JSON.stringify({});
+  const detailMissingCsrf = await req('/api/v1/appstore/detail', { method: 'POST', body: emptyBody });
+  assert.equal(detailMissingCsrf.r.status, 403);
+  const detailEmpty = await req('/api/v1/appstore/detail', { method: 'POST', body: emptyBody }, csrf);
+  assert.ok([400, 401, 403].includes(detailEmpty.r.status));
+  for (const path of ['/api/v1/appstore/action', '/api/v1/appstore/github-install']) {
+    const missingCsrf = await req(path, { method: 'POST', body: emptyBody });
+    assert.equal(missingCsrf.r.status, 403, path);
+    const nonAdmin = await req(path, {
+      method: 'POST',
+      body: emptyBody,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, path);
+    const adminEmpty = await req(path, { method: 'POST', body: emptyBody }, csrf);
+    assert.ok([400, 401, 403].includes(adminEmpty.r.status), path);
+  }
+  const uploadMissingCsrf = await req('/api/v1/appstore/upload', { method: 'POST', body: '' });
+  assert.equal(uploadMissingCsrf.r.status, 403);
+  const uploadNonAdmin = await req('/api/v1/appstore/upload', {
+    method: 'POST',
+    body: '',
+    headers: { 'x-trim-isadmin': '0', 'x-filename': 'test.fpk' },
+  }, csrf);
+  assert.equal(uploadNonAdmin.r.status, 403);
+  const uploadInvalidName = await req('/api/v1/appstore/upload', {
+    method: 'POST',
+    body: '',
+    headers: { 'x-filename': 'evil.txt' },
+  }, csrf);
+  assert.equal(uploadInvalidName.r.status, 400);
+});
+test('P2-01 guard 写路由经注册器保留 CSRF、管理员与参数校验', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  for (const path of ['/api/v1/guard', '/api/v1/guard/remove']) {
+    const missingCsrf = await req(path, { method: 'POST', body: '{}' });
+    assert.equal(missingCsrf.r.status, 403, path);
+    const nonAdmin = await req(path, {
+      method: 'POST',
+      body: '{}',
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, path);
+    const invalid = await req(path, { method: 'POST', body: '{}' }, csrf);
+    assert.equal(invalid.r.status, 400, path);
+    assert.equal(invalid.j.error.code, 'FNBOX_BAD_REQUEST', path);
+  }
+});
+test('P2-01 notifications 写路由经注册器保留 CSRF 与管理员边界', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const createMissingCsrf = await req('/api/v1/notifications', { method: 'POST', body: '{}' });
+  assert.equal(createMissingCsrf.r.status, 403);
+  const createNonAdmin = await req('/api/v1/notifications', {
+    method: 'POST',
+    body: '{}',
+    headers: { 'x-trim-isadmin': '0' },
+  }, csrf);
+  assert.equal(createNonAdmin.r.status, 403);
+  const readMissingCsrf = await req('/api/v1/notifications/read', { method: 'POST', body: '{}' });
+  assert.equal(readMissingCsrf.r.status, 403);
+});
+test('P2-01 settings/probe 经注册器保留 CSRF 与管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const missingCsrf = await req('/api/v1/settings/probe', { method: 'POST', body: '{}' });
+  assert.equal(missingCsrf.r.status, 403);
+  const nonAdmin = await req('/api/v1/settings/probe', {
+    method: 'POST',
+    body: '{}',
+    headers: { 'x-trim-isadmin': '0' },
+  }, csrf);
+  assert.equal(nonAdmin.r.status, 403);
+});
+test('P2-01 files/acl 经注册器保留 CSRF 与 T1 能力门禁', async () => {
+  const missingCsrf = await req('/api/v1/files/acl', { method: 'POST', body: '{}' });
+  assert.equal(missingCsrf.r.status, 403);
+});
+test('P2-01 reports/run 经注册器保留 CSRF 与管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const missingCsrf = await req('/api/v1/reports/run', { method: 'POST', body: '{}' });
+  assert.equal(missingCsrf.r.status, 403);
+  const nonAdmin = await req('/api/v1/reports/run', {
+    method: 'POST',
+    body: '{}',
+    headers: { 'x-trim-isadmin': '0' },
+  }, csrf);
+  assert.equal(nonAdmin.r.status, 403);
+});
+test('P2-01 settings/dashboard 与 ssh/hosts POST 经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  for (const path of ['/api/v1/settings/dashboard', '/api/v1/ssh/hosts']) {
+    const missingCsrf = await req(path, { method: 'POST', body: '{}' });
+    assert.equal(missingCsrf.r.status, 403, path);
+    const nonAdmin = await req(path, {
+      method: 'POST',
+      body: '{}',
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, path);
+  }
+});
+test('P2-01 credentials 写路由经注册器保留 CSRF 与管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/config/credentials', '{}'],
+    ['POST', '/api/v1/config/credentials/migrate-ai', '{}'],
+    ['POST', '/api/v1/config/credentials/missing/reveal', '{}'],
+    ['DELETE', '/api/v1/config/credentials/missing', undefined],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 ssh/hosts 动态写路由经注册器保留 CSRF 与管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/ssh/hosts/missing/test', '{}'],
+    ['PUT', '/api/v1/ssh/hosts/missing', '{}'],
+    ['DELETE', '/api/v1/ssh/hosts/missing', undefined],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 notifications DELETE 与 alerts 渠道测试经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['DELETE', '/api/v1/notifications/missing', undefined],
+    ['POST', '/api/v1/alerts/channels/test', '{}'],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 alerts 规则与告警动作写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/alerts/rules', '{}'],
+    ['PATCH', '/api/v1/alerts/rules/missing', '{}'],
+    ['DELETE', '/api/v1/alerts/rules/missing', '{}'],
+    ['POST', '/api/v1/alerts/missing/ack', '{}'],
+    ['POST', '/api/v1/alerts/missing/close', '{}'],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 firewall 写路由经注册器保留 CSRF 与管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const paths = [
+    '/api/v1/firewall/rules',
+    '/api/v1/firewall/rules/delete',
+    '/api/v1/firewall/fnos/ssh-probe',
+    '/api/v1/firewall/fnos/enable',
+    '/api/v1/firewall/fnos/rules',
+    '/api/v1/firewall/ipblocker/deny/delete',
+    '/api/v1/firewall/ipblocker/allow/delete',
+    '/api/v1/firewall/ipblocker/deny/add',
+    '/api/v1/firewall/ipblocker/allow/add',
+    '/api/v1/firewall/ipblocker/auto-rule',
+  ];
+  for (const path of paths) {
+    const missingCsrf = await req(path, { method: 'POST', body: '{}' });
+    assert.equal(missingCsrf.r.status, 403, path);
+    const nonAdmin = await req(path, {
+      method: 'POST',
+      body: '{}',
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, path);
+  }
+});
+test('P2-01 access-map IPDB 写路由经注册器保留 CSRF 与管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/access-map/ipdb/import', '{}'],
+    ['PATCH', '/api/v1/access-map/ipdb/settings', '{}'],
+    ['POST', '/api/v1/access-map/ipdb/update', '{}'],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 数据库查询与 Docker 卷写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/databases/missing/query', '{}'],
+    ['POST', '/api/v1/docker/volumes', '{}'],
+    ['POST', '/api/v1/docker/volumes/missing/delete', '{}'],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 Docker 容器与 Compose 写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/docker/containers/missing/exec', '{}'],
+    ['POST', '/api/v1/docker/containers/missing/rename', '{}'],
+    ['POST', '/api/v1/docker/containers/missing/commit', '{}'],
+    ['POST', '/api/v1/docker/compose/projects/missing/file', '{}'],
+    ['POST', '/api/v1/docker/compose/projects/missing/upgrade', '{}'],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 sites 基础写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const paths = [
+    '/api/v1/sites/backups',
+    '/api/v1/sites/install',
+    '/api/v1/sites/templates',
+    '/api/v1/sites/runtime',
+    '/api/v1/sites/inventory/import',
+  ];
+  for (const path of paths) {
+    const missingCsrf = await req(path, { method: 'POST', body: '{}' });
+    assert.equal(missingCsrf.r.status, 403, path);
+    const nonAdmin = await req(path, {
+      method: 'POST',
+      body: '{}',
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, path);
+  }
+});
+test('P2-01 sites 动作与证书写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const paths = [
+    '/api/v1/sites/action',
+    '/api/v1/sites/batch',
+    '/api/v1/sites/batch-cert',
+    '/api/v1/sites/acme-account',
+    '/api/v1/sites/dns',
+    '/api/v1/sites/cert',
+  ];
+  for (const path of paths) {
+    const missingCsrf = await req(path, { method: 'POST', body: '{}' });
+    assert.equal(missingCsrf.r.status, 403, path);
+    const nonAdmin = await req(path, {
+      method: 'POST',
+      body: '{}',
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, path);
+  }
+});
+test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/plans/missing/apply', '{}'],
+    ['POST', '/api/v1/plans/missing/rollback-draft', '{}'],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 文件上传/保存/计划写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const paths = [
+    '/api/v1/files/upload?path=/tmp',
+    '/api/v1/files/content',
+    '/api/v1/files/plan-copy',
+    '/api/v1/files/plan-move',
+    '/api/v1/files/plan-delete',
+  ];
+  for (const path of paths) {
+    const missingCsrf = await req(path, { method: 'POST', body: '{}' });
+    assert.equal(missingCsrf.r.status, 403, path);
+    const nonAdmin = await req(path, {
+      method: 'POST',
+      body: '{}',
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, path);
+  }
+});
+test('P2-01 任务与备份计划写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/tasks', '{}'],
+    ['PATCH', '/api/v1/tasks/missing', '{}'],
+    ['DELETE', '/api/v1/tasks/missing', '{}'],
+    ['POST', '/api/v1/tasks/missing/run', '{}'],
+    ['POST', '/api/v1/backups', '{}'],
+    ['POST', '/api/v1/backups/missing/verify', '{}'],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 restic 备份写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/restic/repos', '{}'],
+    ['PATCH', '/api/v1/restic/repos/missing', '{}'],
+    ['DELETE', '/api/v1/restic/repos/missing', '{}'],
+    ['POST', '/api/v1/restic/repos/missing/init', '{}'],
+    ['POST', '/api/v1/restic/repos/missing/test', '{}'],
+    ['POST', '/api/v1/restic/repos/missing/unlock', '{}'],
+    ['POST', '/api/v1/restic/jobs', '{}'],
+    ['PATCH', '/api/v1/restic/jobs/missing', '{}'],
+    ['DELETE', '/api/v1/restic/jobs/missing', '{}'],
+    ['POST', '/api/v1/restic/jobs/missing/dry-run', '{}'],
+    ['POST', '/api/v1/restic/jobs/missing/run', '{}'],
+    ['DELETE', '/api/v1/restic/repos/missing/snapshots/missing', '{}'],
+    ['POST', '/api/v1/restic/restore', '{}'],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 联动媒体库写路由经注册器保留管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['POST', '/api/v1/media-library/config/reveal', '{}'],
+    ['PUT', '/api/v1/media-library/config', '{}'],
+    ['POST', '/api/v1/media-library/scan', '{}'],
+    ['POST', '/api/v1/media-library/compose/preview', '{}'],
+    ['POST', '/api/v1/media-library/plans', '{}'],
+    ['POST', '/api/v1/media-library/plans/missing/apply', '{}'],
+  ];
+  for (const [method, path, body] of cases) {
+    const missingCsrf = await req(path, { method, body });
+    assert.equal(missingCsrf.r.status, 403, `${method} ${path}`);
+    const nonAdmin = await req(path, {
+      method,
+      body,
+      headers: { 'x-trim-isadmin': '0' },
+    }, csrf);
+    assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
+  }
+});
+test('P2-01 AI 问答与计划草案写路由经注册器保留 CSRF/管理员门禁', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const askMissing = await req('/api/v1/ai/ask', { method: 'POST', body: '{"question":"x"}' });
+  assert.equal(askMissing.r.status, 403);
+  const draftMissing = await req('/api/v1/ai/plan-draft', { method: 'POST', body: '{"question":"x"}' });
+  assert.equal(draftMissing.r.status, 403);
+  const draftNonAdmin = await req('/api/v1/ai/plan-draft', {
+    method: 'POST',
+    body: '{"question":"x"}',
+    headers: { 'x-trim-isadmin': '0' },
+  }, csrf);
+  assert.equal(draftNonAdmin.r.status, 403);
+});
+test('P2-01 未注册 API 经统一兜底返回 404 信封', async () => {
+  const res = await req('/api/v1/__not_registered__');
+  assert.equal(res.r.status, 404);
+  assert.equal(res.j.ok, false);
+  assert.equal(res.j.error.code, 'FNBOX_NOT_FOUND');
+  assert.match(res.j.error.requestId ?? '', /^[0-9a-f-]{36}$/);
+  assert.equal(res.r.headers.get('x-request-id'), res.j.error.requestId);
+});
 test('未认证请求被拒绝', async () => {
   const r = await fetch(`${base}/api/v1/nav`);
   assert.equal(r.status, 401);
@@ -96,6 +648,984 @@ test('36 页导航与每页可渲染', async () => {
     const { r, j: pg } = await req(`/api/v1/pages/${p.id}`);
     assert.equal(r.status, 200, p.id); assert.equal(pg.data.id, p.id); assert.ok(pg.data.sections.length >= 1, p.id);
   }
+  const missing = await req('/api/v1/pages/does-not-exist');
+  assert.equal(missing.r.status, 404);
+  assert.equal(missing.j.error?.code, 'FNBOX_NOT_FOUND');
+  assert.ok(!missing.j.data?.sections, '未知页面不得返回 sections');
+});
+test('P2-01 首批注册路由保持 GET 响应信封', async () => {
+  for (const path of ['/api/v1/alerts/rules', '/api/v1/alerts']) {
+    const { r, j } = await req(path);
+    assert.equal(r.status, 200, path);
+    assert.equal(j.ok, true, path);
+    assert.deepEqual(j.data, [], path);
+  }
+});
+test('P2-01 基础只读 GET 经注册器保持信封与降级语义', async () => {
+  const openapi = await req('/api/v1/openapi');
+  assert.equal(openapi.r.status, 200);
+  assert.match(String(openapi.j.openapi), /^3\./);
+
+  const capabilities = await req('/api/v1/capabilities');
+  assert.equal(capabilities.r.status, 200);
+  assert.equal(typeof capabilities.j.data, 'object');
+
+  const t5Status = await req('/api/v1/t5/status');
+  assert.equal(t5Status.r.status, 200);
+  assert.equal(typeof t5Status.j.data.authorized, 'boolean');
+
+  const t5System = await req('/api/v1/t5/system');
+  assert.ok([200, 401, 503].includes(t5System.r.status));
+  if (t5System.r.status === 200) assert.equal(t5System.j.data.source, 'T5');
+
+  const overview = await req('/api/v1/overview');
+  assert.equal(overview.r.status, 200);
+  assert.equal(typeof overview.j.data.capabilities, 'object');
+  assert.equal(typeof overview.j.data.sample, 'object');
+  assert.equal(typeof overview.j.data.version, 'string');
+
+  const metrics = await req('/api/v1/metrics?range=1h');
+  assert.equal(metrics.r.status, 200);
+  assert.equal(metrics.j.data.range, '1h');
+  assert.ok(Array.isArray(metrics.j.data.samples));
+
+  const planKinds = await req('/api/v1/plans/kinds');
+  assert.equal(planKinds.r.status, 200);
+  assert.ok(Array.isArray(planKinds.j.data) || typeof planKinds.j.data === 'object');
+});
+test('P2-01 站点模板与运行环境 GET 经注册器保持响应语义', async () => {
+  const templates = await req('/api/v1/sites/templates');
+  assert.equal(templates.r.status, 200);
+  assert.equal(templates.j.ok, true);
+  assert.ok(Array.isArray(templates.j.data));
+
+  const runtimes = await req('/api/v1/sites/runtimes');
+  assert.ok([200, 503].includes(runtimes.r.status));
+  if (runtimes.r.status === 200) {
+    assert.equal(runtimes.j.ok, true);
+    assert.ok(Array.isArray(runtimes.j.data));
+  } else {
+    assert.equal(runtimes.j.ok, false);
+    assert.equal(runtimes.j.error.code, 'FNBOX_CAPABILITY');
+  }
+});
+test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => {
+  const admin = await req('/api/v1/checks');
+  assert.equal(admin.r.status, 200);
+  assert.equal(admin.j.ok, true);
+  assert.equal(admin.j.data.summary.total, 46);
+
+  const ipdb = await req('/api/v1/access-map/ipdb/status');
+  assert.equal(ipdb.r.status, 200);
+  assert.equal(ipdb.j.ok, true);
+  assert.ok(['ip2region', 'country-fallback', 'unavailable'].includes(ipdb.j.data.mode));
+
+  const nonAdmin = await req('/api/v1/checks', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(nonAdmin.r.status, 403);
+  assert.equal(nonAdmin.j.ok, false);
+
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const runMissingCsrf = await req('/api/v1/checks/run', { method: 'POST', body: '{}' });
+  assert.equal(runMissingCsrf.r.status, 403);
+  const runNonAdmin = await req('/api/v1/checks/run', {
+    method: 'POST',
+    body: '{}',
+    headers: { 'x-trim-isadmin': '0' },
+  }, csrf);
+  assert.equal(runNonAdmin.r.status, 403);
+
+  const ipdbNonAdmin = await req('/api/v1/access-map/ipdb/status', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(ipdbNonAdmin.r.status, 403);
+  assert.equal(ipdbNonAdmin.j.ok, false);
+
+  const portForwards = await req('/api/v1/firewall/port-forwards');
+  assert.equal(portForwards.r.status, 200);
+  assert.equal(portForwards.j.ok, true);
+  assert.equal(typeof portForwards.j.data.available, 'boolean');
+  assert.ok(Array.isArray(portForwards.j.data.rules));
+
+  const portForwardsNonAdmin = await req('/api/v1/firewall/port-forwards', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(portForwardsNonAdmin.r.status, 403);
+  assert.equal(portForwardsNonAdmin.j.ok, false);
+
+  const plans = await req('/api/v1/plans');
+  assert.equal(plans.r.status, 200);
+  assert.equal(plans.j.ok, true);
+  assert.ok(Array.isArray(plans.j.data));
+
+  const missingPlan = await req('/api/v1/plans/PL-NO-SUCH-P2-01');
+  assert.equal(missingPlan.r.status, 404);
+  assert.equal(missingPlan.j.ok, false);
+  assert.equal(missingPlan.j.error.code, 'FNBOX_NOT_FOUND');
+
+  const planVerifyNonAdmin = await req('/api/v1/plans/PL-NO-SUCH-P2-01/verify', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(planVerifyNonAdmin.r.status, 403);
+  assert.equal(planVerifyNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const dnsAccounts = await req('/api/v1/sites/dns');
+  assert.equal(dnsAccounts.r.status, 200);
+  assert.equal(dnsAccounts.j.ok, true);
+  assert.ok(Array.isArray(dnsAccounts.j.data));
+  assert.ok(!JSON.stringify(dnsAccounts.j.data).includes('accessKeySecret'), 'DNS 列表不得返回密钥明文');
+
+  const acmeAccount = await req('/api/v1/sites/acme-account');
+  assert.equal(acmeAccount.r.status, 200);
+  assert.equal(acmeAccount.j.ok, true);
+  assert.equal(typeof acmeAccount.j.data.exists, 'boolean');
+  assert.equal('privateKey' in acmeAccount.j.data, false);
+  assert.equal('jwk' in acmeAccount.j.data, false);
+
+  const certAdopt = await req('/api/v1/sites/cert/adopt');
+  assert.equal(certAdopt.r.status, 200);
+  assert.equal(certAdopt.j.ok, true);
+  assert.ok(['idle', 'running', 'done', 'failed'].includes(certAdopt.j.data.state));
+
+  const settings = await req('/api/v1/settings');
+  assert.equal(settings.r.status, 200);
+  assert.equal(settings.j.ok, true);
+  assert.equal(typeof settings.j.data.ai, 'object');
+  assert.ok(['', '••••••'].includes(settings.j.data.ai.apiKey));
+  assert.ok(['', '••••••'].includes(settings.j.data.ai.fallback.apiKey));
+
+  const sshHosts = await req('/api/v1/ssh/hosts');
+  assert.equal(sshHosts.r.status, 200);
+  assert.equal(sshHosts.j.ok, true);
+  assert.ok(Array.isArray(sshHosts.j.data));
+  const sshHostsJson = JSON.stringify(sshHosts.j.data);
+  assert.ok(!sshHostsJson.includes('Sealed'), 'SSH 主机列表不得返回密封凭据字段');
+  assert.ok(!sshHostsJson.includes('privateKey'), 'SSH 主机列表不得返回私钥明文');
+
+  const notifications = await req('/api/v1/notifications?limit=1');
+  assert.equal(notifications.r.status, 200);
+  assert.equal(notifications.j.ok, true);
+  assert.ok(Array.isArray(notifications.j.data.items));
+  assert.equal(typeof notifications.j.data.unread, 'number');
+  assert.ok(notifications.j.data.items.length <= 1);
+
+  const aiSessions = await req('/api/v1/ai/sessions');
+  assert.equal(aiSessions.r.status, 200);
+  assert.equal(aiSessions.j.ok, true);
+  assert.ok(Array.isArray(aiSessions.j.data));
+
+  const tasks = await req('/api/v1/tasks');
+  assert.equal(tasks.r.status, 200);
+  assert.equal(tasks.j.ok, true);
+  assert.ok(Array.isArray(tasks.j.data.tasks));
+  assert.ok(Array.isArray(tasks.j.data.runs));
+
+  const backups = await req('/api/v1/backups');
+  assert.equal(backups.r.status, 200);
+  assert.equal(backups.j.ok, true);
+  assert.ok(Array.isArray(backups.j.data.backups));
+  assert.ok(Array.isArray(backups.j.data.verifications));
+
+  const guard = await req('/api/v1/guard');
+  assert.equal(guard.r.status, 200);
+  assert.equal(guard.j.ok, true);
+  assert.ok(Array.isArray(guard.j.data.entries));
+  assert.ok(Array.isArray(guard.j.data.records));
+
+  const appSources = await req('/api/v1/appstore/sources');
+  assert.equal(appSources.r.status, 200);
+  assert.equal(appSources.j.ok, true);
+  assert.ok(Array.isArray(appSources.j.data.sources));
+
+  const fnpackSources = await req('/api/v1/appstore/fnpack-sources');
+  assert.equal(fnpackSources.r.status, 200);
+  assert.equal(fnpackSources.j.ok, true);
+  assert.ok(Array.isArray(fnpackSources.j.data.sources));
+
+  const siteBackups = await req('/api/v1/sites/backups');
+  assert.equal(siteBackups.r.status, 200);
+  assert.equal(siteBackups.j.ok, true);
+  assert.ok(Array.isArray(siteBackups.j.data));
+
+  const siteChanges = await req('/api/v1/sites/changes?file=example.conf&limit=20');
+  assert.equal(siteChanges.r.status, 200);
+  assert.equal(siteChanges.j.ok, true);
+  assert.ok(Array.isArray(siteChanges.j.data.events));
+  assert.equal(typeof siteChanges.j.data.generatedAt, 'string');
+
+  const siteChangesNonAdmin = await req('/api/v1/sites/changes', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(siteChangesNonAdmin.r.status, 403);
+  assert.equal(siteChangesNonAdmin.j.ok, false);
+
+  const resticRepos = await req('/api/v1/restic/repos');
+  assert.equal(resticRepos.r.status, 200);
+  assert.equal(resticRepos.j.ok, true);
+  assert.ok(Array.isArray(resticRepos.j.data.repos));
+
+  const resticReposNonAdmin = await req('/api/v1/restic/repos', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(resticReposNonAdmin.r.status, 403);
+  assert.equal(resticReposNonAdmin.j.ok, false);
+
+  const resticStatus = await req('/api/v1/restic/status');
+  assert.equal(resticStatus.r.status, 200);
+  assert.equal(resticStatus.j.ok, true);
+  assert.ok(['docker', 'unavailable'].includes(resticStatus.j.data.runtime.mode));
+  assert.ok(Array.isArray(resticStatus.j.data.repos));
+  assert.ok(Array.isArray(resticStatus.j.data.jobs));
+  assert.ok(Array.isArray(resticStatus.j.data.runs));
+  assert.ok(Array.isArray(resticStatus.j.data.restores));
+
+  const resticStatusNonAdmin = await req('/api/v1/restic/status', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(resticStatusNonAdmin.r.status, 403);
+  assert.equal(resticStatusNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const resticJobs = await req('/api/v1/restic/jobs');
+  assert.equal(resticJobs.r.status, 200);
+  assert.equal(resticJobs.j.ok, true);
+  assert.ok(Array.isArray(resticJobs.j.data.jobs));
+
+  const resticJobsNonAdmin = await req('/api/v1/restic/jobs', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(resticJobsNonAdmin.r.status, 403);
+  assert.equal(resticJobsNonAdmin.j.ok, false);
+
+  const resticRuns = await req('/api/v1/restic/runs');
+  assert.equal(resticRuns.r.status, 200);
+  assert.equal(resticRuns.j.ok, true);
+  assert.ok(Array.isArray(resticRuns.j.data.runs));
+
+  const resticRunsNonAdmin = await req('/api/v1/restic/runs', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(resticRunsNonAdmin.r.status, 403);
+  assert.equal(resticRunsNonAdmin.j.ok, false);
+
+  const resticRestores = await req('/api/v1/restic/restores');
+  assert.equal(resticRestores.r.status, 200);
+  assert.equal(resticRestores.j.ok, true);
+  assert.ok(Array.isArray(resticRestores.j.data.restores));
+
+  const resticRestoresNonAdmin = await req('/api/v1/restic/restores', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(resticRestoresNonAdmin.r.status, 403);
+  assert.equal(resticRestoresNonAdmin.j.ok, false);
+
+  const resticTreeNonAdmin = await req('/api/v1/restic/repos/missing-repo/snapshots/abc123def456789/tree', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(resticTreeNonAdmin.r.status, 403);
+  assert.equal(resticTreeNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const resticBackrest = await req('/api/v1/restic/backrest');
+  assert.equal(resticBackrest.r.status, 200);
+  assert.equal(resticBackrest.j.ok, true);
+  assert.equal(resticBackrest.j.data.readOnly, true);
+
+  const resticBackrestNonAdmin = await req('/api/v1/restic/backrest', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(resticBackrestNonAdmin.r.status, 403);
+  assert.equal(resticBackrestNonAdmin.j.ok, false);
+
+  const mediaGuides = await req('/api/v1/media-library/stack-guides');
+  assert.equal(mediaGuides.r.status, 200);
+  assert.equal(mediaGuides.j.ok, true);
+  assert.ok(Array.isArray(mediaGuides.j.data.guides));
+
+  const mediaGuidesNonAdmin = await req('/api/v1/media-library/stack-guides', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(mediaGuidesNonAdmin.r.status, 403);
+  assert.equal(mediaGuidesNonAdmin.j.ok, false);
+
+  const mediaPlans = await req('/api/v1/media-library/plans');
+  assert.equal(mediaPlans.r.status, 200);
+  assert.equal(mediaPlans.j.ok, true);
+  assert.ok(Array.isArray(mediaPlans.j.data.plans));
+
+  const mediaPlansNonAdmin = await req('/api/v1/media-library/plans', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(mediaPlansNonAdmin.r.status, 403);
+  assert.equal(mediaPlansNonAdmin.j.ok, false);
+
+  const mediaConfig = await req('/api/v1/media-library/config');
+  assert.equal(mediaConfig.r.status, 200);
+  assert.equal(mediaConfig.j.ok, true);
+  assert.equal(typeof mediaConfig.j.data.config, 'object');
+  assert.equal(typeof mediaConfig.j.data.config.services, 'object');
+  assert.ok(!JSON.stringify(mediaConfig.j.data).includes('apiKeySealed'));
+
+  const mediaConfigNonAdmin = await req('/api/v1/media-library/config', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(mediaConfigNonAdmin.r.status, 403);
+  assert.equal(mediaConfigNonAdmin.j.ok, false);
+
+  const mediaStatus = await req('/api/v1/media-library/status');
+  assert.equal(mediaStatus.r.status, 200);
+  assert.equal(mediaStatus.j.ok, true);
+  assert.equal(typeof mediaStatus.j.data.config, 'object');
+  assert.ok(Array.isArray(mediaStatus.j.data.containers));
+  assert.ok(!JSON.stringify(mediaStatus.j.data).includes('apiKeySealed'));
+
+  const mediaStatusNonAdmin = await req('/api/v1/media-library/status', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(mediaStatusNonAdmin.r.status, 403);
+  assert.equal(mediaStatusNonAdmin.j.ok, false);
+
+  const mediaInspection = await req('/api/v1/media-library/stack-inspection');
+  assert.equal(mediaInspection.r.status, 200);
+  assert.equal(mediaInspection.j.ok, true);
+  assert.equal(mediaInspection.j.data.readOnly, true);
+  assert.equal(typeof mediaInspection.j.data.summary, 'object');
+
+  const mediaInspectionNonAdmin = await req('/api/v1/media-library/stack-inspection', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(mediaInspectionNonAdmin.r.status, 403);
+  assert.equal(mediaInspectionNonAdmin.j.ok, false);
+
+  const dashboardLive = await req('/api/v1/dashboard/live');
+  assert.equal(dashboardLive.r.status, 200);
+  assert.equal(dashboardLive.j.ok, true);
+  assert.equal(typeof dashboardLive.j.data.at, 'string');
+  assert.equal(typeof dashboardLive.j.data.energy, 'object');
+
+  const dashboardLiveNonAdmin = await req('/api/v1/dashboard/live', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(dashboardLiveNonAdmin.r.status, 200);
+  assert.equal(dashboardLiveNonAdmin.j.ok, true);
+
+  const monitorSystem = await req('/api/v1/monitor/system');
+  assert.equal(monitorSystem.r.status, 200);
+  assert.equal(monitorSystem.j.ok, true);
+  assert.equal(typeof monitorSystem.j.data.at, 'string');
+  assert.equal(typeof monitorSystem.j.data.cpu, 'object');
+  assert.equal(typeof monitorSystem.j.data.memory, 'object');
+  for (const key of ['disks', 'blockDevices', 'nets', 'processes', 'ports', 'routes', 'dns']) {
+    assert.ok(Array.isArray(monitorSystem.j.data[key]), `monitor/system.${key} 应为数组`);
+  }
+
+  const monitorSystemNonAdmin = await req('/api/v1/monitor/system', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(monitorSystemNonAdmin.r.status, 200);
+  assert.equal(monitorSystemNonAdmin.j.ok, true);
+
+  const databases = await req('/api/v1/databases');
+  assert.ok([200, 503].includes(databases.r.status));
+  if (databases.r.status === 200) {
+    assert.equal(databases.j.ok, true);
+    assert.ok(Array.isArray(databases.j.data));
+  } else {
+    assert.equal(databases.j.ok, false);
+    assert.equal(databases.j.error.code, 'FNBOX_CAPABILITY');
+    assert.ok(!Array.isArray(databases.j.data));
+  }
+
+  const databasesNonAdmin = await req('/api/v1/databases', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 503].includes(databasesNonAdmin.r.status));
+  if (databasesNonAdmin.r.status === 200) {
+    assert.equal(databasesNonAdmin.j.ok, true);
+    assert.ok(Array.isArray(databasesNonAdmin.j.data));
+  } else {
+    assert.equal(databasesNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const firewallMissingHost = await req('/api/v1/firewall');
+  assert.equal(firewallMissingHost.r.status, 400);
+  assert.equal(firewallMissingHost.j.ok, false);
+  assert.equal(firewallMissingHost.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const firewallNonAdmin = await req('/api/v1/firewall', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(firewallNonAdmin.r.status, 403);
+  assert.equal(firewallNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const fnosFirewall = await req('/api/v1/firewall/fnos');
+  assert.ok([200, 503].includes(fnosFirewall.r.status));
+  if (fnosFirewall.r.status === 200) {
+    assert.equal(fnosFirewall.j.ok, true);
+    assert.equal(typeof fnosFirewall.j.data, 'object');
+    assert.ok(fnosFirewall.j.data !== null);
+  } else {
+    assert.equal(fnosFirewall.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const fnosFirewallNonAdmin = await req('/api/v1/firewall/fnos', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(fnosFirewallNonAdmin.r.status, 403);
+  assert.equal(fnosFirewallNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const ipBlocker = await req('/api/v1/firewall/ipblocker');
+  assert.ok([200, 503].includes(ipBlocker.r.status));
+  if (ipBlocker.r.status === 200) {
+    assert.equal(ipBlocker.j.ok, true);
+    assert.equal(ipBlocker.j.data.available, true);
+    assert.ok(Array.isArray(ipBlocker.j.data.deny));
+    assert.ok(Array.isArray(ipBlocker.j.data.allow));
+  } else {
+    assert.equal(ipBlocker.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const ipBlockerNonAdmin = await req('/api/v1/firewall/ipblocker', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(ipBlockerNonAdmin.r.status, 403);
+  assert.equal(ipBlockerNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const dockerOverview = await req('/api/v1/docker/overview');
+  assert.ok([200, 503].includes(dockerOverview.r.status));
+  if (dockerOverview.r.status === 200) {
+    assert.equal(dockerOverview.j.ok, true);
+    assert.equal(typeof dockerOverview.j.data.generatedAt, 'string');
+    assert.equal(typeof dockerOverview.j.data.daemon, 'object');
+    assert.equal(typeof dockerOverview.j.data.counts, 'object');
+    assert.equal(typeof dockerOverview.j.data.disk, 'object');
+  } else {
+    assert.equal(dockerOverview.j.ok, false);
+    assert.equal(dockerOverview.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const dockerOverviewNonAdmin = await req('/api/v1/docker/overview', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 503].includes(dockerOverviewNonAdmin.r.status));
+  if (dockerOverviewNonAdmin.r.status === 200) {
+    assert.equal(dockerOverviewNonAdmin.j.ok, true);
+    assert.equal(typeof dockerOverviewNonAdmin.j.data.generatedAt, 'string');
+  } else {
+    assert.equal(dockerOverviewNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const sitesData = await req('/api/v1/sites/data');
+  assert.ok([200, 503].includes(sitesData.r.status));
+  if (sitesData.r.status === 200) {
+    assert.equal(sitesData.j.ok, true);
+    assert.equal(typeof sitesData.j.data, 'object');
+    assert.ok(sitesData.j.data !== null);
+  } else {
+    assert.equal(sitesData.j.ok, false);
+    assert.equal(sitesData.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const sitesDataNonAdmin = await req('/api/v1/sites/data', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 503].includes(sitesDataNonAdmin.r.status));
+  if (sitesDataNonAdmin.r.status === 200) {
+    assert.equal(sitesDataNonAdmin.j.ok, true);
+    assert.equal(typeof sitesDataNonAdmin.j.data, 'object');
+  } else {
+    assert.equal(sitesDataNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const sitesInventory = await req('/api/v1/sites/inventory');
+  assert.ok([200, 503].includes(sitesInventory.r.status));
+  if (sitesInventory.r.status === 200) {
+    assert.equal(sitesInventory.j.ok, true);
+    assert.equal(typeof sitesInventory.j.data.checkedAt, 'string');
+    assert.equal(typeof sitesInventory.j.data.total, 'number');
+    assert.ok(Array.isArray(sitesInventory.j.data.items));
+    assert.ok(Array.isArray(sitesInventory.j.data.conflictGroups));
+  } else {
+    assert.equal(sitesInventory.j.ok, false);
+    assert.equal(sitesInventory.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const sitesInventoryNonAdmin = await req('/api/v1/sites/inventory', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 503].includes(sitesInventoryNonAdmin.r.status));
+  if (sitesInventoryNonAdmin.r.status === 200) {
+    assert.equal(sitesInventoryNonAdmin.j.ok, true);
+    assert.ok(Array.isArray(sitesInventoryNonAdmin.j.data.items));
+  } else {
+    assert.equal(sitesInventoryNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const accessMap = await req('/api/v1/access-map');
+  assert.equal(accessMap.r.status, 200);
+  assert.equal(accessMap.j.ok, true);
+  assert.equal(typeof accessMap.j.data.at, 'string');
+  assert.ok(Array.isArray(accessMap.j.data.records));
+  assert.ok(Array.isArray(accessMap.j.data.sources));
+  assert.equal(typeof accessMap.j.data.meta, 'object');
+
+  const accessMapNonAdmin = await req('/api/v1/access-map', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(accessMapNonAdmin.r.status, 403);
+  assert.equal(accessMapNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const dockerRegistryMissingQ = await req('/api/v1/docker/registry');
+  assert.equal(dockerRegistryMissingQ.r.status, 400);
+  assert.equal(dockerRegistryMissingQ.j.ok, false);
+  assert.equal(dockerRegistryMissingQ.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const dockerRegistryMissingQNonAdmin = await req('/api/v1/docker/registry', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(dockerRegistryMissingQNonAdmin.r.status, 400);
+  assert.equal(dockerRegistryMissingQNonAdmin.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const sitesCerts = await req('/api/v1/sites/certs');
+  assert.ok([200, 503].includes(sitesCerts.r.status));
+  if (sitesCerts.r.status === 200) {
+    assert.equal(sitesCerts.j.ok, true);
+    assert.ok(Array.isArray(sitesCerts.j.data.certificates));
+    assert.ok(Array.isArray(sitesCerts.j.data.dnsAccounts));
+    const raw = JSON.stringify(sitesCerts.j.data);
+    assert.ok(!raw.includes('BEGIN PRIVATE KEY'), '证书列表不得返回私钥 PEM');
+    assert.ok(!raw.includes('accessKeySecret'), 'DNS 账户列表不得返回密钥明文');
+    assert.ok(!raw.includes('apiKeySealed'), '证书列表不得返回密封凭据');
+  } else {
+    assert.equal(sitesCerts.j.ok, false);
+    assert.equal(sitesCerts.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const sitesCertsNonAdmin = await req('/api/v1/sites/certs', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 503].includes(sitesCertsNonAdmin.r.status));
+  if (sitesCertsNonAdmin.r.status === 200) {
+    assert.equal(sitesCertsNonAdmin.j.ok, true);
+    assert.ok(Array.isArray(sitesCertsNonAdmin.j.data.certificates));
+    assert.ok(Array.isArray(sitesCertsNonAdmin.j.data.dnsAccounts));
+  } else {
+    assert.equal(sitesCertsNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const certDownloadNonAdmin = await req('/api/v1/sites/cert/download?domain=example.com', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(certDownloadNonAdmin.r.status, 403);
+  assert.equal(certDownloadNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const certDownloadMissingDomain = await req('/api/v1/sites/cert/download');
+  assert.equal(certDownloadMissingDomain.r.status, 400);
+  assert.equal(certDownloadMissingDomain.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const certDownloadMissingCert = await req('/api/v1/sites/cert/download?domain=missing.example');
+  assert.equal(certDownloadMissingCert.r.status, 404);
+  assert.equal(certDownloadMissingCert.j.error.code, 'FNBOX_NOT_FOUND');
+
+  const credentials = await req('/api/v1/config/credentials');
+  assert.equal(credentials.r.status, 200);
+  assert.equal(credentials.j.ok, true);
+  assert.ok(Array.isArray(credentials.j.data));
+  const credentialsRaw = JSON.stringify(credentials.j.data);
+  assert.ok(!credentialsRaw.includes('secretSealed'), '凭据列表不得返回密封字段');
+  assert.ok(!credentialsRaw.includes('"v1:'), '凭据列表不得返回密文前缀');
+
+  const credentialsNonAdmin = await req('/api/v1/config/credentials', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(credentialsNonAdmin.r.status, 403);
+  assert.equal(credentialsNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const errorDir = path.join(tmp, 'var', 'errors');
+  fs.mkdirSync(errorDir, { recursive: true });
+  fs.writeFileSync(path.join(errorDir, `${new Date().toISOString().slice(0, 10)}.jsonl`), `${JSON.stringify({
+    ts: new Date().toISOString(), requestId: 'diag-err-1234567890', method: 'GET', path: '/api/v1/secret',
+    status: 500, code: 'FNBOX_INTERNAL', message: 'secret message', hint: 'secret hint', retriable: true, stack: 'secret stack',
+  })}\n`);
+
+  const diagnostics = await req('/api/v1/diagnostics');
+  assert.equal(diagnostics.r.status, 200);
+  assert.equal(diagnostics.j.ok, true);
+  assert.equal(typeof diagnostics.j.data.version, 'string');
+  assert.equal(typeof diagnostics.j.data.appDest, 'string');
+  assert.equal(typeof diagnostics.j.data.dataDir, 'string');
+  assert.equal(typeof diagnostics.j.data.language, 'string');
+  assert.equal(typeof diagnostics.j.data.capabilities, 'object');
+  assert.equal(typeof diagnostics.j.data.checks.score, 'number');
+  assert.equal(typeof diagnostics.j.data.checks.summary, 'object');
+  assert.equal(typeof diagnostics.j.data.settings, 'object');
+  assert.ok(['', '••••••'].includes(diagnostics.j.data.settings.ai.apiKey), '诊断快照中的 AI Key 必须脱敏');
+  assert.ok(!JSON.stringify(diagnostics.j.data).includes('BEGIN PRIVATE KEY'));
+  const adminError = diagnostics.j.data.recentErrors.find((item) => item.requestId === 'diag-err-1234567890');
+  assert.ok(adminError, '管理员诊断快照应包含最近错误');
+  assert.equal(adminError.stack, 'secret stack');
+
+  const diagnosticsNonAdmin = await req('/api/v1/diagnostics', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(diagnosticsNonAdmin.r.status, 200);
+  assert.equal(diagnosticsNonAdmin.j.ok, true);
+  assert.equal(typeof diagnosticsNonAdmin.j.data.checks.score, 'number');
+  const nonAdminError = diagnosticsNonAdmin.j.data.recentErrors.find((item) => item.requestId === 'diag-err-1234567890');
+  assert.ok(nonAdminError);
+  assert.equal(nonAdminError.stack, undefined);
+  assert.equal(nonAdminError.message, undefined);
+  assert.equal(nonAdminError.hint, undefined);
+
+  const diagnosticsExport = await req('/api/v1/diagnostics/export');
+  assert.equal(diagnosticsExport.r.status, 200);
+  assert.equal(diagnosticsExport.j.ok, true);
+  assert.equal(typeof diagnosticsExport.j.data.version, 'string');
+  assert.equal(typeof diagnosticsExport.j.data.checks.coverage, 'number');
+  assert.equal(typeof diagnosticsExport.j.data.generatedAt, 'string');
+  assert.ok(['', '••••••'].includes(diagnosticsExport.j.data.settings.ai.apiKey));
+  assert.ok(diagnosticsExport.r.headers.get('content-disposition')?.includes('fnbox-diagnostics.json'));
+  const exportError = diagnosticsExport.j.data.recentErrors.find((item) => item.requestId === 'diag-err-1234567890');
+  assert.ok(exportError);
+  assert.equal(exportError.stack, 'secret stack');
+
+  const diagnosticsExportNonAdmin = await req('/api/v1/diagnostics/export', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(diagnosticsExportNonAdmin.r.status, 200);
+  assert.equal(diagnosticsExportNonAdmin.j.ok, true);
+  assert.equal(typeof diagnosticsExportNonAdmin.j.data.checks.coverage, 'number');
+  const exportNonAdminError = diagnosticsExportNonAdmin.j.data.recentErrors.find((item) => item.requestId === 'diag-err-1234567890');
+  assert.ok(exportNonAdminError);
+  assert.equal(exportNonAdminError.stack, undefined);
+  assert.equal(exportNonAdminError.message, undefined);
+
+  const auditExport = await req('/api/v1/audit/export');
+  assert.equal(auditExport.r.status, 200);
+  assert.equal(auditExport.j.ok, true);
+  assert.ok(Array.isArray(auditExport.j.data));
+  const auditExportRows = fs.readdirSync(path.join(tmp, 'var', 'audit')).filter((name) => name.endsWith('.jsonl'))
+    .flatMap((name) => fs.readFileSync(path.join(tmp, 'var', 'audit', name), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse));
+  assert.ok(auditExportRows.some((row) => row.action === 'audit.export' && row.actor === 'seven' && row.detail.count === auditExport.j.data.length));
+
+  const auditExportNonAdmin = await req('/api/v1/audit/export', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(auditExportNonAdmin.r.status, 403);
+  assert.equal(auditExportNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const auditVerify = await req('/api/v1/audit/verify');
+  assert.equal(auditVerify.r.status, 200);
+  assert.equal(auditVerify.j.ok, true);
+  assert.equal(auditVerify.j.data.ok, true);
+  assert.ok(auditVerify.j.data.entries > 0);
+  const auditVerifyNonAdmin = await req('/api/v1/audit/verify', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(auditVerifyNonAdmin.r.status, 403);
+  assert.equal(auditVerifyNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const appstoreData = await req('/api/v1/appstore/data');
+  if (appstoreData.r.status === 200) {
+    assert.equal(appstoreData.j.ok, true);
+    assert.equal(appstoreData.j.data.type, 'store');
+    assert.ok(Array.isArray(appstoreData.j.data.apps));
+    assert.ok(Array.isArray(appstoreData.j.data.sources));
+    assert.ok(Array.isArray(appstoreData.j.data.fnpackSources));
+    assert.ok(Array.isArray(appstoreData.j.data.categories));
+    assert.equal(typeof appstoreData.j.data.stats, 'object');
+    assert.equal(typeof appstoreData.j.data.generatedAt, 'string');
+  } else {
+    assert.equal(appstoreData.r.status, 401);
+    assert.equal(appstoreData.j.ok, false);
+    assert.equal(appstoreData.j.error.code, 'FNBOX_UNAUTHORIZED');
+  }
+
+  const appstoreDataNonAdmin = await req('/api/v1/appstore/data', { headers: { 'x-trim-isadmin': '0' } });
+  if (appstoreDataNonAdmin.r.status === 200) {
+    assert.equal(appstoreDataNonAdmin.j.ok, true);
+    assert.ok(Array.isArray(appstoreDataNonAdmin.j.data.apps));
+  } else {
+    assert.equal(appstoreDataNonAdmin.r.status, 401);
+    assert.equal(appstoreDataNonAdmin.j.error.code, 'FNBOX_UNAUTHORIZED');
+  }
+
+  const appstoreDetailMissing = await req('/api/v1/appstore/detail');
+  assert.equal(appstoreDetailMissing.r.status, 400);
+  assert.equal(appstoreDetailMissing.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const appstoreDetail = await req('/api/v1/appstore/detail?appName=demo');
+  if (appstoreDetail.r.status === 200) {
+    assert.equal(appstoreDetail.j.ok, true);
+    assert.equal(typeof appstoreDetail.j.data, 'object');
+  } else {
+    assert.equal(appstoreDetail.r.status, 401);
+    assert.equal(appstoreDetail.j.error.code, 'FNBOX_UNAUTHORIZED');
+  }
+
+  const appstoreDetailNonAdmin = await req('/api/v1/appstore/detail?appName=demo', { headers: { 'x-trim-isadmin': '0' } });
+  if (appstoreDetailNonAdmin.r.status === 200) {
+    assert.equal(appstoreDetailNonAdmin.j.ok, true);
+  } else {
+    assert.equal(appstoreDetailNonAdmin.r.status, 401);
+    assert.equal(appstoreDetailNonAdmin.j.error.code, 'FNBOX_UNAUTHORIZED');
+  }
+
+  const iconHeaders = { 'x-trim-userid': '1000', 'x-trim-username': 'seven', 'x-trim-isadmin': '1', ...(cookie ? { cookie } : {}) };
+  const appstoreIconInvalidUrl = await fetch(`${base}/api/v1/appstore/icon?src=${encodeURIComponent('not-a-url')}`, { headers: iconHeaders });
+  assert.equal(appstoreIconInvalidUrl.status, 404);
+  const appstoreIconBadHost = await fetch(`${base}/api/v1/appstore/icon?src=${encodeURIComponent('https://evil.example/icon.png')}`, { headers: iconHeaders });
+  assert.equal(appstoreIconBadHost.status, 404);
+
+  const dockerContainersNonAdmin = await req('/api/v1/docker/containers', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 503].includes(dockerContainersNonAdmin.r.status));
+  if (dockerContainersNonAdmin.r.status === 200) {
+    assert.equal(dockerContainersNonAdmin.j.ok, true);
+    assert.ok(Array.isArray(dockerContainersNonAdmin.j.data));
+  } else {
+    assert.equal(dockerContainersNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  for (const resource of ['images', 'volumes', 'networks', 'stacks']) {
+    const dockerResource = await req(`/api/v1/docker/${resource}`);
+    assert.ok([200, 503].includes(dockerResource.r.status), `${resource} 应保持 200/503 兼容语义`);
+    if (dockerResource.r.status === 200) {
+      assert.equal(dockerResource.j.ok, true);
+      assert.ok(Array.isArray(dockerResource.j.data), `${resource} 成功时必须返回数组`);
+    } else {
+      assert.equal(dockerResource.j.error.code, 'FNBOX_CAPABILITY');
+    }
+  }
+
+  const dockerUnknownResource = await req('/api/v1/docker/unknown-resource');
+  assert.ok([404, 503].includes(dockerUnknownResource.r.status));
+  if (dockerUnknownResource.r.status === 404) {
+    assert.equal(dockerUnknownResource.j.error.code, 'FNBOX_NOT_FOUND');
+  } else {
+    assert.equal(dockerUnknownResource.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const dockerContainerLogs = await req('/api/v1/docker/containers/missing-container/logs?tail=100');
+  assert.ok([200, 503].includes(dockerContainerLogs.r.status));
+  if (dockerContainerLogs.r.status === 200) {
+    assert.equal(dockerContainerLogs.j.ok, true);
+    assert.equal(dockerContainerLogs.j.data.id, 'missing-container');
+    assert.equal(dockerContainerLogs.j.data.tail, 100);
+    assert.equal(typeof dockerContainerLogs.j.data.logs, 'string');
+    assert.equal(typeof dockerContainerLogs.j.data.lines, 'number');
+    assert.equal(typeof dockerContainerLogs.j.data.bytes, 'number');
+    assert.equal(typeof dockerContainerLogs.j.data.truncated, 'boolean');
+  } else {
+    assert.equal(dockerContainerLogs.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const dockerContainerLogsNonAdmin = await req('/api/v1/docker/containers/missing-container/logs?tail=100', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 503].includes(dockerContainerLogsNonAdmin.r.status));
+  if (dockerContainerLogsNonAdmin.r.status === 200) {
+    assert.equal(dockerContainerLogsNonAdmin.j.ok, true);
+    assert.equal(dockerContainerLogsNonAdmin.j.data.id, 'missing-container');
+  } else {
+    assert.equal(dockerContainerLogsNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const dockerContainerInspect = await req('/api/v1/docker/containers/missing-container/inspect');
+  assert.ok([200, 503].includes(dockerContainerInspect.r.status));
+  if (dockerContainerInspect.r.status === 200) {
+    assert.equal(dockerContainerInspect.j.ok, true);
+    assert.equal(typeof dockerContainerInspect.j.data, 'object');
+    assert.ok(dockerContainerInspect.j.data !== null);
+  } else {
+    assert.equal(dockerContainerInspect.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const dockerContainerInspectNonAdmin = await req('/api/v1/docker/containers/missing-container/inspect', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 503].includes(dockerContainerInspectNonAdmin.r.status));
+  if (dockerContainerInspectNonAdmin.r.status === 200) {
+    assert.equal(dockerContainerInspectNonAdmin.j.ok, true);
+    assert.equal(typeof dockerContainerInspectNonAdmin.j.data, 'object');
+  } else {
+    assert.equal(dockerContainerInspectNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const dockerContainerStats = await req('/api/v1/docker/containers/missing-container/stats');
+  assert.ok([200, 503].includes(dockerContainerStats.r.status));
+  if (dockerContainerStats.r.status === 200) {
+    assert.equal(dockerContainerStats.j.ok, true);
+    assert.equal(typeof dockerContainerStats.j.data, 'object');
+    assert.ok(dockerContainerStats.j.data !== null);
+  } else {
+    assert.equal(dockerContainerStats.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const dockerContainerStatsNonAdmin = await req('/api/v1/docker/containers/missing-container/stats', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 503].includes(dockerContainerStatsNonAdmin.r.status));
+  if (dockerContainerStatsNonAdmin.r.status === 200) {
+    assert.equal(dockerContainerStatsNonAdmin.j.ok, true);
+    assert.equal(typeof dockerContainerStatsNonAdmin.j.data, 'object');
+  } else {
+    assert.equal(dockerContainerStatsNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const composeFile = await req('/api/v1/docker/compose/projects/missing-project/file');
+  assert.ok([200, 400, 404, 503].includes(composeFile.r.status));
+  if (composeFile.r.status === 200) {
+    assert.equal(composeFile.j.ok, true);
+    assert.equal(composeFile.j.data.project, 'missing-project');
+    assert.equal(typeof composeFile.j.data.file, 'string');
+    assert.equal(typeof composeFile.j.data.content, 'string');
+    assert.equal(typeof composeFile.j.data.bytes, 'number');
+    assert.ok(['local', 'native'].includes(composeFile.j.data.source));
+  } else if (composeFile.r.status === 503) {
+    assert.equal(composeFile.j.error.code, 'FNBOX_CAPABILITY');
+  } else {
+    assert.ok(['FNBOX_BAD_REQUEST', 'FNBOX_NOT_FOUND'].includes(composeFile.j.error.code));
+  }
+
+  const composeFileNonAdmin = await req('/api/v1/docker/compose/projects/missing-project/file', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 400, 403, 404, 503].includes(composeFileNonAdmin.r.status));
+  if (composeFileNonAdmin.r.status === 200) {
+    assert.equal(composeFileNonAdmin.j.ok, true);
+    assert.equal(composeFileNonAdmin.j.data.project, 'missing-project');
+  } else if (composeFileNonAdmin.r.status === 403) {
+    assert.equal(composeFileNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+  } else if (composeFileNonAdmin.r.status === 503) {
+    assert.equal(composeFileNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  } else {
+    assert.ok(['FNBOX_BAD_REQUEST', 'FNBOX_NOT_FOUND'].includes(composeFileNonAdmin.j.error.code));
+  }
+
+  const composeFilePostWithoutCsrf = await req('/api/v1/docker/compose/projects/missing-project/file', {
+    method: 'POST',
+    body: JSON.stringify({ content: 'services: {}', confirm: 'APPLY' }),
+  });
+  assert.ok([403, 503].includes(composeFilePostWithoutCsrf.r.status));
+  if (composeFilePostWithoutCsrf.r.status === 403) {
+    assert.equal(composeFilePostWithoutCsrf.j.error.code, 'FNBOX_FORBIDDEN');
+  } else {
+    assert.equal(composeFilePostWithoutCsrf.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const nativeDomains = await req('/api/v1/native/domains');
+  assert.equal(nativeDomains.r.status, 200);
+  assert.equal(nativeDomains.j.ok, true);
+  assert.equal(nativeDomains.j.data.domains.length, 11);
+  assert.ok(Array.isArray(nativeDomains.j.data.actions));
+  assert.ok(nativeDomains.j.data.actions.length > 0);
+
+  const nativeDomainsNonAdmin = await req('/api/v1/native/domains', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(nativeDomainsNonAdmin.r.status, 200);
+  assert.equal(nativeDomainsNonAdmin.j.ok, true);
+  assert.equal(nativeDomainsNonAdmin.j.data.domains.length, 11);
+
+  const nativeStatus = await req('/api/v1/native/status');
+  assert.ok([200, 401].includes(nativeStatus.r.status));
+  if (nativeStatus.r.status === 200) {
+    assert.equal(nativeStatus.j.ok, true);
+    assert.equal(typeof nativeStatus.j.data.at, 'string');
+    assert.equal(typeof nativeStatus.j.data.source, 'string');
+    assert.ok(Array.isArray(nativeStatus.j.data.domains));
+    assert.equal(nativeStatus.j.data.domains.length, 11);
+  } else {
+    assert.equal(nativeStatus.j.error.code, 'FNBOX_UNAUTHORIZED');
+  }
+
+  const nativeStatusNonAdmin = await req('/api/v1/native/status', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 401].includes(nativeStatusNonAdmin.r.status));
+  if (nativeStatusNonAdmin.r.status === 200) {
+    assert.equal(nativeStatusNonAdmin.j.ok, true);
+    assert.equal(nativeStatusNonAdmin.j.data.domains.length, 11);
+  } else {
+    assert.equal(nativeStatusNonAdmin.j.error.code, 'FNBOX_UNAUTHORIZED');
+  }
+
+  const nativeReadUnknown = await req('/api/v1/native/read/not-a-domain');
+  assert.equal(nativeReadUnknown.r.status, 400);
+  assert.equal(nativeReadUnknown.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const nativeReadUnknownNonAdmin = await req('/api/v1/native/read/not-a-domain', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(nativeReadUnknownNonAdmin.r.status, 400);
+  assert.equal(nativeReadUnknownNonAdmin.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const nativeReadApp = await req('/api/v1/native/read/app');
+  assert.ok([200, 401, 503].includes(nativeReadApp.r.status));
+  if (nativeReadApp.r.status === 200) {
+    assert.equal(nativeReadApp.j.ok, true);
+    assert.equal(nativeReadApp.j.data.domain, 'app');
+    assert.ok(nativeReadApp.j.data.data !== undefined);
+  } else if (nativeReadApp.r.status === 401) {
+    assert.equal(nativeReadApp.j.error.code, 'FNBOX_UNAUTHORIZED');
+  } else {
+    assert.equal(nativeReadApp.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const nativeReadAppNonAdmin = await req('/api/v1/native/read/app', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 401, 503].includes(nativeReadAppNonAdmin.r.status));
+  if (nativeReadAppNonAdmin.r.status === 200) {
+    assert.equal(nativeReadAppNonAdmin.j.ok, true);
+    assert.equal(nativeReadAppNonAdmin.j.data.domain, 'app');
+  } else if (nativeReadAppNonAdmin.r.status === 401) {
+    assert.equal(nativeReadAppNonAdmin.j.error.code, 'FNBOX_UNAUTHORIZED');
+  } else {
+    assert.equal(nativeReadAppNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const sitesConfig = await req('/api/v1/sites/config?file=example.conf');
+  assert.ok([200, 412, 503].includes(sitesConfig.r.status));
+  if (sitesConfig.r.status === 200) {
+    assert.equal(sitesConfig.j.ok, true);
+    assert.equal(typeof sitesConfig.j.data.file, 'string');
+    assert.equal(typeof sitesConfig.j.data.content, 'string');
+    assert.equal(typeof sitesConfig.j.data.enabled, 'boolean');
+  } else if (sitesConfig.r.status === 503) {
+    assert.equal(sitesConfig.j.error.code, 'FNBOX_CAPABILITY');
+  } else {
+    assert.equal(sitesConfig.j.error.code, 'FNBOX_PRECONDITION');
+  }
+
+  const sitesConfigNonAdmin = await req('/api/v1/sites/config?file=example.conf', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 412, 503].includes(sitesConfigNonAdmin.r.status));
+  if (sitesConfigNonAdmin.r.status === 200) {
+    assert.equal(sitesConfigNonAdmin.j.ok, true);
+  } else if (sitesConfigNonAdmin.r.status === 503) {
+    assert.equal(sitesConfigNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  } else {
+    assert.equal(sitesConfigNonAdmin.j.error.code, 'FNBOX_PRECONDITION');
+  }
+
+  const sitesLogs = await req('/api/v1/sites/logs?file=example.conf&tail=100');
+  assert.ok([200, 412, 503].includes(sitesLogs.r.status));
+  if (sitesLogs.r.status === 200) {
+    assert.equal(sitesLogs.j.ok, true);
+    assert.equal(typeof sitesLogs.j.data.file, 'string');
+    assert.ok(Array.isArray(sitesLogs.j.data.logs));
+    assert.equal(typeof sitesLogs.j.data.generatedAt, 'string');
+    assert.equal(typeof sitesLogs.j.data.summary, 'object');
+  } else if (sitesLogs.r.status === 503) {
+    assert.equal(sitesLogs.j.error.code, 'FNBOX_CAPABILITY');
+  } else {
+    assert.equal(sitesLogs.j.error.code, 'FNBOX_PRECONDITION');
+  }
+
+  const sitesLogsNonAdmin = await req('/api/v1/sites/logs?file=example.conf&tail=100', { headers: { 'x-trim-isadmin': '0' } });
+  assert.ok([200, 412, 503].includes(sitesLogsNonAdmin.r.status));
+  if (sitesLogsNonAdmin.r.status === 200) {
+    assert.equal(sitesLogsNonAdmin.j.ok, true);
+    assert.ok(Array.isArray(sitesLogsNonAdmin.j.data.logs));
+  } else if (sitesLogsNonAdmin.r.status === 503) {
+    assert.equal(sitesLogsNonAdmin.j.error.code, 'FNBOX_CAPABILITY');
+  } else {
+    assert.equal(sitesLogsNonAdmin.j.error.code, 'FNBOX_PRECONDITION');
+  }
+
+  const fnosNotifications = await req('/api/v1/alerts/fnos-notifications?page=1&pageSize=20');
+  assert.equal(fnosNotifications.r.status, 200);
+  assert.equal(fnosNotifications.j.ok, true);
+  assert.equal(typeof fnosNotifications.j.data.available, 'boolean');
+  assert.equal(typeof fnosNotifications.j.data.authorized, 'boolean');
+  assert.ok(Array.isArray(fnosNotifications.j.data.modules));
+  assert.ok(Array.isArray(fnosNotifications.j.data.items));
+  assert.equal(fnosNotifications.j.data.page, 1);
+  assert.equal(fnosNotifications.j.data.pageSize, 20);
+
+  const fnosNotificationsNonAdmin = await req('/api/v1/alerts/fnos-notifications', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(fnosNotificationsNonAdmin.r.status, 403);
+  assert.equal(fnosNotificationsNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const filesTrash = await req('/api/v1/files/trash');
+  assert.equal(filesTrash.r.status, 200);
+  assert.equal(filesTrash.j.ok, true);
+  assert.ok(Array.isArray(filesTrash.j.data.entries));
+
+  const filesTrashNonAdmin = await req('/api/v1/files/trash', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(filesTrashNonAdmin.r.status, 200);
+  assert.equal(filesTrashNonAdmin.j.ok, true);
+  assert.ok(Array.isArray(filesTrashNonAdmin.j.data.entries));
+
+  const filesAppRoot = await req('/api/v1/files?scope=app');
+  assert.equal(filesAppRoot.r.status, 200);
+  assert.equal(filesAppRoot.j.ok, true);
+  assert.equal(filesAppRoot.j.data.scope, 'app');
+  assert.equal(typeof filesAppRoot.j.data.path, 'string');
+  assert.ok(Array.isArray(filesAppRoot.j.data.entries));
+
+  const filesAppDir = await req(`/api/v1/files?scope=app&path=${encodeURIComponent(filesAppRoot.j.data.path)}`);
+  assert.equal(filesAppDir.r.status, 200);
+  assert.equal(filesAppDir.j.data.scope, 'app');
+  assert.equal(filesAppDir.j.data.path, filesAppRoot.j.data.path);
+  assert.ok(Array.isArray(filesAppDir.j.data.entries));
+
+  const filesAppRootNonAdmin = await req('/api/v1/files?scope=app', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(filesAppRootNonAdmin.r.status, 200);
+  assert.equal(filesAppRootNonAdmin.j.ok, true);
+
+  const filesGrantedRoot = await req('/api/v1/files?scope=granted');
+  assert.ok([200, 503].includes(filesGrantedRoot.r.status));
+  if (filesGrantedRoot.r.status === 200) {
+    assert.equal(filesGrantedRoot.j.data.scope, 'granted');
+    assert.ok(Array.isArray(filesGrantedRoot.j.data.folders));
+  } else {
+    assert.equal(filesGrantedRoot.j.error.code, 'FNBOX_CAPABILITY');
+  }
+
+  const contentFile = path.join(tmp, 'var', 'content-read.txt');
+  fs.writeFileSync(contentFile, 'p2-01-content');
+  const filesContent = await req(`/api/v1/files/content?path=${encodeURIComponent(contentFile)}`);
+  assert.equal(filesContent.r.status, 200);
+  assert.equal(filesContent.j.ok, true);
+  assert.equal(filesContent.j.data.path, contentFile);
+  assert.equal(filesContent.j.data.content, 'p2-01-content');
+  assert.equal(filesContent.j.data.size, Buffer.byteLength('p2-01-content'));
+  assert.equal(typeof filesContent.j.data.mtime, 'string');
+
+  const filesContentNonAdmin = await req(`/api/v1/files/content?path=${encodeURIComponent(contentFile)}`, { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(filesContentNonAdmin.r.status, 200);
+  assert.equal(filesContentNonAdmin.j.data.content, 'p2-01-content');
+
+  const downloadFile = path.join(tmp, 'var', 'download-read.txt');
+  fs.writeFileSync(downloadFile, 'p2-01-download');
+  const downloadRes = await fetch(`${base}/api/v1/files/download?path=${encodeURIComponent(downloadFile)}`, {
+    headers: { 'x-trim-userid': '1000', 'x-trim-username': 'seven', 'x-trim-isadmin': '1', ...(cookie ? { cookie } : {}) }
+  });
+  assert.equal(downloadRes.status, 200);
+  assert.match(downloadRes.headers.get('content-disposition') ?? '', /attachment/);
+  assert.equal(downloadRes.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(await downloadRes.text(), 'p2-01-download');
+
+  const downloadNonAdminRes = await fetch(`${base}/api/v1/files/download?path=${encodeURIComponent(downloadFile)}`, {
+    headers: { 'x-trim-userid': '1000', 'x-trim-username': 'seven', 'x-trim-isadmin': '0', ...(cookie ? { cookie } : {}) }
+  });
+  assert.equal(downloadNonAdminRes.status, 200);
+  assert.equal(await downloadNonAdminRes.text(), 'p2-01-download');
 });
 test('体检 46 项与评分口径', async () => {
   const { j } = await req('/api/v1/checks');
@@ -197,6 +1727,14 @@ test('AI 助手模型工具调用：只读工具执行、证据回灌与会话�
     assert.ok(requests[1].messages.some((message) => message.role === 'tool' && message.tool_call_id === 'call_1'));
     const sessions = await req('/api/v1/ai/sessions');
     assert.equal(sessions.j.data[0].toolCalls.length, 1);
+    const sessionId = String(sessions.j.data[0].id);
+    const sessionDetail = await req(`/api/v1/ai/sessions/${encodeURIComponent(sessionId)}`);
+    assert.equal(sessionDetail.r.status, 200);
+    assert.equal(sessionDetail.j.data.id, sessionId);
+    assert.equal(sessionDetail.j.data.toolCalls.length, 1);
+    const missingSession = await req('/api/v1/ai/sessions/AI-does-not-exist');
+    assert.equal(missingSession.r.status, 404);
+    assert.equal(missingSession.j.error?.code, 'FNBOX_NOT_FOUND');
     const tools = await req('/api/v1/ai/tools');
     assert.equal(tools.j.data.length, 8);
     assert.ok(tools.j.data.every((tool) => tool.name.endsWith('.read')));
@@ -290,13 +1828,14 @@ test('通知中心 REST 与 WebSocket 实时推送', async () => {
     const wsReq = http.request({
       host: '127.0.0.1',
       port: wsPort,
-      path: '/app/fnbox/ws',
+      path: `/app/fnbox/ws?csrf=${encodeURIComponent(csrf)}`,
       method: 'GET',
       headers: {
         Connection: 'Upgrade',
         Upgrade: 'websocket',
         'Sec-WebSocket-Key': wsKey,
         'Sec-WebSocket-Version': '13',
+        Cookie: cookie,
         'x-trim-userid': '1000',
         'x-trim-username': 'seven',
         'x-trim-isadmin': '1',
@@ -355,9 +1894,63 @@ test('Idempotency-Key 复用同一计划', async () => {
   const b = await req('/api/v1/plans', { method: 'POST', headers: { 'idempotency-key': 'itest-1' }, body }, csrf);
   assert.equal(a.j.data.id, b.j.data.id);
 });
-test('CSRF 缺失时写操作被拒绝', async () => {
+test('P2-05 计划取消：管理员/CSRF、乐观锁、幂等、审计与取消后禁止执行', async () => {
+  const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } }),
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  const plan = created.j.data;
+
+  const nonAdmin = await req(`/api/v1/plans/${plan.id}/cancel`, {
+    method: 'POST',
+    headers: { 'x-trim-isadmin': '0' },
+    body: JSON.stringify({ reason: '越权取消' }),
+  }, csrf);
+  assert.equal(nonAdmin.r.status, 403);
+  assert.equal(nonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const wrongVersion = await req(`/api/v1/plans/${plan.id}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: 'stale', reason: '版本过期' }),
+  }, csrf);
+  assert.equal(wrongVersion.r.status, 412);
+  assert.equal(wrongVersion.j.error.code, 'FNBOX_PRECONDITION');
+
+  const canceled = await req(`/api/v1/plans/${plan.id}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: plan.resourceVersion, reason: '用户取消预演' }),
+  }, csrf);
+  assert.equal(canceled.r.status, 200, JSON.stringify(canceled.j));
+  assert.equal(canceled.j.data.state, 'canceled');
+  assert.equal(canceled.j.data.canceledBy, 'seven');
+  assert.equal(canceled.j.data.cancelReason, '用户取消预演');
+
+  const again = await req(`/api/v1/plans/${plan.id}/cancel`, { method: 'POST', body: '{}' }, csrf);
+  assert.equal(again.r.status, 200);
+  assert.equal(again.j.data.state, 'canceled');
+  assert.equal(again.j.data.canceledAt, canceled.j.data.canceledAt);
+
+  const applyCanceled = await req(`/api/v1/plans/${plan.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: plan.resourceVersion }),
+  }, csrf);
+  assert.equal(applyCanceled.r.status, 409);
+  assert.equal(applyCanceled.j.error.code, 'FNBOX_CONFLICT');
+
+  const cancelRows = readAuditRows().filter((row) => row.action === 'plan.cancel' && row.detail?.planId === plan.id);
+  assert.equal(cancelRows.length, 1);
+  assert.equal(cancelRows[0].actor, 'seven');
+  assert.equal(cancelRows[0].detail.reason, '用户取消预演');
+});
+test('CSRF 缺失时写操作被拒绝并记录安全事件', async () => {
   const r = await req('/api/v1/plans', { method: 'POST', body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } }) });
   assert.equal(r.r.status, 403);
+  const securityDir = path.join(tmp, 'var', 'security');
+  const files = fs.existsSync(securityDir) ? fs.readdirSync(securityDir).filter((name) => name.endsWith('.jsonl')) : [];
+  const events = files.flatMap((name) => fs.readFileSync(path.join(securityDir, name), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse));
+  assert.ok(events.some((event) => event.action === 'authz.denied' && event.detail.reason === 'csrf' && event.target === '/api/v1/plans'));
 });
 
 test('fnpack 源 CRUD、同步、缓存与安装预览路由', async () => {
@@ -396,6 +1989,10 @@ test('fnpack 源 CRUD、同步、缓存与安装预览路由', async () => {
     const cache = await req(`/api/v1/appstore/fnpack-sources/${id}/cache`);
     assert.equal(cache.r.status, 200);
     assert.equal(cache.j.data.cache.apps.length, 1);
+
+    const missingCache = await req('/api/v1/appstore/fnpack-sources/does-not-exist/cache');
+    assert.equal(missingCache.r.status, 404);
+    assert.equal(missingCache.j.error?.code, 'FNBOX_NOT_FOUND');
 
     const patched = await req(`/api/v1/appstore/fnpack-sources/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled: false }) }, csrf);
     assert.equal(patched.j.data.sources[0].enabled, false);
@@ -492,6 +2089,18 @@ test('任务 B：restic 状态、仓库密文、路径预演、高危确认与 b
   const list = await req('/api/v1/restic/repos');
   assert.equal(list.j.data.repos[0].id, repoId);
   assert.ok(!JSON.stringify(list.j).includes('password123'));
+
+  const missingSnapshots = await req('/api/v1/restic/repos/missing-repo/snapshots');
+  assert.equal(missingSnapshots.r.status, 404);
+  assert.equal(missingSnapshots.j.error?.code, 'FNBOX_NOT_FOUND');
+
+  const missingSnapshotTree = await req('/api/v1/restic/repos/missing-repo/snapshots/abc123def456789/tree');
+  assert.equal(missingSnapshotTree.r.status, 404);
+  assert.equal(missingSnapshotTree.j.error?.code, 'FNBOX_NOT_FOUND');
+
+  const invalidSnapshotTree = await req(`/api/v1/restic/repos/${repoId}/snapshots/not-hex/tree`);
+  assert.equal(invalidSnapshotTree.r.status, 400);
+  assert.equal(invalidSnapshotTree.j.error?.code, 'FNBOX_BAD_REQUEST');
 
   const badJob = await req('/api/v1/restic/jobs', {
     method: 'POST',

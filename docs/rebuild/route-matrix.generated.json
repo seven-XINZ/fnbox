@@ -1,0 +1,3632 @@
+{
+  "generatedAt": "2026-12-17T18:22:33.543Z",
+  "source": "src/server.ts",
+  "openapi": {
+    "file": "openapi.json",
+    "pathCount": 100,
+    "operationCount": 110
+  },
+  "counts": {
+    "exactPaths": 172,
+    "exactOccurrences": 200,
+    "prefixRoutes": 0,
+    "regexRoutes": 1,
+    "exactMissingInOpenapi": 75
+  },
+  "exactRoutes": [
+    {
+      "route": "/api/health",
+      "kind": "exact",
+      "methods": [],
+      "occurrences": [
+        {
+          "line": 3024,
+          "methods": [],
+          "snippet": "if (route === '/api/health') { send(res, 200, { ok: true, version: APP_VERSION, uptime: process.uptime() }); return; }"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/access-map",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2328,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/access-map/aggregates",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 474,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/access-map/ipdb/import",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2337,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/access-map/ipdb/settings",
+      "kind": "exact",
+      "methods": [
+        "PATCH"
+      ],
+      "occurrences": [
+        {
+          "line": 2363,
+          "methods": [
+            "PATCH"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "PATCH"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/access-map/ipdb/status",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 465,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/access-map/ipdb/update",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2382,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/ai/ask",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 629,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/ai/plan-draft",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 729,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/ai/sessions",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1087,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/ai/sessions/:id",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1094,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/ai/tools",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 622,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/alerts",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 208,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/alerts/:id/ack",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 182,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/alerts/:id/close",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 195,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/alerts/channels/test",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 224,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/alerts/fnos-notifications",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 215,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/alerts/rules",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 110,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 117,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/alerts/rules/:id",
+      "kind": "exact",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "occurrences": [
+        {
+          "line": 140,
+          "methods": [
+            "PATCH"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 161,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "DELETE"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/appstore/action",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2641,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/appstore/data",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2612,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/appstore/detail",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2619,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 2631,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-install/apply",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1401,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-install/preview",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1389,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-sources",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1323,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1340,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-sources/:id",
+      "kind": "exact",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "occurrences": [
+        {
+          "line": 1352,
+          "methods": [
+            "PATCH"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1365,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-sources/:id/cache",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1330,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/appstore/fnpack-sources/:id/sync",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1377,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/appstore/github-install",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2653,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/appstore/icon",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2683,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/appstore/sources",
+      "kind": "exact",
+      "methods": [
+        "DELETE",
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1291,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1298,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1310,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/appstore/upload",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2665,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/audit/export",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2590,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/audit/verify",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2601,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/backups",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1112,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1198,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/backups/:id/verify",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1220,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/capabilities",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 903,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/checks",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 445,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/checks/run",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 454,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/config/credentials",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2469,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 2478,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/config/credentials/:id",
+      "kind": "exact",
+      "methods": [
+        "DELETE"
+      ],
+      "occurrences": [
+        {
+          "line": 2512,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "DELETE"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/config/credentials/:id/reveal",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2501,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/config/credentials/migrate-ai",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2490,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/dashboard/live",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2017,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/databases",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2064,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/databases/:id/query",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2073,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/diagnostics",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2523,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/diagnostics/export",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2567,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/docker/compose/projects/:project/file",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2842,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 2855,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/docker/compose/projects/:project/upgrade",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2872,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/docker/containers",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2707,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/commit",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2824,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/exec",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2777,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/inspect",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2755,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/logs",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2740,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/rename",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2806,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/stats",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2766,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/docker/overview",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2300,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/docker/registry",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2398,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/docker/volumes",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2087,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/docker/volumes/:name/delete",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2105,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/files",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 258,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/files/acl",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 287,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/files/content",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 299,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 333,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/files/download",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 412,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/files/plan-copy",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 352,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/files/plan-delete",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 392,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/files/plan-move",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 372,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/files/trash",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 251,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/files/upload",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 311,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2122,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/fnos",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2133,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/fnos/enable",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2190,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/fnos/rules",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2202,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/fnos/ssh-probe",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2176,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2143,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/allow/add",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2270,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/allow/delete",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2243,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/auto-rule",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2283,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/deny/add",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2256,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/deny/delete",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2230,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/port-forwards",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 492,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/rules",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2152,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/firewall/rules/delete",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2164,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/guard",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1241,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1251,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/guard/remove",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1275,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/logs/search",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2024,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/media-library/compose/preview",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1968,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/media-library/config",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "occurrences": [
+        {
+          "line": 1905,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1944,
+          "methods": [
+            "PUT"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET",
+        "PUT"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/media-library/config/reveal",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1932,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/media-library/plans",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1896,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1980,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/media-library/plans/:id/apply",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1998,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/media-library/scan",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1956,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/media-library/stack-guides",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1887,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/media-library/stack-inspection",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1923,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/media-library/status",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1914,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/metrics",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 975,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/monitor/system",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2040,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/native/action",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2911,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/native/domains",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2896,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/native/read/:id",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2903,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/native/status",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2889,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/nav",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 884,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/notifications",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1044,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1052,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/notifications/:id",
+      "kind": "exact",
+      "methods": [
+        "DELETE"
+      ],
+      "occurrences": [
+        {
+          "line": 1075,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "DELETE"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/notifications/read",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1064,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/openapi",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 894,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/overview",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 956,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/pages/:id",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2952,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/plans",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 501,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 508,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/plans/:id",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 604,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/plans/:id/apply",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 562,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/plans/:id/cancel",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 530,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/plans/:id/rollback-draft",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 548,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/plans/:id/verify",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 612,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/plans/kinds",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 983,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/reports/run",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 2542,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/backrest",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1689,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/jobs",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1662,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1806,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/jobs/:id",
+      "kind": "exact",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "occurrences": [
+        {
+          "line": 1818,
+          "methods": [
+            "PATCH"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1830,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/jobs/:id/dry-run",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1841,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/jobs/:id/run",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1852,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/repos",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1653,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1738,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET",
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/repos/:id",
+      "kind": "exact",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "occurrences": [
+        {
+          "line": 1750,
+          "methods": [
+            "PATCH"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1762,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/init",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1773,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/snapshots",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1714,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/snapshots/:snapshot",
+      "kind": "exact",
+      "methods": [
+        "DELETE"
+      ],
+      "occurrences": [
+        {
+          "line": 1863,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "DELETE"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/snapshots/:snapshot/tree",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1722,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/test",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1784,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/unlock",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1795,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/restore",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1875,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/restic/restores",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1680,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/restic/runs",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1671,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/restic/status",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1698,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/session",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 856,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/session/revoke",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 872,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/settings",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 782,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/settings/ai",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 801,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/settings/dashboard",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 844,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/settings/probe",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 789,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/settings/theme",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 832,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/acme-account",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 768,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1567,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/action",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1513,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/sites/backups",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1413,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1420,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/batch",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1543,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/batch-cert",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1555,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/cert",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1608,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/sites/cert/adopt",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 775,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/sites/cert/download",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2448,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/certs",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2439,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/sites/changes",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 1640,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/config",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2930,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/sites/data",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2309,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/sites/dns",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 761,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1588,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "missingInOpenapi": false
+    },
+    {
+      "route": "/api/v1/sites/install",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1433,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/inventory",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2318,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/inventory/import",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1497,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/logs",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 2939,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/runtime",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1468,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/runtimes",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 438,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/sites/templates",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 431,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1446,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/ssh/hosts",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 990,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 997,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/ssh/hosts/:id",
+      "kind": "exact",
+      "methods": [
+        "DELETE",
+        "PUT"
+      ],
+      "occurrences": [
+        {
+          "line": 1020,
+          "methods": [
+            "PUT"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1032,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/ssh/hosts/:id/test",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1009,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/t5/finish",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 934,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/t5/revoke",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 944,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/t5/start",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 924,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/t5/status",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 910,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/t5/system",
+      "kind": "exact",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": [
+        {
+          "line": 917,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/tasks",
+      "kind": "exact",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1105,
+          "methods": [
+            "GET"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1119,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/tasks/:id",
+      "kind": "exact",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "occurrences": [
+        {
+          "line": 1141,
+          "methods": [
+            "PATCH"
+          ],
+          "snippet": "routeRegistry.add"
+        },
+        {
+          "line": 1163,
+          "methods": [
+            "DELETE"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    },
+    {
+      "route": "/api/v1/tasks/:id/run",
+      "kind": "exact",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": [
+        {
+          "line": 1184,
+          "methods": [
+            "POST"
+          ],
+          "snippet": "routeRegistry.add"
+        }
+      ],
+      "openapiMethods": [],
+      "missingInOpenapi": true
+    }
+  ],
+  "prefixRoutes": [],
+  "regexRoutes": [
+    {
+      "route": "/^\\/api\\/v1\\/docker\\/([^/]+)(?:\\/.*)?$/",
+      "kind": "registry-regex",
+      "line": 2716,
+      "methods": [
+        "GET"
+      ],
+      "snippet": "routeRegistry.add"
+    }
+  ],
+  "exactMissingOpenapi": [
+    "/api/v1/access-map",
+    "/api/v1/alerts/fnos-notifications",
+    "/api/v1/appstore/action",
+    "/api/v1/appstore/data",
+    "/api/v1/appstore/detail",
+    "/api/v1/appstore/github-install",
+    "/api/v1/appstore/icon",
+    "/api/v1/appstore/sources",
+    "/api/v1/appstore/upload",
+    "/api/v1/audit/verify",
+    "/api/v1/backups",
+    "/api/v1/backups/:id/verify",
+    "/api/v1/databases",
+    "/api/v1/databases/:id/query",
+    "/api/v1/docker/compose/projects/:project/file",
+    "/api/v1/docker/compose/projects/:project/upgrade",
+    "/api/v1/docker/containers/:id/commit",
+    "/api/v1/docker/containers/:id/exec",
+    "/api/v1/docker/containers/:id/inspect",
+    "/api/v1/docker/containers/:id/rename",
+    "/api/v1/docker/containers/:id/stats",
+    "/api/v1/docker/overview",
+    "/api/v1/docker/registry",
+    "/api/v1/docker/volumes/:name/delete",
+    "/api/v1/files/content",
+    "/api/v1/files/download",
+    "/api/v1/files/trash",
+    "/api/v1/files/upload",
+    "/api/v1/firewall",
+    "/api/v1/firewall/fnos",
+    "/api/v1/firewall/fnos/enable",
+    "/api/v1/firewall/fnos/rules",
+    "/api/v1/firewall/fnos/ssh-probe",
+    "/api/v1/firewall/ipblocker",
+    "/api/v1/firewall/ipblocker/allow/add",
+    "/api/v1/firewall/ipblocker/allow/delete",
+    "/api/v1/firewall/ipblocker/auto-rule",
+    "/api/v1/firewall/ipblocker/deny/add",
+    "/api/v1/firewall/ipblocker/deny/delete",
+    "/api/v1/firewall/port-forwards",
+    "/api/v1/firewall/rules",
+    "/api/v1/firewall/rules/delete",
+    "/api/v1/guard",
+    "/api/v1/guard/remove",
+    "/api/v1/monitor/system",
+    "/api/v1/plans/:id/cancel",
+    "/api/v1/restic/restores",
+    "/api/v1/restic/runs",
+    "/api/v1/session/revoke",
+    "/api/v1/settings/dashboard",
+    "/api/v1/settings/theme",
+    "/api/v1/sites/acme-account",
+    "/api/v1/sites/backups",
+    "/api/v1/sites/batch",
+    "/api/v1/sites/batch-cert",
+    "/api/v1/sites/cert/download",
+    "/api/v1/sites/changes",
+    "/api/v1/sites/install",
+    "/api/v1/sites/inventory",
+    "/api/v1/sites/inventory/import",
+    "/api/v1/sites/logs",
+    "/api/v1/sites/runtime",
+    "/api/v1/sites/runtimes",
+    "/api/v1/sites/templates",
+    "/api/v1/ssh/hosts",
+    "/api/v1/ssh/hosts/:id",
+    "/api/v1/ssh/hosts/:id/test",
+    "/api/v1/t5/finish",
+    "/api/v1/t5/revoke",
+    "/api/v1/t5/start",
+    "/api/v1/t5/status",
+    "/api/v1/t5/system",
+    "/api/v1/tasks",
+    "/api/v1/tasks/:id",
+    "/api/v1/tasks/:id/run"
+  ],
+  "notes": [
+    "精确路由按路径聚合；同一 URL 的 GET/POST/DELETE 可能出现在不同 if 分支。",
+    "前缀和正则路由需要在 P1-02 结合处理函数进一步展开为完整方法矩阵。",
+    "OpenAPI 文档标题仍为 fnbox API 1.5.0，且未覆盖全部服务端路由；本文件只做静态差异提示。"
+  ]
+}

@@ -63,7 +63,7 @@ test('后端口令校验链路已删除，AI 设置保存路由已接通', () =>
   const server = read('src/server.ts');
   assert.ok(!server.includes('adminPasswordOk'), 'server.ts 不得保留 adminPasswordOk');
   assert.ok(!server.includes('verifyPassword'), 'server.ts 不得保留口令校验导入/调用');
-  assert.ok(server.includes("pathname === '/api/v1/settings/ai' && method === 'POST'"));
+  assert.ok(server.includes("path: '/api/v1/settings/ai',\n  admin: true,\n  csrf: true"));
   assert.ok(server.includes('saveAiSettings('));
 
   const fnpack = read('src/domain/fnpack-sources.ts');

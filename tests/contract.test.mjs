@@ -57,7 +57,8 @@ test('fnpack 外部源接口进入 OpenAPI 与服务端路由', () => {
   const server = fs.readFileSync('src/server.ts', 'utf8');
   for (const route of [
     '/api/v1/appstore/fnpack-sources',
-    'const fnpackSourceMatch = pathname.match',
+    '/api/v1/appstore/fnpack-sources/:id',
+    '/api/v1/appstore/fnpack-sources/:id/sync',
     '/api/v1/appstore/fnpack-install/preview',
     '/api/v1/appstore/fnpack-install/apply',
   ]) assert.ok(server.includes(route), `服务端缺少路由 ${route}`);
@@ -178,7 +179,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
     '/api/v1/media-library/scan',
     '/api/v1/media-library/compose/preview',
     '/api/v1/media-library/plans',
-    'mediaPlanMatch',
+    "path: '/api/v1/media-library/plans/:id/apply'",
   ]) assert.ok(server.includes(route), `服务端缺少路由 ${route}`);
 
   const page = fs.readFileSync('web/src/pages/MediaLibraryPage.vue', 'utf8');
@@ -226,8 +227,8 @@ test('凭据中心：加密存储、管理员限时查看、审计与前端入�
   const server = fs.readFileSync('src/server.ts', 'utf8');
   for (const token of [
     '/api/v1/config/credentials',
-    'credentialRevealMatch',
-    'credentialMatch',
+    "path: '/api/v1/config/credentials/:id/reveal'",
+    "path: '/api/v1/config/credentials/:id'",
     'listCredentials',
     'upsertCredential',
     'revealCredential',
@@ -299,7 +300,7 @@ test('AI 只读工具闭环：注册表、模型工具循环、SSE 时间线与�
   }
 
   const server = fs.readFileSync('src/server.ts', 'utf8');
-  for (const token of ['listAiToolDefinitions()', 'executeAiToolCall(call, aiContext)', 'event: tool', 'toolCalls:r.toolCalls ?? []', 'toolCount']) {
+  for (const token of ['listAiToolDefinitions()', 'executeAiToolCall(call, aiContext)', 'event: tool', 'toolCalls: r.toolCalls ?? []', 'toolCount']) {
     assert.ok(server.includes(token), `AI 路由缺少工具闭环 ${token}`);
   }
 
@@ -324,7 +325,7 @@ test('AI 执行预演：草案生成、计划确认、执行与审计入口契�
     assert.ok(draft.includes(token), `AI 计划草案缺少 ${token}`);
   }
   const server = fs.readFileSync('src/server.ts', 'utf8');
-  for (const token of ['/api/v1/ai/plan-draft', 'generateAiPlanDrafts({', "audit(p.username, 'ai.plan-draft'", '/verify$', 'verifyAppliedPlan(id)', '/rollback-draft$', 'buildPlanRollbackDraft(id)', "audit(p.username, 'ai.rollback-draft'"]) {
+  for (const token of ['/api/v1/ai/plan-draft', 'generateAiPlanDrafts({', "audit(principal.username, 'ai.plan-draft'", "path: '/api/v1/plans/:id/verify'", 'verifyAppliedPlan(id)', "path: '/api/v1/plans/:id/rollback-draft'", 'buildPlanRollbackDraft(id)', "audit(principal.username, 'ai.rollback-draft'"]) {
     assert.ok(server.includes(token), `服务端缺少 AI 计划草案/核验/回滚路由 ${token}`);
   }
   const panel = fs.readFileSync('web/src/pages/AiAssistantPanel.vue', 'utf8');
@@ -360,10 +361,12 @@ test('通知中心：面板通知、WebSocket 推送、已读删除与顶栏入�
   for (const token of [
     '/api/v1/notifications',
     '/api/v1/notifications/read',
-    'notificationDeleteMatch',
-    'registerWsClient(wsSocket)',
+    "path: '/api/v1/notifications/:id'",
+    'handleNotificationWsUpgrade',
     'createNotification({',
   ]) assert.ok(server.includes(token), `服务端通知中心缺少 ${token}`);
+  const wsGateway = fs.readFileSync('src/core/ws-gateway.ts', 'utf8');
+  assert.ok(wsGateway.includes('registerWsClient(socket'), 'WebSocket 网关缺少客户端注册');
 
   const api = fs.readFileSync('web/src/api/notifications.ts', 'utf8');
   for (const fn of ['listNotifications', 'createNotification', 'markNotificationRead', 'markAllNotificationsRead', 'deleteNotification']) {
@@ -393,11 +396,11 @@ test('飞牛运行设置只保留访问方式，AI 在面板内配置且无额�
 
   const server = fs.readFileSync('src/server.ts', 'utf8');
   for (const token of [
-    "pathname === '/api/v1/settings/ai' && method === 'POST'",
-    'verifyCsrf(req, p)',
-    'requireAdmin(p)',
+    "path: '/api/v1/settings/ai'",
+    'verifyCsrf(req, principal)',
+    'requireAdmin(principal)',
     'saveAiSettings(',
-    "audit(p.username, 'settings.ai.update'",
+    "audit(principal.username, 'settings.ai.update'",
   ]) assert.ok(server.includes(token), `服务端缺少 AI 设置保存闭环：${token}`);
   assert.ok(!server.includes('adminPasswordOk'), '服务端不得保留额外管理员口令门');
 

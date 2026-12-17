@@ -36,6 +36,37 @@ export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+const SENSITIVE_AUDIT_KEYS = new Set([
+  'password', 'passwd', 'secret', 'token', 'apikey', 'api_key', 'authorization',
+  'privatekey', 'private_key', 'cookie', 'session', 'csrf', 'credential', 'sealed',
+]);
+const SENSITIVE_AUDIT_KEY_PATTERN = /(password|passwd|secret|token|apikey|privatekey|authorization|cookie|csrf|credential)$/i;
+const SENSITIVE_AUDIT_VALUE_PATTERNS = [
+  /^v1:[A-Za-z0-9:_-]+$/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+];
+
+export function redactAuditValue(value: unknown, depth = 0): unknown {
+  if (depth > 8) return '[REDACTED]';
+  if (Array.isArray(value)) return value.map((item) => redactAuditValue(item, depth + 1));
+  if (value && typeof value === 'object') {
+    const result: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      const normalizedKey = key.toLowerCase();
+      if (SENSITIVE_AUDIT_KEYS.has(normalizedKey) || SENSITIVE_AUDIT_KEY_PATTERN.test(normalizedKey)) {
+        result[key] = '[REDACTED]';
+      } else {
+        result[key] = redactAuditValue(item, depth + 1);
+      }
+    }
+    return result;
+  }
+  if (typeof value === 'string' && SENSITIVE_AUDIT_VALUE_PATTERNS.some((pattern) => pattern.test(value.trim()))) {
+    return '[REDACTED]';
+  }
+  return value;
+}
+
 export function audit(actor: string, action: string, target: string, detail: unknown, extra: Record<string, unknown> = {}): void {
   const file = dataPath('audit', `${today()}.jsonl`);
   let prevHash = 'GENESIS';
@@ -45,9 +76,53 @@ export function audit(actor: string, action: string, target: string, detail: unk
     if (last) prevHash = String((JSON.parse(last) as { hash?: string }).hash ?? 'GENESIS');
   } catch { /* first entry */ }
   const ts = new Date().toISOString();
-  const base = { ts, actor, action, target, detail, deviceUser: actor, ...extra, prevHash };
+  const safeDetail = redactAuditValue(detail);
+  const safeExtra = redactAuditValue(extra) as Record<string, unknown>;
+  const base = { ts, actor, action, target, detail: safeDetail, deviceUser: actor, ...safeExtra, prevHash };
   const hash = crypto.createHash('sha256').update(JSON.stringify(base)).digest('hex');
   appendJsonl(file, { ...base, hash });
+}
+
+export function securityEvent(actor: string, action: string, target: string, detail: unknown, extra: Record<string, unknown> = {}): void {
+  const safeDetail = redactAuditValue(detail);
+  const safeExtra = redactAuditValue(extra) as Record<string, unknown>;
+  appendJsonl(dataPath('security', `${today()}.jsonl`), {
+    ts: new Date().toISOString(),
+    actor,
+    action,
+    target,
+    detail: safeDetail,
+    deviceUser: actor,
+    ...safeExtra,
+  });
+}
+
+export interface AuditChainVerification {
+  ok: boolean;
+  files: number;
+  entries: number;
+  brokenAt?: string;
+  reason?: string;
+}
+
+export function verifyAuditChain(): AuditChainVerification {
+  const files = listJsonlFiles('audit').sort();
+  let entries = 0;
+  for (const file of files) {
+    const rows = readJsonl<Record<string, unknown>>(dataPath('audit', file), 100000);
+    let prevHash = 'GENESIS';
+    for (const row of rows) {
+      entries += 1;
+      const expectedHash = String(row.hash ?? '');
+      const { hash: _hash, ...base } = row;
+      const recomputed = crypto.createHash('sha256').update(JSON.stringify({ ...base, prevHash })).digest('hex');
+      if (row.prevHash !== prevHash || expectedHash !== recomputed) {
+        return { ok: false, files: files.length, entries, brokenAt: file, reason: 'audit hash chain mismatch' };
+      }
+      prevHash = expectedHash;
+    }
+  }
+  return { ok: true, files: files.length, entries };
 }
 
 export function change(actor: string, target: string, before: unknown, after: unknown, planId: string): void {

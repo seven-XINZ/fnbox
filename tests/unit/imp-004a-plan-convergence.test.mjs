@@ -16,7 +16,9 @@ const plansSrc = fs.readFileSync(path.join(root, 'src/domain/plans.ts'), 'utf8')
 function extractHandler(source, marker) {
   const idx = source.indexOf(marker);
   if (idx < 0) return null;
-  const open = source.indexOf('{', idx);
+  let open = source.indexOf('{', idx);
+  const addStart = source.lastIndexOf('routeRegistry.add({', idx);
+  if (addStart >= 0 && addStart < idx) open = source.indexOf('{', addStart);
   if (open < 0) return null;
   let depth = 0;
   let state = 'code';
@@ -85,11 +87,11 @@ function extractFunctionBody(source, name) {
 
 const WRITE_SYMBOLS = ['createTask', 'updateTask', 'deleteTask', 'createBackup', 'verifyBackup'];
 const ROUTES = [
-  { id: 'tasks.POST', marker: "pathname === '/api/v1/tasks' && method === 'POST'" },
-  { id: 'tasks.PATCH', marker: 'taskItem && method === \'PATCH\'' },
-  { id: 'tasks.DELETE', marker: 'taskItem && method === \'DELETE\'' },
-  { id: 'backups.POST', marker: "pathname === '/api/v1/backups' && method === 'POST'" },
-  { id: 'backups.verify', marker: 'backupVerify && method === \'POST\'' },
+  { id: 'tasks.POST', marker: "method: 'POST',\n  path: '/api/v1/tasks'" },
+  { id: 'tasks.PATCH', marker: "method: 'PATCH',\n  path: '/api/v1/tasks/:id'" },
+  { id: 'tasks.DELETE', marker: "method: 'DELETE',\n  path: '/api/v1/tasks/:id'" },
+  { id: 'backups.POST', marker: "method: 'POST',\n  path: '/api/v1/backups'" },
+  { id: 'backups.verify', marker: "method: 'POST',\n  path: '/api/v1/backups/:id/verify'" },
 ];
 
 test('AC-006(1)(2) 五路由处理器：负向无直调域写、正向均调用 createPlan', () => {
@@ -136,7 +138,7 @@ test('AC-SEC-007(4) 五路由处理器片段不得自行调用 change( 账本', 
 });
 
 test('AC-001 守卫：tasks/run 相邻遗留仍走 runTask，未被误改为 createPlan', () => {
-  const frag = extractHandler(serverSrc, 'taskRun && method === \'POST\'');
+  const frag = extractHandler(serverSrc, "path: '/api/v1/tasks/:id/run'");
   assert.ok(frag, '未找到 tasks/run 处理器片段');
   assert.ok(/\brunTask\s*\(/.test(frag), 'tasks/run 必须继续调用 runTask(');
   assert.ok(!/\bcreatePlan\s*\(/.test(frag), 'tasks/run 不在本轮收敛范围，不得调用 createPlan');

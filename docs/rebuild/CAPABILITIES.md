@@ -1,0 +1,199 @@
+# FnBox 能力清单与飞牛接口映射
+
+> 状态：阶段 0 只读盘点。本文区分“代码中已存在”“本地可测”“NAS 真机已验证”“未验证/缺口”。未在当前重构分支复跑或未在 NAS 读回的能力，一律不得标记为真机完成。
+
+## 1. 盘点范围与证据来源
+
+| 来源 | 路径 | 用途 |
+| --- | --- | --- |
+| 服务端入口 | `src/server.ts` | HTTP/Unix Socket 路由、会话、CSRF、WebSocket、静态资源和 API 信封 |
+| 配置 | `src/config.ts` | 版本、目录、Socket、T1/Docker Socket、允许根、计划 TTL |
+| 能力探测 | `src/core/capabilities.ts` | T0–T5 能力层和缓存 |
+| 原生桥 | `src/adapters/native.ts` | 官方 `fnos-cli 0.5.1` 受控桥、11 域和动作目录 |
+| T5 适配器 | `src/adapters/t5.ts` | OAuth PKCE、令牌刷新、`/ogh/ac/w` 请求 |
+| 动态页面 | `src/domain/pages.ts` | 后端页面分组、区块、能力依赖和动作模型 |
+| OpenAPI | `openapi.json` | 100 路径、110 操作；不是完整服务端契约 |
+| 前端路由 | `web/src/router/index.ts` | 显式 hash 路由和重定向 |
+| 前端导航 | `web/src/config/navigation.ts` | 侧边栏分组、服务子树、动态页和隐藏 ID |
+| 历史 QA | `docs/qa/`、`qa/full-inspection/output-1.6.4/` | 1.6.4 本地巡检和 NAS 冒烟历史证据 |
+
+## 2. 当前运行架构
+
+```text
+浏览器 / 飞牛网关 iframe
+  └─ Vue 3 + Vite + Pinia + Vue Router（hash 路由）
+       └─ web/src/api/* 调用 /api/v1/*
+            └─ Node.js HTTP/Unix Socket 服务（src/server.ts）
+                 ├─ core/：会话、CSRF、错误、审计、存储、设置、计划、WebSocket
+                 ├─ adapters/：T1 本地开放 API、T2 只读系统、T3 Docker、T4 旧适配器、T5 OAuth、native CLI、SSH
+                 └─ domain/：应用中心、Docker、站点、文件、防火墙、媒体库、告警、通知、AI、备份等
+```
+
+关键运行事实（来自代码与历史 NAS 记录，当前重构分支未重新部署）：
+
+- 应用以飞牛应用沙箱用户运行，不声明 root；`RUN_USER` 来自 `TRIM_RUN_USERNAME`。
+- 网关模式下浏览器入口形如 `/app/fnbox/#/dashboard`；本地开发使用 Vite 与 Node 服务。
+- 服务端可监听 `APP_DEST/app.sock` 与 `DATA_DIR/app.sock`，由 `FNBOX_SOCKETS` 覆盖。
+- 生产身份只信任飞牛网关注入的 `X-Trim-Userid`、`X-Trim-Isadmin`、`X-Trim-Username`；`FNBOX_DEV_IDENTITY=1` 仅用于本地开发。
+- 非 GET 请求校验 `X-Fnbox-Csrf` 与 `fnbox_csrf` Cookie；管理员操作额外调用 `requireAdmin`。
+
+## 3. 能力分层
+
+| 层 | 名称 | 代码判定 | 典型用途 | 边界 |
+| --- | --- | --- | --- | --- |
+| T0 | 应用自身兜底 | 恒为可用 | 读取应用 `var/`、`etc/`、自身配置和数据 | 不代表宿主系统权限 |
+| T1 | 飞牛本地开放 API | `TRIM_API_TOKEN` 存在且 `/var/run/trim_open_gateway_apiscope.socket` 存在 | 本地 trim 开放接口、ACL、安全接口回退 | 依赖飞牛应用授权和 socket |
+| T2 | 系统只读采集 | `/proc/stat` 可读 | CPU、内存、负载、磁盘、网络、进程、端口等 | 只读；不开放电源/重启/格式化 |
+| T3 | Docker | `/var/run/docker.sock` 存在且 `docker.ping()` 成功 | 容器、镜像、网络、卷、Compose、日志、exec | Docker socket 等价高权限；写操作必须受控 |
+| T4 | 旧实验适配器 | `t4.available()`，检查 `/usr/trim` | 历史兼容通道 | 不作为主路径，阶段 1 需确认是否可收敛 |
+| T5 | 飞牛账号授权/原生执行面 | 当前 uid 存在有效 T5 会话 | OAuth PKCE、官方 `fnos-cli`、11 个原生域 | 令牌、scope、CLI 二进制和真机能力需验证 |
+
+能力探测结果由 `GET /api/v1/capabilities` 输出，缓存 60 秒；`POST /api/v1/settings/probe` 可清缓存并重新探测。能力缺失时页面应显示原因、影响和下一步，不得用 mock 数据冒充真实状态。
+
+## 4. 飞牛原生接口映射（代码内已存在）
+
+`src/adapters/native.ts` 定义以下 11 个域。读取动作均通过官方 `fnos-cli` 白名单参数执行，`execFile` 不经 shell；T5 会话写入 `0600` 临时 profile，CLI 刷新后的令牌同步回 T5。
+
+| 原生域 | 中文标签 | Scope | 代码内读取动作 | 重构关注 |
+| --- | --- | --- | --- | --- |
+| `app` | 应用中心 | `trim.appcenter.all` | `app list` | 应用列表、安装/卸载/更新动作需逐项核验确认与审计 |
+| `docker` | Docker | `trim.docker.all` | `docker container ls --all`、`docker image ls`、`docker stats`、`docker compose ls` | 与 T3 双通道并存，需明确主备和降级顺序 |
+| `files` | 文件 | `trim.file.read` | `file ls /vol1` | 只做读取域；文件写仍走应用授权根和计划 |
+| `storage` | 存储空间 | `trim.storage.all` | `storage overview` | 存储/硬盘永远只读，不开放格式化/删除/电源 |
+| `users` | 用户管理 | `trim.user.all` | `user list` | 当前以监控/只读为主；用户写能力需官方接口证据 |
+| `logs` | 日志 | `trim.log.all` | `logger modules` | 日志读取与面板审计日志区分 |
+| `download` | 下载 | `trim.download.all` | `download ls` | 代码有读取域，前端专用页面待确认/补齐 |
+| `photos` | 相册 | `trim.photo.all` | `photos folders` | 代码有读取域，前端专用页面待确认/补齐 |
+| `baidu` | 百度网盘 | `trim.baidu_netdisk.all` | `baidu-netdisk status` | 代码有状态读取域，专用管理 UI 待确认 |
+| `system` | 系统管理 | `trim.system.all` | `system info` | 系统信息只读；重启/关机不开放 |
+| `network` | 网络 | `trim.system.all` | `monitor net` | 网络只读监控；防火墙写走独立受控通道 |
+
+动作风险等级：
+
+- `read`：只读查询。
+- `yellow`：可能改变运行状态或配置，需要明确提示和确认。
+- `red`：高风险写操作，需要管理员会话、CSRF、`confirm=APPLY`、审计和读回。
+- `black`：只允许飞牛原生入口，不在 FnBox 面板开放。
+
+## 5. 用户要求范围 × 当前实现矩阵
+
+状态定义：
+
+- **已实现**：当前分支代码中存在页面/接口/测试或历史 QA 证据；仍需重构分支回归。
+- **部分实现**：有后端或适配器能力，但前端、权限、审计、测试或真机验证不完整。
+- **只读受控**：明确只允许读取/监控，不开放宿主写。
+- **受控写**：存在写路径，但必须走计划、确认、审计、读回。
+- **缺口/待核验**：当前盘点未发现完整实现，或必须在真机/官方文档中确认。
+
+| 域 | 前端入口 | 后端/适配器 | 当前状态 | 阶段 1/2 重点 |
+| --- | --- | --- | --- | --- |
+| 应用中心 | `AppStorePage.vue`、`/appstore` | `appstore.ts`、`fnpack-sources.ts`、T5/native `app`、`/api/v1/appstore/*` | 已实现；安装预览/应用、源管理、fnpack 缓存和审计存在 | 核验 preview→APPLY→校验→安装→读回；禁止自动真实安装 |
+| Docker | `DockerPage.vue` 及 `docker/*` Tab、`/docker` | `t3.ts`、`docker-overview.ts`、`docker-compose.ts`、`/api/v1/docker/*` | 已实现；容器/镜像/网络/卷/Compose/仓库/终端/exec 均有代码 | 逐项核验启停删、Compose 写、卷删除、exec 的权限/确认/审计 |
+| 文件 | `FilesPage.vue`、`/files` | `files.ts`、`fs-safe`、T1、`/api/v1/files/*` | 已实现；浏览、上传下载、编辑、复制/移动/删除计划、ACL 检查 | 复核 realpath、授权根、路径穿越、大文件、复制/移动/删除计划和审计 |
+| 存储 | `DynamicPage.vue`、`/storage` | `storage-monitor.ts`、T2/T5/native `storage` | 只读受控 | 保持只读；明确不提供格式化、挂载、电源、重启 |
+| 用户 | `DynamicPage.vue`、`/users` | `users-monitor.ts`、T5/native `users`、T4 | 只读/监控为主 | 核验用户列表字段脱敏；不虚构用户创建/删除能力 |
+| 日志 | `LogsPage.vue`、`/logs`、`/audit` | `logs/search`、`audit/export`、审计存储 | 已实现 | 区分系统日志、应用日志、审计日志；导出权限和脱敏 |
+| 下载 | 未发现专用 Vue 页面 | native `download` 读取域、`/api/v1/native/read/download` | 部分实现/待核验 | 阶段 1 确认是否有下载管理 API；若无官方写能力，只做只读状态或明确引导 |
+| 相册 | 未发现专用 Vue 页面 | native `photos` 读取域 | 部分实现/待核验 | 确认官方 CLI 返回结构和 scope；不抓取/删除相册文件 |
+| 百度网盘 | 未发现专用 Vue 页面 | native `baidu` 状态域 | 部分实现/待核验 | 仅状态/授权展示；不保存额外长期令牌，除非有加密凭据和审计 |
+| 系统 | `DashboardPage.vue`、`MonitorPage.vue`、`DynamicPage.vue`、`/hardware` | T2、`metrics.ts`、T5/native `system` | 已实现只读监控 | 电源/重启/关机永远只读；系统信息脱敏 |
+| 网络 | `DynamicPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | 网络监控、离线 IP 地图、端口转发和防火墙边界分开验收 |
+| 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 已实现容器发现/查询；写 SQL 保护待逐项核验 | 明确只读查询与写 SQL 风险；写操作必须审计、确认和结果截断 |
+| 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`/firewall` | `fnos-firewall.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存 | 红级写必须 plan→影响→确认词→执行→读回→审计；SSH 仅受控回退 |
+| 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 已实现；站点、证书、DNS、模板、运行时、日志、备份 | 核验接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥和回滚 |
+| 告警 | `AlertsPage.vue`、`/alerts` | `alerts` 路由、规则/渠道/认领/关闭、`/api/v1/alerts/*` | 已实现 | 规则创建、测试渠道、认领/关闭、通知去重和审计 |
+| 通知中心 | `stores/notifications.ts`、`api/notifications.ts`、顶栏通知 | `notifications.ts`、WebSocket 广播、`/api/v1/notifications/*` | 已实现站内通知；外部渠道需扩展核验 | 现有代码明确有站内/WS/Webhook；ClawBot/Koishi 等渠道在阶段 1 搜索确认，不得凭需求假设已存在 |
+| 联动媒体库 | `MediaLibraryPage.vue`、`/medialib` | `media-library.ts`、`media-stack-inspection.ts`、`media-stack-guides.ts`、`/api/v1/media-library/*` | 已实现巡检/引导/Compose 预览/计划应用 | 保持不读容器密钥、不擅自启停/改写；应用计划需确认和读回 |
+| AI 面板 | `AiAssistantPanel.vue`、`/settings` AI 卡片 | `ai/*`、`ai/tools.ts`、`ai/plan-draft.ts`、`/api/v1/ai/*`、`/api/v1/settings/ai` | 已实现；1.6.4 已把 AI 配置迁入面板并移除额外管理员口令 | 复核工具白名单、写操作计划、密钥不落 URL/日志/AI 上下文、审计和通知 |
+
+## 6. 前端信息架构现状
+
+### 6.1 显式路由
+
+- 总览：`/dashboard`、`/alerts`、`/guide`
+- 运行/服务：`/docker`、`/databases`、`/sites`、`/certs`、`/tasks`、`/backups`
+- 媒体与文件：`/files`、`/medialib`
+- 基础设施：`/monitor`、`/logs`、`/network`、`/storage`、`/hardware`、`/map`
+- 安全：`/guard`、`/firewall`、`/audit`
+- 应用与 AI：`/appstore`、`/automate`
+- 系统：`/terminal`、`/settings`、`/credentials`
+- 兼容重定向：`/security → /guide`、`/apps → /docker`、未知路径 → `/dashboard`
+
+### 6.2 导航配置
+
+- `NAV_GROUP_META`：总览、应用、服务管理、媒体与文件、基础设施、安全、系统与设置。
+- `SERVICE_NAV_TREE`：网站、Docker、数据库、终端；网站和 Docker 子项复用同页 Tab。
+- `DYNAMIC_PAGES`：`assistant`、`insight`、`reports`、`governance`、`openapi`、`native`、`media`、`shares`、`users`、`access`。
+- `SIDEBAR_HIDDEN_IDS`：`apps`、`security`、`media`、`openapi`、`native`、`audit`、`backups`；这些页面仍保留路由、命令面板或后端导航入口。
+- `MIGRATED_PAGE_IDS` 列出 32 个已迁移页面 ID，供导航迁移测试使用。
+
+## 7. 后端动态页面模型
+
+`src/domain/pages.ts` 中 `PAGE_GROUPS` 与前端导航基本对应：
+
+1. 总览：`dashboard`、`alerts`、`guide`
+2. AI：`assistant`、`insight`、`reports`、`automate`、`governance`
+3. 应用：`appstore`、`apps`、`openapi`、`native`
+4. 服务管理：`docker`、`databases`、`sites`、`terminal`、`tasks`、`backups`
+5. 媒体与文件：`media`、`medialib`、`files`
+6. 基础设施：`storage`、`shares`、`network`、`monitor`、`map`、`logs`
+7. 安全：`users`、`security`、`guard`、`firewall`、`audit`、`access`
+8. 系统与设置：`hardware`、`credentials`、`settings`
+
+页面区块类型包括：`stats`、`table`、`list`、`text`、`energy`、`checks`、`form`、`actions`、`chart`、`bars`、`browser`、`chat`、`ai-assistant`、`search`、`t5`、`store`。重构时应保留动态渲染能力，但阶段 1 要先建立区块动作到 API/权限/审计的映射，避免前端按钮与后端契约漂移。
+
+## 8. 目录结构现状与重构目标
+
+### 8.1 当前主要目录
+
+```text
+cmd/                         FPK 安装、升级、启动、停止、卸载脚本
+config/                      应用权限与资源声明
+wizard/                      安装与配置向导
+src/                         Node 服务端
+  adapters/                  T1/T2/T3/T4/T5/native/SSH 等外部通道
+  core/                      配置、错误、存储、审计、会话、设置、计划、WS 等内核
+  domain/                    业务域模块
+  ai/                        AI 工具与计划草稿
+  server.ts                  HTTP/Unix Socket 组合根与路由分支
+web/src/
+  api/                       前端 API client
+  components/                通用组件、布局、图表、弹窗
+  composables/               自动刷新等组合式逻辑
+  pages/                     页面与页面级 Tab/弹窗
+  stores/                    Pinia store
+  config/                    导航等静态配置
+  router/                    Vue Router
+tests/                       单元、契约、集成测试
+scripts/                     构建、UI 体检、FPK 打包
+docs/rebuild/                本次重构进度与契约文档
+```
+
+### 8.2 目标结构方向（阶段 2 后逐步迁移，不一次性重写）
+
+```text
+src/
+  server.ts                  仅保留 HTTP 组合根、中间件和路由注册
+  core/                      认证、CSRF、错误、信封、审计、计划、确认、配置、WS、存储
+  adapters/                  外部系统适配，不承载业务编排
+  domains/
+    appcenter/ docker/ files/ storage/ users/ logs/ download/ photos/ baidu/
+    system/ network/ databases/ firewall/ sites/ alerts/ notifications/
+    medialib/ ai/
+web/src/
+  shared/                    通用 API、弹窗、确认、密钥、复制、表格、空错态
+  domains/<domain>/          页面、组件、API client、store、测试
+```
+
+迁移原则：
+
+- 先补契约和测试，再移动代码；每一步可运行、可回滚。
+- 不一次性生成整个项目；每个小任务只改一个可验证切片。
+- 不删除旧面板数据，不自动卸载旧应用，不修改宿主系统文件。
+- 产品界面、新增文档和代码注释不得出现其他同类面板名称。
+
+## 9. 阶段 0 能力结论
+
+- 现有 FnBox 已覆盖用户要求中的大部分高频域，但完成度不均：Docker、站点、文件、防火墙、媒体库、告警、通知、AI 已有较完整代码；下载、相册、百度网盘主要停留在原生读取域；用户、存储、系统以只读监控为主。
+- 最大工程风险不是“从零开发”，而是：服务端路由集中在 `server.ts`、OpenAPI 漂移、动态页面与前端专用页面并存、敏感配置揭示/复制/审计契约需要统一、真机能力未在重构分支重新验证。
+- 阶段 1 必须把“代码存在”推进为“路由—权限—审计—测试—前端入口—验收状态”六列矩阵；没有测试或读回证据的能力保持 UNVERIFIED。

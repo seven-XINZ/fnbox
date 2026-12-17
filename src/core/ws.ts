@@ -61,6 +61,11 @@ export function sendWsPong(socket: net.Socket, payload: Buffer): void {
   try { socket.write(encodeFrame(0xa, payload)); } catch { /* ignore */ }
 }
 
+export function sendWsPing(socket: net.Socket, payload: Buffer = Buffer.alloc(0)): void {
+  if (socket.destroyed || socket.writableEnded) return;
+  try { socket.write(encodeFrame(0x9, payload)); } catch { /* ignore */ }
+}
+
 export function parseWsFrames(buffer: Buffer): { frames: WsFrame[]; rest: Buffer } {
   const frames: WsFrame[] = [];
   let offset = 0;

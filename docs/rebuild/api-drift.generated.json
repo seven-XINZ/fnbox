@@ -1,0 +1,1889 @@
+{
+  "generatedAt": "2026-12-17T18:22:33.923Z",
+  "counts": {
+    "serverExactPaths": 172,
+    "serverPrefixFamilies": 0,
+    "serverRegexRoutes": 1,
+    "openapiPaths": 100,
+    "frontendCalls": 147,
+    "serverOnlyOpenApi": 75,
+    "openapiOnlyServer": 0,
+    "frontendUnmatchedServer": 0,
+    "frontendMissingOpenApi": 61
+  },
+  "serverOnlyOpenApi": [
+    {
+      "route": "/api/v1/access-map",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2328
+    },
+    {
+      "route": "/api/v1/alerts/fnos-notifications",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 215
+    },
+    {
+      "route": "/api/v1/appstore/action",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2641
+    },
+    {
+      "route": "/api/v1/appstore/data",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2612
+    },
+    {
+      "route": "/api/v1/appstore/detail",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 2619
+    },
+    {
+      "route": "/api/v1/appstore/github-install",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2653
+    },
+    {
+      "route": "/api/v1/appstore/icon",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2683
+    },
+    {
+      "route": "/api/v1/appstore/sources",
+      "methods": [
+        "DELETE",
+        "GET",
+        "POST"
+      ],
+      "occurrences": 3,
+      "line": 1291
+    },
+    {
+      "route": "/api/v1/appstore/upload",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2665
+    },
+    {
+      "route": "/api/v1/audit/verify",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2601
+    },
+    {
+      "route": "/api/v1/backups",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 1112
+    },
+    {
+      "route": "/api/v1/backups/:id/verify",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 1220
+    },
+    {
+      "route": "/api/v1/databases",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2064
+    },
+    {
+      "route": "/api/v1/databases/:id/query",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2073
+    },
+    {
+      "route": "/api/v1/docker/compose/projects/:project/file",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 2842
+    },
+    {
+      "route": "/api/v1/docker/compose/projects/:project/upgrade",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2872
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/commit",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2824
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/exec",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2777
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/inspect",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2755
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/rename",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2806
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/stats",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2766
+    },
+    {
+      "route": "/api/v1/docker/overview",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2300
+    },
+    {
+      "route": "/api/v1/docker/registry",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2398
+    },
+    {
+      "route": "/api/v1/docker/volumes/:name/delete",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2105
+    },
+    {
+      "route": "/api/v1/files/content",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 299
+    },
+    {
+      "route": "/api/v1/files/download",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 412
+    },
+    {
+      "route": "/api/v1/files/trash",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 251
+    },
+    {
+      "route": "/api/v1/files/upload",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 311
+    },
+    {
+      "route": "/api/v1/firewall",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2122
+    },
+    {
+      "route": "/api/v1/firewall/fnos",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2133
+    },
+    {
+      "route": "/api/v1/firewall/fnos/enable",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2190
+    },
+    {
+      "route": "/api/v1/firewall/fnos/rules",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2202
+    },
+    {
+      "route": "/api/v1/firewall/fnos/ssh-probe",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2176
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2143
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/allow/add",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2270
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/allow/delete",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2243
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/auto-rule",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2283
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/deny/add",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2256
+    },
+    {
+      "route": "/api/v1/firewall/ipblocker/deny/delete",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2230
+    },
+    {
+      "route": "/api/v1/firewall/port-forwards",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 492
+    },
+    {
+      "route": "/api/v1/firewall/rules",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2152
+    },
+    {
+      "route": "/api/v1/firewall/rules/delete",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 2164
+    },
+    {
+      "route": "/api/v1/guard",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 1241
+    },
+    {
+      "route": "/api/v1/guard/remove",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 1275
+    },
+    {
+      "route": "/api/v1/monitor/system",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2040
+    },
+    {
+      "route": "/api/v1/plans/:id/cancel",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 530
+    },
+    {
+      "route": "/api/v1/restic/restores",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 1680
+    },
+    {
+      "route": "/api/v1/restic/runs",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 1671
+    },
+    {
+      "route": "/api/v1/session/revoke",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 872
+    },
+    {
+      "route": "/api/v1/settings/dashboard",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 844
+    },
+    {
+      "route": "/api/v1/settings/theme",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 832
+    },
+    {
+      "route": "/api/v1/sites/acme-account",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 768
+    },
+    {
+      "route": "/api/v1/sites/backups",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 1413
+    },
+    {
+      "route": "/api/v1/sites/batch",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 1543
+    },
+    {
+      "route": "/api/v1/sites/batch-cert",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 1555
+    },
+    {
+      "route": "/api/v1/sites/cert/download",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2448
+    },
+    {
+      "route": "/api/v1/sites/changes",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 1640
+    },
+    {
+      "route": "/api/v1/sites/install",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 1433
+    },
+    {
+      "route": "/api/v1/sites/inventory",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2318
+    },
+    {
+      "route": "/api/v1/sites/inventory/import",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 1497
+    },
+    {
+      "route": "/api/v1/sites/logs",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 2939
+    },
+    {
+      "route": "/api/v1/sites/runtime",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 1468
+    },
+    {
+      "route": "/api/v1/sites/runtimes",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 438
+    },
+    {
+      "route": "/api/v1/sites/templates",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 431
+    },
+    {
+      "route": "/api/v1/ssh/hosts",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 990
+    },
+    {
+      "route": "/api/v1/ssh/hosts/:id",
+      "methods": [
+        "DELETE",
+        "PUT"
+      ],
+      "occurrences": 2,
+      "line": 1020
+    },
+    {
+      "route": "/api/v1/ssh/hosts/:id/test",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 1009
+    },
+    {
+      "route": "/api/v1/t5/finish",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 934
+    },
+    {
+      "route": "/api/v1/t5/revoke",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 944
+    },
+    {
+      "route": "/api/v1/t5/start",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 924
+    },
+    {
+      "route": "/api/v1/t5/status",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 910
+    },
+    {
+      "route": "/api/v1/t5/system",
+      "methods": [
+        "GET"
+      ],
+      "occurrences": 1,
+      "line": 917
+    },
+    {
+      "route": "/api/v1/tasks",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "occurrences": 2,
+      "line": 1105
+    },
+    {
+      "route": "/api/v1/tasks/:id",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "occurrences": 2,
+      "line": 1141
+    },
+    {
+      "route": "/api/v1/tasks/:id/run",
+      "methods": [
+        "POST"
+      ],
+      "occurrences": 1,
+      "line": 1184
+    }
+  ],
+  "openapiOnlyServer": [],
+  "frontendUnmatchedServer": [],
+  "frontendMissingOpenApi": [
+    {
+      "file": "web/src/api/alerts.ts",
+      "line": 64,
+      "raw": "/api/v1/alerts/fnos-notifications${suffix}",
+      "normalized": "/api/v1/alerts/fnos-notifications{}"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 162,
+      "raw": "/api/v1/appstore/action",
+      "normalized": "/api/v1/appstore/action"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 116,
+      "raw": "/api/v1/appstore/data",
+      "normalized": "/api/v1/appstore/data"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 160,
+      "raw": "/api/v1/appstore/github-install",
+      "normalized": "/api/v1/appstore/github-install"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 174,
+      "raw": "/api/v1/appstore/sources",
+      "normalized": "/api/v1/appstore/sources"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 275,
+      "raw": "/app/fnbox/api/v1/appstore/upload",
+      "normalized": "/api/v1/appstore/upload"
+    },
+    {
+      "file": "web/src/api/tasks-backups.ts",
+      "line": 125,
+      "raw": "/api/v1/backups",
+      "normalized": "/api/v1/backups"
+    },
+    {
+      "file": "web/src/api/databases.ts",
+      "line": 37,
+      "raw": "/api/v1/databases",
+      "normalized": "/api/v1/databases"
+    },
+    {
+      "file": "web/src/api/databases.ts",
+      "line": 41,
+      "raw": "/api/v1/databases/${encodeURIComponent(id)}/query",
+      "normalized": "/api/v1/databases/{}/query"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 86,
+      "raw": "/api/v1/docker/${kind}",
+      "normalized": "/api/v1/docker/{}"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 128,
+      "raw": "/api/v1/docker/compose/projects/${encodeURIComponent(project)}/file",
+      "normalized": "/api/v1/docker/compose/projects/{}/file"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 124,
+      "raw": "/api/v1/docker/compose/projects/${encodeURIComponent(project)}/file${query}",
+      "normalized": "/api/v1/docker/compose/projects/{}/file{}"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 135,
+      "raw": "/api/v1/docker/compose/projects/${encodeURIComponent(project)}/upgrade",
+      "normalized": "/api/v1/docker/compose/projects/{}/upgrade"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 190,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/commit",
+      "normalized": "/api/v1/docker/containers/{}/commit"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 164,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/exec",
+      "normalized": "/api/v1/docker/containers/{}/exec"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 147,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/inspect",
+      "normalized": "/api/v1/docker/containers/{}/inspect"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 183,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/rename",
+      "normalized": "/api/v1/docker/containers/{}/rename"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 151,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/stats",
+      "normalized": "/api/v1/docker/containers/{}/stats"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 55,
+      "raw": "/api/v1/docker/overview",
+      "normalized": "/api/v1/docker/overview"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 70,
+      "raw": "/api/v1/docker/registry?q=${encodeURIComponent(query)}&limit=${limit}",
+      "normalized": "/api/v1/docker/registry"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 97,
+      "raw": "/api/v1/docker/volumes/${encodeURIComponent(name)}/delete",
+      "normalized": "/api/v1/docker/volumes/{}/delete"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 86,
+      "raw": "/api/v1/files/content?path=${encodeURIComponent(path)}",
+      "normalized": "/api/v1/files/content"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 68,
+      "raw": "/api/v1/files/trash",
+      "normalized": "/api/v1/files/trash"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 78,
+      "raw": "/api/v1/files/upload?${params.toString()}",
+      "normalized": "/api/v1/files/upload"
+    },
+    {
+      "file": "web/src/api/firewall.ts",
+      "line": 36,
+      "raw": "/api/v1/firewall?hostId=${encodeURIComponent(hostId)}",
+      "normalized": "/api/v1/firewall"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 102,
+      "raw": "/api/v1/firewall/fnos${query}",
+      "normalized": "/api/v1/firewall/fnos{}"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 110,
+      "raw": "/api/v1/firewall/fnos/enable",
+      "normalized": "/api/v1/firewall/fnos/enable"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 114,
+      "raw": "/api/v1/firewall/fnos/rules",
+      "normalized": "/api/v1/firewall/fnos/rules"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 106,
+      "raw": "/api/v1/firewall/fnos/ssh-probe",
+      "normalized": "/api/v1/firewall/fnos/ssh-probe"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 119,
+      "raw": "/api/v1/firewall/ipblocker${query}",
+      "normalized": "/api/v1/firewall/ipblocker{}"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 135,
+      "raw": "/api/v1/firewall/ipblocker/allow/add",
+      "normalized": "/api/v1/firewall/ipblocker/allow/add"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 127,
+      "raw": "/api/v1/firewall/ipblocker/allow/delete",
+      "normalized": "/api/v1/firewall/ipblocker/allow/delete"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 139,
+      "raw": "/api/v1/firewall/ipblocker/auto-rule",
+      "normalized": "/api/v1/firewall/ipblocker/auto-rule"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 131,
+      "raw": "/api/v1/firewall/ipblocker/deny/add",
+      "normalized": "/api/v1/firewall/ipblocker/deny/add"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 123,
+      "raw": "/api/v1/firewall/ipblocker/deny/delete",
+      "normalized": "/api/v1/firewall/ipblocker/deny/delete"
+    },
+    {
+      "file": "web/src/api/firewall.ts",
+      "line": 71,
+      "raw": "/api/v1/firewall/port-forwards",
+      "normalized": "/api/v1/firewall/port-forwards"
+    },
+    {
+      "file": "web/src/api/firewall.ts",
+      "line": 40,
+      "raw": "/api/v1/firewall/rules",
+      "normalized": "/api/v1/firewall/rules"
+    },
+    {
+      "file": "web/src/api/firewall.ts",
+      "line": 44,
+      "raw": "/api/v1/firewall/rules/delete",
+      "normalized": "/api/v1/firewall/rules/delete"
+    },
+    {
+      "file": "web/src/api/guard.ts",
+      "line": 35,
+      "raw": "/api/v1/guard",
+      "normalized": "/api/v1/guard"
+    },
+    {
+      "file": "web/src/api/guard.ts",
+      "line": 43,
+      "raw": "/api/v1/guard/remove",
+      "normalized": "/api/v1/guard/remove"
+    },
+    {
+      "file": "web/src/api/monitor.ts",
+      "line": 35,
+      "raw": "/api/v1/monitor/system",
+      "normalized": "/api/v1/monitor/system"
+    },
+    {
+      "file": "web/src/stores/dashboardPrefs.ts",
+      "line": 46,
+      "raw": "/api/v1/settings/dashboard",
+      "normalized": "/api/v1/settings/dashboard"
+    },
+    {
+      "file": "web/src/stores/theme.ts",
+      "line": 96,
+      "raw": "/api/v1/settings/theme",
+      "normalized": "/api/v1/settings/theme"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 91,
+      "raw": "/api/v1/sites/acme-account",
+      "normalized": "/api/v1/sites/acme-account"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 183,
+      "raw": "/api/v1/sites/backups",
+      "normalized": "/api/v1/sites/backups"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 196,
+      "raw": "/api/v1/sites/backups${query}",
+      "normalized": "/api/v1/sites/backups{}"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 175,
+      "raw": "/api/v1/sites/batch",
+      "normalized": "/api/v1/sites/batch"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 62,
+      "raw": "/api/v1/sites/batch-cert",
+      "normalized": "/api/v1/sites/batch-cert"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 58,
+      "raw": "/app/fnbox/api/v1/sites/cert/download?domain=${encodeURIComponent(domain)}",
+      "normalized": "/api/v1/sites/cert/download"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 167,
+      "raw": "/api/v1/sites/changes?${query.toString()}",
+      "normalized": "/api/v1/sites/changes"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 179,
+      "raw": "/api/v1/sites/install",
+      "normalized": "/api/v1/sites/install"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 151,
+      "raw": "/api/v1/sites/inventory/import",
+      "normalized": "/api/v1/sites/inventory/import"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 161,
+      "raw": "/api/v1/sites/logs?${query.toString()}",
+      "normalized": "/api/v1/sites/logs"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 339,
+      "raw": "/api/v1/sites/runtime",
+      "normalized": "/api/v1/sites/runtime"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 335,
+      "raw": "/api/v1/sites/runtimes",
+      "normalized": "/api/v1/sites/runtimes"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 316,
+      "raw": "/api/v1/sites/templates",
+      "normalized": "/api/v1/sites/templates"
+    },
+    {
+      "file": "web/src/api/ssh.ts",
+      "line": 41,
+      "raw": "/api/v1/ssh/hosts",
+      "normalized": "/api/v1/ssh/hosts"
+    },
+    {
+      "file": "web/src/api/ssh.ts",
+      "line": 49,
+      "raw": "/api/v1/ssh/hosts/${encodeURIComponent(id)}",
+      "normalized": "/api/v1/ssh/hosts/{}"
+    },
+    {
+      "file": "web/src/api/ssh.ts",
+      "line": 67,
+      "raw": "/api/v1/ssh/hosts/${encodeURIComponent(id)}/test",
+      "normalized": "/api/v1/ssh/hosts/{}/test"
+    },
+    {
+      "file": "web/src/api/tasks-backups.ts",
+      "line": 75,
+      "raw": "/api/v1/tasks",
+      "normalized": "/api/v1/tasks"
+    },
+    {
+      "file": "web/src/api/tasks-backups.ts",
+      "line": 121,
+      "raw": "/api/v1/tasks/${encodeURIComponent(id)}/run",
+      "normalized": "/api/v1/tasks/{}/run"
+    }
+  ],
+  "frontendCalls": [
+    {
+      "file": "web/src/api/access-map.ts",
+      "line": 154,
+      "raw": "/api/v1/access-map/ipdb/status",
+      "normalized": "/api/v1/access-map/ipdb/status"
+    },
+    {
+      "file": "web/src/api/access-map.ts",
+      "line": 159,
+      "raw": "/api/v1/access-map/ipdb/import?version=${version}",
+      "normalized": "/api/v1/access-map/ipdb/import"
+    },
+    {
+      "file": "web/src/api/access-map.ts",
+      "line": 165,
+      "raw": "/api/v1/access-map/ipdb/settings",
+      "normalized": "/api/v1/access-map/ipdb/settings"
+    },
+    {
+      "file": "web/src/api/access-map.ts",
+      "line": 173,
+      "raw": "/api/v1/access-map/ipdb/update",
+      "normalized": "/api/v1/access-map/ipdb/update"
+    },
+    {
+      "file": "web/src/api/ai.ts",
+      "line": 45,
+      "raw": "/api/v1/plans/${encodeURIComponent(planId)}/verify",
+      "normalized": "/api/v1/plans/{}/verify"
+    },
+    {
+      "file": "web/src/api/ai.ts",
+      "line": 49,
+      "raw": "/api/v1/plans/${encodeURIComponent(planId)}/rollback-draft",
+      "normalized": "/api/v1/plans/{}/rollback-draft"
+    },
+    {
+      "file": "web/src/api/alerts.ts",
+      "line": 57,
+      "raw": "/api/v1/alerts",
+      "normalized": "/api/v1/alerts"
+    },
+    {
+      "file": "web/src/api/alerts.ts",
+      "line": 64,
+      "raw": "/api/v1/alerts/fnos-notifications${suffix}",
+      "normalized": "/api/v1/alerts/fnos-notifications{}"
+    },
+    {
+      "file": "web/src/api/alerts.ts",
+      "line": 68,
+      "raw": "/api/v1/alerts/rules",
+      "normalized": "/api/v1/alerts/rules"
+    },
+    {
+      "file": "web/src/api/alerts.ts",
+      "line": 76,
+      "raw": "/api/v1/alerts/rules/${encodeURIComponent(id)}",
+      "normalized": "/api/v1/alerts/rules/{}"
+    },
+    {
+      "file": "web/src/api/alerts.ts",
+      "line": 84,
+      "raw": "/api/v1/alerts/${encodeURIComponent(id)}/ack",
+      "normalized": "/api/v1/alerts/{}/ack"
+    },
+    {
+      "file": "web/src/api/alerts.ts",
+      "line": 88,
+      "raw": "/api/v1/alerts/${encodeURIComponent(id)}/close",
+      "normalized": "/api/v1/alerts/{}/close"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 42,
+      "raw": "/api/v1/sites/certs",
+      "normalized": "/api/v1/sites/certs"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 46,
+      "raw": "/api/v1/sites/cert",
+      "normalized": "/api/v1/sites/cert"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 50,
+      "raw": "/api/v1/sites/dns",
+      "normalized": "/api/v1/sites/dns"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 58,
+      "raw": "/app/fnbox/api/v1/sites/cert/download?domain=${encodeURIComponent(domain)}",
+      "normalized": "/api/v1/sites/cert/download"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 62,
+      "raw": "/api/v1/sites/batch-cert",
+      "normalized": "/api/v1/sites/batch-cert"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 75,
+      "raw": "/api/v1/sites/cert/adopt",
+      "normalized": "/api/v1/sites/cert/adopt"
+    },
+    {
+      "file": "web/src/api/certs.ts",
+      "line": 91,
+      "raw": "/api/v1/sites/acme-account",
+      "normalized": "/api/v1/sites/acme-account"
+    },
+    {
+      "file": "web/src/api/credentials.ts",
+      "line": 41,
+      "raw": "/api/v1/config/credentials",
+      "normalized": "/api/v1/config/credentials"
+    },
+    {
+      "file": "web/src/api/credentials.ts",
+      "line": 52,
+      "raw": "/api/v1/config/credentials/${encodeURIComponent(id)}",
+      "normalized": "/api/v1/config/credentials/{}"
+    },
+    {
+      "file": "web/src/api/credentials.ts",
+      "line": 58,
+      "raw": "/api/v1/config/credentials/${encodeURIComponent(id)}/reveal",
+      "normalized": "/api/v1/config/credentials/{}/reveal"
+    },
+    {
+      "file": "web/src/api/credentials.ts",
+      "line": 64,
+      "raw": "/api/v1/config/credentials/migrate-ai",
+      "normalized": "/api/v1/config/credentials/migrate-ai"
+    },
+    {
+      "file": "web/src/api/databases.ts",
+      "line": 37,
+      "raw": "/api/v1/databases",
+      "normalized": "/api/v1/databases"
+    },
+    {
+      "file": "web/src/api/databases.ts",
+      "line": 41,
+      "raw": "/api/v1/databases/${encodeURIComponent(id)}/query",
+      "normalized": "/api/v1/databases/{}/query"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 51,
+      "raw": "/api/v1/docker/containers",
+      "normalized": "/api/v1/docker/containers"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 55,
+      "raw": "/api/v1/docker/overview",
+      "normalized": "/api/v1/docker/overview"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 70,
+      "raw": "/api/v1/docker/registry?q=${encodeURIComponent(query)}&limit=${limit}",
+      "normalized": "/api/v1/docker/registry"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 86,
+      "raw": "/api/v1/docker/${kind}",
+      "normalized": "/api/v1/docker/{}"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 90,
+      "raw": "/api/v1/docker/volumes",
+      "normalized": "/api/v1/docker/volumes"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 97,
+      "raw": "/api/v1/docker/volumes/${encodeURIComponent(name)}/delete",
+      "normalized": "/api/v1/docker/volumes/{}/delete"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 124,
+      "raw": "/api/v1/docker/compose/projects/${encodeURIComponent(project)}/file${query}",
+      "normalized": "/api/v1/docker/compose/projects/{}/file{}"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 128,
+      "raw": "/api/v1/docker/compose/projects/${encodeURIComponent(project)}/file",
+      "normalized": "/api/v1/docker/compose/projects/{}/file"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 135,
+      "raw": "/api/v1/docker/compose/projects/${encodeURIComponent(project)}/upgrade",
+      "normalized": "/api/v1/docker/compose/projects/{}/upgrade"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 143,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/logs?tail=${encodeURIComponent(query)}",
+      "normalized": "/api/v1/docker/containers/{}/logs"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 147,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/inspect",
+      "normalized": "/api/v1/docker/containers/{}/inspect"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 151,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/stats",
+      "normalized": "/api/v1/docker/containers/{}/stats"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 164,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/exec",
+      "normalized": "/api/v1/docker/containers/{}/exec"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 183,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/rename",
+      "normalized": "/api/v1/docker/containers/{}/rename"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 190,
+      "raw": "/api/v1/docker/containers/${encodeURIComponent(id)}/commit",
+      "normalized": "/api/v1/docker/containers/{}/commit"
+    },
+    {
+      "file": "web/src/api/docker.ts",
+      "line": 201,
+      "raw": "/api/v1/native/action",
+      "normalized": "/api/v1/native/action"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 50,
+      "raw": "/api/v1/files?${params.toString()}",
+      "normalized": "/api/v1/files"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 54,
+      "raw": "/api/v1/plans",
+      "normalized": "/api/v1/plans"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 61,
+      "raw": "/api/v1/plans/${encodeURIComponent(planId)}/apply",
+      "normalized": "/api/v1/plans/{}/apply"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 68,
+      "raw": "/api/v1/files/trash",
+      "normalized": "/api/v1/files/trash"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 78,
+      "raw": "/api/v1/files/upload?${params.toString()}",
+      "normalized": "/api/v1/files/upload"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 86,
+      "raw": "/api/v1/files/content?path=${encodeURIComponent(path)}",
+      "normalized": "/api/v1/files/content"
+    },
+    {
+      "file": "web/src/api/files.ts",
+      "line": 97,
+      "raw": "/api/v1/native/action",
+      "normalized": "/api/v1/native/action"
+    },
+    {
+      "file": "web/src/api/firewall.ts",
+      "line": 36,
+      "raw": "/api/v1/firewall?hostId=${encodeURIComponent(hostId)}",
+      "normalized": "/api/v1/firewall"
+    },
+    {
+      "file": "web/src/api/firewall.ts",
+      "line": 40,
+      "raw": "/api/v1/firewall/rules",
+      "normalized": "/api/v1/firewall/rules"
+    },
+    {
+      "file": "web/src/api/firewall.ts",
+      "line": 44,
+      "raw": "/api/v1/firewall/rules/delete",
+      "normalized": "/api/v1/firewall/rules/delete"
+    },
+    {
+      "file": "web/src/api/firewall.ts",
+      "line": 71,
+      "raw": "/api/v1/firewall/port-forwards",
+      "normalized": "/api/v1/firewall/port-forwards"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 102,
+      "raw": "/api/v1/firewall/fnos${query}",
+      "normalized": "/api/v1/firewall/fnos{}"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 106,
+      "raw": "/api/v1/firewall/fnos/ssh-probe",
+      "normalized": "/api/v1/firewall/fnos/ssh-probe"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 110,
+      "raw": "/api/v1/firewall/fnos/enable",
+      "normalized": "/api/v1/firewall/fnos/enable"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 114,
+      "raw": "/api/v1/firewall/fnos/rules",
+      "normalized": "/api/v1/firewall/fnos/rules"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 119,
+      "raw": "/api/v1/firewall/ipblocker${query}",
+      "normalized": "/api/v1/firewall/ipblocker{}"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 123,
+      "raw": "/api/v1/firewall/ipblocker/deny/delete",
+      "normalized": "/api/v1/firewall/ipblocker/deny/delete"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 127,
+      "raw": "/api/v1/firewall/ipblocker/allow/delete",
+      "normalized": "/api/v1/firewall/ipblocker/allow/delete"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 131,
+      "raw": "/api/v1/firewall/ipblocker/deny/add",
+      "normalized": "/api/v1/firewall/ipblocker/deny/add"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 135,
+      "raw": "/api/v1/firewall/ipblocker/allow/add",
+      "normalized": "/api/v1/firewall/ipblocker/allow/add"
+    },
+    {
+      "file": "web/src/api/fnos-firewall.ts",
+      "line": 139,
+      "raw": "/api/v1/firewall/ipblocker/auto-rule",
+      "normalized": "/api/v1/firewall/ipblocker/auto-rule"
+    },
+    {
+      "file": "web/src/api/guard.ts",
+      "line": 35,
+      "raw": "/api/v1/guard",
+      "normalized": "/api/v1/guard"
+    },
+    {
+      "file": "web/src/api/guard.ts",
+      "line": 43,
+      "raw": "/api/v1/guard/remove",
+      "normalized": "/api/v1/guard/remove"
+    },
+    {
+      "file": "web/src/api/guide.ts",
+      "line": 60,
+      "raw": "/api/v1/checks",
+      "normalized": "/api/v1/checks"
+    },
+    {
+      "file": "web/src/api/guide.ts",
+      "line": 64,
+      "raw": "/api/v1/checks/run",
+      "normalized": "/api/v1/checks/run"
+    },
+    {
+      "file": "web/src/api/guide.ts",
+      "line": 68,
+      "raw": "/api/v1/plans",
+      "normalized": "/api/v1/plans"
+    },
+    {
+      "file": "web/src/api/logs.ts",
+      "line": 9,
+      "raw": "/api/v1/logs/search?${params.toString()}",
+      "normalized": "/api/v1/logs/search"
+    },
+    {
+      "file": "web/src/api/logs.ts",
+      "line": 13,
+      "raw": "/api/v1/audit/export",
+      "normalized": "/api/v1/audit/export"
+    },
+    {
+      "file": "web/src/api/media-library.ts",
+      "line": 286,
+      "raw": "/api/v1/media-library/status",
+      "normalized": "/api/v1/media-library/status"
+    },
+    {
+      "file": "web/src/api/media-library.ts",
+      "line": 290,
+      "raw": "/api/v1/media-library/config",
+      "normalized": "/api/v1/media-library/config"
+    },
+    {
+      "file": "web/src/api/media-library.ts",
+      "line": 294,
+      "raw": "/api/v1/media-library/stack-guides",
+      "normalized": "/api/v1/media-library/stack-guides"
+    },
+    {
+      "file": "web/src/api/media-library.ts",
+      "line": 298,
+      "raw": "/api/v1/media-library/stack-inspection",
+      "normalized": "/api/v1/media-library/stack-inspection"
+    },
+    {
+      "file": "web/src/api/media-library.ts",
+      "line": 306,
+      "raw": "/api/v1/media-library/config/reveal",
+      "normalized": "/api/v1/media-library/config/reveal"
+    },
+    {
+      "file": "web/src/api/media-library.ts",
+      "line": 310,
+      "raw": "/api/v1/media-library/scan",
+      "normalized": "/api/v1/media-library/scan"
+    },
+    {
+      "file": "web/src/api/media-library.ts",
+      "line": 318,
+      "raw": "/api/v1/media-library/compose/preview",
+      "normalized": "/api/v1/media-library/compose/preview"
+    },
+    {
+      "file": "web/src/api/media-library.ts",
+      "line": 322,
+      "raw": "/api/v1/media-library/plans",
+      "normalized": "/api/v1/media-library/plans"
+    },
+    {
+      "file": "web/src/api/media-library.ts",
+      "line": 330,
+      "raw": "/api/v1/media-library/plans/${encodeURIComponent(id)}/apply",
+      "normalized": "/api/v1/media-library/plans/{}/apply"
+    },
+    {
+      "file": "web/src/api/monitor.ts",
+      "line": 31,
+      "raw": "/api/v1/metrics?range=${encodeURIComponent(range)}",
+      "normalized": "/api/v1/metrics"
+    },
+    {
+      "file": "web/src/api/monitor.ts",
+      "line": 35,
+      "raw": "/api/v1/monitor/system",
+      "normalized": "/api/v1/monitor/system"
+    },
+    {
+      "file": "web/src/api/notifications.ts",
+      "line": 34,
+      "raw": "/api/v1/notifications?limit=${limit}",
+      "normalized": "/api/v1/notifications"
+    },
+    {
+      "file": "web/src/api/notifications.ts",
+      "line": 42,
+      "raw": "/api/v1/notifications/read",
+      "normalized": "/api/v1/notifications/read"
+    },
+    {
+      "file": "web/src/api/notifications.ts",
+      "line": 50,
+      "raw": "/api/v1/notifications/${encodeURIComponent(id)}",
+      "normalized": "/api/v1/notifications/{}"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 134,
+      "raw": "/api/v1/restic/status",
+      "normalized": "/api/v1/restic/status"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 145,
+      "raw": "/api/v1/restic/repos",
+      "normalized": "/api/v1/restic/repos"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 155,
+      "raw": "/api/v1/restic/repos/${encodeURIComponent(id)}",
+      "normalized": "/api/v1/restic/repos/{}"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 163,
+      "raw": "/api/v1/restic/repos/${encodeURIComponent(id)}/init",
+      "normalized": "/api/v1/restic/repos/{}/init"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 167,
+      "raw": "/api/v1/restic/repos/${encodeURIComponent(id)}/test",
+      "normalized": "/api/v1/restic/repos/{}/test"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 171,
+      "raw": "/api/v1/restic/repos/${encodeURIComponent(id)}/unlock",
+      "normalized": "/api/v1/restic/repos/{}/unlock"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 184,
+      "raw": "/api/v1/restic/jobs",
+      "normalized": "/api/v1/restic/jobs"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 197,
+      "raw": "/api/v1/restic/jobs/${encodeURIComponent(id)}",
+      "normalized": "/api/v1/restic/jobs/{}"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 205,
+      "raw": "/api/v1/restic/jobs/${encodeURIComponent(id)}/dry-run",
+      "normalized": "/api/v1/restic/jobs/{}/dry-run"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 209,
+      "raw": "/api/v1/restic/jobs/${encodeURIComponent(id)}/run",
+      "normalized": "/api/v1/restic/jobs/{}/run"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 213,
+      "raw": "/api/v1/restic/repos/${encodeURIComponent(repoId)}/snapshots",
+      "normalized": "/api/v1/restic/repos/{}/snapshots"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 218,
+      "raw": "/api/v1/restic/repos/${encodeURIComponent(repoId)}/snapshots/${encodeURIComponent(snapshotId)}/tree${query}",
+      "normalized": "/api/v1/restic/repos/{}/snapshots/{}/tree{}"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 222,
+      "raw": "/api/v1/restic/repos/${encodeURIComponent(repoId)}/snapshots/${encodeURIComponent(snapshotId)}",
+      "normalized": "/api/v1/restic/repos/{}/snapshots/{}"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 237,
+      "raw": "/api/v1/restic/restore",
+      "normalized": "/api/v1/restic/restore"
+    },
+    {
+      "file": "web/src/api/restic-backup.ts",
+      "line": 241,
+      "raw": "/api/v1/restic/backrest",
+      "normalized": "/api/v1/restic/backrest"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 151,
+      "raw": "/api/v1/sites/inventory/import",
+      "normalized": "/api/v1/sites/inventory/import"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 155,
+      "raw": "/api/v1/sites/config?file=${encodeURIComponent(file)}",
+      "normalized": "/api/v1/sites/config"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 161,
+      "raw": "/api/v1/sites/logs?${query.toString()}",
+      "normalized": "/api/v1/sites/logs"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 167,
+      "raw": "/api/v1/sites/changes?${query.toString()}",
+      "normalized": "/api/v1/sites/changes"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 171,
+      "raw": "/api/v1/sites/action",
+      "normalized": "/api/v1/sites/action"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 175,
+      "raw": "/api/v1/sites/batch",
+      "normalized": "/api/v1/sites/batch"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 179,
+      "raw": "/api/v1/sites/install",
+      "normalized": "/api/v1/sites/install"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 183,
+      "raw": "/api/v1/sites/backups",
+      "normalized": "/api/v1/sites/backups"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 196,
+      "raw": "/api/v1/sites/backups${query}",
+      "normalized": "/api/v1/sites/backups{}"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 316,
+      "raw": "/api/v1/sites/templates",
+      "normalized": "/api/v1/sites/templates"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 335,
+      "raw": "/api/v1/sites/runtimes",
+      "normalized": "/api/v1/sites/runtimes"
+    },
+    {
+      "file": "web/src/api/sites.ts",
+      "line": 339,
+      "raw": "/api/v1/sites/runtime",
+      "normalized": "/api/v1/sites/runtime"
+    },
+    {
+      "file": "web/src/api/ssh.ts",
+      "line": 41,
+      "raw": "/api/v1/ssh/hosts",
+      "normalized": "/api/v1/ssh/hosts"
+    },
+    {
+      "file": "web/src/api/ssh.ts",
+      "line": 49,
+      "raw": "/api/v1/ssh/hosts/${encodeURIComponent(id)}",
+      "normalized": "/api/v1/ssh/hosts/{}"
+    },
+    {
+      "file": "web/src/api/ssh.ts",
+      "line": 67,
+      "raw": "/api/v1/ssh/hosts/${encodeURIComponent(id)}/test",
+      "normalized": "/api/v1/ssh/hosts/{}/test"
+    },
+    {
+      "file": "web/src/api/tasks-backups.ts",
+      "line": 75,
+      "raw": "/api/v1/tasks",
+      "normalized": "/api/v1/tasks"
+    },
+    {
+      "file": "web/src/api/tasks-backups.ts",
+      "line": 79,
+      "raw": "/api/v1/plans",
+      "normalized": "/api/v1/plans"
+    },
+    {
+      "file": "web/src/api/tasks-backups.ts",
+      "line": 86,
+      "raw": "/api/v1/plans/${encodeURIComponent(planId)}/apply",
+      "normalized": "/api/v1/plans/{}/apply"
+    },
+    {
+      "file": "web/src/api/tasks-backups.ts",
+      "line": 121,
+      "raw": "/api/v1/tasks/${encodeURIComponent(id)}/run",
+      "normalized": "/api/v1/tasks/{}/run"
+    },
+    {
+      "file": "web/src/api/tasks-backups.ts",
+      "line": 125,
+      "raw": "/api/v1/backups",
+      "normalized": "/api/v1/backups"
+    },
+    {
+      "file": "web/src/pages/AiAssistantPanel.vue",
+      "line": 190,
+      "raw": "/api/v1/ai/tools",
+      "normalized": "/api/v1/ai/tools"
+    },
+    {
+      "file": "web/src/pages/AiAssistantPanel.vue",
+      "line": 191,
+      "raw": "/api/v1/ai/sessions",
+      "normalized": "/api/v1/ai/sessions"
+    },
+    {
+      "file": "web/src/pages/AiAssistantPanel.vue",
+      "line": 192,
+      "raw": "/api/v1/settings",
+      "normalized": "/api/v1/settings"
+    },
+    {
+      "file": "web/src/pages/AiAssistantPanel.vue",
+      "line": 193,
+      "raw": "/api/v1/plans",
+      "normalized": "/api/v1/plans"
+    },
+    {
+      "file": "web/src/pages/AiAssistantPanel.vue",
+      "line": 238,
+      "raw": "/app/fnbox/api/v1/ai/ask",
+      "normalized": "/api/v1/ai/ask"
+    },
+    {
+      "file": "web/src/pages/AiAssistantPanel.vue",
+      "line": 294,
+      "raw": "/api/v1/ai/plan-draft",
+      "normalized": "/api/v1/ai/plan-draft"
+    },
+    {
+      "file": "web/src/pages/AiAssistantPanel.vue",
+      "line": 342,
+      "raw": "/api/v1/plans/${encodeURIComponent(plan.id)}/apply",
+      "normalized": "/api/v1/plans/{}/apply"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 106,
+      "raw": "/api/v1/appstore/fnpack-sources",
+      "normalized": "/api/v1/appstore/fnpack-sources"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 116,
+      "raw": "/api/v1/appstore/data",
+      "normalized": "/api/v1/appstore/data"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 137,
+      "raw": "/api/v1/appstore/fnpack-install/preview",
+      "normalized": "/api/v1/appstore/fnpack-install/preview"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 160,
+      "raw": "/api/v1/appstore/github-install",
+      "normalized": "/api/v1/appstore/github-install"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 162,
+      "raw": "/api/v1/appstore/action",
+      "normalized": "/api/v1/appstore/action"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 174,
+      "raw": "/api/v1/appstore/sources",
+      "normalized": "/api/v1/appstore/sources"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 211,
+      "raw": "/api/v1/appstore/fnpack-sources/${encodeURIComponent(editingSourceId.value)}",
+      "normalized": "/api/v1/appstore/fnpack-sources/{}"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 223,
+      "raw": "/api/v1/appstore/fnpack-sources/${encodeURIComponent(source.id)}/sync",
+      "normalized": "/api/v1/appstore/fnpack-sources/{}/sync"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 253,
+      "raw": "/api/v1/appstore/fnpack-install/apply",
+      "normalized": "/api/v1/appstore/fnpack-install/apply"
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "line": 275,
+      "raw": "/app/fnbox/api/v1/appstore/upload",
+      "normalized": "/api/v1/appstore/upload"
+    },
+    {
+      "file": "web/src/pages/DashboardPage.vue",
+      "line": 212,
+      "raw": "/api/v1/pages/dashboard",
+      "normalized": "/api/v1/pages/dashboard"
+    },
+    {
+      "file": "web/src/pages/DynamicPage.vue",
+      "line": 123,
+      "raw": "/api/v1/pages/${encodeURIComponent(props.pageId)}",
+      "normalized": "/api/v1/pages/{}"
+    },
+    {
+      "file": "web/src/pages/DynamicPage.vue",
+      "line": 158,
+      "raw": "/api/v1/plans",
+      "normalized": "/api/v1/plans"
+    },
+    {
+      "file": "web/src/pages/DynamicPage.vue",
+      "line": 175,
+      "raw": "/api/v1/plans/${encodeURIComponent(plan.id)}/apply",
+      "normalized": "/api/v1/plans/{}/apply"
+    },
+    {
+      "file": "web/src/pages/DynamicPage.vue",
+      "line": 202,
+      "raw": "/api/v1/native/action",
+      "normalized": "/api/v1/native/action"
+    },
+    {
+      "file": "web/src/pages/DynamicPage.vue",
+      "line": 322,
+      "raw": "/app/fnbox/api/v1/ai/ask",
+      "normalized": "/api/v1/ai/ask"
+    },
+    {
+      "file": "web/src/pages/SettingsPage.vue",
+      "line": 63,
+      "raw": "/api/v1/settings",
+      "normalized": "/api/v1/settings"
+    },
+    {
+      "file": "web/src/pages/SettingsPage.vue",
+      "line": 115,
+      "raw": "/api/v1/settings/ai",
+      "normalized": "/api/v1/settings/ai"
+    },
+    {
+      "file": "web/src/stores/dashboardPrefs.ts",
+      "line": 46,
+      "raw": "/api/v1/settings/dashboard",
+      "normalized": "/api/v1/settings/dashboard"
+    },
+    {
+      "file": "web/src/stores/session.ts",
+      "line": 76,
+      "raw": "/api/v1/session",
+      "normalized": "/api/v1/session"
+    },
+    {
+      "file": "web/src/stores/session.ts",
+      "line": 82,
+      "raw": "/api/v1/nav",
+      "normalized": "/api/v1/nav"
+    },
+    {
+      "file": "web/src/stores/theme.ts",
+      "line": 96,
+      "raw": "/api/v1/settings/theme",
+      "normalized": "/api/v1/settings/theme"
+    }
+  ],
+  "notes": [
+    "静态匹配不能替代运行时路由矩阵；前缀、正则和模板参数已做归一化，但方法/权限/审计仍需 P1-04/P1-05。",
+    "前端模板字符串中的 query 已剥离，${...} 归一化为 {}。",
+    "OpenAPI 文档版本元数据仍为 1.5.0，后续应在契约测试中固定版本和路径覆盖。"
+  ]
+}

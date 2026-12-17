@@ -1,0 +1,3819 @@
+{
+  "generatedAt": "2026-12-17T17:54:56.304Z",
+  "evidenceStatus": "HISTORICAL_1_6_4_LOCAL_PLAYWRIGHT",
+  "currentBranchRerun": false,
+  "source": {
+    "results": "qa/full-inspection/output-1.6.4/results.json",
+    "elementsDir": "qa/full-inspection/output-1.6.4/elements-*.json",
+    "staticVue": "web/src/**/*.vue"
+  },
+  "counts": {
+    "runtimeRoutes": 50,
+    "runtimeElementFiles": 50,
+    "runtimeElements": 435,
+    "interactions": 199,
+    "copies": 5,
+    "secrets": 0,
+    "permissions": 1,
+    "mobileChecks": 51,
+    "blockedMutations": 19,
+    "passwordInputs": 3,
+    "consoleErrors": 217,
+    "pageErrors": 0,
+    "apiRequests": 428,
+    "vueFiles": 51,
+    "staticButtons": 630,
+    "staticClickHandlers": 649,
+    "staticSecretInputs": 11,
+    "staticCopyReferences": 27
+  },
+  "routeInventory": [
+    {
+      "index": 0,
+      "file": "elements-00--dashboard.json",
+      "path": "/dashboard",
+      "title": "fnbox",
+      "group": "总览",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/dashboard",
+      "elements": 4,
+      "visibleElements": 4,
+      "tags": {
+        "button": 4
+      },
+      "buttons": 4,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-00--dashboard.png"
+    },
+    {
+      "index": 1,
+      "file": "elements-01--alerts.json",
+      "path": "/alerts",
+      "title": "fnbox",
+      "group": "总览",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/alerts",
+      "elements": 3,
+      "visibleElements": 3,
+      "tags": {
+        "button": 3
+      },
+      "buttons": 3,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-01--alerts.png"
+    },
+    {
+      "index": 2,
+      "file": "elements-02--guide.json",
+      "path": "/guide",
+      "title": "fnbox",
+      "group": "总览",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/guide",
+      "elements": 18,
+      "visibleElements": 18,
+      "tags": {
+        "button": 18
+      },
+      "buttons": 18,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_FAILED",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-02--guide.png"
+    },
+    {
+      "index": 3,
+      "file": "elements-03--docker.json",
+      "path": "/docker",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/docker",
+      "elements": 8,
+      "visibleElements": 8,
+      "tags": {
+        "button": 8
+      },
+      "buttons": 8,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-03--docker.png"
+    },
+    {
+      "index": 4,
+      "file": "elements-04--databases.json",
+      "path": "/databases",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/databases",
+      "elements": 2,
+      "visibleElements": 2,
+      "tags": {
+        "button": 2
+      },
+      "buttons": 2,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/databases",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/databases",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-04--databases.png"
+    },
+    {
+      "index": 5,
+      "file": "elements-05--sites.json",
+      "path": "/sites",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/sites",
+      "elements": 12,
+      "visibleElements": 12,
+      "tags": {
+        "button": 12
+      },
+      "buttons": 12,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 4,
+      "modal": "新建网站",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-05--sites.png"
+    },
+    {
+      "index": 6,
+      "file": "elements-06--certs.json",
+      "path": "/certs",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/certs",
+      "elements": 7,
+      "visibleElements": 7,
+      "tags": {
+        "button": 7
+      },
+      "buttons": 7,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": "接管现有证书？",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-06--certs.png"
+    },
+    {
+      "index": 7,
+      "file": "elements-07--files.json",
+      "path": "/files",
+      "title": "fnbox",
+      "group": "媒体与文件",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/files",
+      "elements": 12,
+      "visibleElements": 11,
+      "tags": {
+        "button": 11,
+        "input": 1
+      },
+      "buttons": 11,
+      "links": 0,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 1,
+      "modal": "新建文件夹",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/files?scope=granted",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"文件授权不可用\",\"hint\":\"缺少 TRIM_API_TOKEN 或 apiscope socket\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-07--files.png"
+    },
+    {
+      "index": 8,
+      "file": "elements-08--medialib.json",
+      "path": "/medialib",
+      "title": "fnbox",
+      "group": "媒体与文件",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/medialib",
+      "elements": 8,
+      "visibleElements": 8,
+      "tags": {
+        "button": 8
+      },
+      "buttons": 8,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-08--medialib.png"
+    },
+    {
+      "index": 9,
+      "file": "elements-09--tasks.json",
+      "path": "/tasks",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/tasks",
+      "elements": 3,
+      "visibleElements": 3,
+      "tags": {
+        "button": 3
+      },
+      "buttons": 3,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": "新建计划任务",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-09--tasks.png"
+    },
+    {
+      "index": 10,
+      "file": "elements-10--backups.json",
+      "path": "/backups",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/backups",
+      "elements": 5,
+      "visibleElements": 5,
+      "tags": {
+        "button": 5
+      },
+      "buttons": 5,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": "创建配置备份",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-10--backups.png"
+    },
+    {
+      "index": 11,
+      "file": "elements-11--monitor.json",
+      "path": "/monitor",
+      "title": "fnbox",
+      "group": "基础设施",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/monitor",
+      "elements": 3,
+      "visibleElements": 3,
+      "tags": {
+        "button": 3
+      },
+      "buttons": 3,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-11--monitor.png"
+    },
+    {
+      "index": 12,
+      "file": "elements-12--logs.json",
+      "path": "/logs",
+      "title": "fnbox",
+      "group": "基础设施",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/logs",
+      "elements": 9,
+      "visibleElements": 9,
+      "tags": {
+        "button": 6,
+        "input": 3
+      },
+      "buttons": 6,
+      "links": 0,
+      "inputs": 3,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-12--logs.png"
+    },
+    {
+      "index": 13,
+      "file": "elements-13--audit.json",
+      "path": "/audit",
+      "title": "fnbox",
+      "group": "安全",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/audit",
+      "elements": 8,
+      "visibleElements": 8,
+      "tags": {
+        "button": 5,
+        "input": 3
+      },
+      "buttons": 5,
+      "links": 0,
+      "inputs": 3,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-13--audit.png"
+    },
+    {
+      "index": 14,
+      "file": "elements-14--network.json",
+      "path": "/network",
+      "title": "fnbox",
+      "group": "基础设施",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/network",
+      "elements": 3,
+      "visibleElements": 3,
+      "tags": {
+        "input": 3
+      },
+      "buttons": 0,
+      "links": 0,
+      "inputs": 3,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-14--network.png"
+    },
+    {
+      "index": 15,
+      "file": "elements-15--storage.json",
+      "path": "/storage",
+      "title": "fnbox",
+      "group": "基础设施",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/storage",
+      "elements": 2,
+      "visibleElements": 2,
+      "tags": {
+        "input": 2
+      },
+      "buttons": 0,
+      "links": 0,
+      "inputs": 2,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-15--storage.png"
+    },
+    {
+      "index": 16,
+      "file": "elements-16--hardware.json",
+      "path": "/hardware",
+      "title": "fnbox",
+      "group": "系统与设置",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/hardware",
+      "elements": 0,
+      "visibleElements": 0,
+      "tags": {},
+      "buttons": 0,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-16--hardware.png"
+    },
+    {
+      "index": 17,
+      "file": "elements-17--guard.json",
+      "path": "/guard",
+      "title": "fnbox",
+      "group": "安全",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/guard",
+      "elements": 1,
+      "visibleElements": 1,
+      "tags": {
+        "button": 1
+      },
+      "buttons": 1,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": "加入防护名单",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-17--guard.png"
+    },
+    {
+      "index": 18,
+      "file": "elements-18--firewall.json",
+      "path": "/firewall",
+      "title": "fnbox",
+      "group": "安全",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/firewall",
+      "elements": 23,
+      "visibleElements": 5,
+      "tags": {
+        "button": 13,
+        "textarea": 2,
+        "select": 3,
+        "input": 5
+      },
+      "buttons": 13,
+      "links": 0,
+      "inputs": 5,
+      "selects": 3,
+      "textareas": 2,
+      "passwordEyes": 0,
+      "disabled": 2,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/firewall/fnos",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"飞牛安全接口调用失败：appcgi.security.firewall.getting\",\"hint\":\"官方 CLI：尚未完成 T5 授权；T5 网关：尚未授权 T5\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/firewall/ipblocker",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"飞牛安全接口调用失败：appcgi.ipblocker.queryDenyList\",\"hint\":\"官方 CLI：尚未完成 T5 授权；T5 网关：尚未授权 T5\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/firewall/fnos",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"飞牛安全接口调用失败：appcgi.security.firewall.getting\",\"hint\":\"官方 CLI：尚未完成 T5 授权；T5 网关：尚未授权 T5\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/firewall/ipblocker",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"飞牛安全接口调用失败：appcgi.ipblocker.queryDenyList\",\"hint\":\"官方 CLI：尚未完成 T5 授权；T5 网关：尚未授权 T5\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-18--firewall.png"
+    },
+    {
+      "index": 19,
+      "file": "elements-19--map.json",
+      "path": "/map",
+      "title": "fnbox",
+      "group": "基础设施",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/map",
+      "elements": 21,
+      "visibleElements": 21,
+      "tags": {
+        "button": 17,
+        "input": 2,
+        "select": 2
+      },
+      "buttons": 17,
+      "links": 0,
+      "inputs": 2,
+      "selects": 2,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-19--map.png"
+    },
+    {
+      "index": 20,
+      "file": "elements-20--security.json",
+      "path": "/security",
+      "title": "fnbox",
+      "group": "",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/security",
+      "elements": 18,
+      "visibleElements": 18,
+      "tags": {
+        "button": 18
+      },
+      "buttons": 18,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_FAILED",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-20--security.png"
+    },
+    {
+      "index": 21,
+      "file": "elements-21--apps.json",
+      "path": "/apps",
+      "title": "fnbox",
+      "group": "",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/apps",
+      "elements": 8,
+      "visibleElements": 8,
+      "tags": {
+        "button": 8
+      },
+      "buttons": 8,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-21--apps.png"
+    },
+    {
+      "index": 22,
+      "file": "elements-22--appstore.json",
+      "path": "/appstore",
+      "title": "fnbox",
+      "group": "应用",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/appstore",
+      "elements": 4,
+      "visibleElements": 4,
+      "tags": {
+        "button": 4
+      },
+      "buttons": 4,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": "手动安装 FPK",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/appstore/data",
+          "status": 401,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_UNAUTHORIZED\",\"message\":\"尚未完成 T5 授权\",\"hint\":\"在设置页完成 3 级授权后使用应用商店\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/appstore/data",
+          "status": 401,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_UNAUTHORIZED\",\"message\":\"尚未完成 T5 授权\",\"hint\":\"在设置页完成 3 级授权后使用应用商店\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-22--appstore.png"
+    },
+    {
+      "index": 23,
+      "file": "elements-23--automate.json",
+      "path": "/automate",
+      "title": "fnbox",
+      "group": "AI",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/automate",
+      "elements": 3,
+      "visibleElements": 3,
+      "tags": {
+        "button": 3
+      },
+      "buttons": 3,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": "新建计划任务",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-23--automate.png"
+    },
+    {
+      "index": 24,
+      "file": "elements-24--terminal.json",
+      "path": "/terminal",
+      "title": "fnbox",
+      "group": "系统与设置",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/terminal",
+      "elements": 13,
+      "visibleElements": 13,
+      "tags": {
+        "button": 9,
+        "input": 3,
+        "select": 1
+      },
+      "buttons": 9,
+      "links": 0,
+      "inputs": 3,
+      "selects": 1,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 3,
+      "modal": "快捷命令",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-24--terminal.png"
+    },
+    {
+      "index": 25,
+      "file": "elements-25--settings.json",
+      "path": "/settings",
+      "title": "fnbox",
+      "group": "系统与设置",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/settings",
+      "elements": 35,
+      "visibleElements": 35,
+      "tags": {
+        "button": 11,
+        "input": 16,
+        "select": 6,
+        "a": 1,
+        "textarea": 1
+      },
+      "buttons": 11,
+      "links": 1,
+      "inputs": 16,
+      "selects": 6,
+      "textareas": 1,
+      "passwordEyes": 2,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_FAILED",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-25--settings.png"
+    },
+    {
+      "index": 26,
+      "file": "elements-26--credentials.json",
+      "path": "/credentials",
+      "title": "fnbox",
+      "group": "系统与设置",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/credentials",
+      "elements": 8,
+      "visibleElements": 8,
+      "tags": {
+        "button": 4,
+        "select": 1,
+        "input": 3
+      },
+      "buttons": 4,
+      "links": 0,
+      "inputs": 3,
+      "selects": 1,
+      "textareas": 0,
+      "passwordEyes": 1,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-26--credentials.png"
+    },
+    {
+      "index": 27,
+      "file": "elements-27--assistant.json",
+      "path": "/assistant",
+      "title": "fnbox",
+      "group": "AI",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/assistant",
+      "elements": 13,
+      "visibleElements": 13,
+      "tags": {
+        "button": 10,
+        "textarea": 1,
+        "input": 2
+      },
+      "buttons": 10,
+      "links": 0,
+      "inputs": 2,
+      "selects": 0,
+      "textareas": 1,
+      "passwordEyes": 0,
+      "disabled": 2,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-27--assistant.png"
+    },
+    {
+      "index": 28,
+      "file": "elements-28--insight.json",
+      "path": "/insight",
+      "title": "fnbox",
+      "group": "AI",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/insight",
+      "elements": 0,
+      "visibleElements": 0,
+      "tags": {},
+      "buttons": 0,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-28--insight.png"
+    },
+    {
+      "index": 29,
+      "file": "elements-29--reports.json",
+      "path": "/reports",
+      "title": "fnbox",
+      "group": "AI",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/reports",
+      "elements": 2,
+      "visibleElements": 2,
+      "tags": {
+        "input": 1,
+        "button": 1
+      },
+      "buttons": 1,
+      "links": 0,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-29--reports.png"
+    },
+    {
+      "index": 30,
+      "file": "elements-30--governance.json",
+      "path": "/governance",
+      "title": "fnbox",
+      "group": "AI",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/governance",
+      "elements": 2,
+      "visibleElements": 2,
+      "tags": {
+        "input": 2
+      },
+      "buttons": 0,
+      "links": 0,
+      "inputs": 2,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-30--governance.png"
+    },
+    {
+      "index": 31,
+      "file": "elements-31--openapi.json",
+      "path": "/openapi",
+      "title": "fnbox",
+      "group": "应用",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/openapi",
+      "elements": 2,
+      "visibleElements": 2,
+      "tags": {
+        "input": 2
+      },
+      "buttons": 0,
+      "links": 0,
+      "inputs": 2,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-31--openapi.png"
+    },
+    {
+      "index": 32,
+      "file": "elements-32--native.json",
+      "path": "/native",
+      "title": "fnbox",
+      "group": "应用",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/native",
+      "elements": 1,
+      "visibleElements": 1,
+      "tags": {
+        "button": 1
+      },
+      "buttons": 1,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-32--native.png"
+    },
+    {
+      "index": 33,
+      "file": "elements-33--media.json",
+      "path": "/media",
+      "title": "fnbox",
+      "group": "媒体与文件",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/media",
+      "elements": 2,
+      "visibleElements": 2,
+      "tags": {
+        "button": 2
+      },
+      "buttons": 2,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-33--media.png"
+    },
+    {
+      "index": 34,
+      "file": "elements-34--shares.json",
+      "path": "/shares",
+      "title": "fnbox",
+      "group": "基础设施",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/shares",
+      "elements": 1,
+      "visibleElements": 1,
+      "tags": {
+        "input": 1
+      },
+      "buttons": 0,
+      "links": 0,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-34--shares.png"
+    },
+    {
+      "index": 35,
+      "file": "elements-35--users.json",
+      "path": "/users",
+      "title": "fnbox",
+      "group": "安全",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/users",
+      "elements": 2,
+      "visibleElements": 2,
+      "tags": {
+        "button": 2
+      },
+      "buttons": 2,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_FAILED",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-35--users.png"
+    },
+    {
+      "index": 36,
+      "file": "elements-36--access.json",
+      "path": "/access",
+      "title": "fnbox",
+      "group": "安全",
+      "status": "ok",
+      "source": "router",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/access",
+      "elements": 0,
+      "visibleElements": 0,
+      "tags": {},
+      "buttons": 0,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "apiErrors": [],
+      "screenshot": "screenshots/route-36--access.png"
+    },
+    {
+      "index": 37,
+      "file": "elements-37--sites-tab-sites.json",
+      "path": "/sites?tab=sites",
+      "title": "fnbox",
+      "group": "服务管理",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/sites?tab=sites",
+      "elements": 12,
+      "visibleElements": 12,
+      "tags": {
+        "button": 12
+      },
+      "buttons": 12,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 4,
+      "modal": "新建网站",
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-37--sites-tab-sites.png"
+    },
+    {
+      "index": 38,
+      "file": "elements-38--sites-tab-certs.json",
+      "path": "/sites?tab=certs",
+      "title": "fnbox",
+      "group": "服务管理",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/sites?tab=certs",
+      "elements": 13,
+      "visibleElements": 13,
+      "tags": {
+        "button": 13
+      },
+      "buttons": 13,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-38--sites-tab-certs.png"
+    },
+    {
+      "index": 39,
+      "file": "elements-39--sites-tab-dns.json",
+      "path": "/sites?tab=dns",
+      "title": "fnbox",
+      "group": "服务管理",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/sites?tab=dns",
+      "elements": 8,
+      "visibleElements": 8,
+      "tags": {
+        "button": 8
+      },
+      "buttons": 8,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-39--sites-tab-dns.png"
+    },
+    {
+      "index": 40,
+      "file": "elements-40--sites-tab-templates.json",
+      "path": "/sites?tab=templates",
+      "title": "fnbox",
+      "group": "服务管理",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/sites?tab=templates",
+      "elements": 9,
+      "visibleElements": 9,
+      "tags": {
+        "button": 9
+      },
+      "buttons": 9,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-40--sites-tab-templates.png"
+    },
+    {
+      "index": 41,
+      "file": "elements-41--sites-tab-runtimes.json",
+      "path": "/sites?tab=runtimes",
+      "title": "fnbox",
+      "group": "服务管理",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/sites?tab=runtimes",
+      "elements": 9,
+      "visibleElements": 9,
+      "tags": {
+        "button": 9
+      },
+      "buttons": 9,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-41--sites-tab-runtimes.png"
+    },
+    {
+      "index": 42,
+      "file": "elements-42--sites-tab-logs.json",
+      "path": "/sites?tab=logs",
+      "title": "fnbox",
+      "group": "服务管理",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/sites?tab=logs",
+      "elements": 15,
+      "visibleElements": 15,
+      "tags": {
+        "button": 11,
+        "select": 3,
+        "input": 1
+      },
+      "buttons": 11,
+      "links": 0,
+      "inputs": 1,
+      "selects": 3,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 3,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/sites/certs",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/data?refresh=1",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/sites/runtimes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可达：connect ENOENT /var/run/docker.sock\",\"hint\":\"当前应用用户可能无 docker.sock 权限\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-42--sites-tab-logs.png"
+    },
+    {
+      "index": 43,
+      "file": "elements-43--docker-tab-overview.json",
+      "path": "/docker?tab=overview",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/docker?tab=overview",
+      "elements": 8,
+      "visibleElements": 8,
+      "tags": {
+        "button": 8
+      },
+      "buttons": 8,
+      "links": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-43--docker-tab-overview.png"
+    },
+    {
+      "index": 44,
+      "file": "elements-44--docker-tab-containers.json",
+      "path": "/docker?tab=containers",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/docker?tab=containers",
+      "elements": 15,
+      "visibleElements": 15,
+      "tags": {
+        "button": 12,
+        "input": 1,
+        "select": 2
+      },
+      "buttons": 12,
+      "links": 0,
+      "inputs": 1,
+      "selects": 2,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-44--docker-tab-containers.png"
+    },
+    {
+      "index": 45,
+      "file": "elements-45--docker-tab-compose.json",
+      "path": "/docker?tab=compose",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/docker?tab=compose",
+      "elements": 11,
+      "visibleElements": 11,
+      "tags": {
+        "button": 10,
+        "input": 1
+      },
+      "buttons": 10,
+      "links": 0,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-45--docker-tab-compose.png"
+    },
+    {
+      "index": 46,
+      "file": "elements-46--docker-tab-images.json",
+      "path": "/docker?tab=images",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/docker?tab=images",
+      "elements": 13,
+      "visibleElements": 13,
+      "tags": {
+        "button": 12,
+        "input": 1
+      },
+      "buttons": 12,
+      "links": 0,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-46--docker-tab-images.png"
+    },
+    {
+      "index": 47,
+      "file": "elements-47--docker-tab-registry.json",
+      "path": "/docker?tab=registry",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/docker?tab=registry",
+      "elements": 34,
+      "visibleElements": 22,
+      "tags": {
+        "button": 33,
+        "input": 1
+      },
+      "buttons": 33,
+      "links": 0,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-47--docker-tab-registry.png"
+    },
+    {
+      "index": 48,
+      "file": "elements-48--docker-tab-networks.json",
+      "path": "/docker?tab=networks",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/docker?tab=networks",
+      "elements": 11,
+      "visibleElements": 11,
+      "tags": {
+        "button": 10,
+        "input": 1
+      },
+      "buttons": 10,
+      "links": 0,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-48--docker-tab-networks.png"
+    },
+    {
+      "index": 49,
+      "file": "elements-49--docker-tab-volumes.json",
+      "path": "/docker?tab=volumes",
+      "title": "fnbox",
+      "group": "运行",
+      "status": "ok",
+      "source": "deep-link",
+      "url": "http://127.0.0.1:8621/app/fnbox/#/docker?tab=volumes",
+      "elements": 11,
+      "visibleElements": 11,
+      "tags": {
+        "button": 10,
+        "input": 1
+      },
+      "buttons": 10,
+      "links": 0,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "passwordEyes": 0,
+      "disabled": 0,
+      "modal": null,
+      "whiteScreen": false,
+      "overflowX": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "apiErrors": [
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/images",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/volumes",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/networks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/containers",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/stacks",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        },
+        {
+          "method": "GET",
+          "url": "api/v1/docker/overview",
+          "status": 503,
+          "body": "{\"ok\":false,\"error\":{\"code\":\"FNBOX_CAPABILITY\",\"message\":\"Docker 不可用\",\"hint\":\"docker.sock 不存在或不可访问\",\"retriable\":false}}"
+        }
+      ],
+      "screenshot": "screenshots/route-49--docker-tab-volumes.png"
+    }
+  ],
+  "staticSourceInventory": [
+    {
+      "file": "web/src/pages/SitesPage.vue",
+      "buttons": 65,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 65,
+      "inputs": 24,
+      "selects": 7,
+      "textareas": 6,
+      "secretInputs": 1,
+      "copyReferences": 0,
+      "modals": 10,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/DockerPage.vue",
+      "buttons": 41,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 41,
+      "inputs": 6,
+      "selects": 3,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 5,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/FilesPage.vue",
+      "buttons": 37,
+      "links": 2,
+      "roleButtons": 0,
+      "clickHandlers": 41,
+      "inputs": 5,
+      "selects": 0,
+      "textareas": 1,
+      "secretInputs": 0,
+      "copyReferences": 10,
+      "modals": 5,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/CertsPage.vue",
+      "buttons": 35,
+      "links": 2,
+      "roleButtons": 0,
+      "clickHandlers": 35,
+      "inputs": 19,
+      "selects": 7,
+      "textareas": 3,
+      "secretInputs": 1,
+      "copyReferences": 0,
+      "modals": 9,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/AppStorePage.vue",
+      "buttons": 31,
+      "links": 2,
+      "roleButtons": 0,
+      "clickHandlers": 33,
+      "inputs": 13,
+      "selects": 2,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 4,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/sites/SiteExtrasTab.vue",
+      "buttons": 30,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 30,
+      "inputs": 10,
+      "selects": 3,
+      "textareas": 3,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 5,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/sites/SiteSettingsPanel.vue",
+      "buttons": 30,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 30,
+      "inputs": 39,
+      "selects": 6,
+      "textareas": 3,
+      "secretInputs": 1,
+      "copyReferences": 4,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/backups/ResticBackupPanel.vue",
+      "buttons": 28,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 28,
+      "inputs": 13,
+      "selects": 5,
+      "textareas": 2,
+      "secretInputs": 1,
+      "copyReferences": 0,
+      "modals": 7,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/components/layout/AppShell.vue",
+      "buttons": 24,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 27,
+      "inputs": 0,
+      "selects": 1,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/MediaLibraryPage.vue",
+      "buttons": 23,
+      "links": 1,
+      "roleButtons": 0,
+      "clickHandlers": 23,
+      "inputs": 19,
+      "selects": 2,
+      "textareas": 3,
+      "secretInputs": 0,
+      "copyReferences": 6,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/TasksPage.vue",
+      "buttons": 23,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 23,
+      "inputs": 4,
+      "selects": 1,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 3,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/AlertsPage.vue",
+      "buttons": 21,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 21,
+      "inputs": 2,
+      "selects": 4,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/ComposeTab.vue",
+      "buttons": 21,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 21,
+      "inputs": 5,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 4,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/TerminalPage.vue",
+      "buttons": 19,
+      "links": 0,
+      "roleButtons": 1,
+      "clickHandlers": 20,
+      "inputs": 9,
+      "selects": 3,
+      "textareas": 2,
+      "secretInputs": 3,
+      "copyReferences": 0,
+      "modals": 2,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/ImagesTab.vue",
+      "buttons": 18,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 18,
+      "inputs": 4,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 4,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/FirewallPage.vue",
+      "buttons": 14,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 14,
+      "inputs": 2,
+      "selects": 3,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/NetworksTab.vue",
+      "buttons": 14,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 14,
+      "inputs": 2,
+      "selects": 2,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 3,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/DatabasesPage.vue",
+      "buttons": 13,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 13,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 1,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/GuidePage.vue",
+      "buttons": 12,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 14,
+      "inputs": 1,
+      "selects": 2,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 2,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/AiAssistantPanel.vue",
+      "buttons": 13,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 12,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 1,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/DynamicPage.vue",
+      "buttons": 9,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 11,
+      "inputs": 3,
+      "selects": 1,
+      "textareas": 2,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/OverviewTab.vue",
+      "buttons": 10,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 10,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/firewall/AccessCityAggregation.vue",
+      "buttons": 10,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 10,
+      "inputs": 0,
+      "selects": 1,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/VolumesTab.vue",
+      "buttons": 8,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 8,
+      "inputs": 3,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 2,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/components/OfflineAccessMap.vue",
+      "buttons": 6,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 8,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/CredentialsPage.vue",
+      "buttons": 7,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 7,
+      "inputs": 2,
+      "selects": 1,
+      "textareas": 0,
+      "secretInputs": 1,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/LogsPage.vue",
+      "buttons": 6,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 8,
+      "inputs": 3,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/GuardPage.vue",
+      "buttons": 6,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 6,
+      "inputs": 3,
+      "selects": 1,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/SettingsPage.vue",
+      "buttons": 6,
+      "links": 1,
+      "roleButtons": 0,
+      "clickHandlers": 6,
+      "inputs": 14,
+      "selects": 6,
+      "textareas": 1,
+      "secretInputs": 2,
+      "copyReferences": 4,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/firewall/FnosFirewallTab.vue",
+      "buttons": 6,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 6,
+      "inputs": 8,
+      "selects": 5,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/firewall/IpBlockerTab.vue",
+      "buttons": 6,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 6,
+      "inputs": 9,
+      "selects": 2,
+      "textareas": 2,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/firewall/IpdbManager.vue",
+      "buttons": 6,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 6,
+      "inputs": 5,
+      "selects": 1,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/sites/SiteDnsTab.vue",
+      "buttons": 6,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 6,
+      "inputs": 4,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 1,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/sites/SiteLogsTab.vue",
+      "buttons": 6,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 6,
+      "inputs": 1,
+      "selects": 4,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 3,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/ComposeEditorModal.vue",
+      "buttons": 4,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 4,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 1,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/RegistryTab.vue",
+      "buttons": 3,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 3,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/DashboardPage.vue",
+      "buttons": 2,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 2,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/MonitorPage.vue",
+      "buttons": 2,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 2,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/ContainerCommandModal.vue",
+      "buttons": 2,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 2,
+      "inputs": 0,
+      "selects": 1,
+      "textareas": 1,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/ContainerExecModal.vue",
+      "buttons": 2,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 2,
+      "inputs": 0,
+      "selects": 1,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 1,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/firewall/AccessMapTab.vue",
+      "buttons": 2,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 2,
+      "inputs": 2,
+      "selects": 2,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/components/Modal.vue",
+      "buttons": 1,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 2,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/components/layout/CommandPalette.vue",
+      "buttons": 1,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 2,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/components/SecretInput.vue",
+      "buttons": 1,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 1,
+      "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/App.vue",
+      "buttons": 0,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/components/LineChart.vue",
+      "buttons": 0,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/components/WeatherIcon.vue",
+      "buttons": 0,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/SettingsTab.vue",
+      "buttons": 0,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/docker/StatsChart.vue",
+      "buttons": 0,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/firewall/DockerPortsTab.vue",
+      "buttons": 0,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/firewall/PortForwardTab.vue",
+      "buttons": 0,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 0,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    }
+  ],
+  "specialGroups": {
+    "copies": [
+      {
+        "at": "2026-12-14T14:26:10.820Z",
+        "route": "/settings",
+        "element": "主题 JSON 复制",
+        "copied": "{\n  \"version\": 1,\n  \"preset\": \"aurora-white\",\n  \"mode\": \"light\",\n  \"density\": \"comfortable\",\n  \"motion\": \"subtle\",\n  \"radius\": 14,\n  \"accent\": \"#2f6fed\",\n  \"accent2\": \"#8b5cf6\",\n  \"sidebar\": \"expanded\",\n  \"background\": \"solid\",\n  \"glass\": false\n}",
+        "clipboard": "{\n  \"version\": 1,\n  \"preset\": \"aurora-white\",\n  \"mode\": \"light\",\n  \"density\": \"comfortable\",\n  \"motion\": \"subtle\",\n  \"radius\": 14,\n  \"accent\": \"#2f6fed\",\n  \"accent2\": \"#8b5cf6\",\n  \"sidebar\": \"expanded\",\n  \"background\": \"solid\",\n  \"glass\": false\n}",
+        "toast": "已复制主题 JSON\n×",
+        "match": true
+      },
+      {
+        "at": "2026-12-14T14:26:12.417Z",
+        "route": "/medialib",
+        "element": "容器配置片段复制",
+        "copied": "services:\n  moviepilot:\n    image: jxxghp/moviepilot-v3:latest\n    container_name: moviepilot-v3\n    hostname: moviepilot-v3\n    restart: always\n    stop_grace_period: 120s\n    network_mode: host\n    volumes:\n      - /vol<存储卷>/1000/media:/media\n      - /vol<存储卷>/1000/docker/<website-engine>/apps/moviepilot-v3/config:/config\n      - /vol<存储卷>/1000/docker/<website-engine>/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser\n    environment:\n      - NGINX_PORT=3000\n      - PORT=3001\n      - TZ=Asia/Sh",
+        "clipboard": "services:\n  moviepilot:\n    image: jxxghp/moviepilot-v3:latest\n    container_name: moviepilot-v3\n    hostname: moviepilot-v3\n    restart: always\n    stop_grace_period: 120s\n    network_mode: host\n    volumes:\n      - /vol<存储卷>/1000/media:/media\n      - /vol<存储卷>/1000/docker/<website-engine>/apps/moviepilot-v3/config:/config\n      - /vol<存储卷>/1000/docker/<website-engine>/apps/moviepilot-v3/core:/moviepilot/.cloakbrowser\n    environment:\n      - NGINX_PORT=3000\n      - PORT=3001\n      - TZ=Asia/Sh",
+        "toast": "已复制主题 JSON\n× | 配置片段已复制\n×",
+        "match": true
+      },
+      {
+        "at": "2026-12-14T14:26:12.982Z",
+        "route": "/files",
+        "element": "文件复制计划入口",
+        "skipped": "本地无可用文件行，环境不具备"
+      },
+      {
+        "at": "2026-12-14T14:26:12.982Z",
+        "route": "/sites?tab=logs",
+        "element": "站点日志复制",
+        "skipped": "本地 QA 实例无站点与容器日志，环境不具备；NAS 真机需补测"
+      },
+      {
+        "route": "/settings",
+        "element": "复制 null null",
+        "copied": "{\n  \"version\": 1,\n  \"preset\": \"aurora-white\",\n  \"mode\": \"light\",\n  \"density\": \"comfortable\",\n  \"motion\": \"subtle\",\n  \"radius\": 14,\n  \"accent\": \"#2f6fed\",\n  \"accent2\": \"#8b5cf6\",\n  \"sidebar\": \"expanded\",\n  \"background\": \"solid\",\n  \"glass\": false\n}",
+        "clipboard": "{\n  \"version\": 1,\n  \"preset\": \"aurora-white\",\n  \"mode\": \"light\",\n  \"density\": \"comfortable\",\n  \"motion\": \"subtle\",\n  \"radius\": 14,\n  \"accent\": \"#2f6fed\",\n  \"accent2\": \"#8b5cf6\",\n  \"sidebar\": \"expanded\",\n  \"background\": \"solid\",\n  \"glass\": false\n}",
+        "toast": "已复制主题 JSON\n×",
+        "at": "2026-12-14T14:26:30.406Z"
+      }
+    ],
+    "secrets": [],
+    "permissions": [
+      {
+        "principal": "non-admin",
+        "credentialsListStatus": 403,
+        "revealStatus": 403,
+        "pageText": "凭据中心\n\n统一加密存储、掩码展示与限时查看\n\nAI 主备 Key、SSH、媒体、Webhook 与渠道凭据均使用 AES-256-GCM 密文保存；列表不返回明文，单条查看需管理员权限、CSRF 并写入审计。\n\n仅管理员可访问凭据中心\n\n当前会话没有管理员权限，无法查看、创建、编辑或解密凭据。后端接口也会拒绝非管理员请求。\n\n安全边界\n凭据密文只写入 fnbox 应用数据目录，不进入前端普通列表响应。\n查看动作要求管理员会话与 CSRF，并记录 actor、凭据 ID、类型和查看次数。\nAI 模型调用在服务端解密；浏览器不持有长期明文，也不能直接调用任意 Shell 或 Docker API。\n外部渠道后续只能通过统一审批模型访问凭据，不允许 AI 自行读取或执行高危写操作。"
+      }
+    ],
+    "mobile": [
+      {
+        "route": "/dashboard",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 4,
+        "visibleButtons": 4
+      },
+      {
+        "route": "/alerts",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 3,
+        "visibleButtons": 3
+      },
+      {
+        "route": "/guide",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 18,
+        "visibleButtons": 18
+      },
+      {
+        "route": "/docker",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 8,
+        "visibleButtons": 8
+      },
+      {
+        "route": "/databases",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 2,
+        "visibleButtons": 2
+      },
+      {
+        "route": "/sites",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 12,
+        "visibleButtons": 12
+      },
+      {
+        "route": "/certs",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 7,
+        "visibleButtons": 7
+      },
+      {
+        "route": "/files",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 11,
+        "visibleButtons": 11
+      },
+      {
+        "route": "/medialib",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 8,
+        "visibleButtons": 8
+      },
+      {
+        "route": "/tasks",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 3,
+        "visibleButtons": 3
+      },
+      {
+        "route": "/backups",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 5,
+        "visibleButtons": 5
+      },
+      {
+        "route": "/monitor",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 3,
+        "visibleButtons": 3
+      },
+      {
+        "route": "/logs",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 6,
+        "visibleButtons": 6
+      },
+      {
+        "route": "/audit",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 6,
+        "visibleButtons": 6
+      },
+      {
+        "route": "/network",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 0,
+        "visibleButtons": 0
+      },
+      {
+        "route": "/storage",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 0,
+        "visibleButtons": 0
+      },
+      {
+        "route": "/hardware",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 0,
+        "visibleButtons": 0
+      },
+      {
+        "route": "/guard",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 1,
+        "visibleButtons": 1
+      },
+      {
+        "route": "/firewall",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 13,
+        "visibleButtons": 5
+      },
+      {
+        "route": "/map",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 17,
+        "visibleButtons": 17
+      },
+      {
+        "route": "/security",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 18,
+        "visibleButtons": 18
+      },
+      {
+        "route": "/apps",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 8,
+        "visibleButtons": 8
+      },
+      {
+        "route": "/appstore",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 4,
+        "visibleButtons": 4
+      },
+      {
+        "route": "/automate",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 3,
+        "visibleButtons": 3
+      },
+      {
+        "route": "/terminal",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 9,
+        "visibleButtons": 9
+      },
+      {
+        "route": "/settings",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 12,
+        "visibleButtons": 12
+      },
+      {
+        "route": "/credentials",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 4,
+        "visibleButtons": 4
+      },
+      {
+        "route": "/assistant",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 10,
+        "visibleButtons": 10
+      },
+      {
+        "route": "/insight",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 0,
+        "visibleButtons": 0
+      },
+      {
+        "route": "/reports",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "buttons": 1,
+        "visibleButtons": 1
+      }
+    ],
+    "blockedMutations": [
+      {
+        "at": "2026-12-14T14:22:53.459Z",
+        "method": "POST",
+        "url": "api/v1/checks/run"
+      },
+      {
+        "at": "2026-12-14T14:22:59.338Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:24:07.736Z",
+        "method": "POST",
+        "url": "api/v1/checks/run"
+      },
+      {
+        "at": "2026-12-14T14:24:16.739Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:24:40.088Z",
+        "method": "POST",
+        "url": "api/v1/settings/theme"
+      },
+      {
+        "at": "2026-12-14T14:24:42.517Z",
+        "method": "POST",
+        "url": "api/v1/settings/ai"
+      },
+      {
+        "at": "2026-12-14T14:24:51.719Z",
+        "method": "POST",
+        "url": "api/v1/reports/run"
+      },
+      {
+        "at": "2026-12-14T14:24:57.635Z",
+        "method": "POST",
+        "url": "api/v1/settings/probe"
+      },
+      {
+        "at": "2026-12-14T14:25:01.336Z",
+        "method": "POST",
+        "url": "api/v1/settings/probe"
+      },
+      {
+        "at": "2026-12-14T14:25:36.322Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:25:41.600Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:25:43.257Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:25:46.888Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:25:52.152Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:25:57.468Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:26:02.906Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:26:08.188Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:26:42.161Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      },
+      {
+        "at": "2026-12-14T14:27:18.438Z",
+        "method": "POST",
+        "url": "api/v1/native/action"
+      }
+    ],
+    "passwordInputs": [
+      {
+        "route": "/settings",
+        "placeholder": "留空表示不修改；保存后仅显示掩码",
+        "eye": "显示密钥",
+        "valueLength": 0
+      },
+      {
+        "route": "/settings",
+        "placeholder": "留空表示不修改",
+        "eye": "显示密钥",
+        "valueLength": 0
+      },
+      {
+        "route": "/credentials",
+        "placeholder": "密钥、密码、Token 或私钥内容",
+        "eye": "显示密钥",
+        "valueLength": 0
+      }
+    ],
+    "consoleErrors": [
+      {
+        "at": "2026-12-14T14:22:43.477Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      },
+      {
+        "at": "2026-12-14T14:22:48.508Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      },
+      {
+        "at": "2026-12-14T14:22:53.469Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: net::ERR_FAILED"
+      },
+      {
+        "at": "2026-12-14T14:22:53.512Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      },
+      {
+        "at": "2026-12-14T14:22:56.080Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:22:56.080Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:22:57.831Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:22:58.342Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:22:58.516Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      },
+      {
+        "at": "2026-12-14T14:22:58.822Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:22:58.830Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:22:59.330Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:22:59.343Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: net::ERR_FAILED"
+      },
+      {
+        "at": "2026-12-14T14:23:00.295Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:01.194Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:02.304Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:02.311Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:02.715Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:03.414Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:03.527Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      },
+      {
+        "at": "2026-12-14T14:23:04.346Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:04.370Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:06.836Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:06.837Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:07.934Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:08.471Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:08.536Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      },
+      {
+        "at": "2026-12-14T14:23:10.113Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:10.119Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      },
+      {
+        "at": "2026-12-14T14:23:13.578Z",
+        "tag": "admin",
+        "type": "error",
+        "text": "WebSocket connection to 'ws://127.0.0.1:8621/app/fnbox/ws?csrf=gKOkVpMW7xGZ1c7QKtKDX03r3xAm3xzN' failed: Connection closed before receiving a handshake response"
+      }
+    ],
+    "pageErrors": []
+  },
+  "caveats": [
+    "运行时元素来自 1.6.4 本地 Playwright 历史产物；重构分支尚未重新执行浏览器巡检。",
+    "静态扫描只统计源码入口，不能证明元素可见、可点击、接口成功或权限正确。",
+    "预期行为、高危分级、定位器和验收步骤在 P1-04/P1-05 与 Playwright 重建阶段补齐。",
+    "NAS 真机浏览器、移动端、小眼睛、复制和控制台错误仍需用户批准后只读巡查。"
+  ]
+}

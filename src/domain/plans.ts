@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { PLAN_TTL_MS } from '../config.js';
 import { AppError } from '../core/errors.js';
 import { dataPath, readJson, writeJson, audit, change } from '../core/store.js';
+import { matchPlanExecutor } from '../core/plan-executor-registry.js';
+import './plan-executors.js';
 import { probe, clearCapabilityCache } from '../core/capabilities.js';
 import { docker } from '../adapters/t3.js';
 import { getSettings, saveSettings, publicSettings, Settings } from '../core/settings.js';
@@ -19,7 +21,8 @@ export interface Plan {
   id: string; kind: string; target: string; params: Record<string, unknown>;
   risk: Risk; summary: string; diff: unknown; impacts: string[]; etaSec: number;
   rollback: string; actor: string; createdAt: string; expiresAt: string; resourceVersion: string; mobile?: boolean;
-  state: 'planned' | 'applied' | 'failed'; result?: unknown; error?: { code: string; message: string };
+  state: 'planned' | 'applied' | 'failed' | 'canceled'; result?: unknown; error?: { code: string; message: string };
+  canceledAt?: string; canceledBy?: string; cancelReason?: string;
 }
 const FILE = dataPath('plans.json');
 let plans: Plan[] = readJson<Plan[]>(FILE, []);
@@ -189,6 +192,28 @@ export function getPlan(id: string): Plan {
   return p;
 }
 
+export async function cancelPlan(id: string, input: { actor: string; expectedVersion?: string | undefined; reason?: string }): Promise<Plan> {
+  const p = getPlan(id);
+  if (p.state === 'canceled') return p;
+  if (p.state === 'applied') throw new AppError('FNBOX_CONFLICT', '已执行计划不能取消', '如需回滚请生成回滚草案或反向操作计划');
+  if (p.state === 'failed') throw new AppError('FNBOX_CONFLICT', '失败计划不能取消', '请查看错误后重新生成计划');
+  if (input.expectedVersion && input.expectedVersion !== p.resourceVersion) {
+    throw new AppError('FNBOX_PRECONDITION', '资源版本已变化', '重新读取计划后再取消');
+  }
+  p.state = 'canceled';
+  p.canceledAt = new Date().toISOString();
+  p.canceledBy = input.actor;
+  p.cancelReason = String(input.reason ?? '').trim().slice(0, 200);
+  persist();
+  audit(input.actor, 'plan.cancel', p.target, {
+    planId: p.id,
+    kind: p.kind,
+    risk: p.risk,
+    reason: p.cancelReason || undefined,
+  });
+  return p;
+}
+
 // IMP-004a：tasks/backups 五动作在计划通道内的域错误映射（不改动 tasks.ts/backups.ts 业务语义）。
 // 普通 Error 按消息语义映射为明确 4xx；其余兜底 500，避免被 asAppError 一律吞成 500 伪造成功。
 const TARGET_KINDS = new Set(['task.create', 'task.update', 'task.delete', 'backup.create', 'backup.verify']);
@@ -203,6 +228,7 @@ function mapDomainError(e: unknown): AppError {
 export async function applyPlan(id: string, input: { actor: string; expectedVersion: string; confirm?: string }): Promise<Plan> {
   const p = getPlan(id);
   if (p.state === 'applied') return p;
+  if (p.state === 'canceled') throw new AppError('FNBOX_CONFLICT', '计划已取消', '重新生成计划');
   if (Date.now() > Date.parse(p.expiresAt)) throw new AppError('FNBOX_CONFLICT', '计划已过期', '重新生成计划');
   if (input.expectedVersion !== p.resourceVersion) throw new AppError('FNBOX_PRECONDITION', '资源版本已变化', '重新读取对象并生成新计划');
   const def = RISK[p.kind];
@@ -218,17 +244,15 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
   }
   let result: unknown = null;
   let before: unknown = null;
-  if (p.kind === 'docker.container.start') result = await docker.start(p.target);
+  const registeredExecutor = matchPlanExecutor(p.kind);
+  if (registeredExecutor) {
+    const executorResult = await registeredExecutor.execute({ plan: p, actor: input.actor });
+    result = executorResult.result;
+    before = executorResult.before ?? null;
+  } else if (p.kind === 'docker.container.start') result = await docker.start(p.target);
   else if (p.kind === 'docker.container.stop') result = await docker.stop(p.target);
   else if (p.kind === 'docker.container.restart') result = await docker.restart(p.target);
-  else if (p.kind === 'alerts.ack' || p.kind === 'alerts.close') {
-    const alerts = readJson<Array<Record<string, unknown>>>(dataPath('alerts.json'), []);
-    const found = alerts.find((a) => String(a.id) === p.target) ?? null;
-    before = found;
-    if (found) found.status = p.kind === 'alerts.ack' ? 'ack' : 'closed';
-    writeJson(dataPath('alerts.json'), alerts);
-    result = { updated: Boolean(before) };
-  } else if (p.kind === 'settings.update') {
+  else if (p.kind === 'settings.update') {
     before = publicSettings();
     const raw = p.params as Record<string, unknown>;
     const patch: Partial<Settings> = {};

@@ -4,6 +4,7 @@ import Modal from '../components/Modal.vue';
 import { useCertsStore } from '../stores/certs';
 import { useSitesStore } from '../stores/sites';
 import { useUiStore } from '../stores/ui';
+import { useSessionStore } from '../stores/session';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
 import {
   batchApplyCert,
@@ -21,6 +22,7 @@ import {
 const certs = useCertsStore();
 const sites = useSitesStore();
 const ui = useUiStore();
+const session = useSessionStore();
 
 const query = ref('');
 const stateFilter = ref<'all' | 'ok' | 'warn' | 'bad'>('all');
@@ -592,7 +594,7 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
                 <td class="note-cell">{{ cert.note || '—' }}</td>
                 <td>
                   <div class="row-actions">
-                    <a class="btn mini" :href="certDownloadUrl(cert.domain)" download>下载</a>
+                    <a v-if="session.principal?.isAdmin" class="btn mini" :href="certDownloadUrl(cert.domain)" download>下载</a>
                     <button class="btn mini" @click="openApply(cert)">应用</button>
                     <button class="btn mini" @click="openMenu(cert)">更多</button>
                   </div>
@@ -621,7 +623,7 @@ onBeforeUnmount(() => { if (adoptTimer) window.clearInterval(adoptTimer); });
               <span>备注：{{ cert.note || '—' }}</span>
             </div>
             <div class="row-actions">
-              <a class="btn mini" :href="certDownloadUrl(cert.domain)" download>下载</a>
+              <a v-if="session.principal?.isAdmin" class="btn mini" :href="certDownloadUrl(cert.domain)" download>下载</a>
               <button class="btn mini" @click="openApply(cert)">应用</button>
               <button class="btn mini" @click="openMenu(cert)">更多</button>
             </div>

@@ -75,8 +75,8 @@ test('SSH 认证失败给出可执行诊断和测试入口', async () => {
 
   const root = path.join(process.cwd());
   const server = fs.readFileSync(path.join(root, 'src/server.ts'), 'utf8');
-  assert.ok(server.includes('sshHostTestMatch'));
-  assert.ok(server.includes('/test$'));
+  assert.ok(server.includes("path: '/api/v1/ssh/hosts/:id/test'"));
+  assert.ok(server.includes("path: '/api/v1/ssh/hosts/:id'"));
   assert.match(server, /testSshHost/);
   const terminal = fs.readFileSync(path.join(root, 'web/src/pages/TerminalPage.vue'), 'utf8');
   assert.match(terminal, /testHost/);
