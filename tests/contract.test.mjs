@@ -885,3 +885,31 @@ test('D3.1-03 fnpack 安装预览：加载/失败/执行错误/读回结果与 A
     'return { action: \'install-fpk\', result: result.data, ms: Date.now() - started, path: finalPath, readback: installed ?? null }',
   ]) assert.ok(domain.includes(token), `fnpack 安装域缺少：${token}`);
 });
+
+test('D3.1-04 应用中心验收收口：图标代理白名单、动作确认与审计测试固定', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const token of [
+    "const hosts = new Set(['appcenter-static.fnnas.com','github.com','avatars.githubusercontent.com']);",
+    'if (target.protocol !== \'https:\' || !hosts.has(target.hostname))',
+    'if (!r.ok || !hosts.has(finalHost))',
+    'if (!/^image\\/(png|jpeg|webp|gif)$/i.test(type))',
+    'if (buf.length < 64 || buf.length > 5 * 1024 * 1024)',
+  ]) assert.ok(server.includes(token), `图标代理缺少安全约束：${token}`);
+
+  const domain = fs.readFileSync('src/domain/appstore.ts', 'utf8');
+  for (const token of [
+    'if (RED.has(action)) requireRed(confirm);',
+    "if (YELLOW.has(action) && confirm !== 'YES')",
+    "audit(actor, 'appstore.action', action, { appName, ok: true, ms: r.ms });",
+  ]) assert.ok(domain.includes(token), `应用中心动作域缺少：${token}`);
+
+  const actionUnit = fs.readFileSync('tests/unit/appstore-action.test.mjs', 'utf8');
+  assert.ok(actionUnit.includes('appstore 红/黄动作确认词在调用原生 CLI 前校验'));
+  assert.ok(actionUnit.includes('"target":"start"'));
+  assert.ok(actionUnit.includes('"target":"uninstall"'));
+
+  const integration = fs.readFileSync('tests/integration.test.mjs', 'utf8');
+  assert.ok(integration.includes('D3.1-04 应用中心图标代理只允许 HTTPS 白名单主机'));
+  assert.ok(integration.includes("'http://github.com/owner/repo.png'"));
+  assert.ok(integration.includes("'https://evil.example.com/owner/repo.png'"));
+});

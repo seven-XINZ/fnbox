@@ -561,3 +561,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 前端预览弹窗必须区分加载、预览失败、执行错误和执行成功：加载态使用 `StateView`；预览失败可重试；执行错误内联展示且弹窗保留；执行中禁止取消和重复提交；成功后展示 `readback`、耗时和路径，读回缺失时不得宣称已在应用列表确认。
 - 前端 `APPLY` 输入不是安全边界；绕过前端直接调用 API 时，后端仍必须独立校验 CSRF、管理员、确认词、源/应用、下载协议、内网开关、文件大小和原生执行结果。
 - 本批未执行真实 fnpack 安装；NAS 真机安装/更新/卸载仍需单独 plan、备份、用户确认词、执行、读回和审计。
+
+## 28. D3.1-04 应用中心域验收与 NAS 只读巡查契约
+
+- 写路由矩阵：`POST /api/v1/appstore/action`、`/github-install`、`/upload`、`/fnpack-install/preview`、`/fnpack-install/apply`、GitHub 源 `POST/DELETE /api/v1/appstore/sources`、fnpack 源 `POST/PATCH/DELETE /api/v1/appstore/fnpack-sources` 均必须经过注册器 `csrf + admin` 策略；处理器内重复执行 `verifyCsrf()` 与 `requireAdmin()`，普通用户、缺失 CSRF、缺失管理员头均不得进入领域逻辑。
+- 动作契约：`appAction()` 先校验 T5 会话与 `trim.appcenter.all` 能力，再校验动作白名单；`install/install-fpk/update/uninstall` 必须 `confirm=APPLY`，`start/stop/restart` 必须 `confirm=YES`；确认词错误时不得调用原生 CLI。成功写 `appstore.action` 审计，原生失败写失败审计并返回错误信封。
+- 图标代理契约：`GET /api/v1/appstore/icon?src=...` 仅接受 HTTPS 且主机在 `appcenter-static.fnnas.com`、`github.com`、`avatars.githubusercontent.com` 白名单；重定向后必须复核最终主机，响应必须是 PNG/JPEG/WebP/GIF，大小 64B–5MB；拒绝请求返回 404，不创建图标缓存。
+- 审计契约：GitHub 源增删、应用动作、GitHub 安装、FPK 上传、fnpack 预览/执行和失败路径必须可在 `data/audit/YYYY-MM-DD.jsonl` 或安全事件日志中追踪；审计写入前继续走递归脱敏与哈希链。
+- 测试契约：`tests/unit/appstore-action.test.mjs` 固定确认词先于 CLI 和成功审计；`tests/integration.test.mjs` 固定 CSRF/管理员/上传负向、图标白名单和 fnpack 旧管理员口令字段被忽略；`tests/contract.test.mjs` D3.1-04 固定图标代理、动作确认和测试文件存在。
+- NAS 真机契约：当前只读核查显示 fnbox 为 `noinstall`，应用目录缺失但数据/配置目录保留；在用户批准恢复/安装前，不得调用安装、卸载、启停、源同步/删除或 FPK 上传等生产写接口。恢复后真机巡查必须先做只读 `appcenter-cli list/status/check`、目录/健康接口和浏览器只读点击，再单独提交写操作 plan。

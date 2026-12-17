@@ -184,6 +184,24 @@ test('P2-01 appstore detail/action/github POST 经注册器保留 CSRF 与管理
   }, csrf);
   assert.equal(uploadInvalidName.r.status, 400);
 });
+test('D3.1-04 应用中心图标代理只允许 HTTPS 白名单主机', async () => {
+  const icon = (src) => fetch(`${base}/api/v1/appstore/icon?src=${encodeURIComponent(src)}`, {
+    headers: { 'x-trim-userid': '1000', 'x-trim-username': 'seven', 'x-trim-isadmin': '1' },
+  });
+  const rejected = [
+    'http://github.com/owner/repo.png',
+    'https://evil.example.com/owner/repo.png',
+    'https://github.com.evil.example.com/owner/repo.png',
+    'not-a-url',
+  ];
+  for (const src of rejected) {
+    const r = await icon(src);
+    assert.equal(r.status, 404, src);
+    await r.body?.cancel();
+  }
+  const iconCacheDir = path.join(tmp, 'var', 'appstore', 'icons');
+  assert.equal(fs.existsSync(iconCacheDir), false, '被拒绝的图标请求不得写缓存');
+});
 test('P2-01 guard 写路由经注册器保留 CSRF、管理员与参数校验', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

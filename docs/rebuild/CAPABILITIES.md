@@ -224,3 +224,23 @@ web/src/
 - 后端边界：`previewFnpackInstall()` 保持只读预览；`applyFnpackInstall()` 校验 `APPLY`、重新预览、下载校验、受控落盘、官方安装、失败审计、`app list` 读回和成功审计。
 - 测试证据：契约测试 D3.1-03；typecheck 0、`build:web` 成功、契约 25/25、完整 `npm test` 331/331。
 - 未完成/不得宣称：真实 fnpack 安装、更新、卸载、NAS 浏览器点击和真机读回；D3.1-04 继续做域验收矩阵和只读巡查清单。
+
+### 10.4 D3.1-04 应用中心本地验收与 NAS 只读清单（2026-12-18）
+
+- 代码与权限：`/api/v1/appstore/action`、`/github-install`、`/upload`、`/fnpack-install/preview`、`/fnpack-install/apply`、GitHub 源写路由均在注册器声明 `admin: true`、`csrf: true`，处理器内保留 `verifyCsrf()`/`requireAdmin()` 纵深校验；`appAction()` 还要求 T5 `trim.appcenter.all` 能力，红色动作要求 `APPLY`、黄色动作要求 `YES`。
+- 错误与审计：原生 CLI 失败时写 `appstore.action` 失败审计并返回脱敏后的 `FNBOX_CAPABILITY`；GitHub 安装、FPK 上传、fnpack 安装分别写 `appstore.github.install`、`appstore.upload.install`、`appstore.fnpack.install`；CSRF/管理员拒绝由统一中间件写 `authz.denied` 安全事件。
+- 图标代理：`GET /api/v1/appstore/icon` 仅允许 HTTPS 且主机属于 `appcenter-static.fnnas.com`、`github.com`、`avatars.githubusercontent.com`；跟随重定向后再次校验最终主机，校验图片 MIME、64B–5MB 大小，缓存文件以 0600 写入；非法 URL、HTTP、非白名单主机和伪装域名返回 404 且不写缓存。
+- 测试证据：新增 `tests/unit/appstore-action.test.mjs`（确认词先于 CLI、成功动作审计）、`tests/integration.test.mjs` D3.1-04 图标白名单用例；契约测试 26/26；完整 `npm test` 334/334、UI 100/100、`npm run build` 成功。
+- 本地验收结论：应用中心域的前端状态、确认词、后端权限/审计/错误路径、fnpack 预览执行闭环和图标 SSRF 防护在重构分支已有自动化证据；但“NAS 真机全功能巡查”和真实安装/更新/卸载仍未完成，不能标记为真机验收 DONE。
+
+NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安装）：
+
+1. SSH 只读入口：`ssh -i ~/.ssh/fnbox_nas -p 22 seven@www.xinz.fun`。
+2. 应用中心状态：`sudo -n /usr/local/bin/appcenter-cli list`、`sudo -n /usr/local/bin/appcenter-cli status fnbox`、`sudo -n /usr/local/bin/appcenter-cli check fnbox`。
+3. 目录与数据：`ls -ld /vol1/@appcenter/fnbox /vol1/@appdata/fnbox /vol1/@appconf/fnbox /var/apps/fnbox/target`；只读取目录和日志，不删除、不覆盖。
+4. 本机健康：应用运行后执行 `curl -sS --max-time 10 http://127.0.0.1:8621/api/health`；网关入口 `https://www.xinz.fun:4443/app/fnbox/api/health` 需按飞牛网关鉴权结果记录，不能把网关 `invalid token` 误判为应用健康。
+5. 浏览器巡查：应用中心列表、详情、GitHub 源、fnpack 源、源同步/编辑/启停/删除弹窗、fnpack 预览、手动 FPK 确认、红/黄动作取消与错误态；只点击取消/只读刷新，不输入 `APPLY`/`YES` 执行真实写操作。
+6. 移动端与控制台：390px 视口检查卡片/抽屉/弹窗、复制与小眼睛、加载/空/错/权限态，采集 `pageerror`、失败网络请求和控制台错误。
+7. 真机写操作边界：安装、升级、卸载、启停、源删除/同步、FPK 上传均必须先出 plan、影响说明、备份/回滚和用户手动确认词；自动模式不代填确认词。
+
+2026-12-18 只读核查结果：`appcenter-cli list` 无 `fnbox`，`status fnbox=noinstall`，`check fnbox=Not Installed`；`/vol1/@appcenter/fnbox`、`/var/apps/fnbox`、`/var/apps/fnbox/target` 不存在；`/vol1/@appdata/fnbox` 与 `/vol1/@appconf/fnbox` 仍保留历史数据、审计、源和站点元数据。该状态下 NAS 浏览器巡查 BLOCKED；恢复安装前必须先备份现有 `/vol1/@appdata/fnbox` 与 `/vol1/@appconf/fnbox`，并由用户明确批准安装方式。
