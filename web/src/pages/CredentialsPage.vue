@@ -13,6 +13,7 @@ import {
 import { useSessionStore } from '../stores/session';
 import { useUiStore } from '../stores/ui';
 import { useSecretReveal } from '../composables/useSecretReveal';
+import CopyButton from '../components/CopyButton.vue';
 
 const ui = useUiStore();
 const session = useSessionStore();
@@ -218,6 +219,16 @@ onBeforeUnmount(hideReveal);
         <span class="state-pill warn">30 秒限时 · {{ remaining }} 秒后自动隐藏</span>
       </div>
       <pre class="secret-plain">{{ revealedSecret }}</pre>
+      <div class="reveal-actions">
+        <CopyButton
+          :text="revealedSecret"
+          label="复制明文"
+          copied-label="已复制"
+          scope="secret"
+          :source="`credential:${revealedId}`"
+          sensitive
+        />
+      </div>
       <p class="help-text">明文仅保留在当前页面内存中；刷新、关闭页面或倒计时结束后立即清除。请不要截图或转发。</p>
     </section>
 
@@ -284,6 +295,7 @@ onBeforeUnmount(hideReveal);
 .field.wide { grid-column: 1 / -1; }
 .table-wrap { overflow-x: auto; }
 .secret-plain { margin: 0; padding: 12px; border-radius: 10px; background: var(--bg, #0b1220); color: var(--ok, #34d399); white-space: pre-wrap; word-break: break-all; font-size: 12px; }
+.reveal-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
 .boundary-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--muted); font-size: 13px; line-height: 1.6; }
 @media (max-width: 760px) { .form-grid { grid-template-columns: 1fr; } .button-row { justify-content: stretch; } .button-row .btn { flex: 1; } }
 </style>

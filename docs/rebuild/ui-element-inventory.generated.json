@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T19:56:39.433Z",
+  "generatedAt": "2026-12-17T20:02:25.680Z",
   "evidenceStatus": "HISTORICAL_1_6_4_LOCAL_PLAYWRIGHT",
   "currentBranchRerun": false,
   "source": {
@@ -21,11 +21,11 @@
     "consoleErrors": 217,
     "pageErrors": 0,
     "apiRequests": 428,
-    "vueFiles": 51,
-    "staticButtons": 630,
-    "staticClickHandlers": 649,
+    "vueFiles": 52,
+    "staticButtons": 631,
+    "staticClickHandlers": 650,
     "staticSecretInputs": 11,
-    "staticCopyReferences": 27
+    "staticCopyReferences": 40
   },
   "routeInventory": [
     {
@@ -2596,7 +2596,7 @@
       "selects": 6,
       "textareas": 3,
       "secretInputs": 1,
-      "copyReferences": 4,
+      "copyReferences": 5,
       "modals": 1,
       "drawers": 0
     },
@@ -2638,7 +2638,7 @@
       "selects": 2,
       "textareas": 3,
       "secretInputs": 0,
-      "copyReferences": 6,
+      "copyReferences": 9,
       "modals": 1,
       "drawers": 0
     },
@@ -2862,7 +2862,7 @@
       "selects": 1,
       "textareas": 0,
       "secretInputs": 1,
-      "copyReferences": 0,
+      "copyReferences": 2,
       "modals": 0,
       "drawers": 0
     },
@@ -2904,7 +2904,7 @@
       "selects": 6,
       "textareas": 1,
       "secretInputs": 2,
-      "copyReferences": 4,
+      "copyReferences": 5,
       "modals": 0,
       "drawers": 0
     },
@@ -2974,7 +2974,7 @@
       "selects": 4,
       "textareas": 0,
       "secretInputs": 0,
-      "copyReferences": 3,
+      "copyReferences": 5,
       "modals": 0,
       "drawers": 0
     },
@@ -3101,6 +3101,20 @@
       "textareas": 0,
       "secretInputs": 0,
       "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/components/CopyButton.vue",
+      "buttons": 1,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 1,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 4,
       "modals": 0,
       "drawers": 0
     },

@@ -8,9 +8,11 @@ import {
   type SiteInfo,
   type SiteLogsResponse,
 } from '../../api/sites';
+import { useClipboard } from '../../composables/useClipboard';
 
 const props = defineProps<{ sites: SiteInfo[] }>();
 const router = useRouter();
+const { copyText } = useClipboard();
 
 const selectedFile = ref('');
 const tail = ref(300);
@@ -144,12 +146,13 @@ const diagnosisPrompt = computed(() => {
 async function copyDiagnosisAndOpenAi(): Promise<void> {
   if (!diagnosisPrompt.value) return;
   aiHint.value = '';
-  try {
-    await navigator.clipboard.writeText(diagnosisPrompt.value);
-    aiHint.value = '诊断摘要已复制，可在 AI 助手输入框粘贴。';
-  } catch {
-    aiHint.value = '浏览器阻止了剪贴板访问，请手动选择摘要复制。';
-  }
+  const success = await copyText(diagnosisPrompt.value, {
+    scope: 'error',
+    source: 'site-logs-diagnosis',
+    successMessage: '诊断摘要已复制，可在 AI 助手输入框粘贴。',
+    failureMessage: '浏览器阻止了剪贴板访问，请手动选择摘要复制。',
+  });
+  if (success) aiHint.value = '诊断摘要已复制，可在 AI 助手输入框粘贴。';
   await router.push('/assistant');
 }
 

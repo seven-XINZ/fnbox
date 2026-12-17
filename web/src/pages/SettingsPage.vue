@@ -5,6 +5,7 @@ import { useDashboardPrefsStore } from '../stores/dashboardPrefs';
 import { useUiStore } from '../stores/ui';
 import { useSessionStore } from '../stores/session';
 import { api } from '../api/client';
+import { useClipboard } from '../composables/useClipboard';
 
 interface AiSettings {
   enabled: boolean;
@@ -20,6 +21,7 @@ const theme = useThemeStore();
 const dashboardPrefs = useDashboardPrefsStore();
 const ui = useUiStore();
 const session = useSessionStore();
+const { copyText } = useClipboard();
 const importText = ref('');
 
 const aiLoading = ref(true);
@@ -142,7 +144,11 @@ function importTheme(): void {
 }
 
 function copyTheme(): void {
-  void navigator.clipboard.writeText(theme.exportJson()).then(() => ui.toast('已复制主题 JSON', 'ok'));
+  void copyText(theme.exportJson(), {
+    scope: 'config',
+    source: 'theme-json',
+    successMessage: '已复制主题 JSON',
+  });
 }
 
 onMounted(loadAiSettings);

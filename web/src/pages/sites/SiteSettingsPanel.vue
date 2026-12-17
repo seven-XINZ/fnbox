@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import Modal from '../../components/Modal.vue';
 import { useUiStore } from '../../stores/ui';
 import { useAutoRefresh } from '../../composables/useAutoRefresh';
+import { useClipboard } from '../../composables/useClipboard';
 import {
   backupSite,
   clearSiteAccess,
@@ -70,6 +71,7 @@ const emit = defineEmits<{
 }>();
 
 const ui = useUiStore();
+const { copyText } = useClipboard();
 const tabs: Array<{ id: SettingsTab; label: string; hint: string }> = [
   { id: 'basic', label: '域名设置', hint: '主域名、附加域名与端口' },
   { id: 'directory', label: '网站目录', hint: '静态站点 root 与运行目录' },
@@ -563,13 +565,15 @@ function downloadLog(log: SiteLogsResponse['logs'][number]): void {
 }
 
 async function copyLog(log: SiteLogsResponse['logs'][number]): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(log.content || '');
+  const success = await copyText(log.content || '', {
+    scope: 'log',
+    source: `site-log:${log.path}`,
+    successMessage: '日志内容已复制',
+    failureMessage: '浏览器拒绝剪贴板访问，请使用下载',
+  });
+  if (success) {
     copiedLogPath.value = log.path;
-    ui.toast('日志内容已复制', 'ok');
     window.setTimeout(() => { if (copiedLogPath.value === log.path) copiedLogPath.value = ''; }, 1800);
-  } catch {
-    ui.toast('浏览器拒绝剪贴板访问，请使用下载', 'bad');
   }
 }
 

@@ -492,3 +492,65 @@ test('飞牛运行设置只保留访问方式，AI 在面板内配置且无额�
   assert.ok(spec.paths['/api/v1/settings/ai']?.post, 'OpenAPI 必须声明 AI 设置保存接口');
   assert.ok(!JSON.stringify(spec).includes('adminPassword'), 'OpenAPI 不得声明旧管理员口令字段');
 });
+
+test('P2-11 剪贴板内核：统一复制、失败提示、敏感审计与页面接入契约', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const token of [
+    "path: '/api/v1/audit/copy'",
+    'csrf: true',
+    'verifyCsrf(req, principal)',
+    'recordClipboardCopy(body as Parameters<typeof recordClipboardCopy>[0]',
+  ]) assert.ok(server.includes(token), `服务端缺少剪贴板审计路由：${token}`);
+
+  const domain = fs.readFileSync('src/domain/clipboard-audit.ts', 'utf8');
+  for (const token of [
+    "audit(actor, 'clipboard.copy', scope",
+    'sensitive && !principalIsAdmin',
+    'FNBOX_FORBIDDEN',
+    'FNBOX_BAD_REQUEST',
+    'length > MAX_LENGTH',
+  ]) assert.ok(domain.includes(token), `剪贴板审计域缺少：${token}`);
+  assert.ok(!/input\.content|copyText\s*[:=]/.test(domain), '审计域不得接收或记录剪贴板明文内容');
+
+  const composable = fs.readFileSync('web/src/composables/useClipboard.ts', 'utf8');
+  for (const token of [
+    'window.isSecureContext',
+    'navigator.clipboard?.writeText',
+    "document.execCommand('copy')",
+    'reportClipboardCopy(',
+    'options.successMessage',
+    'options.failureMessage',
+    'onBeforeUnmount(clearResetTimer)',
+  ]) assert.ok(composable.includes(token), `统一剪贴板组合式函数缺少：${token}`);
+
+  const button = fs.readFileSync('web/src/components/CopyButton.vue', 'utf8');
+  for (const token of ['defineProps', 'scope?: ClipboardScope', 'sensitive?: boolean', 'copiedLabel', "emit('copied')", "emit('failed')"]) {
+    assert.ok(button.includes(token), `CopyButton 缺少：${token}`);
+  }
+
+  const api = fs.readFileSync('web/src/api/clipboard.ts', 'utf8');
+  assert.ok(api.includes("'/api/v1/audit/copy'") && api.includes("method: 'POST'"), '前端剪贴板审计 API 必须 POST 到统一端点');
+
+  const frontendFiles = fs.readdirSync('web/src', { recursive: true }).filter((name) => /\.(ts|vue)$/.test(name));
+  for (const file of frontendFiles) {
+    if (file === 'composables/useClipboard.ts') continue;
+    const source = fs.readFileSync(`web/src/${file}`, 'utf8');
+    assert.ok(!source.includes('navigator.clipboard.writeText'), `${file} 不得绕过 useClipboard 直接调用剪贴板 API`);
+  }
+
+  const credentialsPage = fs.readFileSync('web/src/pages/CredentialsPage.vue', 'utf8');
+  assert.ok(credentialsPage.includes('CopyButton') && credentialsPage.includes('scope="secret"') && credentialsPage.includes(':source="`credential:${revealedId}`"'), '凭据明文复制必须使用敏感 CopyButton');
+  const mediaPage = fs.readFileSync('web/src/pages/MediaLibraryPage.vue', 'utf8');
+  assert.ok(mediaPage.includes('CopyButton') && mediaPage.includes('scope="secret"') && mediaPage.includes('useClipboard'), '媒体 Key 复制必须接入统一剪贴板内核');
+  for (const file of [
+    'web/src/pages/sites/SiteSettingsPanel.vue',
+    'web/src/pages/sites/SiteLogsTab.vue',
+    'web/src/pages/SettingsPage.vue',
+  ]) {
+    const source = fs.readFileSync(file, 'utf8');
+    assert.ok(source.includes('useClipboard'), `${file} 必须接入 useClipboard`);
+  }
+
+  const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
+  assert.ok(spec.paths['/api/v1/audit/copy']?.post, 'OpenAPI 必须声明剪贴板复制审计接口');
+});

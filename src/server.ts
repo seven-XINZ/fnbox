@@ -22,6 +22,7 @@ import { getSettings, publicSettings, saveSettings, saveAiSettings } from './cor
 import { listCredentials, upsertCredential, deleteCredential, revealCredential, migrateAiCredentials } from './domain/credentials.js';
 import { listNotifications, createNotification, markNotificationRead, markAllNotificationsRead, deleteNotification, unreadNotificationCount } from './domain/notifications.js';
 import { migrateNotifyWebhook, testNotifyWebhook } from './domain/notify-channels.js';
+import { recordClipboardCopy } from './domain/clipboard-audit.js';
 import { handleNotificationWsUpgrade } from './core/ws-gateway.js';
 import { safePath, listDir } from './core/fs-safe.js';
 import { listTrash } from './domain/files.js';
@@ -2609,6 +2610,16 @@ routeRegistry.add({
       'content-type': 'application/json; charset=utf-8',
       'content-disposition': 'attachment; filename="fnbox-diagnostics.json"'
     });
+  },
+});
+routeRegistry.add({
+  method: 'POST',
+  path: '/api/v1/audit/copy',
+  csrf: true,
+  handler: async ({ req, res, principal }) => {
+    verifyCsrf(req, principal);
+    const body = await readJsonBody(req);
+    ok(res, recordClipboardCopy(body as Parameters<typeof recordClipboardCopy>[0], principal.username, principal.isAdmin));
   },
 });
 routeRegistry.add({

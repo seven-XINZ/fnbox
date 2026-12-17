@@ -404,5 +404,29 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 
 - 当前 30 秒是前端展示有效期与响应元数据；服务端不保存明文 reveal session，也不提供一次性 reveal token。授权管理员在 HTTPS 响应中获得明文是该类管理面板的固有边界，服务端控制重点是管理员/CSRF、审计、no-store、列表掩码和前端自动清理。
 - 若未来要求服务端单次授权或可撤销揭示，应新增 reveal grant/token、交换端点、过期记录和审计；不得把前端倒计时描述成服务端强制过期。
+
+## 17. P2-11 剪贴板复制审计契约
+
+### 17.1 审计端点
+
+- `POST /api/v1/audit/copy` 必须经过会话与 CSRF 校验；普通登录用户可上报非敏感复制，`sensitive=true` 时必须为管理员，否则返回 `FNBOX_FORBIDDEN`。
+- 请求体只接受 `scope`、`source`、`sensitive`、`length`、`success`，不得接收 `content`、`text` 或剪贴板明文。`scope` 固定为 `secret | config | log | command | share-link | error | other`；`source` 最多 80 字符；`length` 为 0–100000 的整数；`success` 默认 `true`。
+- 成功响应为 `{ ok: true, data: { ok: true, scope, success } }`；审计动作固定为 `clipboard.copy`，target 为 `scope`，detail 仅含 `scope/source/sensitive/length/success`，由审计核心递归脱敏，禁止写入复制内容。
+- 缺 CSRF 返回 403；非法 scope/length 返回 `FNBOX_BAD_REQUEST`；敏感复制越权返回 `FNBOX_FORBIDDEN`。失败复制（`success=false`）也必须写审计，便于发现剪贴板权限或浏览器安全上下文问题。
+
+### 17.2 前端统一内核
+
+- `web/src/composables/useClipboard.ts` 是唯一允许直接调用 `navigator.clipboard.writeText` 的前端模块；其他页面和组件必须通过 `copyText()` 或 `CopyButton.vue` 复制。
+- `copyText(text, options)` 先检测 `window.isSecureContext` 与 `navigator.clipboard?.writeText`；不可用或调用失败时回退到临时 `textarea + document.execCommand('copy')`，仍失败则返回 `false` 并显示失败 toast，不得提示“已复制”。
+- 复制成功/失败均通过 `web/src/api/clipboard.ts` 上报 `/api/v1/audit/copy`；审计上报失败只静默捕获，不阻断剪贴板主操作。
+- `CopyButton.vue` 支持 `text/label/copiedLabel/scope/source/sensitive/disabled/size`，复制中/成功状态由组合式函数管理，成功后发出 `copied`，失败发出 `failed`。
+
+### 17.3 已接入入口与验收
+
+- 凭据中心揭示明文后的“复制明文”按钮使用 `CopyButton`，`scope=secret`、`sensitive=true`、source 为 `credential:<id>`。
+- 媒体库已揭示 API Key 行内复制按钮使用 `CopyButton`，`scope=secret`、`sensitive=true`、source 为 `media-api-key:<kind>`；媒体引导配置片段使用 `useClipboard`，`scope=config`。
+- 站点日志内容、站点 AI 诊断摘要、主题 JSON 分别接入 `useClipboard`，scope 为 `log/error/config`。
+- 集成测试覆盖缺 CSRF、管理员敏感复制、普通用户非敏感复制、普通用户敏感复制 403、非法 scope/length、失败复制审计和审计文件不含明文；契约测试固定路由、审计域、组合式函数、CopyButton、页面接入和 OpenAPI。
+- 边界：当前审计记录复制元数据而非内容；浏览器剪贴板权限、HTTP 非安全上下文和移动端长按选择仍需真机/浏览器巡检。后续 P2-13 将把剩余复制入口全部收敛到 `CopyButton`，并在 QA 报告中逐入口验证成功、失败、提示和审计。
 - 明文复制的统一剪贴板、复制审计和失败降级归入 P2-11；`SecretInput` 与共享小眼睛组件的进一步收敛归入 P2-13。
 - P2-10 测试覆盖媒体揭示 TTL/时间戳、凭据揭示审计、契约中的管理员/CSRF 路由、组合式函数的失焦/隐藏/卸载清理标记和两个页面的接入点；完整 `npm test` 316/316 通过。

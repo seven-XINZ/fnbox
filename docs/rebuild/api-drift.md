@@ -1,6 +1,6 @@
 # FnBox API 漂移报告（P1-02）
 
-> 生成时间：2026-12-17T19:56:37.870Z
+> 生成时间：2026-12-17T20:02:24.222Z
 > 数据来源：`docs/rebuild/route-matrix.generated.json`、`openapi.json`、`web/src/**/*.{ts,vue}`。
 > 本报告为静态只读分析；方法、鉴权、CSRF、审计和测试状态在 P1-04/P1-05 继续补齐。
 
@@ -8,11 +8,11 @@
 
 | 指标 | 数量 |
 | --- | ---: |
-| 服务端精确路径 | 172 |
+| 服务端精确路径 | 173 |
 | 服务端前缀/后缀族 | 0 |
 | 服务端正则路由 | 1 |
-| OpenAPI 路径 | 100 |
-| 前端 API 调用点（去重） | 147 |
+| OpenAPI 路径 | 101 |
+| 前端 API 调用点（去重） | 148 |
 | 服务端有、OpenAPI 无 | 75 |
 | OpenAPI 有、服务端未静态匹配 | 0 |
 | 前端调用但服务端未静态匹配 | 0 |
@@ -24,81 +24,81 @@
 
 | 路由 | 方法 | 出现次数 | 首行 |
 | --- | --- | --- | --- |
-| /api/v1/access-map | GET | 1 | 2352 |
-| /api/v1/alerts/fnos-notifications | GET | 1 | 215 |
-| /api/v1/appstore/action | POST | 1 | 2665 |
-| /api/v1/appstore/data | GET | 1 | 2636 |
-| /api/v1/appstore/detail | GET,POST | 2 | 2643 |
-| /api/v1/appstore/github-install | POST | 1 | 2677 |
-| /api/v1/appstore/icon | GET | 1 | 2707 |
-| /api/v1/appstore/sources | DELETE,GET,POST | 3 | 1315 |
-| /api/v1/appstore/upload | POST | 1 | 2689 |
-| /api/v1/audit/verify | GET | 1 | 2625 |
-| /api/v1/backups | GET,POST | 2 | 1136 |
-| /api/v1/backups/:id/verify | POST | 1 | 1244 |
-| /api/v1/databases | GET | 1 | 2088 |
-| /api/v1/databases/:id/query | POST | 1 | 2097 |
-| /api/v1/docker/compose/projects/:project/file | GET,POST | 2 | 2866 |
-| /api/v1/docker/compose/projects/:project/upgrade | POST | 1 | 2896 |
-| /api/v1/docker/containers/:id/commit | POST | 1 | 2848 |
-| /api/v1/docker/containers/:id/exec | POST | 1 | 2801 |
-| /api/v1/docker/containers/:id/inspect | GET | 1 | 2779 |
-| /api/v1/docker/containers/:id/rename | POST | 1 | 2830 |
-| /api/v1/docker/containers/:id/stats | GET | 1 | 2790 |
-| /api/v1/docker/overview | GET | 1 | 2324 |
-| /api/v1/docker/registry | GET | 1 | 2422 |
-| /api/v1/docker/volumes/:name/delete | POST | 1 | 2129 |
-| /api/v1/files/content | GET,POST | 2 | 285 |
-| /api/v1/files/download | GET | 1 | 398 |
-| /api/v1/files/trash | GET | 1 | 237 |
-| /api/v1/files/upload | POST | 1 | 297 |
-| /api/v1/firewall | GET | 1 | 2146 |
-| /api/v1/firewall/fnos | GET | 1 | 2157 |
-| /api/v1/firewall/fnos/enable | POST | 1 | 2214 |
-| /api/v1/firewall/fnos/rules | POST | 1 | 2226 |
-| /api/v1/firewall/fnos/ssh-probe | POST | 1 | 2200 |
-| /api/v1/firewall/ipblocker | GET | 1 | 2167 |
-| /api/v1/firewall/ipblocker/allow/add | POST | 1 | 2294 |
-| /api/v1/firewall/ipblocker/allow/delete | POST | 1 | 2267 |
-| /api/v1/firewall/ipblocker/auto-rule | POST | 1 | 2307 |
-| /api/v1/firewall/ipblocker/deny/add | POST | 1 | 2280 |
-| /api/v1/firewall/ipblocker/deny/delete | POST | 1 | 2254 |
-| /api/v1/firewall/port-forwards | GET | 1 | 478 |
-| /api/v1/firewall/rules | POST | 1 | 2176 |
-| /api/v1/firewall/rules/delete | POST | 1 | 2188 |
-| /api/v1/guard | GET,POST | 2 | 1265 |
-| /api/v1/guard/remove | POST | 1 | 1299 |
-| /api/v1/monitor/system | GET | 1 | 2064 |
-| /api/v1/plans/:id/cancel | POST | 1 | 516 |
-| /api/v1/restic/restores | GET | 1 | 1704 |
-| /api/v1/restic/runs | GET | 1 | 1695 |
-| /api/v1/session/revoke | POST | 1 | 896 |
-| /api/v1/settings/dashboard | POST | 1 | 863 |
-| /api/v1/settings/theme | POST | 1 | 845 |
-| /api/v1/sites/acme-account | GET,POST | 2 | 754 |
-| /api/v1/sites/backups | GET,POST | 2 | 1437 |
-| /api/v1/sites/batch | POST | 1 | 1567 |
-| /api/v1/sites/batch-cert | POST | 1 | 1579 |
-| /api/v1/sites/cert/download | GET | 1 | 2472 |
-| /api/v1/sites/changes | GET | 1 | 1664 |
-| /api/v1/sites/install | POST | 1 | 1457 |
-| /api/v1/sites/inventory | GET | 1 | 2342 |
-| /api/v1/sites/inventory/import | POST | 1 | 1521 |
-| /api/v1/sites/logs | GET | 1 | 2963 |
-| /api/v1/sites/runtime | POST | 1 | 1492 |
-| /api/v1/sites/runtimes | GET | 1 | 424 |
-| /api/v1/sites/templates | GET,POST | 2 | 417 |
-| /api/v1/ssh/hosts | GET,POST | 2 | 1014 |
-| /api/v1/ssh/hosts/:id | DELETE,PUT | 2 | 1044 |
-| /api/v1/ssh/hosts/:id/test | POST | 1 | 1033 |
-| /api/v1/t5/finish | POST | 1 | 958 |
-| /api/v1/t5/revoke | POST | 1 | 968 |
-| /api/v1/t5/start | POST | 1 | 948 |
-| /api/v1/t5/status | GET | 1 | 934 |
-| /api/v1/t5/system | GET | 1 | 941 |
-| /api/v1/tasks | GET,POST | 2 | 1129 |
-| /api/v1/tasks/:id | DELETE,PATCH | 2 | 1165 |
-| /api/v1/tasks/:id/run | POST | 1 | 1208 |
+| /api/v1/access-map | GET | 1 | 2353 |
+| /api/v1/alerts/fnos-notifications | GET | 1 | 216 |
+| /api/v1/appstore/action | POST | 1 | 2676 |
+| /api/v1/appstore/data | GET | 1 | 2647 |
+| /api/v1/appstore/detail | GET,POST | 2 | 2654 |
+| /api/v1/appstore/github-install | POST | 1 | 2688 |
+| /api/v1/appstore/icon | GET | 1 | 2718 |
+| /api/v1/appstore/sources | DELETE,GET,POST | 3 | 1316 |
+| /api/v1/appstore/upload | POST | 1 | 2700 |
+| /api/v1/audit/verify | GET | 1 | 2636 |
+| /api/v1/backups | GET,POST | 2 | 1137 |
+| /api/v1/backups/:id/verify | POST | 1 | 1245 |
+| /api/v1/databases | GET | 1 | 2089 |
+| /api/v1/databases/:id/query | POST | 1 | 2098 |
+| /api/v1/docker/compose/projects/:project/file | GET,POST | 2 | 2877 |
+| /api/v1/docker/compose/projects/:project/upgrade | POST | 1 | 2907 |
+| /api/v1/docker/containers/:id/commit | POST | 1 | 2859 |
+| /api/v1/docker/containers/:id/exec | POST | 1 | 2812 |
+| /api/v1/docker/containers/:id/inspect | GET | 1 | 2790 |
+| /api/v1/docker/containers/:id/rename | POST | 1 | 2841 |
+| /api/v1/docker/containers/:id/stats | GET | 1 | 2801 |
+| /api/v1/docker/overview | GET | 1 | 2325 |
+| /api/v1/docker/registry | GET | 1 | 2423 |
+| /api/v1/docker/volumes/:name/delete | POST | 1 | 2130 |
+| /api/v1/files/content | GET,POST | 2 | 286 |
+| /api/v1/files/download | GET | 1 | 399 |
+| /api/v1/files/trash | GET | 1 | 238 |
+| /api/v1/files/upload | POST | 1 | 298 |
+| /api/v1/firewall | GET | 1 | 2147 |
+| /api/v1/firewall/fnos | GET | 1 | 2158 |
+| /api/v1/firewall/fnos/enable | POST | 1 | 2215 |
+| /api/v1/firewall/fnos/rules | POST | 1 | 2227 |
+| /api/v1/firewall/fnos/ssh-probe | POST | 1 | 2201 |
+| /api/v1/firewall/ipblocker | GET | 1 | 2168 |
+| /api/v1/firewall/ipblocker/allow/add | POST | 1 | 2295 |
+| /api/v1/firewall/ipblocker/allow/delete | POST | 1 | 2268 |
+| /api/v1/firewall/ipblocker/auto-rule | POST | 1 | 2308 |
+| /api/v1/firewall/ipblocker/deny/add | POST | 1 | 2281 |
+| /api/v1/firewall/ipblocker/deny/delete | POST | 1 | 2255 |
+| /api/v1/firewall/port-forwards | GET | 1 | 479 |
+| /api/v1/firewall/rules | POST | 1 | 2177 |
+| /api/v1/firewall/rules/delete | POST | 1 | 2189 |
+| /api/v1/guard | GET,POST | 2 | 1266 |
+| /api/v1/guard/remove | POST | 1 | 1300 |
+| /api/v1/monitor/system | GET | 1 | 2065 |
+| /api/v1/plans/:id/cancel | POST | 1 | 517 |
+| /api/v1/restic/restores | GET | 1 | 1705 |
+| /api/v1/restic/runs | GET | 1 | 1696 |
+| /api/v1/session/revoke | POST | 1 | 897 |
+| /api/v1/settings/dashboard | POST | 1 | 864 |
+| /api/v1/settings/theme | POST | 1 | 846 |
+| /api/v1/sites/acme-account | GET,POST | 2 | 755 |
+| /api/v1/sites/backups | GET,POST | 2 | 1438 |
+| /api/v1/sites/batch | POST | 1 | 1568 |
+| /api/v1/sites/batch-cert | POST | 1 | 1580 |
+| /api/v1/sites/cert/download | GET | 1 | 2473 |
+| /api/v1/sites/changes | GET | 1 | 1665 |
+| /api/v1/sites/install | POST | 1 | 1458 |
+| /api/v1/sites/inventory | GET | 1 | 2343 |
+| /api/v1/sites/inventory/import | POST | 1 | 1522 |
+| /api/v1/sites/logs | GET | 1 | 2974 |
+| /api/v1/sites/runtime | POST | 1 | 1493 |
+| /api/v1/sites/runtimes | GET | 1 | 425 |
+| /api/v1/sites/templates | GET,POST | 2 | 418 |
+| /api/v1/ssh/hosts | GET,POST | 2 | 1015 |
+| /api/v1/ssh/hosts/:id | DELETE,PUT | 2 | 1045 |
+| /api/v1/ssh/hosts/:id/test | POST | 1 | 1034 |
+| /api/v1/t5/finish | POST | 1 | 959 |
+| /api/v1/t5/revoke | POST | 1 | 969 |
+| /api/v1/t5/start | POST | 1 | 949 |
+| /api/v1/t5/status | GET | 1 | 935 |
+| /api/v1/t5/system | GET | 1 | 942 |
+| /api/v1/tasks | GET,POST | 2 | 1130 |
+| /api/v1/tasks/:id | DELETE,PATCH | 2 | 1166 |
+| /api/v1/tasks/:id/run | POST | 1 | 1209 |
 
 ## 3. OpenAPI 有、服务端未静态匹配
 

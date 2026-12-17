@@ -1992,6 +1992,73 @@ test('通知中心 REST 与 WebSocket 实时推送', async () => {
     wsSocket?.end();
   }
 });
+test('P2-11 剪贴板复制审计：CSRF、敏感管理员、普通用户与参数校验', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const missingCsrf = await req('/api/v1/audit/copy', {
+    method: 'POST',
+    body: JSON.stringify({ scope: 'log', source: 'missing-csrf', length: 3, success: true }),
+  });
+  assert.equal(missingCsrf.r.status, 403);
+
+  const adminCopy = await req('/api/v1/audit/copy', {
+    method: 'POST',
+    body: JSON.stringify({ scope: 'secret', source: 'credential:test', sensitive: true, length: 24, success: true }),
+  }, csrf);
+  assert.equal(adminCopy.r.status, 200, JSON.stringify(adminCopy.j));
+  assert.equal(adminCopy.j.data.scope, 'secret');
+
+  const auditRows = fs.readdirSync(path.join(tmp, 'var', 'audit'))
+    .filter((name) => name.endsWith('.jsonl'))
+    .flatMap((name) => fs.readFileSync(path.join(tmp, 'var', 'audit', name), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse));
+  const copyRow = auditRows.find((row) => row.action === 'clipboard.copy' && row.detail?.source === 'credential:test');
+  assert.ok(copyRow, '敏感复制必须写 clipboard.copy 审计');
+  assert.equal(copyRow.detail.sensitive, true);
+  assert.equal(copyRow.detail.length, 24);
+  assert.equal(copyRow.detail.success, true);
+  assert.doesNotMatch(JSON.stringify(copyRow), /clipboard-secret-value/);
+
+  const nonAdminCopy = await req('/api/v1/audit/copy', {
+    method: 'POST',
+    headers: { 'x-trim-isadmin': '0' },
+    body: JSON.stringify({ scope: 'log', source: 'site-log:test', sensitive: false, length: 12, success: true }),
+  }, csrf);
+  assert.equal(nonAdminCopy.r.status, 200, JSON.stringify(nonAdminCopy.j));
+
+  const sensitiveNonAdmin = await req('/api/v1/audit/copy', {
+    method: 'POST',
+    headers: { 'x-trim-isadmin': '0' },
+    body: JSON.stringify({ scope: 'secret', source: 'credential:test', sensitive: true, length: 24, success: true }),
+  }, csrf);
+  assert.equal(sensitiveNonAdmin.r.status, 403);
+  assert.equal(sensitiveNonAdmin.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const invalidScope = await req('/api/v1/audit/copy', {
+    method: 'POST',
+    body: JSON.stringify({ scope: 'password', source: 'bad-scope', length: 1, success: true }),
+  }, csrf);
+  assert.equal(invalidScope.r.status, 400);
+  assert.equal(invalidScope.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const invalidLength = await req('/api/v1/audit/copy', {
+    method: 'POST',
+    body: JSON.stringify({ scope: 'log', source: 'bad-length', length: -1, success: true }),
+  }, csrf);
+  assert.equal(invalidLength.r.status, 400);
+
+  const failedCopy = await req('/api/v1/audit/copy', {
+    method: 'POST',
+    body: JSON.stringify({ scope: 'config', source: 'failed-copy', sensitive: false, length: 0, success: false }),
+  }, csrf);
+  assert.equal(failedCopy.r.status, 200);
+  assert.equal(failedCopy.j.data.success, false);
+  const refreshedRows = fs.readdirSync(path.join(tmp, 'var', 'audit'))
+    .filter((name) => name.endsWith('.jsonl'))
+    .flatMap((name) => fs.readFileSync(path.join(tmp, 'var', 'audit', name), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse));
+  const failedAudit = refreshedRows.find((row) => row.action === 'clipboard.copy' && row.detail?.source === 'failed-copy');
+  assert.ok(failedAudit, '失败复制也应写审计');
+  assert.equal(failedAudit.detail.success, false);
+});
 test('Idempotency-Key 复用同一计划', async () => {
   const s = await req('/api/v1/session'); const csrf = s.j.data.csrf;
   const body = JSON.stringify({ kind: 'settings.update', target: 'settings', params: { theme: 'light' } });

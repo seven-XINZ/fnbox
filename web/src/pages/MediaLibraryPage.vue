@@ -4,6 +4,8 @@ import Modal from '../components/Modal.vue';
 import { useUiStore } from '../stores/ui';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
 import { useSecretReveal } from '../composables/useSecretReveal';
+import { useClipboard } from '../composables/useClipboard';
+import CopyButton from '../components/CopyButton.vue';
 import {
   applyMediaPlan,
   createMediaPlan,
@@ -48,6 +50,7 @@ const secretReveal = useSecretReveal({
     apiKeys.value[kind] = '';
   },
 });
+const { copyText } = useClipboard();
 const revealingKey = ref('');
 const busy = ref('');
 const pendingPlan = ref<MediaPlan | null>(null);
@@ -186,12 +189,12 @@ const pendingPlans = computed(() => plans.value.filter((p) => p.state === 'plann
 const activeGuide = computed(() => guides.value.find((guide) => guide.id === activeGuideId.value) ?? guides.value[0] ?? null);
 
 async function copyGuideCode(code: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(code);
-    ui.toast('配置片段已复制', 'ok');
-  } catch {
-    ui.toast('浏览器拒绝剪贴板访问，请手动选择代码复制', 'bad');
-  }
+  await copyText(code, {
+    scope: 'config',
+    source: `media-guide:${activeGuide.value?.id ?? 'unknown'}`,
+    successMessage: '配置片段已复制',
+    failureMessage: '浏览器拒绝剪贴板访问，请手动选择代码复制',
+  });
 }
 
 function formatTime(value?: string): string {
@@ -734,6 +737,15 @@ function planPreviewJson(plan: MediaPlan): string {
                         <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>
                       </svg>
                     </button>
+                    <CopyButton
+                      v-if="visibleApiKeys[row.kind] && apiKeys[row.kind]"
+                      :text="apiKeys[row.kind]"
+                      label="复制"
+                      copied-label="已复制"
+                      scope="secret"
+                      :source="`media-api-key:${row.kind}`"
+                      sensitive
+                    />
                   </div>
                 </td>
                 <td><button class="btn mini" :disabled="!row.enabled || busy === `scan-${row.kind}`" @click="scanServer(row.kind)">库扫描</button></td>

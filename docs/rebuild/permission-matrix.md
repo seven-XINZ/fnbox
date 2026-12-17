@@ -1,6 +1,6 @@
 # FnBox 权限矩阵（P1-04 静态基线）
 
-> 生成时间：2026-12-17T19:56:38.955Z
+> 生成时间：2026-12-17T20:02:24.333Z
 > 证据状态：**源码静态启发式，待契约测试和运行时验证**。本文件不把静态命中等同于已通过权限测试。
 
 ## 1. 全局身份与授权模型
@@ -18,11 +18,11 @@
 
 | 指标 | 数量 |
 | --- | ---: |
-| 精确路由 | 172 |
-| 静态写路由 | 104 |
+| 精确路由 | 173 |
+| 静态写路由 | 105 |
 | 静态管理员路由 | 120 |
-| 敏感/写路由 | 116 |
-| 待人工/测试复核 | 78 |
+| 敏感/写路由 | 117 |
+| 待人工/测试复核 | 79 |
 
 ## 3. 复核队列
 
@@ -38,6 +38,7 @@
 | /api/v1/appstore/icon | GET | 否 | 否 |  | NOT_IN_OPENAPI | 0 |
 | /api/v1/appstore/sources | DELETE,GET,POST | 是 | 是 |  | NOT_IN_OPENAPI | 1 |
 | /api/v1/appstore/upload | POST | 是 | 是 |  | NOT_IN_OPENAPI | 1 |
+| /api/v1/audit/copy | POST | 是 | 否 |  | SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN | 1 |
 | /api/v1/audit/verify | GET | 否 | 是 |  | NOT_IN_OPENAPI | 0 |
 | /api/v1/backups | GET,POST | 是 | 是 |  | NOT_IN_OPENAPI | 1 |
 | /api/v1/backups/:id/verify | POST | 是 | 是 |  | NOT_IN_OPENAPI | 0 |
@@ -143,6 +144,7 @@
 | /api/v1/appstore/icon | GET | 否 | 否 |  | 否 | 0 | NOT_IN_OPENAPI |
 | /api/v1/appstore/sources | DELETE,GET,POST | 是 | 是 |  | delete | 1 | NOT_IN_OPENAPI |
 | /api/v1/appstore/upload | POST | 是 | 是 |  | upload | 1 | NOT_IN_OPENAPI |
+| /api/v1/audit/copy | POST | 是 | 否 |  |  | 1 | SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN |
 | /api/v1/audit/export | GET | 否 | 是 |  | 否 | 1 |  |
 | /api/v1/audit/verify | GET | 否 | 是 |  | 否 | 0 | NOT_IN_OPENAPI |
 | /api/v1/backups | GET,POST | 是 | 是 |  |  | 1 | NOT_IN_OPENAPI |
