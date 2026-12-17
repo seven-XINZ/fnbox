@@ -3847,3 +3847,32 @@ test('D3.5-01 用户域只读：管理员可见脱敏快照，普通用户 403�
     assert.equal(denied.j.error.code, 'FNBOX_BAD_REQUEST');
   }
 });
+
+test('D3.6-01 日志查询范围、上限和日期参数校验', async () => {
+  const tooLongQ = await req(`/api/v1/logs/search?source=events&q=${'a'.repeat(201)}`);
+  assert.equal(tooLongQ.r.status, 400);
+  assert.equal(tooLongQ.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  for (const limit of ['0', '201', 'abc']) {
+    const invalidLimit = await req(`/api/v1/logs/search?source=events&limit=${limit}`);
+    assert.equal(invalidLimit.r.status, 400, `limit=${limit} 应被拒绝`);
+    assert.equal(invalidLimit.j.error.code, 'FNBOX_BAD_REQUEST');
+  }
+
+  const invalidFrom = await req('/api/v1/logs/search?source=events&from=2026-13-01');
+  assert.equal(invalidFrom.r.status, 400);
+  assert.equal(invalidFrom.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const reversedRange = await req('/api/v1/logs/search?source=events&from=2026-12-18&to=2026-12-01');
+  assert.equal(reversedRange.r.status, 400);
+  assert.equal(reversedRange.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const limited = await req('/api/v1/logs/search?source=events&limit=1');
+  assert.equal(limited.r.status, 200);
+  assert.ok(Array.isArray(limited.j.data));
+  assert.ok(limited.j.data.length <= 1, 'limit=1 时最多返回 1 条');
+
+  const ranged = await req('/api/v1/logs/search?source=events&from=2026-12-01&to=2026-12-31&limit=200');
+  assert.equal(ranged.r.status, 200);
+  assert.ok(Array.isArray(ranged.j.data));
+});

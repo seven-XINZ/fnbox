@@ -2060,16 +2060,52 @@ routeRegistry.add({
   method: 'GET',
   path: '/api/v1/logs/search',
   handler: ({ res, url, principal }) => {
-    const q = (url.searchParams.get('q') ?? '').toLowerCase();
-    const src = url.searchParams.get('source') ?? 'events';
-    if (!['events', 'audit', 'changes'].includes(src)) {
+    const source = url.searchParams.get('source') ?? 'events';
+    if (!['events', 'audit', 'changes'].includes(source)) {
       throw new AppError('FNBOX_BAD_REQUEST', '未知日志来源', 'source=events|audit|changes');
     }
-    if (src !== 'events') requireAdmin(principal);
-    const files = listJsonlFiles(src);
-    const rows = files.flatMap((f) => readJsonl<Record<string, unknown>>(dataPath(src, f), 200))
-      .filter((x) => !q || JSON.stringify(x).toLowerCase().includes(q));
-    ok(res, rows.slice(-200).reverse());
+    if (source !== 'events') requireAdmin(principal);
+
+    const qRaw = url.searchParams.get('q') ?? '';
+    if (qRaw.length > 200) {
+      throw new AppError('FNBOX_BAD_REQUEST', '搜索关键字过长', 'q 最多 200 个字符');
+    }
+    const q = qRaw.toLowerCase();
+
+    const limitRaw = url.searchParams.get('limit');
+    let limit = 200;
+    if (limitRaw !== null) {
+      if (!/^\d{1,3}$/.test(limitRaw)) {
+        throw new AppError('FNBOX_BAD_REQUEST', '日志条数上限无效', 'limit 必须是 1-200 的整数');
+      }
+      limit = Number(limitRaw);
+      if (limit < 1 || limit > 200) {
+        throw new AppError('FNBOX_BAD_REQUEST', '日志条数上限超出范围', 'limit 必须在 1-200 之间');
+      }
+    }
+
+    const from = url.searchParams.get('from') ?? '';
+    const to = url.searchParams.get('to') ?? '';
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    for (const [label, value] of [['from', from], ['to', to]] as const) {
+      if (value && (!datePattern.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`)))) {
+        throw new AppError('FNBOX_BAD_REQUEST', '日志日期范围无效', `${label} 必须是 YYYY-MM-DD`);
+      }
+    }
+    if (from && to && from > to) {
+      throw new AppError('FNBOX_BAD_REQUEST', '日志开始日期不能晚于结束日期', 'from <= to');
+    }
+
+    const files = listJsonlFiles(source);
+    const rows = files.flatMap((f) => readJsonl<Record<string, unknown>>(dataPath(source, f), limit))
+      .filter((x) => {
+        if (q && !JSON.stringify(x).toLowerCase().includes(q)) return false;
+        const day = String(x.ts ?? x.time ?? x.at ?? x.timestamp ?? '').slice(0, 10);
+        if (from && day < from) return false;
+        if (to && day > to) return false;
+        return true;
+      });
+    ok(res, rows.slice(-limit).reverse());
   },
 });
 routeRegistry.add({

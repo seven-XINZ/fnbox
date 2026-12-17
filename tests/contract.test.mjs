@@ -1207,3 +1207,31 @@ test('D3.5-01 用户域只读：写动作移除、页面边界、管理员门禁
   assert.ok(router.includes("path: `/${page.id}`") && router.includes("pageId: page.id"), 'PAGE_DEFS 中的用户页必须由动态路由挂载');
   assert.ok(pages.includes("users: '用户与权限'"), '用户页必须登记在页面定义中');
 });
+
+test('D3.6-01 日志域查询边界、审计导出和前端状态收敛', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const searchStart = server.indexOf("path: '/api/v1/logs/search'");
+  const searchEnd = server.indexOf("path: '/api/v1/monitor/system'", searchStart);
+  assert.ok(searchStart >= 0 && searchEnd > searchStart, '缺少日志搜索路由');
+  const searchRoute = server.slice(searchStart, searchEnd);
+  assert.ok(searchRoute.includes('qRaw.length > 200'), '搜索关键字必须限制长度');
+  assert.ok(searchRoute.includes('limit < 1 || limit > 200'), '日志条数必须限制在 1-200');
+  assert.ok(searchRoute.includes('from && to && from > to'), '日期范围必须校验顺序');
+  assert.ok(searchRoute.includes("if (source !== 'events') requireAdmin(principal)"), '审计/变更日志必须管理员门禁');
+
+  const exportStart = server.indexOf("path: '/api/v1/audit/export'");
+  const exportEnd = server.indexOf("path: '/api/v1/audit/verify'", exportStart);
+  const exportRoute = server.slice(exportStart, exportEnd);
+  assert.ok(exportRoute.includes('admin: true'), '审计导出必须注册管理员策略');
+  assert.ok(exportRoute.includes("audit(principal.username, 'audit.export'"), '审计导出必须写审计');
+
+  const logsApi = fs.readFileSync('web/src/api/logs.ts', 'utf8');
+  assert.ok(logsApi.includes('query.from') && logsApi.includes('query.to') && logsApi.includes('query.limit'), '前端日志 API 必须传递日期和条数范围');
+
+  const page = fs.readFileSync('web/src/pages/LogsPage.vue', 'utf8');
+  assert.ok(page.includes("import StateView from '../components/StateView.vue'"), '日志页必须使用统一状态视图');
+  assert.ok(page.includes('import { ApiError } from \'../api/client\''), '日志页必须识别 403 状态');
+  assert.ok(page.includes('visibleSources') && page.includes('canExportAudit'), '审计来源和导出按钮必须按管理员身份收敛');
+  assert.ok(page.includes('from: fromDate.value || undefined') && page.includes('limit: 200'), '日志查询必须传递日期范围和固定上限');
+  assert.ok(!page.includes('<div v-if="error" class="card error-card">'), '旧错误卡片必须迁移到 StateView');
+});

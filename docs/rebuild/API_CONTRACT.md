@@ -654,3 +654,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 原生动作目录仅保留 `users.list`、`users.info` 只读动作；`users.add`、`users.mod`、`users.set-admin` 不得出现在 `GET /api/v1/native/domains`。`nativeExecute()` 对除 `users.list/users.info` 外的 `users.*` 动作返回 403 `FNBOX_FORBIDDEN`，HTTP 路由在动作目录缺失时先返回 400，形成双层拒绝。
 - `users-monitor` 不得读取 `/etc/shadow`，不得把 `/etc/passwd` 第二字段中的哈希带入响应；`passwd -S` 只允许输出密码状态摘要。T4 适配器只解析 `name/uid/gid/home/shell/groups/kind`，不解析密码字段。
 - 本切片不宣称已支持飞牛账号体系写操作；新增/改名/改密/管理员授权必须在 NAS 恢复后取得官方 API/CLI 证据，并另行实现权限、CSRF、计划确认、审计、写后读回和真机验收。
+
+## 40. D3.6-01 日志查询边界与审计导出契约
+
+- `GET /api/v1/logs/search?source=events|audit|changes`：`events` 对已认证用户开放；`audit`、`changes` 必须管理员，普通用户返回 403 `FNBOX_FORBIDDEN`，且不得返回日志行。
+- 查询参数必须受限：`q` 最长 200 字符；`limit` 仅允许 1–200 的整数，默认 200；`from`/`to` 必须为 `YYYY-MM-DD` 且 `from <= to`。非法参数返回 400 `FNBOX_BAD_REQUEST`，不得进入文件读取和 JSON 序列化。
+- 日志读取按来源目录和 `limit` 限制 JSONL 行数，最终按时间倒序返回；前端日期筛选同时作为后端 `from/to` 参数传递，避免只在浏览器内存中过滤。
+- `GET /api/v1/audit/export` 保持管理员专属和 CSRF 无关的 GET 只读导出；导出前审计记录由 `audit()` 统一脱敏，导出动作本身写 `audit.export`，记录导出条数和操作者。
+- 前端 `LogsPage.vue` 必须使用 `StateView` 区分加载、空态、错误和 403；非管理员不展示审计/变更来源页签和审计导出按钮，后端门禁仍是最终边界。
+- 本切片不宣称应用日志/系统日志的完整官方来源映射、日志流式追踪、导出文件格式或 NAS 真机日志保留策略；这些需在 NAS 恢复后做只读巡查并另立切片。
