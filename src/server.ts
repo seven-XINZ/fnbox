@@ -332,7 +332,7 @@ routeRegistry.add({
   handler: async ({ req, res, principal }) => {
     verifyCsrf(req, principal);
     requireAdmin(principal);
-    const b = await readJsonBody(req);
+    const b = await readJsonBody(req, 3 * 1024 * 1024);
     if (String(b.confirm ?? '') !== 'YES') {
       throw new AppError('FNBOX_PRECONDITION', '保存文件需要确认词 YES', '确认覆盖当前文本后传入 confirm=YES');
     }

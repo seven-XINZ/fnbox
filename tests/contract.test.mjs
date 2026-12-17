@@ -1134,3 +1134,16 @@ test('D3.3-02 文件上传/在线保存：确认词、统一状态与 API 透传
     ':variant="loading ? \'loading\' : \'empty\'"',
   ]) assert.ok(page.includes(token), `文件页状态/上传保存缺少：${token}`);
 });
+
+test('D3.3-03 文件路径安全：空字节、realpath 根边界与 2MB 保存上限', () => {
+  const safe = fs.readFileSync('src/core/fs-safe.ts', 'utf8');
+  for (const token of [
+    "input.includes('\\0')",
+    'fs.realpathSync(abs)',
+    'const roots = ALLOWED_ROOTS.map',
+    "throw new AppError('FNBOX_FORBIDDEN', '路径越界'",
+  ]) assert.ok(safe.includes(token), `路径安全内核缺少：${token}`);
+
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  assert.ok(server.includes('if (Buffer.byteLength(content, \'utf8\') > 2 * 1024 * 1024)'), '在线保存必须限制 2MB');
+});

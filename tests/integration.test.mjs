@@ -2780,6 +2780,40 @@ test('D3.3-02 文件上传与在线保存缺少确认词时在写盘前拒绝', 
   assert.ok(!fs.existsSync(savePath));
 });
 
+test('D3.3-03 文件路径安全：空字节、符号链接越界、上传越界和超大保存被拒', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+
+  const nullPath = `${path.join(tmp, 'var')}/bad\0.txt`;
+  const nullRes = await req(`/api/v1/files?path=${encodeURIComponent(nullPath)}`);
+  assert.equal(nullRes.r.status, 400);
+  assert.equal(nullRes.j.error?.code, 'FNBOX_BAD_REQUEST');
+
+  const linkPath = path.join(tmp, 'var', 'd3-3-03-link');
+  fs.symlinkSync('/etc', linkPath);
+  const linkRes = await req(`/api/v1/files?path=${encodeURIComponent(linkPath)}`);
+  assert.equal(linkRes.r.status, 403);
+  assert.equal(linkRes.j.error?.code, 'FNBOX_FORBIDDEN');
+
+  const uploadEscape = await req(`/api/v1/files/upload?path=${encodeURIComponent('/etc')}&confirm=YES`, {
+    method: 'POST',
+    body: 'x',
+    headers: { 'content-type': 'application/octet-stream', 'x-filename': 'escape.txt' },
+  }, csrf);
+  assert.equal(uploadEscape.r.status, 403);
+  assert.equal(uploadEscape.j.error?.code, 'FNBOX_FORBIDDEN');
+
+  const largePath = path.join(tmp, 'var', 'd3-3-03-large.txt');
+  fs.writeFileSync(largePath, 'x');
+  const largeRes = await req('/api/v1/files/content', {
+    method: 'POST',
+    body: JSON.stringify({ path: largePath, content: 'a'.repeat(2 * 1024 * 1024 + 1), confirm: 'YES' }),
+  }, csrf);
+  assert.equal(largeRes.r.status, 400);
+  assert.equal(largeRes.j.error?.code, 'FNBOX_BAD_REQUEST');
+  assert.equal(fs.statSync(largePath).size, 1);
+});
+
 test('安全红线：能力缺失降级明确且不伪造数据（AC-SEC-009）', async () => {
   const caps = await req('/api/v1/capabilities');
   assert.equal(caps.r.status, 200);
