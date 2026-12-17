@@ -83,6 +83,8 @@ test('媒体配置保存时加密 API Key，公开视图不返回密文，管理
   const revealed = revealMediaLibraryApiKey('jellyfin', 'unit-test');
   assert.equal(revealed.kind, 'jellyfin');
   assert.equal(revealed.apiKey, 'secret-media-key-123456');
+  assert.equal(revealed.expiresInSec, 30);
+  assert.match(revealed.revealedAt, /^\d{4}-\d{2}-\d{2}T/);
   assert.throws(() => revealMediaLibraryApiKey('unknown', 'unit-test'), /未知媒体服务/);
 
   assert.ok(Array.isArray(publicConfig.catalog));

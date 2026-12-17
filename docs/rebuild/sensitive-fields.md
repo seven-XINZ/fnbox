@@ -19,9 +19,9 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 网关会话 | `fnbox_session`、`fnbox_csrf` | HttpOnly、SameSite=Lax，HTTPS 下 Secure；服务端内存会话表 | 不通过业务 API 返回 cookie 值；`/api/v1/session` 返回 CSRF token 供前端请求头使用 | 登录由飞牛网关身份建立；`/api/v1/session/revoke` 撤销 | 会话撤销当前未发现独立审计，需补安全审计 | 过期、伪造、跨用户、CSRF 不匹配、登出后旧 cookie 失效 |
 | AI 主/备模型 | `ai.apiKey`、`ai.fallback.apiKey` | `settings.json` 中存在历史明文配置；`publicSettings()` 返回 `••••••`；可迁移到凭据库 | 公共设置只返回掩码占位 | `saveAiSettings()` 保存；`resolveAiCredential()` 优先读密封凭据，兼容旧 settings | `settings.ai.update` 只记录 provider/enabled，不记录 Key | 旧明文迁移、迁移后 settings 清空、公共设置无明文、更新时空值保持旧值 |
-| 通用凭据库 | `secretSealed`、`masked` | AES-256-GCM，`data/credentials.json`；密钥文件 `data/secrets.key` 0600 | `CredentialPublic` 只返回 `hasSecret/masked/revealCount` | `POST /api/v1/config/credentials/:id/reveal`，管理员 + CSRF，30 秒有效 | `credential.create/update/delete/reveal`；reveal 记录 kind/revealCount | 普通用户 403、错误 CSRF 403、揭示审计、响应无长期缓存、审计无明文 |
+| 通用凭据库 | `secretSealed`、`masked` | AES-256-GCM，`data/credentials.json`；密钥文件 `data/secrets.key` 0600 | `CredentialPublic` 只返回 `hasSecret/masked/revealCount` | `POST /api/v1/config/credentials/:id/reveal`，管理员 + CSRF，响应带 30 秒展示有效期；前端 `useSecretReveal` 倒计时/失焦/切页清理 | `credential.create/update/delete/reveal`；reveal 记录 kind/revealCount | 普通用户 403、错误 CSRF 403、揭示审计、响应 `no-store`、审计无明文；服务端不保存明文 reveal session |
 | SSH 主机 | `passwordSealed`、`privateKeySealed` | AES-256-GCM，`ssh-hosts.json`；列表返回 `hasPassword/hasPrivateKey` | 不返回密码/私钥；内部 `openSealed()` 供 SSH 连接使用 | 终端、SSH exec、防火墙 SSH 回退、用户监控等内部调用 | `ssh.host.create/update/delete/fingerprint`、`ssh.session.connect` | 列表无密文、更新空密码不覆盖、私钥格式校验、连接失败不回显私钥 |
-| 媒体库 | 各服务 `apiKeySealed`、`apiKeyMasked` | AES-256-GCM，媒体配置 JSON；列表返回掩码 | `hasApiKey/apiKeyMasked` | `POST /api/v1/media-library/config/reveal`；扫描/编排内部解密 | `media-library.api-key.reveal` 记录 service/revealed | 普通用户拒绝、揭示审计、掩码展示、保存时 `•` 占位不覆盖原 Key |
+| 媒体库 | 各服务 `apiKeySealed`、`apiKeyMasked` | AES-256-GCM，媒体配置 JSON；列表返回掩码 | `hasApiKey/apiKeyMasked` | `POST /api/v1/media-library/config/reveal` 返回 30 秒有效期；前端 `useSecretReveal` 倒计时/失焦/切页清理；扫描/编排内部解密 | `media-library.api-key.reveal` 记录 service/revealed | 普通用户拒绝、揭示审计、掩码展示、保存时 `•` 占位不覆盖原 Key；超时/手动隐藏清空当前行内存值 |
 | restic 仓库 | `passwordSealed`、`AWS_SECRET_ACCESS_KEY`、临时密码文件 | AES-256-GCM；运行时写入 `password-*.tmp` 0600 并清理；Docker 环境变量/只读挂载 | `SafeResticRepo` 返回 `passwordMasked=••••••••`、`hasPassword` | 备份/恢复/测试/解锁时解密并传入容器 | `restic.repo.create/update/delete/init/test/unlock`；更新只记 `passwordChanged` | 仓库列表无密码、临时文件清理、失败日志无密码、审计无密码、S3 密钥不进错误 |
 | DNS 账户 | `accessKeyId`、`accessKeySecret` | `dns-accounts.json` 中 `auth` 密封；申请证书时解密 | `DnsPublic` 应只返回账户元数据，不返回 secret | DNS-01 挑战时内部使用 | `dns.create/update/delete` 记录 zone/provider，不记录密钥 | 列表无 AccessKeySecret、错误提示不泄露、删除账户后证书申请失败明确 |
 | ACME 账户 | `privateKey`、`jwk`、`kid` | `acme.json` 保存 EC P-256 私钥和 JWK；当前静态扫描未见密封封装 | 账户状态接口只返回 exists/email/ca/keyType 等元数据 | ACME 注册、签名、续期内部使用 | `certs.acme-account.create/update-email/delete` | 账户列表无私钥、导出/诊断包脱敏、删除后不可恢复提示 |
@@ -33,11 +33,11 @@
 | 终端与 exec | SSH 密码/私钥、Docker exec 命令、终端输出 | 内存解密；WS 传输；终端输出可能含密钥 | 终端页面不展示已保存密钥；连接状态只显示主机/认证方式 | SSH WS、Docker exec WS、一次性命令 | `ssh.session.connect`、`docker.exec.connect`、`docker.exec.once` | WS 鉴权/CSRF、跨用户隔离、命令审计策略、输出脱敏、断开审计 |
 | 文件与下载 | 文件内容、配置、日志、回收站、备份 | 应用目录和 T1 授权目录；下载/编辑/上传接口 | 文件列表返回元数据；内容接口按权限读取 | 上传、在线编辑、下载、回收站、计划复制/移动/删除 | `file.upload/content.save/trash/restore/purge`、plan 审计 | 路径穿越、越权、下载审计、敏感文件内容不进审计 |
 | 备份与诊断包 | `settings.json`、凭据、审计、日志、证书、媒体配置 | 应用数据目录；备份可能包含历史明文 AI Key/SSH 配置 | 备份列表只返回元数据 | 备份创建/验证/恢复、诊断导出 | `backup.create/verify`、`report.create`、诊断导出需管理员审计 | 备份加密/权限、恢复确认、导出脱敏、备份文件不进入前端静态目录 |
-| 浏览器剪贴板 | 主题 JSON、配置片段、日志、密钥明文 | 前端 `navigator.clipboard`；历史巡检有 5 条复制记录 | 复制成功/失败由前端提示 | 点击复制按钮 | 当前无服务端复制审计 | 阶段 2 决定是否新增 `/api/v1/audit/copy`；未实现前文档明确边界 |
+| 浏览器剪贴板 | 主题 JSON、配置片段、日志、密钥明文 | 前端 `navigator.clipboard`；历史巡检有 5 条复制记录 | 复制成功/失败由前端提示 | 点击复制按钮 | 当前无服务端复制审计 | P2-11 统一 `useClipboard`/`CopyButton`、安全上下文检测、失败提示和明文复制审计；未实现前不得宣称所有复制均已审计 |
 
 ## 3. 当前静态发现的风险/缺口
 
-1. **AI Key 历史明文兼容路径**：`settings.json` 仍可能保留 `ai.apiKey` / `fallback.apiKey`；`migrateAiCredentials()` 仅在凭据库不存在同 ID 记录时迁移并清空 settings。若凭据记录已存在但 settings 仍有旧明文，当前迁移会跳过清空。阶段 2 应增加“检测到 settings 明文且凭据库已有密封记录时，安全清空 settings”的迁移测试。
+1. **AI Key 历史明文兼容路径**：P2-08 已覆盖两种情况：凭据库无记录时迁移并清空 settings；凭据库已有权威 `ai-primary`/`ai-fallback` 记录但 settings 仍残留明文时，`migrateAiCredentials()` 也会清空历史明文并返回 `cleared`。后续逐域验收仍需在 NAS 真实备份恢复场景验证迁移幂等性。
 2. **T5 Token 文件未使用统一密封**：`src/adapters/t5.ts` 使用 `writeJson()` 保存 access/refresh token，依赖文件权限 0600；阶段 2 应评估 AES-GCM 密封或明确飞牛网关令牌存储边界。
 3. **Webhook URL 可能内嵌 Token**：P2-08 已让 `publicSettings()` 和动态页面整体掩码 Webhook URL，计划更新也拒绝用掩码覆盖原值；但内部仍暂存于 `settings.json`，P2-09 需迁入统一密封渠道库并补 URL query token 脱敏/诊断扫描。
 4. **ACME 私钥与证书私钥**：当前主要依赖文件系统权限和应用沙箱；诊断包/备份/导出必须显式排除或脱敏。

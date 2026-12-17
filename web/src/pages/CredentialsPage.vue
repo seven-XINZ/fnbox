@@ -12,6 +12,7 @@ import {
 } from '../api/credentials';
 import { useSessionStore } from '../stores/session';
 import { useUiStore } from '../stores/ui';
+import { useSecretReveal } from '../composables/useSecretReveal';
 
 const ui = useUiStore();
 const session = useSessionStore();
@@ -24,10 +25,13 @@ const migrating = ref(false);
 const editingId = ref('');
 const form = ref<CredentialInput>({ kind: 'ai-primary', label: '', username: '', secret: '' });
 const revealLoadingId = ref('');
-const revealedId = ref('');
 const revealedSecret = ref('');
-const remaining = ref(0);
-let timer: number | undefined;
+const secretReveal = useSecretReveal({
+  ttlSec: 30,
+  onExpire: () => { revealedSecret.value = ''; },
+});
+const revealedId = secretReveal.activeId;
+const remaining = secretReveal.remaining;
 
 const KIND_LABELS: Record<CredentialKind, string> = {
   'ai-primary': 'AI 主模型',
@@ -43,16 +47,9 @@ function kindLabel(kind: CredentialKind): string {
   return KIND_LABELS[kind] ?? kind;
 }
 
-function clearTimer(): void {
-  if (timer !== undefined) window.clearInterval(timer);
-  timer = undefined;
-}
-
 function hideReveal(): void {
-  clearTimer();
-  revealedId.value = '';
+  secretReveal.stop();
   revealedSecret.value = '';
-  remaining.value = 0;
 }
 
 async function load(): Promise<void> {
@@ -125,13 +122,9 @@ async function reveal(row: Credential): Promise<void> {
   revealLoadingId.value = row.id;
   try {
     const result = await revealCredential(row.id);
-    revealedId.value = result.id;
     revealedSecret.value = result.secret;
-    remaining.value = result.expiresInSec;
-    timer = window.setInterval(() => {
-      remaining.value -= 1;
-      if (remaining.value <= 0) hideReveal();
-    }, 1000);
+    secretReveal.start(result.id, result.expiresInSec);
+    ui.toast('已临时显示，倒计时结束、切页或窗口失焦后自动隐藏', 'ok');
   } catch (error) {
     ui.toast(error instanceof Error ? error.message : '凭据查看失败', 'bad');
   } finally {

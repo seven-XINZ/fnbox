@@ -1,6 +1,6 @@
 # FnBox API 漂移报告（P1-02）
 
-> 生成时间：2026-12-17T19:52:35.648Z
+> 生成时间：2026-12-17T19:56:37.870Z
 > 数据来源：`docs/rebuild/route-matrix.generated.json`、`openapi.json`、`web/src/**/*.{ts,vue}`。
 > 本报告为静态只读分析；方法、鉴权、CSRF、审计和测试状态在 P1-04/P1-05 继续补齐。
 

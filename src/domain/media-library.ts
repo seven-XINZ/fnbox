@@ -517,7 +517,7 @@ export function saveMediaLibraryConfig(input: unknown, actor: string): MediaLibr
   return toPublicMediaConfig(config);
 }
 
-export function revealMediaLibraryApiKey(kind: string, actor: string): { kind: MediaServiceKind; apiKey: string } {
+export function revealMediaLibraryApiKey(kind: string, actor: string): { kind: MediaServiceKind; apiKey: string; expiresInSec: number; revealedAt: string } {
   const serviceKind = kind as MediaServiceKind;
   if (!SERVICE_CATALOG.some((template) => template.kind === serviceKind)) {
     throw new AppError('FNBOX_BAD_REQUEST', '未知媒体服务', '选择已支持的媒体服务');
@@ -526,8 +526,9 @@ export function revealMediaLibraryApiKey(kind: string, actor: string): { kind: M
   const sealed = config.services[serviceKind]?.apiKeySealed;
   if (!sealed) throw new AppError('FNBOX_NOT_FOUND', '未配置 API Key', '先保存媒体服务配置');
   const apiKey = openSealed(sealed);
+  const revealedAt = new Date().toISOString();
   audit(actor, 'media-library.api-key.reveal', serviceKind, { service: serviceKind, revealed: true });
-  return { kind: serviceKind, apiKey };
+  return { kind: serviceKind, apiKey, expiresInSec: 30, revealedAt };
 }
 
 function containerRecord(value: unknown): Record<string, unknown> { return asRecord(value); }

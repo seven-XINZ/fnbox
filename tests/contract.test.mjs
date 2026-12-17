@@ -190,6 +190,7 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
     'imageOptions', 'datalist', 'media-image-options-', 'imageSourceLabel',
     'activeGuide', 'copyGuideCode', '明文配置字段', '分步配置', '填入 MoviePilot 的联动映射',
     'fetchMediaStackInspection', '联动链路', '巡检发现', '容器与挂载', '安全边界',
+    'useSecretReveal', 'secretReveal.start', 'expiresInSec',
   ]) assert.ok(page.includes(token), `媒体库页面缺少 ${token}`);
 
   const api = fs.readFileSync('web/src/api/media-library.ts', 'utf8');
@@ -198,6 +199,9 @@ test('联动媒体库：状态、配置、扫描、Compose 预览与计划执行
     'previewMediaCompose', 'listMediaPlans', 'createMediaPlan', 'applyMediaPlan',
   ]) assert.ok(api.includes(fn), `媒体库前端 API 缺少 ${fn}`);
   assert.ok(api.includes('MediaImageOption') && api.includes('MediaServiceCatalogItem'), '媒体库前端 API 缺少镜像目录类型');
+  assert.ok(api.includes('expiresInSec: number'), '媒体 Key 揭示响应必须声明短期有效期');
+  const mediaDomain = fs.readFileSync('src/domain/media-library.ts', 'utf8');
+  assert.ok(mediaDomain.includes('expiresInSec: 30'), '媒体 Key 揭示必须返回 30 秒有效期');
 
   const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
   assert.ok(router.includes("path: '/medialib'") && router.includes('MediaLibraryPage.vue'));
@@ -241,11 +245,15 @@ test('凭据中心：加密存储、管理员限时查看、审计与前端入�
   }
 
   const page = fs.readFileSync('web/src/pages/CredentialsPage.vue', 'utf8');
-  for (const token of ['凭据中心', 'AES-256-GCM', 'revealCredential', 'migrateAiCredentials', '30 秒']) {
+  for (const token of ['凭据中心', 'AES-256-GCM', 'revealCredential', 'migrateAiCredentials', '30 秒', 'useSecretReveal', 'secretReveal.start']) {
     assert.ok(page.includes(token), `凭据页面缺少 ${token}`);
   }
   assert.ok(page.includes('useSessionStore') && page.includes('isAdmin'), '凭据页面必须按管理员权限收敛 UI');
   assert.ok(page.includes('<SecretInput'), '凭据表单必须使用统一密钥输入组件');
+  const revealComposable = fs.readFileSync('web/src/composables/useSecretReveal.ts', 'utf8');
+  for (const token of ['visibilitychange', 'blur', 'onBeforeUnmount', 'DEFAULT_SECRET_REVEAL_TTL_SEC', 'MAX_SECRET_REVEAL_TTL_SEC']) {
+    assert.ok(revealComposable.includes(token), `统一揭示组合式函数缺少 ${token}`);
+  }
   const api = fs.readFileSync('web/src/api/credentials.ts', 'utf8');
   for (const fn of ['listCredentials', 'saveCredential', 'deleteCredential', 'revealCredential', 'migrateAiCredentials']) {
     assert.ok(api.includes(fn), `前端 API 缺少 ${fn}`);

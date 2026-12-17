@@ -1,6 +1,6 @@
 # FnBox 错误码与前端提示矩阵（P1-06 静态基线）
 
-> 生成时间：2026-12-17T19:52:36.627Z
+> 生成时间：2026-12-17T19:56:38.857Z
 > 证据状态：**源码静态扫描，待契约测试和前端交互测试**。错误码存在不等于前端已正确处理。
 
 ## 1. 统一信封与当前缺口
@@ -111,7 +111,7 @@
 | src/domain/databases.ts | 207 | '数据库容器未运行' | '先启动该数据库容器' |
 | src/domain/fnpack-sources.ts | 127 | '相同 URL 的源已存在' | '直接编辑已有源或更换 URL' |
 | src/domain/fnpack-sources.ts | 146 | '相同 URL 的源已存在' | '直接编辑已有源或更换 URL' |
-| src/domain/media-library.ts | 1019 | '计划已过期' | '重新生成计划' |
+| src/domain/media-library.ts | 1020 | '计划已过期' | '重新生成计划' |
 | src/domain/plans.ts | 199 | '已执行计划不能取消' | '如需回滚请生成回滚草案或反向操作计划' |
 | src/domain/plans.ts | 200 | '失败计划不能取消' | '请查看错误后重新生成计划' |
 | src/domain/plans.ts | 232 | '计划已取消' | '重新生成计划' |
@@ -162,7 +162,7 @@
 | src/adapters/native.ts | 452 | `${a.label} 尚未接通` | '等待后续版本' |
 | src/ai/rollback-draft.ts | 130 | '该计划暂不支持自动回滚草案' | '请参考计划卡片中的回滚说明，或在对应管理页面手动恢复' |
 | src/ai/rollback-draft.ts | 134 | '回滚动作尚未接通' | '请使用对应管理页面的已接通操作' |
-| src/domain/media-library.ts | 1046 | '未知媒体编排动作' | '重新生成计划' |
+| src/domain/media-library.ts | 1047 | '未知媒体编排动作' | '重新生成计划' |
 | src/domain/plans.ts | 121 | '该动作尚未接通' | '3.0 的 T5 写能力落地后再开放' |
 | src/domain/plans.ts | 238 | '该动作尚未接通' | 'T5 写能力落地后再开放' |
 
@@ -175,7 +175,7 @@
 | src/core/errors.ts | 34 | message | '查看应用日志并在“设置 → 诊断包”导出上下文', true |
 | src/core/fs-safe.ts | 71 | '跨卷移动失败' | e instanceof Error ? e.message : '复制或回滚失败' |
 | src/core/middleware.ts | 124 | '服务器内部错误' | '查看应用日志或在“设置 → 诊断包”导出上下文', true |
-| src/domain/media-library.ts | 991 | 'Compose 回读不一致' | '检查文件系统或权限' |
+| src/domain/media-library.ts | 992 | 'Compose 回读不一致' | '检查文件系统或权限' |
 | src/domain/notify-channels.ts | 82 | 'Webhook 发送失败' | '检查地址、网络和目标服务状态；详细错误已记录到服务端日志' |
 | src/domain/plans.ts | 226 | msg | '查看应用日志或在“设置 → 诊断包”导出上下文' |
 | src/domain/plans.ts | 361 | `备份创建失败：${rec.error ?? '未知错误'}` | '检查应用数据目录权限与磁盘空间' |

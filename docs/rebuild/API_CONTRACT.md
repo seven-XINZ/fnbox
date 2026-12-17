@@ -383,3 +383,26 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 
 - 新增 `tests/unit/notify-webhook.test.mjs` 覆盖密封保存、非法协议、清空和历史迁移；集成测试覆盖本地 HTTP Webhook 测试、settings 无明文、凭据 `v1:` 密文、掩码不覆盖和非法协议计划拒绝。
 - 完整 `npm test` 为 316/316 通过；P2-09 后静态矩阵已刷新。飞牛通知只读快照 `/api/v1/alerts/fnos-notifications` 保持只读，不把它误判为可写通知渠道。
+
+## 16. P2-10 密钥揭示内核契约
+
+### 16.1 后端揭示接口
+
+- `POST /api/v1/config/credentials/:id/reveal` 必须经过会话、CSRF、管理员门禁；成功后写 `credential.reveal` 审计，detail 仅含 `kind/revealCount`，响应为 `{ id, secret, expiresInSec: 30, revealedAt }`。
+- `POST /api/v1/media-library/config/reveal` 必须经过会话、CSRF、管理员门禁；成功后写 `media-library.api-key.reveal` 审计，detail 仅含 `service/revealed`，响应为 `{ kind, apiKey, expiresInSec: 30, revealedAt }`。
+- 所有 JSON 响应由统一 `send()` 设置 `Cache-Control: no-store`；凭据列表、媒体配置公开快照和动态页面不得返回 `secretSealed`、`apiKeySealed` 或明文。
+- 揭示接口不存在时返回 `FNBOX_NOT_FOUND`，普通用户或缺少 CSRF 返回 `FNBOX_FORBIDDEN`/`FNBOX_UNAUTHORIZED` 语义错误，错误响应不得回显密钥。
+
+### 16.2 前端临时显示状态
+
+- 统一组合式函数 `web/src/composables/useSecretReveal.ts` 管理单条明文显示：默认 30 秒，允许范围 1–300 秒；使用截止时间戳和 250ms 间隔更新剩余秒数。
+- 倒计时结束、`document.visibilitychange` 变为隐藏、窗口 `blur`、组件卸载或手动停止时必须清理明文引用；`onExpire(id)` 回调由调用方清空对应页面内存中的密钥字段。
+- `CredentialsPage.vue` 与 `MediaLibraryPage.vue` 必须使用该组合式函数；揭示成功后显示 toast 通知，明确“倒计时结束、切页或窗口失焦后自动隐藏”。
+- 媒体库页面在超时/手动隐藏时清空当前服务行的 `apiKeys[kind]`，避免密码输入框和响应式状态继续保留明文；凭据中心在隐藏时清空 `revealedSecret`。
+
+### 16.3 边界与后续
+
+- 当前 30 秒是前端展示有效期与响应元数据；服务端不保存明文 reveal session，也不提供一次性 reveal token。授权管理员在 HTTPS 响应中获得明文是该类管理面板的固有边界，服务端控制重点是管理员/CSRF、审计、no-store、列表掩码和前端自动清理。
+- 若未来要求服务端单次授权或可撤销揭示，应新增 reveal grant/token、交换端点、过期记录和审计；不得把前端倒计时描述成服务端强制过期。
+- 明文复制的统一剪贴板、复制审计和失败降级归入 P2-11；`SecretInput` 与共享小眼睛组件的进一步收敛归入 P2-13。
+- P2-10 测试覆盖媒体揭示 TTL/时间戳、凭据揭示审计、契约中的管理员/CSRF 路由、组合式函数的失焦/隐藏/卸载清理标记和两个页面的接入点；完整 `npm test` 316/316 通过。

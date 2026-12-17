@@ -1,6 +1,6 @@
 # FnBox 审计矩阵（P1-05 静态基线）
 
-> 生成时间：2026-12-17T19:52:35.960Z
+> 生成时间：2026-12-17T19:56:38.172Z
 > 证据状态：**源码静态扫描，待运行时审计契约测试**。存在 `audit()` 调用不代表所有路径都已落盘，也不代表审计内容足够。
 
 ## 1. 审计存储现状
@@ -196,12 +196,12 @@
 | src/domain/fnpack-sources.ts | 460 | appstore.fnpack.install | 否 | 是 | 否 | 否 | 否 | 否 |
 | src/domain/fnpack-sources.ts | 465 | appstore.fnpack.install | 是 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/media-library.ts | 512 | media-library.config.save | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/domain/media-library.ts | 529 | media-library.api-key.reveal | 否 | 否 | 是 | 否 | 否 | 否 |
-| src/domain/media-library.ts | 968 | media.plan.create | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/domain/media-library.ts | 992 | media.compose.write | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/domain/media-library.ts | 1010 | media.server.scan | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/domain/media-library.ts | 1056 | media.plan.apply.failed | 否 | 是 | 否 | 否 | 否 | 否 |
-| src/domain/media-library.ts | 1061 | media.plan.apply | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/domain/media-library.ts | 530 | media-library.api-key.reveal | 否 | 否 | 是 | 否 | 否 | 否 |
+| src/domain/media-library.ts | 969 | media.plan.create | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/domain/media-library.ts | 993 | media.compose.write | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/domain/media-library.ts | 1011 | media.server.scan | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/domain/media-library.ts | 1057 | media.plan.apply.failed | 否 | 是 | 否 | 否 | 否 | 否 |
+| src/domain/media-library.ts | 1062 | media.plan.apply | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/notifications.ts | 81 | notification.create | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/notifications.ts | 94 | notification.read | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/notifications.ts | 113 | notification.read-all | 否 | 否 | 否 | 否 | 否 | 否 |
@@ -286,8 +286,8 @@
 | src/domain/appstore.ts | 374 | if (confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 APPLY', '确认影响后传入 confirm=APPLY'); |
 | src/domain/certs.ts | 233 | if (input.confirm !== 'DELETE') throw new AppError('FNBOX_PRECONDITION', '删除证书需要确认词 DELETE', '传入 confirm=DELETE'); |
 | src/domain/databases.ts | 209 | if (write && record.confirm !== 'APPLY') { |
-| src/domain/media-library.ts | 1021 | if (plan.risk === 'red' && input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '高危动作需要确认词 APPLY', '确认影响清单后传入 confirm=APPLY'); |
-| src/domain/media-library.ts | 1022 | if (plan.risk === 'yellow' && input.confirm !== 'YES') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 YES', '确认影响后传入 confirm=YES'); |
+| src/domain/media-library.ts | 1022 | if (plan.risk === 'red' && input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '高危动作需要确认词 APPLY', '确认影响清单后传入 confirm=APPLY'); |
+| src/domain/media-library.ts | 1023 | if (plan.risk === 'yellow' && input.confirm !== 'YES') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 YES', '确认影响后传入 confirm=YES'); |
 | src/domain/restic-backup.ts | 819 | if (confirm !== 'DELETE') throw new AppError('FNBOX_PRECONDITION', '删除快照必须输入确认词 DELETE'); |
 | src/domain/restic-backup.ts | 880 | if (input.confirm !== 'RESTORE') throw new AppError('FNBOX_PRECONDITION', '恢复到原路径必须输入确认词 RESTORE'); |
 | src/domain/sites.ts | 515 | if (input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '清空站点日志需要确认词 APPLY', '传入 confirm=APPLY'); |

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T19:52:36.627Z",
+  "generatedAt": "2026-12-17T19:56:38.857Z",
   "evidenceStatus": "STATIC_ERROR_MATRIX_NEEDS_CONTRACT_TEST",
   "envelope": {
     "success": "{ ok: true, data, meta? }",
@@ -479,7 +479,7 @@
         },
         {
           "file": "src/domain/media-library.ts",
-          "line": 1019,
+          "line": 1020,
           "code": "FNBOX_CONFLICT",
           "message": "'计划已过期'",
           "hint": "'重新生成计划'",
@@ -812,7 +812,7 @@
         },
         {
           "file": "src/domain/media-library.ts",
-          "line": 1046,
+          "line": 1047,
           "code": "FNBOX_NOT_IMPLEMENTED",
           "message": "'未知媒体编排动作'",
           "hint": "'重新生成计划'",
@@ -891,7 +891,7 @@
         },
         {
           "file": "src/domain/media-library.ts",
-          "line": 991,
+          "line": 992,
           "code": "FNBOX_INTERNAL",
           "message": "'Compose 回读不一致'",
           "hint": "'检查文件系统或权限'",
@@ -3410,7 +3410,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 723,
+      "line": 724,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'没有可扫描的媒体目录'",
       "hint": "'先在媒体库配置中添加 /vol 媒体目录'",
@@ -3418,7 +3418,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 748,
+      "line": 749,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'未选择媒体服务'",
       "hint": "'至少选择一个服务，或先在配置中启用服务'",
@@ -3426,7 +3426,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 806,
+      "line": 807,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'源目录不是文件夹'",
       "hint": "'选择下载目录'",
@@ -3434,7 +3434,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 811,
+      "line": 812,
       "code": "FNBOX_PRECONDITION",
       "message": "'源目录与目标目录跨卷，硬链接不可用'",
       "hint": "'改用 copy 模式，或把下载目录与媒体库放到同一存储卷'",
@@ -3442,7 +3442,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 917,
+      "line": 918,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'未知媒体编排动作'",
       "hint": "'使用媒体库页面提供的动作'",
@@ -3450,7 +3450,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 925,
+      "line": 926,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'没有可创建的媒体目录'",
       "hint": "'先保存下载/媒体库目录'",
@@ -3458,7 +3458,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 944,
+      "line": 945,
       "code": "FNBOX_NOT_FOUND",
       "message": "'Compose 文件不存在'",
       "hint": "'先预览并写入 Compose 文件'",
@@ -3466,7 +3466,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 949,
+      "line": 950,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'未知媒体服务'",
       "hint": "'选择已配置的媒体服务器'",
@@ -3474,7 +3474,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 951,
+      "line": 952,
       "code": "FNBOX_PRECONDITION",
       "message": "'媒体服务未启用或未配置地址'",
       "hint": "'先保存服务配置'",
@@ -3482,7 +3482,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 952,
+      "line": 953,
       "code": "FNBOX_PRECONDITION",
       "message": "'缺少媒体服务器 API Key'",
       "hint": "'在服务配置中填写令牌'",
@@ -3490,7 +3490,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 991,
+      "line": 992,
       "code": "FNBOX_INTERNAL",
       "message": "'Compose 回读不一致'",
       "hint": "'检查文件系统或权限'",
@@ -3498,7 +3498,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 999,
+      "line": 1000,
       "code": "FNBOX_PRECONDITION",
       "message": "'缺少 API Key'",
       "hint": "'重新保存媒体服务配置'",
@@ -3506,7 +3506,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1008,
+      "line": 1009,
       "code": "FNBOX_CAPABILITY",
       "message": "`媒体服务器扫描失败 HTTP ${response.status}`",
       "hint": "text.slice(0, 200",
@@ -3514,7 +3514,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1017,
+      "line": 1018,
       "code": "FNBOX_NOT_FOUND",
       "message": "'媒体编排计划不存在'",
       "hint": "'重新生成计划'",
@@ -3522,7 +3522,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1019,
+      "line": 1020,
       "code": "FNBOX_CONFLICT",
       "message": "'计划已过期'",
       "hint": "'重新生成计划'",
@@ -3530,7 +3530,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1020,
+      "line": 1021,
       "code": "FNBOX_PRECONDITION",
       "message": "'资源版本已变化'",
       "hint": "'重新预览并生成计划'",
@@ -3538,7 +3538,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1021,
+      "line": 1022,
       "code": "FNBOX_PRECONDITION",
       "message": "'高危动作需要确认词 APPLY'",
       "hint": "'确认影响清单后传入 confirm=APPLY'",
@@ -3546,7 +3546,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1022,
+      "line": 1023,
       "code": "FNBOX_PRECONDITION",
       "message": "'该动作需要确认词 YES'",
       "hint": "'确认影响后传入 confirm=YES'",
@@ -3554,7 +3554,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1046,
+      "line": 1047,
       "code": "FNBOX_NOT_IMPLEMENTED",
       "message": "'未知媒体编排动作'",
       "hint": "'重新生成计划'",

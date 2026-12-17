@@ -302,7 +302,7 @@ export function saveMediaConfig(config: unknown): Promise<{ config: MediaLibrary
   return api('/api/v1/media-library/config', { method: 'PUT', body: JSON.stringify({ config }) });
 }
 
-export function revealMediaApiKey(kind: MediaServiceKind): Promise<{ kind: MediaServiceKind; apiKey: string }> {
+export function revealMediaApiKey(kind: MediaServiceKind): Promise<{ kind: MediaServiceKind; apiKey: string; expiresInSec: number; revealedAt: string }> {
   return api('/api/v1/media-library/config/reveal', { method: 'POST', body: JSON.stringify({ kind }) });
 }
 

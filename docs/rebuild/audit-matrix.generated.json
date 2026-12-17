@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T19:52:35.960Z",
+  "generatedAt": "2026-12-17T19:56:38.172Z",
   "evidenceStatus": "STATIC_AUDIT_SCAN_NEEDS_RUNTIME_TEST",
   "auditStorage": {
     "implementation": "src/core/store.ts audit() 追加到 DATA_DIR/audit/YYYY-MM-DD.jsonl，含 prevHash/hash 链式摘要。",
@@ -850,7 +850,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 529,
+      "line": 530,
       "action": "media-library.api-key.reveal",
       "success": false,
       "failure": false,
@@ -862,7 +862,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 968,
+      "line": 969,
       "action": "media.plan.create",
       "success": false,
       "failure": false,
@@ -874,7 +874,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 992,
+      "line": 993,
       "action": "media.compose.write",
       "success": false,
       "failure": false,
@@ -886,7 +886,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1010,
+      "line": 1011,
       "action": "media.server.scan",
       "success": false,
       "failure": false,
@@ -898,7 +898,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1056,
+      "line": 1057,
       "action": "media.plan.apply.failed",
       "success": false,
       "failure": true,
@@ -910,7 +910,7 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1061,
+      "line": 1062,
       "action": "media.plan.apply",
       "success": false,
       "failure": false,
@@ -1830,12 +1830,12 @@
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1021,
+      "line": 1022,
       "snippet": "if (plan.risk === 'red' && input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '高危动作需要确认词 APPLY', '确认影响清单后传入 confirm=APPLY');"
     },
     {
       "file": "src/domain/media-library.ts",
-      "line": 1022,
+      "line": 1023,
       "snippet": "if (plan.risk === 'yellow' && input.confirm !== 'YES') throw new AppError('FNBOX_PRECONDITION', '该动作需要确认词 YES', '确认影响后传入 confirm=YES');"
     },
     {

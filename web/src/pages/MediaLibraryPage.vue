@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import Modal from '../components/Modal.vue';
 import { useUiStore } from '../stores/ui';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
+import { useSecretReveal } from '../composables/useSecretReveal';
 import {
   applyMediaPlan,
   createMediaPlan,
@@ -39,6 +40,14 @@ const composePreview = ref<MediaComposePreview | null>(null);
 const selectedServices = ref<MediaServiceKind[]>([]);
 const apiKeys = ref<Record<string, string>>({});
 const visibleApiKeys = ref<Record<string, boolean>>({});
+const secretReveal = useSecretReveal({
+  ttlSec: 30,
+  onExpire: (kind) => {
+    if (!kind) return;
+    visibleApiKeys.value[kind] = false;
+    apiKeys.value[kind] = '';
+  },
+});
 const revealingKey = ref('');
 const busy = ref('');
 const pendingPlan = ref<MediaPlan | null>(null);
@@ -137,6 +146,7 @@ function initForm(config: MediaLibraryConfig): void {
       })),
   };
   selectedServices.value = form.value.services.filter((s) => s.enabled).map((s) => s.kind);
+  secretReveal.stop();
   apiKeys.value = {};
   visibleApiKeys.value = {};
 }
@@ -220,11 +230,14 @@ function planStateClass(state: string): string {
 
 async function toggleApiKey(row: ServiceFormRow): Promise<void> {
   if (visibleApiKeys.value[row.kind]) {
+    secretReveal.stop();
     visibleApiKeys.value[row.kind] = false;
+    apiKeys.value[row.kind] = '';
     return;
   }
   if (apiKeys.value[row.kind]) {
     visibleApiKeys.value[row.kind] = true;
+    secretReveal.start(row.kind, 30);
     return;
   }
   if (!row.hasApiKey) {
@@ -236,6 +249,8 @@ async function toggleApiKey(row: ServiceFormRow): Promise<void> {
     const result = await revealMediaApiKey(row.kind);
     apiKeys.value[row.kind] = result.apiKey;
     visibleApiKeys.value[row.kind] = true;
+    secretReveal.start(row.kind, result.expiresInSec);
+    ui.toast('已临时显示，倒计时结束、切页或窗口失焦后自动隐藏', 'ok');
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : 'API Key 查看失败', 'bad');
   } finally {
@@ -726,7 +741,7 @@ function planPreviewJson(plan: MediaPlan): string {
             </tbody>
           </table>
         </div>
-        <p class="muted">API Key 使用 AES-256-GCM 加密保存在 fnbox 数据目录；列表默认只显示掩码，点击小眼睛经管理员鉴权和审计后临时回显。镜像输入框可从官方、LinuxServer 或社区可选镜像中选择，也可手动填写可信镜像；第三方镜像需自行确认来源、标签、架构和挂载路径。Jellyfin/Emby/Plex 支持触发库刷新，其他服务先做连通性只读探测。</p>
+        <p class="muted">API Key 使用 AES-256-GCM 加密保存在 fnbox 数据目录；列表默认只显示掩码，点击小眼睛经管理员鉴权和审计后临时回显 30 秒，倒计时结束、切页或窗口失焦后自动隐藏。镜像输入框可从官方、LinuxServer 或社区可选镜像中选择，也可手动填写可信镜像；第三方镜像需自行确认来源、标签、架构和挂载路径。Jellyfin/Emby/Plex 支持触发库刷新，其他服务先做连通性只读探测。</p>
       </div>
     </template>
 
