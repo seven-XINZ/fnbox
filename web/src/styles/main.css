@@ -376,6 +376,14 @@ a { color: var(--accent); }
 .confirm-head h2 { margin: 0 0 6px; font-size: 17px; }
 .confirm-head p { margin: 0; color: var(--muted); font-size: 13px; }
 .confirm-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.confirm-copy { min-width: 0; display: grid; gap: 9px; }
+.confirm-impact { margin: 0; padding-left: 18px; display: grid; gap: 5px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.confirm-word-field { display: grid; gap: 7px; font-size: 12px; font-weight: 700; color: var(--text-soft); }
+.confirm-word-field code { padding: 1px 6px; border-radius: 7px; background: var(--panel-soft); border: 1px solid var(--line); color: var(--bad); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.confirm-word-field input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 10px 11px; font-size: 14px; outline: none; }
+.confirm-word-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.confirm-error { margin: 0; color: var(--bad); font-size: 12px; font-weight: 700; }
+.confirm-foot .btn:disabled { opacity: .58; cursor: not-allowed; }
 .toast-stack { position: fixed; right: 18px; bottom: 18px; z-index: 140; display: grid; gap: 9px; }
 .toast { min-width: 240px; max-width: 360px; padding: 11px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow-lg); font-size: 13px; animation: toast-in var(--dur-base) var(--ease-out); }
 .toast.ok { border-left: 4px solid var(--ok); }

@@ -458,5 +458,30 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - `forbidden` 与 `capability` 必须与普通错误区分：前者提示权限不足，后者提示官方能力/通道未启用，不得伪装成网络错误或返回 mock 成功。
 - `DashboardPage.vue` 已接入 `StateView`，首次加载和错误重试不再使用页面级 `loading-card/error-card` 标记；其余列表页在 P2-13 后续批次和逐域实现中迁移。
 - 样式使用 CSS 变量、44px 移动操作热区、`prefers-reduced-motion` 降级和窄屏单列布局；状态视图不替代真实空数据、权限后端校验或能力探测。
+
+## 20. P2-13b 危险操作确认内核契约
+
+### 20.1 全局确认状态
+
+- `useUiStore().confirmAction(options)` 在原有 `title/detail/confirmLabel/cancelLabel/tone` 基础上支持：
+  - `impact: string[]`：逐条展示操作影响，不允许只靠一句笼统提示。
+  - `requireConfirmWord` 与 `confirmWord`：危险操作必须输入准确确认词；输入错误时弹窗保持打开并显示错误，确认按钮禁用。
+  - `confirmWordLabel`：确认词字段标签，默认“确认词”。
+  - `onConfirm?: () => Promise<void>`：可选异步提交函数；执行期间 `busy=true`，确认/取消按钮和遮罩关闭均被禁用，成功后关闭并 resolve `true`，失败时保留弹窗、显示错误并允许重试。
+- 未提供 `onConfirm` 时保持既有 `Promise<boolean>` 调用方式：用户点击确认后关闭弹窗，由调用方继续执行写请求；这保证 40+ 既有调用点可渐进迁移。
+- `submitConfirm()` 是确认按钮唯一提交入口；`resolveConfirm(false)` 在 `busy` 状态下不得关闭弹窗，避免执行中被 Esc、遮罩或取消按钮中断。
+
+### 20.2 弹窗可访问性与交互
+
+- `AppShell.vue` 全局确认弹窗使用 `role="dialog"`、`aria-modal="true"`、`aria-labelledby` 和 `aria-describedby`，关联标题、详情、影响列表和错误区。
+- 打开时锁定 `document.body.style.overflow`，关闭或组件卸载时恢复；危险确认词输入框自动聚焦，普通确认聚焦取消按钮。
+- 弹窗内 Tab/Shift+Tab 在可聚焦元素间循环；Esc 继续走全局取消逻辑，执行中不允许取消。
+- 移动端确认弹窗沿用底部安全区和 44px 触控热区；确认词输入框使用 16px 字号避免 iOS 自动放大。
+
+### 20.3 接入与测试
+
+- Docker 镜像清理等红色操作已接入：`ImagesTab.vue` 对 `risk === 'red'` 展示影响列表、要求输入 `APPLY`，并把确认词继续传给后端 `nativeDockerAction()`；黄色操作不强制确认词。
+- 新增 `tests/unit/ui-confirm.test.mjs` 2 个用例，覆盖错误确认词、正确确认词、异步 `onConfirm` 成功/失败、执行中禁止取消；契约测试固定 store、AppShell、ImagesTab 和样式断言。
+- 边界：前端确认词和弹窗只降低误操作风险，不是安全边界；后端仍必须独立执行管理员、CSRF、计划/确认词、能力和审计校验。其余红色写操作在 P2-13c 与逐域实现中继续迁移，不能宣称全部危险操作已完成 UI 收敛。
 - 明文复制的统一剪贴板、复制审计和失败降级归入 P2-11；`SecretInput` 与共享小眼睛组件的进一步收敛归入 P2-13。
 - P2-10 测试覆盖媒体揭示 TTL/时间戳、凭据揭示审计、契约中的管理员/CSRF 路由、组合式函数的失焦/隐藏/卸载清理标记和两个页面的接入点；完整 `npm test` 316/316 通过。

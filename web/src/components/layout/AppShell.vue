@@ -16,6 +16,7 @@ const ui = useUiStore();
 const notifications = useNotificationsStore();
 const paletteOpen = ref(false);
 const confirmCancelRef = ref<HTMLButtonElement | null>(null);
+const confirmWordRef = ref<HTMLInputElement | null>(null);
 
 watch(() => session.csrf, (csrf) => {
   if (csrf) notifications.connect();
@@ -23,8 +24,12 @@ watch(() => session.csrf, (csrf) => {
 
 watch(() => ui.confirm.open, async (open) => {
   if (open) {
+    document.body.style.overflow = 'hidden';
     await nextTick();
-    confirmCancelRef.value?.focus();
+    if (ui.confirm.requireConfirmWord) confirmWordRef.value?.focus();
+    else confirmCancelRef.value?.focus();
+  } else {
+    document.body.style.overflow = '';
   }
 });
 
@@ -37,6 +42,29 @@ function onShellKeydown(event: KeyboardEvent): void {
   if (ui.sidebarOpen) ui.toggleSidebar(false);
 }
 
+function onConfirmKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Tab' || !ui.confirm.open) return;
+  const panel = event.currentTarget as HTMLElement | null;
+  if (!panel) return;
+  const focusable = [...panel.querySelectorAll<HTMLElement>(
+    'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+  )].filter((element) => element.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function closeConfirmOnBackdrop(): void {
+  if (!ui.confirm.busy) ui.resolveConfirm(false);
+}
+
 onMounted(() => {
   window.addEventListener('keydown', onShellKeydown);
   expandActiveGroup();
@@ -45,6 +73,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onShellKeydown);
+  document.body.style.overflow = '';
   notifications.disconnect();
 });
 
@@ -441,18 +470,50 @@ function notificationLevelLabel(level: string): string {
       </div>
     </div>
 
-    <div v-if="ui.confirm.open" class="modal-backdrop confirm-backdrop" @click="ui.resolveConfirm(false)">
-      <section class="confirm-modal" :class="ui.confirm.tone" role="dialog" aria-modal="true">
+    <div v-if="ui.confirm.open" class="modal-backdrop confirm-backdrop" @click="closeConfirmOnBackdrop">
+      <section
+        class="confirm-modal"
+        :class="ui.confirm.tone"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        aria-describedby="confirm-detail confirm-impact confirm-error"
+        @keydown="onConfirmKeydown"
+      >
         <div class="confirm-head">
           <div class="confirm-icon">{{ ui.confirm.tone === 'danger' ? '!' : '?' }}</div>
-          <div>
-            <h2>{{ ui.confirm.title }}</h2>
-            <p>{{ ui.confirm.detail }}</p>
+          <div class="confirm-copy">
+            <h2 id="confirm-title">{{ ui.confirm.title }}</h2>
+            <p id="confirm-detail">{{ ui.confirm.detail }}</p>
+            <ul v-if="ui.confirm.impact.length" id="confirm-impact" class="confirm-impact">
+              <li v-for="item in ui.confirm.impact" :key="item">{{ item }}</li>
+            </ul>
+            <label v-if="ui.confirm.requireConfirmWord" class="confirm-word-field">
+              <span>请输入{{ ui.confirm.confirmWordLabel }} <code>{{ ui.confirm.confirmWord }}</code> 后继续</span>
+              <input
+                ref="confirmWordRef"
+                :value="ui.confirm.wordInput"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                :disabled="ui.confirm.busy"
+                @input="ui.setConfirmWordInput(($event.target as HTMLInputElement).value)"
+              />
+            </label>
+            <p v-if="ui.confirm.error" id="confirm-error" class="confirm-error" role="alert">{{ ui.confirm.error }}</p>
           </div>
         </div>
         <div class="confirm-foot">
-          <button ref="confirmCancelRef" class="btn ghost" type="button" @click="ui.resolveConfirm(false)">{{ ui.confirm.cancelLabel }}</button>
-          <button class="btn" :class="ui.confirm.tone === 'danger' ? 'danger' : 'primary'" type="button" @click="ui.resolveConfirm(true)">{{ ui.confirm.confirmLabel }}</button>
+          <button ref="confirmCancelRef" class="btn ghost" type="button" :disabled="ui.confirm.busy" @click="ui.resolveConfirm(false)">{{ ui.confirm.cancelLabel }}</button>
+          <button
+            class="btn"
+            :class="ui.confirm.tone === 'danger' ? 'danger' : 'primary'"
+            type="button"
+            :disabled="ui.confirm.busy || (ui.confirm.requireConfirmWord && ui.confirm.wordInput.trim() !== ui.confirm.confirmWord)"
+            @click="ui.submitConfirm()"
+          >
+            {{ ui.confirm.busy ? '执行中…' : ui.confirm.confirmLabel }}
+          </button>
         </div>
       </section>
     </div>

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:13:30.749Z",
+  "generatedAt": "2026-12-17T20:17:44.670Z",
   "evidenceStatus": "HISTORICAL_1_6_4_LOCAL_PLAYWRIGHT",
   "currentBranchRerun": false,
   "source": {
@@ -2620,7 +2620,7 @@
       "links": 0,
       "roleButtons": 0,
       "clickHandlers": 27,
-      "inputs": 0,
+      "inputs": 1,
       "selects": 1,
       "textareas": 0,
       "secretInputs": 0,

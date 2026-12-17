@@ -628,3 +628,50 @@ test('P2-13a 统一状态视图：加载、空态、错误、权限与能力受�
   assert.ok(!dashboard.includes('class="card loading-card"'), '仪表盘不得继续使用页面级加载卡片');
   assert.ok(!dashboard.includes('class="card error-card"'), '仪表盘不得继续使用页面级错误卡片');
 });
+
+test('P2-13b 危险确认内核：影响说明、确认词、提交态、焦点与滚动锁定', () => {
+  const uiStore = fs.readFileSync('web/src/stores/ui.ts', 'utf8');
+  for (const token of [
+    'impact?: string[]',
+    'requireConfirmWord?: boolean',
+    'confirmWord?: string',
+    'onConfirm?: () => Promise<void>',
+    'wordInput: string',
+    'error: string',
+    'busy: boolean',
+    'setConfirmWordInput(',
+    'async submitConfirm()',
+    'this.confirm.busy = true',
+    'if (this.confirm.busy && !value) return',
+  ]) assert.ok(uiStore.includes(token), `UI store 缺少危险确认能力：${token}`);
+
+  const shell = fs.readFileSync('web/src/components/layout/AppShell.vue', 'utf8');
+  for (const token of [
+    'confirmWordRef',
+    'document.body.style.overflow = \'hidden\'',
+    'document.body.style.overflow = \'\'',
+    'onConfirmKeydown',
+    'closeConfirmOnBackdrop',
+    'aria-labelledby="confirm-title"',
+    'aria-describedby="confirm-detail confirm-impact confirm-error"',
+    'ui.confirm.impact.length',
+    'ui.confirm.requireConfirmWord',
+    'ui.setConfirmWordInput',
+    'ui.submitConfirm()',
+    'ui.confirm.busy',
+    '执行中…',
+  ]) assert.ok(shell.includes(token), `AppShell 危险确认弹窗缺少：${token}`);
+
+  const imagesTab = fs.readFileSync('web/src/pages/docker/ImagesTab.vue', 'utf8');
+  for (const token of [
+    'const requireConfirmWord = risk === \'red\'',
+    'impact: risk === \'red\'',
+    'requireConfirmWord,',
+    'confirmWord: requireConfirmWord ? confirmWord : undefined',
+  ]) assert.ok(imagesTab.includes(token), `Docker 红色镜像操作必须接入确认词：${token}`);
+
+  const css = fs.readFileSync('web/src/styles/main.css', 'utf8');
+  for (const token of ['.confirm-impact', '.confirm-word-field', '.confirm-error', '.confirm-foot .btn:disabled']) {
+    assert.ok(css.includes(token), `全局确认弹窗样式缺少：${token}`);
+  }
+});

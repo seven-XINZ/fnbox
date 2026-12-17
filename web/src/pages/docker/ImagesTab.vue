@@ -51,13 +51,20 @@ function formatBytes(bytes: number): string {
 
 async function runAction(action: string, params: Record<string, unknown>, label: string, risk: 'yellow' | 'red', confirmWord: 'YES' | 'APPLY'): Promise<boolean> {
   if (pending.value) return false;
+  const requireConfirmWord = risk === 'red';
   const ok = await ui.confirmAction({
     title: `确认${label}？`,
     detail: risk === 'red' ? '该操作会立即改变本地镜像，删除后需要重新拉取或构建。' : '该操作会访问 Docker 引擎或 NAS 文件路径，可能需要等待一段时间。',
     tone: risk === 'red' ? 'danger' : 'warn',
-    confirmLabel: risk === 'red' ? '确认执行' : '确认'
+    confirmLabel: risk === 'red' ? '确认执行' : '确认',
+    impact: risk === 'red'
+      ? ['删除或清理后，镜像层需要重新拉取或构建。', '依赖该镜像的容器可能无法继续启动。', '后端仍会校验确认词并写入审计记录。']
+      : undefined,
+    requireConfirmWord,
+    confirmWord: requireConfirmWord ? confirmWord : undefined,
+    confirmWordLabel: '确认词'
   });
-  if (!ok) return;
+  if (!ok) return false;
   pending.value = action;
   try {
     await nativeDockerAction(action, params, confirmWord);
