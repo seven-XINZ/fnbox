@@ -858,3 +858,30 @@ test('D3.1-02 应用中心源管理：fnpack/GitHub 源状态、删除影响与�
   assert.ok(server.includes("path: '/api/v1/appstore/fnpack-sources/:id'"), 'fnpack 源动态路由应在注册器中');
   assert.ok(server.includes("path: '/api/v1/appstore/sources'"), 'GitHub 源路由应在注册器中');
 });
+
+test('D3.1-03 fnpack 安装预览：加载/失败/执行错误/读回结果与 APPLY 执行', () => {
+  const page = fs.readFileSync('web/src/pages/AppStorePage.vue', 'utf8');
+  for (const token of [
+    'const fnpackPreviewLoading = ref(false)',
+    'const fnpackPreviewError = ref(\'\')',
+    'const fnpackInstallError = ref(\'\')',
+    'const fnpackInstallResult = ref<FnpackInstallResult | null>(null)',
+    'function closeFnpackPreview()',
+    'variant="loading" title="正在生成安装预览"',
+    'variant="error" title="安装预览失败"',
+    '@retry="previewApp && openFnpackPreview(previewApp)"',
+    'variant="error" compact :message="fnpackInstallError"',
+    'class="preview-success" role="status" aria-live="polite"',
+    'fnpackInstallResult.readback',
+    'const result = await api<FnpackInstallResult>(\'/api/v1/appstore/fnpack-install/apply\'',
+    "confirm: 'APPLY'",
+  ]) assert.ok(page.includes(token), `fnpack 预览/执行缺少：${token}`);
+
+  const domain = fs.readFileSync('src/domain/fnpack-sources.ts', 'utf8');
+  for (const token of [
+    "if (String(body.confirm ?? '') !== 'APPLY')",
+    'const readback = await appCenterCli<NativeList>(uid, [\'app\', \'list\'])',
+    'audit(actor, \'appstore.fnpack.install\'',
+    'return { action: \'install-fpk\', result: result.data, ms: Date.now() - started, path: finalPath, readback: installed ?? null }',
+  ]) assert.ok(domain.includes(token), `fnpack 安装域缺少：${token}`);
+});

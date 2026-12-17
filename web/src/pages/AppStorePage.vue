@@ -33,6 +33,12 @@ interface FnpackPreview {
   rollback: string;
   previewedAt: string;
 }
+interface FnpackInstallResult {
+  action?: string;
+  ms?: number;
+  path?: string;
+  readback?: { appName?: string; version?: string; status?: string; state?: string } | null;
+}
 interface StoreData { apps: StoreApp[]; sources: StoreSource[]; fnpackSources?: FnpackSource[]; categories: string[]; stats: Record<string, number>; generatedAt?: string }
 
 const ui = useUiStore();
@@ -68,8 +74,13 @@ const sourceFilter = ref('all');
 const onlyUninstalled = ref(false);
 const onlyUpdatable = ref(false);
 const fnpackPreview = ref<FnpackPreview | null>(null);
+const fnpackPreviewLoading = ref(false);
+const fnpackPreviewError = ref('');
+const previewApp = ref<StoreApp | null>(null);
 const installConfirmText = ref('');
 const installingFnpack = ref(false);
+const fnpackInstallError = ref('');
+const fnpackInstallResult = ref<FnpackInstallResult | null>(null);
 
 const tabs = computed(() => ['全部', '最新发布', '已安装', ...(data.value?.categories ?? []), 'GitHub 源', '源管理']);
 const filteredApps = computed(() => {
@@ -143,6 +154,13 @@ async function openDetail(app: StoreApp): Promise<void> {
   finally { detailLoading.value = false; }
 }
 async function openFnpackPreview(app: StoreApp): Promise<void> {
+  previewApp.value = app;
+  fnpackPreview.value = null;
+  fnpackPreviewError.value = '';
+  fnpackInstallError.value = '';
+  fnpackInstallResult.value = null;
+  installConfirmText.value = '';
+  fnpackPreviewLoading.value = true;
   try {
     const appKey = app.upstreamAppName ?? app.appName;
     const preview = await api<FnpackPreview>('/api/v1/appstore/fnpack-install/preview', {
@@ -150,8 +168,21 @@ async function openFnpackPreview(app: StoreApp): Promise<void> {
       body: JSON.stringify({ sourceId: app.sourceId ?? '', appKey, version: app.version }),
     });
     fnpackPreview.value = preview;
-    installConfirmText.value = '';
-  } catch (e) { ui.toast(e instanceof Error ? e.message : '安装预览失败', 'bad'); }
+  } catch (e) {
+    fnpackPreviewError.value = e instanceof Error ? e.message : '安装预览失败';
+    ui.toast(fnpackPreviewError.value, 'bad');
+  } finally {
+    fnpackPreviewLoading.value = false;
+  }
+}
+function closeFnpackPreview(): void {
+  fnpackPreview.value = null;
+  fnpackPreviewLoading.value = false;
+  fnpackPreviewError.value = '';
+  fnpackInstallError.value = '';
+  fnpackInstallResult.value = null;
+  installConfirmText.value = '';
+  previewApp.value = null;
 }
 async function runAction(app: StoreApp, action: string, release?: StoreRelease | null): Promise<void> {
   if (action === 'open') { openUrl(app); return; }
@@ -303,10 +334,14 @@ async function deleteFnpackSource(source: FnpackSource): Promise<void> {
 async function confirmFnpackInstall(): Promise<void> {
   const preview = fnpackPreview.value;
   if (!preview) return;
-  if (installConfirmText.value.trim() !== 'APPLY') return ui.toast('请输入 APPLY 确认词', 'bad');
+  if (installConfirmText.value.trim() !== 'APPLY') {
+    fnpackInstallError.value = '请输入准确的 APPLY 确认词后再执行安装。';
+    return;
+  }
   installingFnpack.value = true;
+  fnpackInstallError.value = '';
   try {
-    await api('/api/v1/appstore/fnpack-install/apply', {
+    const result = await api<FnpackInstallResult>('/api/v1/appstore/fnpack-install/apply', {
       method: 'POST',
       body: JSON.stringify({
         sourceId: preview.source.id,
@@ -315,12 +350,14 @@ async function confirmFnpackInstall(): Promise<void> {
         confirm: 'APPLY',
       }),
     });
-    ui.toast(`${preview.app.name} 安装已完成`, 'ok');
-    fnpackPreview.value = null;
+    fnpackInstallResult.value = result;
+    ui.toast(`${preview.app.name} 安装命令已完成`, 'ok');
     detailApp.value = null;
     await load();
-  } catch (e) { ui.toast(e instanceof Error ? e.message : 'fnpack 安装失败', 'bad'); }
-  finally { installingFnpack.value = false; }
+  } catch (e) {
+    fnpackInstallError.value = e instanceof Error ? e.message : 'fnpack 安装失败';
+    ui.toast(fnpackInstallError.value, 'bad');
+  } finally { installingFnpack.value = false; }
 }
 async function uploadAndInstall(): Promise<void> {
   const existingPath = manualPath.value.trim();
@@ -553,29 +590,45 @@ onMounted(() => void load());
       </div>
     </Modal>
 
-    <Modal :open="Boolean(fnpackPreview)" title="fnpack 安装预览" width="760px" @close="fnpackPreview = null">
-      <div v-if="fnpackPreview" class="preview-wrap">
-        <h3>{{ fnpackPreview.app.name }} v{{ fnpackPreview.app.version }}</h3>
-        <dl class="preview-grid">
-          <dt>来源</dt><dd>{{ fnpackPreview.source.name }} · <span class="break-all">{{ fnpackPreview.source.url }}</span></dd>
-          <dt>架构 / 大小</dt><dd>{{ fnpackPreview.app.arch || '—' }} · {{ humanBytes(fnpackPreview.app.size) }}</dd>
-          <dt>当前状态</dt><dd>{{ fnpackPreview.installed ? `已安装 ${fnpackPreview.currentVersion || ''}` : '未安装' }}</dd>
-          <dt>声明端口</dt><dd>{{ fnpackPreview.willWrite.servicePort }}</dd>
-          <dt>应用目录</dt><dd class="break-all">{{ fnpackPreview.willWrite.appDir }}</dd>
-          <dt>数据目录</dt><dd class="break-all">{{ fnpackPreview.willWrite.dataDir }}</dd>
-          <dt>下载地址</dt><dd class="break-all">{{ fnpackPreview.willWrite.downloadUrl }}</dd>
-          <dt>SHA256</dt><dd class="break-all">{{ fnpackPreview.app.sha256 || '源未提供' }}</dd>
-        </dl>
-        <div class="preview-risks">
-          <b>影响与风险</b>
-          <ul><li v-for="risk in fnpackPreview.risks" :key="risk">{{ risk }}</li></ul>
+    <Modal :open="Boolean(fnpackPreview) || fnpackPreviewLoading || Boolean(fnpackPreviewError)" title="fnpack 安装预览" width="760px" @close="closeFnpackPreview">
+      <div v-if="fnpackPreviewLoading" class="preview-wrap">
+        <StateView variant="loading" title="正在生成安装预览" message="正在读取 fnpack 源、版本、下载地址、风险与回滚信息。" />
+      </div>
+      <div v-else-if="fnpackPreviewError" class="preview-wrap">
+        <StateView variant="error" title="安装预览失败" :message="fnpackPreviewError" @retry="previewApp && openFnpackPreview(previewApp)" />
+      </div>
+      <div v-else-if="fnpackPreview" class="preview-wrap">
+        <div v-if="fnpackInstallResult" class="preview-success" role="status" aria-live="polite">
+          <b>安装执行完成</b>
+          <p v-if="fnpackInstallResult.readback">后端已读回：{{ fnpackInstallResult.readback.appName || fnpackPreview.app.name }} {{ fnpackInstallResult.readback.version || '' }}（{{ fnpackInstallResult.readback.status || fnpackInstallResult.readback.state || '状态待应用中心刷新' }}）。</p>
+          <p v-else>安装命令已成功返回，但应用列表读回暂不可用；请关闭弹窗后刷新应用列表核对版本与运行状态。</p>
+          <p class="muted" v-if="fnpackInstallResult.ms">执行耗时 {{ fnpackInstallResult.ms }} ms；安装路径：{{ fnpackInstallResult.path || '由官方安装器管理' }}。</p>
+          <button class="btn primary" type="button" @click="closeFnpackPreview">完成</button>
         </div>
-        <p class="muted">回滚方式：{{ fnpackPreview.rollback }}</p>
-        <label class="form-field"><span>输入 APPLY 确认</span><input v-model="installConfirmText" placeholder="APPLY" autocomplete="off" /></label>
-        <div class="modal-actions">
-          <button class="btn ghost" @click="fnpackPreview = null">取消</button>
-          <button class="btn danger" :disabled="installingFnpack || installConfirmText !== 'APPLY'" @click="confirmFnpackInstall">{{ installingFnpack ? '安装中…' : '确认安装' }}</button>
-        </div>
+        <template v-else>
+          <h3>{{ fnpackPreview.app.name }} v{{ fnpackPreview.app.version }}</h3>
+          <dl class="preview-grid">
+            <dt>来源</dt><dd>{{ fnpackPreview.source.name }} · <span class="break-all">{{ fnpackPreview.source.url }}</span></dd>
+            <dt>架构 / 大小</dt><dd>{{ fnpackPreview.app.arch || '—' }} · {{ humanBytes(fnpackPreview.app.size) }}</dd>
+            <dt>当前状态</dt><dd>{{ fnpackPreview.installed ? `已安装 ${fnpackPreview.currentVersion || ''}` : '未安装' }}</dd>
+            <dt>声明端口</dt><dd>{{ fnpackPreview.willWrite.servicePort }}</dd>
+            <dt>应用目录</dt><dd class="break-all">{{ fnpackPreview.willWrite.appDir }}</dd>
+            <dt>数据目录</dt><dd class="break-all">{{ fnpackPreview.willWrite.dataDir }}</dd>
+            <dt>下载地址</dt><dd class="break-all">{{ fnpackPreview.willWrite.downloadUrl }}</dd>
+            <dt>SHA256</dt><dd class="break-all">{{ fnpackPreview.app.sha256 || '源未提供' }}</dd>
+          </dl>
+          <div class="preview-risks">
+            <b>影响与风险</b>
+            <ul><li v-for="risk in fnpackPreview.risks" :key="risk">{{ risk }}</li></ul>
+          </div>
+          <p class="muted">回滚方式：{{ fnpackPreview.rollback }}</p>
+          <label class="form-field"><span>输入 APPLY 确认</span><input v-model="installConfirmText" placeholder="APPLY" autocomplete="off" /></label>
+          <StateView v-if="fnpackInstallError" variant="error" compact :message="fnpackInstallError" />
+          <div class="modal-actions">
+            <button class="btn ghost" :disabled="installingFnpack" @click="closeFnpackPreview">取消</button>
+            <button class="btn danger" :disabled="installingFnpack || installConfirmText !== 'APPLY'" @click="confirmFnpackInstall">{{ installingFnpack ? '安装中…' : '确认安装' }}</button>
+          </div>
+        </template>
       </div>
     </Modal>
 
@@ -679,6 +732,10 @@ onMounted(() => void load());
 .preview-grid dd { margin: 0; font-size: 13px; }
 .preview-risks { background: var(--panel-soft); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; }
 .preview-risks ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 5px; }
+.preview-success { display: grid; gap: 10px; padding: 16px; border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--line)); background: color-mix(in srgb, var(--ok-soft) 72%, var(--panel)); border-radius: 14px; }
+.preview-success b { color: var(--ok); font-size: 16px; }
+.preview-success p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.preview-success .btn { justify-self: start; min-height: 44px; }
 .bad-text { color: var(--bad); }
 .break-all { word-break: break-all; }
 .skeleton-line { height: 14px; border-radius: 8px; margin: 12px 0; background: linear-gradient(90deg, var(--panel-soft), var(--line), var(--panel-soft)); background-size: 200% 100%; animation: shimmer 1.4s infinite; }

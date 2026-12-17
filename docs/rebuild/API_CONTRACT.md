@@ -552,3 +552,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - GitHub 源弹窗空态使用 `StateView compact`；删除按钮在 `sourceRemovingId` 命中时禁用并显示“移除中…”。
 - 后端 fnpack 源 CRUD/同步继续由注册器路由、CSRF、管理员和 `src/domain/fnpack-sources.ts` 审计保护；源同步只读取/刷新源清单与缓存，fnpack 安装必须另行经过预览和 `APPLY` 执行。
 - 本批不执行真实源同步、源删除或应用安装；外部 fnpack URL 的内网访问策略、缓存摘要和同步失败降级仍需在 D3.1-03/真机只读巡查中复核。
+
+## 27. D3.1-03 fnpack 安装预览与执行读回契约
+
+- `POST /api/v1/appstore/fnpack-install/preview` 必须保持只读预览：返回源、应用、当前安装状态、架构/大小、端口、应用/数据目录、下载地址、SHA256、风险、回滚方式和 `previewedAt`；预览不得下载 FPK 或调用安装器。
+- `POST /api/v1/appstore/fnpack-install/apply` 必须要求管理员、CSRF 和 `confirm=APPLY`；执行前重新生成预览，下载并校验 FPK 大小/摘要，落盘到受控临时路径后调用官方 `app install-fpk`。
+- 安装器失败时写 `appstore.fnpack.install` 失败审计并返回 `FNBOX_CAPABILITY`/原始错误摘要；成功时调用 `app list` 读回已安装应用，写成功审计并返回 `{ action, result, ms, path, readback }`。
+- 前端预览弹窗必须区分加载、预览失败、执行错误和执行成功：加载态使用 `StateView`；预览失败可重试；执行错误内联展示且弹窗保留；执行中禁止取消和重复提交；成功后展示 `readback`、耗时和路径，读回缺失时不得宣称已在应用列表确认。
+- 前端 `APPLY` 输入不是安全边界；绕过前端直接调用 API 时，后端仍必须独立校验 CSRF、管理员、确认词、源/应用、下载协议、内网开关、文件大小和原生执行结果。
+- 本批未执行真实 fnpack 安装；NAS 真机安装/更新/卸载仍需单独 plan、备份、用户确认词、执行、读回和审计。
