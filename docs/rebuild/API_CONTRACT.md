@@ -483,5 +483,14 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - Docker 镜像清理等红色操作已接入：`ImagesTab.vue` 对 `risk === 'red'` 展示影响列表、要求输入 `APPLY`，并把确认词继续传给后端 `nativeDockerAction()`；黄色操作不强制确认词。
 - 新增 `tests/unit/ui-confirm.test.mjs` 2 个用例，覆盖错误确认词、正确确认词、异步 `onConfirm` 成功/失败、执行中禁止取消；契约测试固定 store、AppShell、ImagesTab 和样式断言。
 - 边界：前端确认词和弹窗只降低误操作风险，不是安全边界；后端仍必须独立执行管理员、CSRF、计划/确认词、能力和审计校验。其余红色写操作在 P2-13c 与逐域实现中继续迁移，不能宣称全部危险操作已完成 UI 收敛。
+
+## 21. P2-13c 统一数据表格契约
+
+- `web/src/components/DataTable.vue` 提供泛型表格内核：`columns/rows/rowKey/loading/emptyTitle/emptyMessage/actionsLabel` props，以及 `cell/actions/mobile-title/mobile-subtitle/mobile-status/empty-actions` 插槽。
+- 桌面端渲染 `resource-table-scroll desktop-table` 表格；窄屏渲染 `resource-mobile-cards` 卡片，操作插槽在两种布局中复用，避免桌面和移动两套事件逻辑漂移。
+- `loading && rows.length === 0` 时显示加载状态；非加载且无数据时显示空状态；有数据但后台静默刷新时保留旧表格，不闪空。
+- 组件不直接请求 API、不实现权限判断或分页协议；数据获取、权限、分页、排序和写操作仍由页面/store/后端负责。
+- `NetworksTab.vue` 已作为首个迁移页面接入：名称/驱动/范围/容器列、移动卡片、行操作和空态统一由 `DataTable` 渲染；网络删除红色操作同步接入 `APPLY` 确认词、影响说明和提交态。
+- 边界：其余 28 个含表格页面在 P2-13d 与逐域实现中按域迁移；迁移时必须保留现有行操作、权限隐藏、分页/筛选和后端错误语义，不能只替换标签。
 - 明文复制的统一剪贴板、复制审计和失败降级归入 P2-11；`SecretInput` 与共享小眼睛组件的进一步收敛归入 P2-13。
 - P2-10 测试覆盖媒体揭示 TTL/时间戳、凭据揭示审计、契约中的管理员/CSRF 路由、组合式函数的失焦/隐藏/卸载清理标记和两个页面的接入点；完整 `npm test` 316/316 通过。

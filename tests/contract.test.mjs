@@ -675,3 +675,42 @@ test('P2-13b 危险确认内核：影响说明、确认词、提交态、焦点�
     assert.ok(css.includes(token), `全局确认弹窗样式缺少：${token}`);
   }
 });
+
+test('P2-13c 统一数据表格：桌面表、移动卡片、状态视图与网络页接入', () => {
+  const dataTable = fs.readFileSync('web/src/components/DataTable.vue', 'utf8');
+  for (const token of [
+    'generic="T extends object"',
+    'interface DataTableColumn',
+    'rowKey: (row: T) => string',
+    'loading?: boolean',
+    'emptyTitle?: string',
+    "import StateView from './StateView.vue'",
+    'variant="loading"',
+    'variant="empty"',
+    'resource-table-scroll desktop-table',
+    'resource-mobile-cards',
+    'name="cell"',
+    'name="actions"',
+    'name="mobile-title"',
+    'name="mobile-subtitle"',
+    'name="mobile-status"',
+  ]) assert.ok(dataTable.includes(token), `DataTable 缺少：${token}`);
+
+  const networks = fs.readFileSync('web/src/pages/docker/NetworksTab.vue', 'utf8');
+  for (const token of [
+    "import DataTable from '../../components/DataTable.vue'",
+    '<DataTable',
+    ':columns="columns"',
+    ':rows="filtered"',
+    ':row-key="(row) => row.id"',
+    ':loading="store.loading.networks"',
+    '#cell="{ row, column }"',
+    '#mobile-title="{ row }"',
+    '#mobile-subtitle="{ row }"',
+    '#mobile-status="{ row }"',
+    '#actions="{ row }"',
+    'const requireConfirmWord = risk === \'red\'',
+    'confirmWord: requireConfirmWord ? confirmWord : undefined',
+  ]) assert.ok(networks.includes(token), `NetworksTab 未接入统一表格/确认词：${token}`);
+  assert.ok(!networks.includes('resource-mobile-cards'), 'NetworksTab 不应继续维护页面级移动卡片结构');
+});

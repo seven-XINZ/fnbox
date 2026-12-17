@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import Modal from '../../components/Modal.vue';
+import DataTable from '../../components/DataTable.vue';
 import { useDockerResourcesStore, type DockerNetworkRow } from '../../stores/dockerResources';
 import { useDockerStore } from '../../stores/docker';
 import { useUiStore } from '../../stores/ui';
@@ -33,13 +34,27 @@ const filtered = computed(() => {
   });
 });
 
+const columns = [
+  { key: 'name', label: '名称' },
+  { key: 'driver', label: '驱动' },
+  { key: 'scope', label: '范围' },
+  { key: 'containerCount', label: '容器', align: 'center' as const },
+];
+
 async function runAction(action: string, params: Record<string, unknown>, label: string, risk: 'yellow' | 'red', confirmWord: 'YES' | 'APPLY'): Promise<boolean> {
   if (pending.value) return false;
+  const requireConfirmWord = risk === 'red';
   const ok = await ui.confirmAction({
     title: `确认${label}？`,
     detail: risk === 'red' ? '删除网络前需要确保没有容器仍连接该网络；操作会立即影响网络连通性。' : '该操作会改变容器网络连接，运行中的容器可能短暂断网。',
     tone: risk === 'red' ? 'danger' : 'warn',
-    confirmLabel: risk === 'red' ? '确认执行' : '确认'
+    confirmLabel: risk === 'red' ? '确认执行' : '确认',
+    impact: risk === 'red'
+      ? ['删除后网络配置不可恢复，仍连接的容器可能导致 Docker 拒绝删除。', '操作会立即影响容器网络连通性。', '后端仍会校验确认词并写入审计记录。']
+      : undefined,
+    requireConfirmWord,
+    confirmWord: requireConfirmWord ? confirmWord : undefined,
+    confirmWordLabel: '确认词'
   });
   if (!ok) return false;
   pending.value = action;
@@ -129,59 +144,36 @@ onMounted(() => {
     </div>
 
     <section v-else class="card resource-table-card">
-      <div class="resource-table-scroll desktop-table">
-        <table class="resource-table">
-          <thead>
-            <tr>
-              <th>名称</th>
-              <th>驱动</th>
-              <th>范围</th>
-              <th>容器</th>
-              <th class="actions-col">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in filtered" :key="row.id">
-              <td>
-                <div class="cell-main">{{ row.name }}</div>
-                <div class="cell-sub mono">{{ row.shortId }}</div>
-              </td>
-              <td>{{ row.driver }}</td>
-              <td>{{ row.scope }}</td>
-              <td>{{ row.containerCount }}</td>
-              <td>
-                <div class="resource-row-actions">
-                  <button class="btn mini" @click="openConnect(row, 'connect')">连接容器</button>
-                  <button class="btn mini" @click="openConnect(row, 'disconnect')">断开</button>
-                  <button class="btn mini" @click="openDetail(row)">详情</button>
-                  <button class="btn mini danger" :disabled="!!pending" @click="runAction('docker.network.rm', { fields: { NetworkID: row.id } }, `删除网络 ${row.name}`, 'red', 'APPLY')">删除</button>
-                </div>
-              </td>
-            </tr>
-            <tr v-if="!filtered.length">
-              <td colspan="5" class="resource-empty">{{ store.loading.networks ? '正在读取网络…' : '没有符合条件的网络' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="resource-mobile-cards">
-        <article v-for="row in filtered" :key="row.id" class="resource-card">
-          <div class="resource-card-top">
-            <div>
-              <b>{{ row.name }}</b>
-              <small class="mono">{{ row.shortId }} · {{ row.driver }} · {{ row.scope }}</small>
-            </div>
-            <span class="state-pill" :class="row.containerCount ? 'ok' : 'warn'">{{ row.containerCount }} 容器</span>
-          </div>
-          <div class="resource-row-actions">
-            <button class="btn mini" @click="openConnect(row, 'connect')">连接</button>
-            <button class="btn mini" @click="openConnect(row, 'disconnect')">断开</button>
-            <button class="btn mini" @click="openDetail(row)">详情</button>
-            <button class="btn mini danger" @click="runAction('docker.network.rm', { fields: { NetworkID: row.id } }, `删除网络 ${row.name}`, 'red', 'APPLY')">删除</button>
-          </div>
-        </article>
-      </div>
+      <DataTable
+        :columns="columns"
+        :rows="filtered"
+        :row-key="(row) => row.id"
+        :loading="store.loading.networks"
+        empty-title="没有符合条件的网络"
+        empty-message="调整搜索关键词，或新建一个 Docker 网络。"
+        actions-label="操作"
+      >
+        <template #cell="{ row, column }">
+          <template v-if="column.key === 'name'">
+            <div class="cell-main">{{ row.name }}</div>
+            <div class="cell-sub mono">{{ row.shortId }}</div>
+          </template>
+          <template v-else>{{ row[column.key] }}</template>
+        </template>
+        <template #mobile-title="{ row }">{{ row.name }}</template>
+        <template #mobile-subtitle="{ row }">
+          <span class="mono">{{ row.shortId }} · {{ row.driver }} · {{ row.scope }}</span>
+        </template>
+        <template #mobile-status="{ row }">
+          <span class="state-pill" :class="row.containerCount ? 'ok' : 'warn'">{{ row.containerCount }} 容器</span>
+        </template>
+        <template #actions="{ row }">
+          <button class="btn mini" :disabled="!!pending" @click="openConnect(row, 'connect')">连接容器</button>
+          <button class="btn mini" :disabled="!!pending" @click="openConnect(row, 'disconnect')">断开</button>
+          <button class="btn mini" @click="openDetail(row)">详情</button>
+          <button class="btn mini danger" :disabled="!!pending" @click="runAction('docker.network.rm', { fields: { NetworkID: row.id } }, `删除网络 ${row.name}`, 'red', 'APPLY')">删除</button>
+        </template>
+      </DataTable>
     </section>
 
     <Modal :open="createOpen" title="新建网络" width="520px" @close="createOpen = false">

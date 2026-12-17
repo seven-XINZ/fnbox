@@ -158,7 +158,7 @@ src/                         Node 服务端
   server.ts                  HTTP/Unix Socket 组合根与路由分支
 web/src/
   api/                       前端 API client
-  components/                通用组件、布局、图表、弹窗、状态视图、危险确认、复制/密钥输入
+  components/                通用组件、布局、图表、弹窗、状态视图、数据表格、危险确认、复制/密钥输入
   composables/               自动刷新、异步状态、限时揭示、剪贴板等组合式逻辑
   pages/                     页面与页面级 Tab/弹窗
   stores/                    Pinia store
