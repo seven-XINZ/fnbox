@@ -282,7 +282,25 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
     if (raw.auditDays !== undefined) patch.retention = { ...getSettings().retention, auditDays: Math.max(1, Math.min(3650, Number(raw.auditDays) || 30)) };
     const notify = { ...getSettings().notify };
     if (raw.notifyEnabled !== undefined) notify.enabled = raw.notifyEnabled === true || raw.notifyEnabled === 'true' || raw.notifyEnabled === 'on';
-    if (typeof raw.webhookUrl === 'string') notify.webhookUrl = raw.webhookUrl.trim().slice(0, 1000);
+    if (typeof raw.webhookUrl === 'string') {
+      const webhookUrl = raw.webhookUrl.trim().slice(0, 1000);
+      if (webhookUrl.includes('•')) {
+        // 前端回填的是掩码；未修改时不得用掩码覆盖已保存地址。
+      } else if (!webhookUrl) {
+        notify.webhookUrl = '';
+      } else {
+        let parsed: URL;
+        try {
+          parsed = new URL(webhookUrl);
+        } catch {
+          throw new AppError('FNBOX_BAD_REQUEST', 'Webhook 地址不合法', '请输入 http(s):// 开头的完整 URL');
+        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          throw new AppError('FNBOX_BAD_REQUEST', 'Webhook 协议不支持', '仅允许 http 或 https');
+        }
+        notify.webhookUrl = webhookUrl;
+      }
+    }
     patch.notify = notify;
     const backup = { ...getSettings().backup };
     if (raw.backupEnabled !== undefined) backup.enabled = raw.backupEnabled === true || raw.backupEnabled === 'true' || raw.backupEnabled === 'on';

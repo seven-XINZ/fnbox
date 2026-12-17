@@ -164,7 +164,7 @@ export function revealCredential(id: string, actor: string): { id: string; secre
   return { id, secret, expiresInSec: 30, revealedAt };
 }
 
-export function migrateAiCredentials(actor = 'system'): { migrated: number; skipped: number } {
+export function migrateAiCredentials(actor = 'system'): { migrated: number; skipped: number; cleared: number } {
   const settings = getSettings();
   const rows = readAll();
   const candidates: Array<{ id: string; kind: CredentialKind; label: string; secret: string }> = [
@@ -173,14 +173,23 @@ export function migrateAiCredentials(actor = 'system'): { migrated: number; skip
   ];
   let migrated = 0;
   let skipped = 0;
+  let shouldClearSettings = false;
   for (const candidate of candidates) {
     if (!candidate.secret) { skipped += 1; continue; }
-    if (rows.some((row) => row.id === candidate.id)) { skipped += 1; continue; }
-    upsertCredential({ id: candidate.id, kind: candidate.kind, label: candidate.label, secret: candidate.secret }, actor);
-    migrated += 1;
+    const existing = rows.find((row) => row.id === candidate.id);
+    if (!existing) {
+      upsertCredential({ id: candidate.id, kind: candidate.kind, label: candidate.label, secret: candidate.secret }, actor);
+      migrated += 1;
+    } else {
+      // 密文库已有权威记录时，settings.json 中的历史明文必须清空，避免双份密钥。
+      skipped += 1;
+    }
+    shouldClearSettings = true;
   }
-  if (migrated > 0) {
+  let cleared = 0;
+  if (shouldClearSettings) {
     const current = getSettings();
+    cleared = Number(Boolean(current.ai.apiKey)) + Number(Boolean(current.ai.fallback.apiKey));
     saveSettings({
       ai: {
         ...current.ai,
@@ -189,7 +198,7 @@ export function migrateAiCredentials(actor = 'system'): { migrated: number; skip
       },
     });
   }
-  return { migrated, skipped };
+  return { migrated, skipped, cleared };
 }
 
 export function resolveAiCredential(which: 'primary' | 'fallback'): string {

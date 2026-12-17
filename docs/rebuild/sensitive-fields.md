@@ -26,7 +26,7 @@
 | DNS 账户 | `accessKeyId`、`accessKeySecret` | `dns-accounts.json` 中 `auth` 密封；申请证书时解密 | `DnsPublic` 应只返回账户元数据，不返回 secret | DNS-01 挑战时内部使用 | `dns.create/update/delete` 记录 zone/provider，不记录密钥 | 列表无 AccessKeySecret、错误提示不泄露、删除账户后证书申请失败明确 |
 | ACME 账户 | `privateKey`、`jwk`、`kid` | `acme.json` 保存 EC P-256 私钥和 JWK；当前静态扫描未见密封封装 | 账户状态接口只返回 exists/email/ca/keyType 等元数据 | ACME 注册、签名、续期内部使用 | `certs.acme-account.create/update-email/delete` | 账户列表无私钥、导出/诊断包脱敏、删除后不可恢复提示 |
 | 证书与私钥 | `certPath`、`keyPath`、PEM 内容、下载响应 | 证书文件位于应用数据/站点挂载目录；下载路由需核对管理员权限 | 列表返回域名、来源、到期时间、路径元数据 | 证书下载/安装/接管/续期；站点 OpenResty 读取 | `certs.issue/upload/selfsign/delete/adopt-all/batch-apply/renew` | 普通用户不能下载私钥、下载审计、删除需 `DELETE`、错误不返回 PEM |
-| 通知 Webhook | `notify.webhookUrl`、URL 中可能的 token/key | `settings.json` 明文保存 URL；`publicSettings()` 当前直接展开 notify | 需评估 URL query token 脱敏；前端输入框可显示但列表/审计应掩码 | 测试发送和告警发送时使用 | `notify.test` 记录 HTTP status；通知创建/删除有审计 | Webhook URL 含 token 时公共响应/诊断/审计脱敏；测试失败不回显完整 URL 密钥 |
+| 通知 Webhook | `notify.webhookUrl`、URL 中可能的 token/key | P2-08 后 `publicSettings()` 与动态设置页只返回 `••••••`；内部仍暂存于 `settings.json`，密封渠道库归入 P2-09 | 公共响应和动态页面掩码；P2-09 迁入凭据库后列表只返回 `hasSecret/masked` | 测试发送和告警发送时使用 | `notify.test` 记录 HTTP status；通知创建/删除有审计 | Webhook URL 含 token 时公共响应/诊断/审计脱敏；测试失败不回显完整 URL 密钥；P2-09 补密封存储和渠道审计 |
 | T5 授权 | `accessToken`、`refreshToken`、`deviceId`、`scopes` | `data/t5/u<uid-hash>.json`，`writeJson` 0600；当前静态未见 AES 密封 | 状态接口只返回授权状态、tier、scopes、过期时间 | T5 原生能力、应用商店源、飞牛通知等内部调用 | 授权/撤销需补审计；`t5.revoke` 已有审计 | 会话文件权限、过期刷新、撤销后拒绝、日志不打印 token |
 | 数据库查询 | 数据库连接凭据、SQL 结果、查询内容 | 来自 Docker 容器环境/实例发现；查询接口管理员 + CSRF | 实例列表不返回密码；查询结果可能含业务数据 | `POST /api/v1/databases/:id/query` | `database.query` 记录 engine/write/database/exitCode/duration/queryLength | 普通用户拒绝、写 SQL 需 `APPLY`、审计不记录完整 SQL 结果 |
 | 站点 Basic Auth | 用户名、密码、htpasswd 内容 | 站点访问控制动作生成/更新配置；密码经命令参数/临时文件使用 | 站点配置接口不应返回明文密码 | 保存访问控制时写入 OpenResty 配置 | `sites.access` 记录 username，不记录密码 | 密码长度/换行校验、配置回读脱敏、审计无密码 |
@@ -39,7 +39,7 @@
 
 1. **AI Key 历史明文兼容路径**：`settings.json` 仍可能保留 `ai.apiKey` / `fallback.apiKey`；`migrateAiCredentials()` 仅在凭据库不存在同 ID 记录时迁移并清空 settings。若凭据记录已存在但 settings 仍有旧明文，当前迁移会跳过清空。阶段 2 应增加“检测到 settings 明文且凭据库已有密封记录时，安全清空 settings”的迁移测试。
 2. **T5 Token 文件未使用统一密封**：`src/adapters/t5.ts` 使用 `writeJson()` 保存 access/refresh token，依赖文件权限 0600；阶段 2 应评估 AES-GCM 密封或明确飞牛网关令牌存储边界。
-3. **Webhook URL 可能内嵌 Token**：当前 `notify.webhookUrl` 直接保存在 settings，`publicSettings()` 未做 query 脱敏；需要统一 URL 脱敏函数。
+3. **Webhook URL 可能内嵌 Token**：P2-08 已让 `publicSettings()` 和动态页面整体掩码 Webhook URL，计划更新也拒绝用掩码覆盖原值；但内部仍暂存于 `settings.json`，P2-09 需迁入统一密封渠道库并补 URL query token 脱敏/诊断扫描。
 4. **ACME 私钥与证书私钥**：当前主要依赖文件系统权限和应用沙箱；诊断包/备份/导出必须显式排除或脱敏。
 5. **终端输出与命令内容**：交互式 SSH/Docker exec 目前只确认连接和一次性 exec 审计，逐命令审计、敏感命令脱敏和会话回放策略需阶段 2 明确。
 6. **浏览器复制无服务端审计**：复制按钮目前是客户端行为；不能在审计矩阵中声称已服务端记录。

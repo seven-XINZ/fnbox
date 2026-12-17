@@ -158,6 +158,7 @@ function folderRows(raw: unknown): Array<Record<string, unknown>> {
 
 async function pageBody(id: string, caps: Capabilities, uid: string, query: URLSearchParams): Promise<Section[]> {
   const settings = getSettings();
+  const publicSettingsSnapshot = publicSettings();
   if (id === 'native') {
     let ns: Awaited<ReturnType<typeof nativeStatus>>;
     try { ns = await nativeStatus(uid); } catch (e) {
@@ -227,7 +228,7 @@ async function pageBody(id: string, caps: Capabilities, uid: string, query: URLS
       ] },
       { type: 'form', title: '通知渠道', description: 'Webhook 只发送告警摘要，不包含 token、密钥与原始路径。', planKind: 'settings.update', target: 'settings', submitLabel: '保存渠道', testApi: '/api/v1/alerts/channels/test', fields: [
         { key: 'notifyEnabled', label: '启用 Webhook', type: 'checkbox', value: settings.notify.enabled },
-        { key: 'webhookUrl', label: 'Webhook 地址', type: 'text', value: settings.notify.webhookUrl, placeholder: 'https://example.com/hooks/...' },
+        { key: 'webhookUrl', label: 'Webhook 地址', type: 'text', value: String((publicSettingsSnapshot.notify as Record<string, unknown>).webhookUrl ?? ''), placeholder: 'https://example.com/hooks/...' },
       ] },
     ];
   }
@@ -961,7 +962,7 @@ async function pageBody(id: string, caps: Capabilities, uid: string, query: URLS
       ] },
       { type: 'form', title: '通知渠道', description:'Webhook 只发送摘要，不含密钥与路径。', planKind:'settings.update', target:'settings', submitLabel:'保存通知', testApi:'/api/v1/alerts/channels/test', fields:[
         { key:'notifyEnabled', label:'启用 Webhook', type:'checkbox', value:settings.notify.enabled },
-        { key:'webhookUrl', label:'Webhook 地址', type:'text', value:settings.notify.webhookUrl },
+        { key:'webhookUrl', label:'Webhook 地址', type:'text', value:String((pub.notify as Record<string, unknown>).webhookUrl ?? '') },
       ] },
       { type: 'table', title:'角色与权限', columns:['角色','范围'], rows:[{角色:'admin',范围:roles.admin.join('、')},{角色:'operator',范围:roles.operator.join('、')},{角色:'viewer',范围:roles.viewer.join('、')}] },
       { type: 'form', title:'AI 与密钥', description:'主模型失败时自动切到备用模型；密钥只存本地，前端只显示掩码；未配置时使用规则引擎。', planKind:'settings.update', target:'settings', submitLabel:'保存 AI 设置', fields:[

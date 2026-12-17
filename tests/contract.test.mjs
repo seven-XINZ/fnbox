@@ -421,8 +421,14 @@ test('飞牛运行设置只保留访问方式，AI 在面板内配置且无额�
     'verifyCsrf(req, principal)',
     'requireAdmin(principal)',
     'saveAiSettings(',
+    "migrateAiCredentials(principal.username)",
+    "upsertCredential({\n        id: 'ai-primary'",
+    "upsertCredential({\n        id: 'ai-fallback'",
+    'clearApiKeys: true',
     "audit(principal.username, 'settings.ai.update'",
-  ]) assert.ok(server.includes(token), `服务端缺少 AI 设置保存闭环：${token}`);
+    "audit(principal.username, 'settings.theme.update'",
+    "audit(principal.username, 'settings.dashboard.update'",
+  ]) assert.ok(server.includes(token), `服务端缺少设置保存闭环：${token}`);
   assert.ok(!server.includes('adminPasswordOk'), '服务端不得保留额外管理员口令门');
 
   const settingsPage = fs.readFileSync('web/src/pages/SettingsPage.vue', 'utf8');
@@ -454,6 +460,14 @@ test('飞牛运行设置只保留访问方式，AI 在面板内配置且无额�
   const settingsCore = fs.readFileSync('src/core/settings.ts', 'utf8');
   assert.ok(!/adminPasswordHash\s*:\s*string/.test(settingsCore), 'Settings 类型不得继续声明管理员口令哈希');
   assert.ok(settingsCore.includes('saveAiSettings'), '设置核心层必须提供 AI 保存函数');
+  assert.ok(settingsCore.includes('hasSealedAiCredential'), '公开设置必须根据密文库返回 AI Key 掩码');
+  assert.ok(settingsCore.includes("webhookUrl: s.notify.webhookUrl ? '••••••' : ''"), '公开设置必须掩码 Webhook URL');
+
+  const plansDomain = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  assert.ok(plansDomain.includes("webhookUrl.includes('•')"), '计划更新不得用 Webhook 掩码覆盖原值');
+  const pagesDomain = fs.readFileSync('src/domain/pages.ts', 'utf8');
+  assert.ok(pagesDomain.includes('publicSettingsSnapshot.notify'), '动态告警页必须使用公开设置快照回填 Webhook');
+  assert.ok(pagesDomain.includes('(pub.notify as Record<string, unknown>).webhookUrl'), '动态设置页不得回填明文 Webhook URL');
 
   const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
   assert.ok(spec.paths['/api/v1/settings/ai']?.post, 'OpenAPI 必须声明 AI 设置保存接口');

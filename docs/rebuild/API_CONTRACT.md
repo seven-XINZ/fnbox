@@ -321,3 +321,32 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 现有系统已具备统一成功/错误信封、网关身份、CSRF、管理员门槛、计划/确认、审计和能力探测的基础。
 - 主要债务是：路由集中且 OpenAPI 漂移、权限/审计点未矩阵化、敏感揭示与复制缺少统一前端契约、WebSocket 安全测试不足、部分域只有适配器没有完整 UI/测试。
 - 重构不得破坏现有前端路由和已验证 API；阶段 1 先补矩阵和测试，再在阶段 2 收敛实现。
+
+## 14. P2-08 设置内核契约
+
+### 14.1 公开设置序列化
+
+- `GET /api/v1/settings` 与 `GET /api/v1/session` 复用 `publicSettings()`；`ai.apiKey`、`ai.fallback.apiKey`、`notify.webhookUrl` 不得返回明文。
+- AI Key 掩码判定同时覆盖两种存储：`settings.json` 历史明文，或 `data/credentials.json` 中存在 `ai-primary`/`ai-fallback` 的 `v1:` 密封记录。
+- 公开响应只返回 `••••••` 占位；是否已配置由掩码是否非空表达，不返回密文、Key 长度或原始 URL。
+
+### 14.2 AI 设置保存
+
+- `POST /api/v1/settings/ai` 必须经过会话、CSRF、管理员门禁；处理器内保留 `verifyCsrf()`/`requireAdmin()` 作为纵深防御。
+- 请求中的 `apiKey`、`fallback.apiKey` 仅在非空时写入凭据库：`upsertCredential({ id: 'ai-primary' | 'ai-fallback', kind: 'ai-primary' | 'ai-fallback', secret })`，密文使用 `v1:` 格式。
+- 保存前先执行 `migrateAiCredentials(principal.username)`：若 `settings.json` 存在历史明文且凭据库尚无记录，则先密封迁移；若凭据库已有权威记录，则清空 `settings.json` 中的历史明文，避免双份密钥。
+- 写入 `settings.json` 的 AI Key 字段必须为空字符串（`clearApiKeys: true`）；留空提交表示“不修改既有 Key”，不得删除既有密封凭据。
+- 审计动作固定为 `settings.ai.update`，detail 只允许 `provider/enabled/credentialUpdates`，不得记录 Key 或密文。
+
+### 14.3 主题与仪表盘偏好
+
+- `POST /api/v1/settings/theme` 为管理员 + CSRF 接口；`saveUiTheme()` 校验 preset/mode/density/motion/sidebar/background 枚举、`#rrggbb` 颜色、8–22 整数圆角和布尔玻璃开关。
+- `POST /api/v1/settings/dashboard` 为管理员 + CSRF 接口；`saveDashboardPrefs()` 要求 `showGreeting/showWeather` 均为布尔值。
+- 成功保存分别写 `settings.theme.update`、`settings.dashboard.update` 审计；审计 detail 只记录非敏感偏好字段。
+
+### 14.4 Webhook 与动态设置页
+
+- `settings.update` 计划中的 `webhookUrl` 仅接受 `http:`/`https:` URL，长度上限 1000；非法协议或 URL 返回 `FNBOX_BAD_REQUEST`。
+- 前端回填的 `••••••` 掩码在计划更新时视为“未修改”，不得覆盖已保存地址；空字符串表示显式清空。
+- `/api/v1/pages/alerts` 与 `/api/v1/pages/settings` 的通知渠道表单必须使用 `publicSettings()` 快照，不得把内部 `getSettings().notify.webhookUrl` 明文放入动态页面响应。
+- P2-08 边界：Webhook URL 内部仍暂存于 `settings.json`，公共 API 与动态页面已完成掩码；将 Webhook/渠道 URL 迁入统一密封凭据库、渠道测试和 ClawBot/Koishi 适配归入 P2-09。

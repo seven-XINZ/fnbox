@@ -619,7 +619,13 @@ test('AI 设置面板保存：掩码返回、留空不覆盖、CSRF 与管理员
   assert.equal(saved.j.data.ai.apiKey, '••••••');
 
   const persisted = JSON.parse(fs.readFileSync(path.join(tmp, 'etc', 'settings.json'), 'utf8'));
-  assert.equal(persisted.ai.apiKey, 'qa-secret-key');
+  assert.equal(persisted.ai.apiKey, '');
+  assert.equal(persisted.ai.fallback.apiKey, '');
+  const credentialRows = JSON.parse(fs.readFileSync(path.join(tmp, 'var', 'credentials.json'), 'utf8'));
+  const primaryCredential = credentialRows.find((row) => row.id === 'ai-primary');
+  assert.ok(primaryCredential, 'AI 主 Key 必须进入凭据密文库');
+  assert.match(primaryCredential.secretSealed, /^v1:/);
+  assert.doesNotMatch(JSON.stringify(credentialRows), /qa-secret-key/);
 
   const updated = await req('/api/v1/settings/ai', {
     method: 'POST',
@@ -631,6 +637,8 @@ test('AI 设置面板保存：掩码返回、留空不覆盖、CSRF 与管理员
   const afterBlank = await req('/api/v1/settings');
   assert.equal(afterBlank.j.data.ai.model, 'qwen2.5:14b');
   assert.equal(afterBlank.j.data.ai.apiKey, '••••••');
+  const credentialAfterBlank = JSON.parse(fs.readFileSync(path.join(tmp, 'var', 'credentials.json'), 'utf8'));
+  assert.ok(credentialAfterBlank.some((row) => row.id === 'ai-primary' && /^v1:/.test(row.secretSealed)), '留空 Key 不得删除既有密文凭据');
 
   const noCsrf = await req('/api/v1/settings/ai', { method: 'POST', body: JSON.stringify(payload) });
   assert.equal(noCsrf.r.status, 403);
@@ -640,6 +648,70 @@ test('AI 设置面板保存：掩码返回、留空不覆盖、CSRF 与管理员
     body: JSON.stringify(payload),
   }, csrf);
   assert.equal(nonAdmin.r.status, 403);
+});
+test('P2-08 设置内核：主题/仪表盘审计、Webhook 掩码与掩码不覆盖', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+
+  const theme = await req('/api/v1/settings/theme', {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'dark', density: 'compact', radius: 12 }),
+  }, csrf);
+  assert.equal(theme.r.status, 200, JSON.stringify(theme.j));
+  assert.equal(theme.j.data.uiTheme.mode, 'dark');
+  assert.equal(theme.j.data.uiTheme.density, 'compact');
+
+  const dashboard = await req('/api/v1/settings/dashboard', {
+    method: 'POST',
+    body: JSON.stringify({ showGreeting: false, showWeather: false }),
+  }, csrf);
+  assert.equal(dashboard.r.status, 200, JSON.stringify(dashboard.j));
+  assert.equal(dashboard.j.data.dashboard.showGreeting, false);
+  assert.equal(dashboard.j.data.dashboard.showWeather, false);
+
+  const auditRows = readAuditRows();
+  assert.ok(auditRows.some((row) => row.action === 'settings.theme.update' && row.actor === 'seven'));
+  assert.ok(auditRows.some((row) => row.action === 'settings.dashboard.update' && row.actor === 'seven'));
+
+  const applySettingsPlan = async (params) => {
+    const created = await req('/api/v1/plans', {
+      method: 'POST',
+      body: JSON.stringify({ kind: 'settings.update', target: 'settings', params }),
+    }, csrf);
+    assert.equal(created.r.status, 200, JSON.stringify(created.j));
+    const applied = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion }),
+    }, csrf);
+    assert.equal(applied.r.status, 200, JSON.stringify(applied.j));
+    return applied;
+  };
+
+  await applySettingsPlan({ notifyEnabled: true, webhookUrl: 'https://hooks.example.invalid/secret-token' });
+  const settings = await req('/api/v1/settings');
+  assert.equal(settings.j.data.notify.webhookUrl, '••••••');
+  assert.doesNotMatch(JSON.stringify(settings.j.data), /secret-token/);
+
+  const alertsPage = await req('/api/v1/pages/alerts');
+  assert.equal(alertsPage.r.status, 200);
+  assert.match(JSON.stringify(alertsPage.j.data), /••••••/);
+  assert.doesNotMatch(JSON.stringify(alertsPage.j.data), /secret-token/);
+
+  await applySettingsPlan({ notifyEnabled: true, webhookUrl: '••••••' });
+  const persisted = JSON.parse(fs.readFileSync(path.join(tmp, 'etc', 'settings.json'), 'utf8'));
+  assert.equal(persisted.notify.webhookUrl, 'https://hooks.example.invalid/secret-token');
+
+  const invalidPlan = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { notifyEnabled: true, webhookUrl: 'ftp://hooks.example.invalid/x' } }),
+  }, csrf);
+  assert.equal(invalidPlan.r.status, 200, JSON.stringify(invalidPlan.j));
+  const invalidApply = await req(`/api/v1/plans/${invalidPlan.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: invalidPlan.j.data.resourceVersion }),
+  }, csrf);
+  assert.equal(invalidApply.r.status, 400);
+  assert.equal(invalidApply.j.error?.code, 'FNBOX_BAD_REQUEST');
 });
 test('36 页导航与每页可渲染', async () => {
   const { j } = await req('/api/v1/nav');

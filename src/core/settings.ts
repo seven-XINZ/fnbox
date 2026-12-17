@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { ETC_DIR, ACCESS_MODE, SERVICE_PORT } from '../config.js';
-import { readJson, writeJson } from './store.js';
+import { dataPath, readJson, writeJson } from './store.js';
 
 export interface AiSettings {
   enabled: boolean;
@@ -59,7 +59,7 @@ export function saveSettings(patch: Partial<Settings>): Settings {
   return next;
 }
 
-export function saveAiSettings(input: Partial<AiSettings>): Settings {
+export function saveAiSettings(input: Partial<AiSettings> & { clearApiKeys?: boolean }): Settings {
   const cur = getSettings();
   const nextAi: AiSettings = {
     ...cur.ai,
@@ -68,20 +68,49 @@ export function saveAiSettings(input: Partial<AiSettings>): Settings {
     name: typeof input.name === 'string' ? input.name.trim().slice(0, 80) : cur.ai.name,
     baseUrl: typeof input.baseUrl === 'string' ? input.baseUrl.trim().slice(0, 500) : cur.ai.baseUrl,
     model: typeof input.model === 'string' ? input.model.trim().slice(0, 120) : cur.ai.model,
-    apiKey: typeof input.apiKey === 'string' && input.apiKey.trim() ? input.apiKey.trim().slice(0, 500) : cur.ai.apiKey,
+    apiKey: input.clearApiKeys
+      ? ''
+      : typeof input.apiKey === 'string' && input.apiKey.trim() ? input.apiKey.trim().slice(0, 500) : cur.ai.apiKey,
     fallback: {
       ...cur.ai.fallback,
       enabled: input.fallback?.enabled ?? cur.ai.fallback.enabled,
       name: typeof input.fallback?.name === 'string' ? input.fallback.name.trim().slice(0, 80) : cur.ai.fallback.name,
       baseUrl: typeof input.fallback?.baseUrl === 'string' ? input.fallback.baseUrl.trim().slice(0, 500) : cur.ai.fallback.baseUrl,
       model: typeof input.fallback?.model === 'string' ? input.fallback.model.trim().slice(0, 120) : cur.ai.fallback.model,
-      apiKey: typeof input.fallback?.apiKey === 'string' && input.fallback.apiKey.trim() ? input.fallback.apiKey.trim().slice(0, 500) : cur.ai.fallback.apiKey,
+      apiKey: input.clearApiKeys
+        ? ''
+        : typeof input.fallback?.apiKey === 'string' && input.fallback.apiKey.trim() ? input.fallback.apiKey.trim().slice(0, 500) : cur.ai.fallback.apiKey,
     },
   };
   return saveSettings({ ai: nextAi });
 }
 
+function hasSealedAiCredential(id: string): boolean {
+  try {
+    const rows = readJson<unknown>(dataPath('credentials.json'), []);
+    return Array.isArray(rows) && rows.some((row) => {
+      const record = row as { id?: unknown; secretSealed?: unknown };
+      return record.id === id && typeof record.secretSealed === 'string' && record.secretSealed.startsWith('v1:');
+    });
+  } catch {
+    return false;
+  }
+}
+
 export function publicSettings(): Record<string, unknown> {
   const s = getSettings();
-  return { ...s, ai: { ...s.ai, apiKey: s.ai.apiKey ? '••••••' : '', fallback: { ...s.ai.fallback, apiKey: s.ai.fallback.apiKey ? '••••••' : '' } } };
+  const primaryMasked = s.ai.apiKey || hasSealedAiCredential('ai-primary') ? '••••••' : '';
+  const fallbackMasked = s.ai.fallback.apiKey || hasSealedAiCredential('ai-fallback') ? '••••••' : '';
+  return {
+    ...s,
+    ai: {
+      ...s.ai,
+      apiKey: primaryMasked,
+      fallback: { ...s.ai.fallback, apiKey: fallbackMasked },
+    },
+    notify: {
+      ...s.notify,
+      webhookUrl: s.notify.webhookUrl ? '••••••' : '',
+    },
+  };
 }

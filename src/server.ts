@@ -809,22 +809,49 @@ routeRegistry.add({
     const provider = String(b.provider ?? 'none');
     if (!['none', 'local', 'openai-compatible'].includes(provider)) throw new AppError('FNBOX_BAD_REQUEST', 'AI Provider 不合法', '使用 none、local 或 openai-compatible');
     const fallback = (b.fallback ?? {}) as Record<string, unknown>;
+    migrateAiCredentials(principal.username);
+    const primaryApiKey = String(b.apiKey ?? '').trim().slice(0, 500);
+    const fallbackApiKey = String(fallback.apiKey ?? '').trim().slice(0, 500);
+    let credentialUpdates = 0;
+    if (primaryApiKey) {
+      upsertCredential({
+        id: 'ai-primary',
+        kind: 'ai-primary',
+        label: String(b.name ?? '').trim().slice(0, 80) || 'AI 主模型',
+        secret: primaryApiKey,
+      }, principal.username);
+      credentialUpdates += 1;
+    }
+    if (fallbackApiKey) {
+      upsertCredential({
+        id: 'ai-fallback',
+        kind: 'ai-fallback',
+        label: String(fallback.name ?? '').trim().slice(0, 80) || 'AI 备用模型',
+        secret: fallbackApiKey,
+      }, principal.username);
+      credentialUpdates += 1;
+    }
     saveAiSettings({
       enabled: b.enabled === true || b.enabled === 'true',
       provider: provider as 'none' | 'local' | 'openai-compatible',
       name: String(b.name ?? ''),
       baseUrl: String(b.baseUrl ?? ''),
       model: String(b.model ?? ''),
-      apiKey: String(b.apiKey ?? ''),
+      apiKey: '',
+      clearApiKeys: true,
       fallback: {
         enabled: fallback.enabled === true || fallback.enabled === 'true',
         name: String(fallback.name ?? ''),
         baseUrl: String(fallback.baseUrl ?? ''),
         model: String(fallback.model ?? ''),
-        apiKey: String(fallback.apiKey ?? ''),
+        apiKey: '',
       },
     });
-    audit(principal.username, 'settings.ai.update', 'ai', { provider, enabled: b.enabled === true || b.enabled === 'true' });
+    audit(principal.username, 'settings.ai.update', 'ai', {
+      provider,
+      enabled: b.enabled === true || b.enabled === 'true',
+      credentialUpdates,
+    });
     ok(res, publicSettings());
   },
 });
@@ -837,7 +864,13 @@ routeRegistry.add({
     verifyCsrf(req, principal);
     requireAdmin(principal);
     const b = await readJsonBody(req);
-    ok(res, saveUiTheme(b.theme ?? b));
+    const saved = saveUiTheme(b.theme ?? b);
+    audit(principal.username, 'settings.theme.update', 'settings', {
+      preset: saved.uiTheme?.preset,
+      mode: saved.uiTheme?.mode,
+      density: saved.uiTheme?.density,
+    });
+    ok(res, saved);
   },
 });
 routeRegistry.add({
@@ -849,7 +882,12 @@ routeRegistry.add({
     verifyCsrf(req, principal);
     requireAdmin(principal);
     const b = await readJsonBody(req);
-    ok(res, saveDashboardPrefs(b.dashboard ?? b));
+    const saved = saveDashboardPrefs(b.dashboard ?? b);
+    audit(principal.username, 'settings.dashboard.update', 'settings', {
+      showGreeting: saved.dashboard.showGreeting,
+      showWeather: saved.dashboard.showWeather,
+    });
+    ok(res, saved);
   },
 });
 routeRegistry.add({
