@@ -31,6 +31,7 @@
 | R-023 | 外部通知渠道能力被高估 | 用户长期目标包含 ws/http/clawbot/koishi 等多渠道；当前已实现站内通知、WS 广播和密封 Webhook 测试，静态搜索未发现独立 ClawBot/Koishi 适配器 | P2 | CONTROLLED | P2-09 已完成全仓 `clawbot|koishi` 核查并写入 API_CONTRACT 第 15.4 节：当前不得宣称支持 ClawBot/Koishi；Webhook 已密封存储、测试超时、错误脱敏和审计 | 后续若接入 ClawBot/Koishi，必须新增独立渠道域、凭据、权限/CSRF、审计、测试和前端表单；告警通知去重与失败重试仍在逐域实现阶段验收 |
 | R-024 | 测试连续失败导致虚假推进 | 用户规则：测试连续失败两次必须暂停并在 STATUS 写 BLOCKED | P1 | CONTROLLED | 每阶段运行静态检查/单测/契约/构建；失败先修复，不跳过；记录命令和日志 | 若同一测试连续两次失败，停止扩展并更新 STATUS |
 | R-025 | 需求冲突或官方能力缺失 | 例如下载/相册/百度网盘可能只有原生读取域；宿主防火墙、用户写、电源等受 fnOS 边界限制 | P1 | BLOCKED | 先查官方 API/CLI 返回和 NAS 只读证据；无法突破应用边界时明确降级，不虚构接口 | 在 CAPABILITIES/BACKLOG 标注 UNVERIFIED/GAP，必要时请用户确认产品取舍 |
+| R-026 | 前端请求竞态、401 循环或错误被吞 | 快速切 Tab、自动刷新或卸载时旧请求可能覆盖新数据；会话过期需清理但不能无限刷新 | P1 | PARTIAL | P2-12 已统一 client 超时/取消/错误字段/401 回调，新增 `useAsyncState` 序号与 AbortController，Dashboard 已接入；单测覆盖 CSRF、401、超时和外部取消 | P2-13 与逐域实现把列表 loading/空/错/重试、Tab 切换取消和写操作提交态迁移到统一内核；QA 覆盖断网、超时、401、快速切换和移动端 |
 
 ## 2. 永不自动执行的操作
 

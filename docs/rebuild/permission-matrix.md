@@ -1,6 +1,6 @@
 # FnBox 权限矩阵（P1-04 静态基线）
 
-> 生成时间：2026-12-17T20:02:24.333Z
+> 生成时间：2026-12-17T20:10:21.163Z
 > 证据状态：**源码静态启发式，待契约测试和运行时验证**。本文件不把静态命中等同于已通过权限测试。
 
 ## 1. 全局身份与授权模型
@@ -247,7 +247,7 @@
 | /api/v1/restic/restores | GET | 否 | 是 |  | restore | 0 | NOT_IN_OPENAPI |
 | /api/v1/restic/runs | GET | 否 | 是 |  | 否 | 0 | NOT_IN_OPENAPI |
 | /api/v1/restic/status | GET | 否 | 是 |  | restore | 1 |  |
-| /api/v1/session | GET | 否 | 否 |  | token | 1 |  |
+| /api/v1/session | GET | 否 | 否 |  | token | 2 |  |
 | /api/v1/session/revoke | POST | 是 | 否 |  |  | 0 | SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN,NOT_IN_OPENAPI |
 | /api/v1/settings | GET | 否 | 否 |  | 否 | 5 |  |
 | /api/v1/settings/ai | POST | 是 | 是 |  | credential,secret,apikey,settings/ai | 1 |  |

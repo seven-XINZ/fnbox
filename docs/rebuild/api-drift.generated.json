@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-17T20:02:24.222Z",
+  "generatedAt": "2026-12-17T20:10:20.678Z",
   "counts": {
     "serverExactPaths": 173,
     "serverPrefixFamilies": 0,
     "serverRegexRoutes": 1,
     "openapiPaths": 101,
-    "frontendCalls": 148,
+    "frontendCalls": 149,
     "serverOnlyOpenApi": 75,
     "openapiOnlyServer": 0,
     "frontendUnmatchedServer": 0,
@@ -1113,6 +1113,12 @@
       "normalized": "/api/v1/sites/acme-account"
     },
     {
+      "file": "web/src/api/client.ts",
+      "line": 165,
+      "raw": "/api/v1/session",
+      "normalized": "/api/v1/session"
+    },
+    {
       "file": "web/src/api/clipboard.ts",
       "line": 14,
       "raw": "/api/v1/audit/copy",
@@ -1870,13 +1876,13 @@
     },
     {
       "file": "web/src/stores/session.ts",
-      "line": 76,
+      "line": 87,
       "raw": "/api/v1/session",
       "normalized": "/api/v1/session"
     },
     {
       "file": "web/src/stores/session.ts",
-      "line": 82,
+      "line": 93,
       "raw": "/api/v1/nav",
       "normalized": "/api/v1/nav"
     },

@@ -7,6 +7,7 @@ import { useDashboardPrefsStore } from '../stores/dashboardPrefs';
 import { useThemeStore } from '../stores/theme';
 import { useUiStore } from '../stores/ui';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
+import { useAsyncState } from '../composables/useAsyncState';
 import WeatherIcon from '../components/WeatherIcon.vue';
 
 interface WeatherDay {
@@ -99,9 +100,10 @@ const prefs = useDashboardPrefsStore();
 const theme = useThemeStore();
 const ui = useUiStore();
 
-const page = ref<DashboardData | null>(null);
-const error = ref('');
-const loading = ref(false);
+const dashboardState = useAsyncState<DashboardData>(null);
+const page = computed(() => dashboardState.data.value);
+const loading = dashboardState.loading;
+const error = dashboardState.error;
 const lastUpdated = ref('');
 const actionLoading = ref('');
 
@@ -205,16 +207,13 @@ function barWidth(item: BarItem): number {
   return max > 0 ? Math.max(0, Math.min(100, value / max * 100)) : 0;
 }
 
-async function load(silent = false): Promise<void> {
-  if (!silent) loading.value = true;
-  error.value = '';
-  try {
-    page.value = await api<DashboardData>('/api/v1/pages/dashboard');
+async function load(_silent = false): Promise<void> {
+  const result = await dashboardState.run(
+    (signal) => api<DashboardData>('/api/v1/pages/dashboard', { signal }),
+    { throwOnError: false },
+  );
+  if (result) {
     lastUpdated.value = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : '仪表盘数据加载失败';
-  } finally {
-    loading.value = false;
   }
 }
 

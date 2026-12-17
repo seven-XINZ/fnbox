@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:02:25.294Z",
+  "generatedAt": "2026-12-17T20:10:22.129Z",
   "evidenceStatus": "STATIC_ERROR_MATRIX_NEEDS_CONTRACT_TEST",
   "envelope": {
     "success": "{ ok: true, data, meta? }",

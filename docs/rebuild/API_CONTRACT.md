@@ -428,5 +428,27 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 站点日志内容、站点 AI 诊断摘要、主题 JSON 分别接入 `useClipboard`，scope 为 `log/error/config`。
 - 集成测试覆盖缺 CSRF、管理员敏感复制、普通用户非敏感复制、普通用户敏感复制 403、非法 scope/length、失败复制审计和审计文件不含明文；契约测试固定路由、审计域、组合式函数、CopyButton、页面接入和 OpenAPI。
 - 边界：当前审计记录复制元数据而非内容；浏览器剪贴板权限、HTTP 非安全上下文和移动端长按选择仍需真机/浏览器巡检。后续 P2-13 将把剩余复制入口全部收敛到 `CopyButton`，并在 QA 报告中逐入口验证成功、失败、提示和审计。
+
+## 18. P2-12 前端 API client 与竞态状态契约
+
+### 18.1 统一请求内核
+
+- `web/src/api/client.ts` 固定 `API_BASE=/app/fnbox`，所有 `web/src/api/*.ts` 必须复用 `api()`；契约测试禁止 API 模块绕过 client 直接调用 `fetch()`。
+- 非 GET 请求自动注入 `x-fnbox-csrf`；`skipCsrf` 仅用于明确豁免场景。字符串 body 默认设置 `application/json`，`FormData/Blob/File` 等非字符串 body 不强制覆盖调用方 Content-Type。
+- `ApiError` 统一携带 `status/code/hint/retriable/requestId`；响应头 `x-request-id` 进入错误对象，便于与服务端访问日志和审计关联。
+- 默认 30 秒超时，可通过 `timeoutMs` 覆盖；外部 `AbortSignal` 与内部超时控制器联动。超时抛出 `FNBOX_REQUEST_TIMEOUT`（可重试），外部取消抛出 `FNBOX_REQUEST_ABORTED`（不自动重试），网络层失败抛出 `FNBOX_NETWORK_ERROR`（可重试）。
+- 401 响应除 `/api/v1/session` 引导请求外，调用注册的 `setUnauthorizedHandler()`；应用入口在 `main.ts` 注册会话 store 的 `markUnauthorized()`，清理 principal/CSRF/页面缓存并在底部状态栏显示失效提示，不做无限自动刷新。
+
+### 18.2 竞态与加载状态
+
+- `web/src/composables/useAsyncState.ts` 提供 `data/loading/error/run/reset`；每次 `run()` 递增请求序号并中止上一个 `AbortController`，旧请求晚返回时不得覆盖最新 `data` 或把 `loading` 置回 false。
+- `run(task, { throwOnError, resetDataOnRun })` 支持调用方决定是否继续抛错；错误消息进入统一 `error` 状态，取消和过期请求不写入错误态。组件卸载时自动 `reset()` 并中止请求。
+- `DashboardPage.vue` 已接入 `useAsyncState<DashboardData>`，仪表盘首次加载和 15 秒静默刷新均通过同一 client signal 执行，快速切换或卸载时旧请求可取消。
+
+### 18.3 测试与边界
+
+- 新增 `tests/unit/api-client.test.mjs`：用 esbuild 转换前端 TS 后注入 mock fetch，覆盖统一前缀、CSRF、credentials、错误字段、401 回调、session 引导豁免、超时和外部 AbortSignal。
+- 契约测试固定 client、`useAsyncState`、Dashboard 接入、main 401 注册和 session 清理动作；完整测试基线在提交前运行。
+- 边界：P2-12 只提供内核和仪表盘示范，不代表 36 个页面已全部迁移；P2-13 与逐域实现阶段需把列表 loading/空/错/重试、Tab 切换取消和写操作提交中状态逐页接入。自动重试仅保留错误分类，不自动重放非幂等写请求。
 - 明文复制的统一剪贴板、复制审计和失败降级归入 P2-11；`SecretInput` 与共享小眼睛组件的进一步收敛归入 P2-13。
 - P2-10 测试覆盖媒体揭示 TTL/时间戳、凭据揭示审计、契约中的管理员/CSRF 路由、组合式函数的失焦/隐藏/卸载清理标记和两个页面的接入点；完整 `npm test` 316/316 通过。

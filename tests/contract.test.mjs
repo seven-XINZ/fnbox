@@ -554,3 +554,55 @@ test('P2-11 剪贴板内核：统一复制、失败提示、敏感审计与页�
   const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
   assert.ok(spec.paths['/api/v1/audit/copy']?.post, 'OpenAPI 必须声明剪贴板复制审计接口');
 });
+
+test('P2-12 前端 API client：统一 baseURL、CSRF、错误、401、超时取消与竞态状态契约', () => {
+  const client = fs.readFileSync('web/src/api/client.ts', 'utf8');
+  for (const token of [
+    "export const API_BASE = '/app/fnbox'",
+    'DEFAULT_REQUEST_TIMEOUT_MS',
+    'class ApiError',
+    'status?: number',
+    'hint?: string',
+    'retriable?: boolean',
+    'requestId?: string',
+    'setUnauthorizedHandler',
+    'x-fnbox-csrf',
+    "credentials: 'same-origin'",
+    'AbortController',
+    'timeoutTimer',
+    'FNBOX_REQUEST_TIMEOUT',
+    'FNBOX_REQUEST_ABORTED',
+    'FNBOX_NETWORK_ERROR',
+    "response.status === 401 && path !== '/api/v1/session'",
+    "response.headers.get('x-request-id')",
+  ]) assert.ok(client.includes(token), `API client 缺少：${token}`);
+
+  const asyncState = fs.readFileSync('web/src/composables/useAsyncState.ts', 'utf8');
+  for (const token of [
+    'const data = ref<T | null>(initialData)',
+    'const loading = ref(false)',
+    'const error = ref(\'\')',
+    'let sequence = 0',
+    'AbortController',
+    'requestId !== sequence',
+    'onBeforeUnmount(reset)',
+    'resetDataOnRun',
+  ]) assert.ok(asyncState.includes(token), `useAsyncState 缺少：${token}`);
+
+  const dashboard = fs.readFileSync('web/src/pages/DashboardPage.vue', 'utf8');
+  for (const token of ['useAsyncState<DashboardData>', 'dashboardState.run(', 'api<DashboardData>(\'/api/v1/pages/dashboard\', { signal })', 'throwOnError: false']) {
+    assert.ok(dashboard.includes(token), `仪表盘必须接入竞态保护状态：${token}`);
+  }
+
+  const main = fs.readFileSync('web/src/main.ts', 'utf8');
+  assert.ok(main.includes('setUnauthorizedHandler') && main.includes('useSessionStore(pinia).markUnauthorized()'), '应用入口必须注册 401 会话失效处理');
+  const sessionStore = fs.readFileSync('web/src/stores/session.ts', 'utf8');
+  assert.ok(sessionStore.includes('markUnauthorized(') && sessionStore.includes("setCsrfToken('')"), '会话 store 必须提供 401 清理动作');
+
+  const apiFiles = fs.readdirSync('web/src/api', { recursive: true }).filter((name) => name.endsWith('.ts'));
+  for (const file of apiFiles) {
+    if (file === 'client.ts') continue;
+    const source = fs.readFileSync(`web/src/api/${file}`, 'utf8');
+    assert.ok(!/\bfetch\s*\(/.test(source), `${file} 不得绕过统一 API client 直接 fetch`);
+  }
+});

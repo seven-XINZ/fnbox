@@ -66,6 +66,17 @@ export const useSessionStore = defineStore('session', {
     }
   },
   actions: {
+    markUnauthorized(message = '登录会话已失效，请重新进入 fnbox 或刷新页面。'): void {
+      this.principal = null;
+      this.csrf = '';
+      this.version = '';
+      this.settings = null;
+      this.pages = [];
+      this.booted = false;
+      this.loading = false;
+      this.error = message;
+      setCsrfToken('');
+    },
     async boot(): Promise<void> {
       if (this.booted) return;
       if (bootPromise) return bootPromise;

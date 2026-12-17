@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:02:24.643Z",
+  "generatedAt": "2026-12-17T20:10:21.458Z",
   "evidenceStatus": "STATIC_AUDIT_SCAN_NEEDS_RUNTIME_TEST",
   "auditStorage": {
     "implementation": "src/core/store.ts audit() 追加到 DATA_DIR/audit/YYYY-MM-DD.jsonl，含 prevHash/hash 链式摘要。",
