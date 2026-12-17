@@ -319,3 +319,11 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 后端边界：在线保存 JSON body 上限 3MB，业务内容上限 2MB；超限返回 400 且原文件不变。
 - 测试证据：契约测试 35/35；集成测试 100/100；完整 `npm test` 350/350、UI 100/100、build 成功。
 - 未完成/不得宣称：ACL 授权目录真机验证、文件搜索、下载审计、回收站恢复读回和 NAS 文件写操作尚未完成。
+
+### 10.14 D3.4-01 存储与电源只读边界（2026-12-18）
+
+- 前端入口：`web/src/router/index.ts` 的 `/storage` 路由与 `web/src/pages/DynamicPage.vue` 存储动态页；`web/src/pages/MonitorPage.vue` 提供系统监控只读快照。
+- 已完成：存储页固定展示只读边界，明确不提供格式化、挂载、卸载、存储池变更、快照删除、关机或重启；页面不渲染动作区。
+- 后端边界：`src/domain/plans.ts` 在计划创建前拒绝 `storage.*`/`power.*`，`planKinds()` 过滤这些类型；`src/adapters/native.ts` 移除 `storage.mount`/`storage.umount`，并在执行器入口对电源和非只读存储动作纵深拒绝。
+- 测试证据：契约测试 36/36；集成测试 101/101；完整 `npm test` 352/352、UI 100/100、build 成功。
+- 未完成/不得宣称：SMART/温度、RAID/LVM、inode 和块设备的 NAS 真机证据尚未采集；存储监控在真实 fnOS 上的能力降级、只读 SSH/官方 API 映射和电源记录展示仍需恢复 NAS 后验收。

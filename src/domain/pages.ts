@@ -730,6 +730,7 @@ async function pageBody(id: string, caps: Capabilities, uid: string, query: URLS
     const d = await disk(); const blocks = await blockDevices();
     const monitor = await getStorageMonitorSnapshot();
     const sections: Section[] = [
+      { type: 'text', title: '只读边界', content: '本页仅展示挂载、容量、块设备、SMART、RAID、LVM 与电源/重启记录。FnBox 不提供格式化、挂载、卸载、存储池变更、快照删除、关机或重启操作；这些操作请在飞牛系统原生存储与电源管理中完成。' },
       { type: 'table', title: '存储池', columns: ['挂载','文件系统','总量','已用','可用'], rows: d.map((x) => ({ 挂载:x.mount, 文件系统:x.fs, 总量:size(x.size), 已用:size(x.used), 可用:size(x.avail), 状态:x.used/x.size>.85?'warn':'ok' })) },
       { type: 'table', title: '硬盘与分区', columns: ['name','type','size','mount','model','rota'], rows: blocks.map((b) => ({ ...b, size:size(b.size), rota:b.rota?'HDD':'SSD' })), empty: 'lsblk 不可用。' }
     ];

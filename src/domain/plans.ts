@@ -81,6 +81,11 @@ const RISK: Record<string, RiskDef> = {
   'backup.create/verify': risk('yellow'), 'guard.add/remove': risk('yellow'),
 };
 const KINDS = new Set(Object.keys(RISK));
+const READ_ONLY_DENIED_PREFIXES = ['storage.', 'power.'];
+
+function isPermanentlyReadOnlyKind(kind: string): boolean {
+  return READ_ONLY_DENIED_PREFIXES.some((prefix) => kind.startsWith(prefix));
+}
 
 async function resourceVersion(kind: string, target: string): Promise<string> {
   if (kind.startsWith('docker.')) {
@@ -105,6 +110,9 @@ async function resourceVersion(kind: string, target: string): Promise<string> {
 }
 
 export async function createPlan(input: { kind: string; target: string; params?: Record<string, unknown>; actor: string; idempotencyKey?: string; mobile?: boolean }): Promise<Plan> {
+  if (isPermanentlyReadOnlyKind(input.kind)) {
+    throw new AppError('FNBOX_FORBIDDEN', '存储、硬盘、电源与重启能力保持只读', '面板不提供格式化、挂载、卸载、删除、关机或重启入口；请使用飞牛系统原生存储与电源管理。');
+  }
   if (!KINDS.has(input.kind)) throw new AppError('FNBOX_BAD_REQUEST', `未知计划类型：${input.kind}`, '使用 /api/v1/plans/kinds 查看允许动作');
   const caps = await probe();
   if (input.kind.startsWith('docker.') && !caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 能力不可用', caps.t3.reason);
@@ -446,7 +454,11 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
 }
 
 export function listPlans(): Plan[] { return plans.slice(-100).reverse(); }
-export function planKinds(): Array<{ kind: string; risk: Risk; implemented: boolean }> { return [...KINDS].map((kind) => ({ kind, risk: RISK[kind]!.risk, implemented: RISK[kind]!.implemented })); }
+export function planKinds(): Array<{ kind: string; risk: Risk; implemented: boolean }> {
+  return [...KINDS]
+    .filter((kind) => !isPermanentlyReadOnlyKind(kind))
+    .map((kind) => ({ kind, risk: RISK[kind]!.risk, implemented: RISK[kind]!.implemented }));
+}
 export function describePlan(kind: string, target: string): { summary: string; impacts: string[]; rollback: string } {
   return { summary: summaryOf(kind, target), impacts: impactsOf(kind, target), rollback: rollbackOf(kind, target) };
 }

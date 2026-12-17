@@ -1147,3 +1147,33 @@ test('D3.3-03 文件路径安全：空字节、realpath 根边界与 2MB 保存�
   const server = fs.readFileSync('src/server.ts', 'utf8');
   assert.ok(server.includes('if (Buffer.byteLength(content, \'utf8\') > 2 * 1024 * 1024)'), '在线保存必须限制 2MB');
 });
+
+test('D3.4-01 存储与电源只读：计划、原生适配器和存储页静态收敛', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  for (const token of [
+    "const READ_ONLY_DENIED_PREFIXES = ['storage.', 'power.']",
+    "throw new AppError('FNBOX_FORBIDDEN', '存储、硬盘、电源与重启能力保持只读'",
+    '.filter((kind) => !isPermanentlyReadOnlyKind(kind))',
+  ]) assert.ok(plans.includes(token), `计划只读策略缺少：${token}`);
+
+  const native = fs.readFileSync('src/adapters/native.ts', 'utf8');
+  assert.ok(!native.includes("id: 'storage.mount'"), '不得暴露 storage.mount 原生写动作');
+  assert.ok(!native.includes("id: 'storage.umount'"), '不得暴露 storage.umount 原生写动作');
+  for (const token of [
+    "id.startsWith('power.')",
+    "id.startsWith('storage.') && id !== 'storage.overview'",
+    "throw new AppError('FNBOX_FORBIDDEN', '存储、硬盘、电源与重启能力保持只读'",
+  ]) assert.ok(native.includes(token), `原生只读守卫缺少：${token}`);
+
+  const pages = fs.readFileSync('src/domain/pages.ts', 'utf8');
+  const start = pages.indexOf("if (id === 'storage')");
+  const end = pages.indexOf("if (id === 'shares')", start);
+  assert.ok(start >= 0 && end > start, '缺少 storage 页面定义');
+  const storageBlock = pages.slice(start, end);
+  assert.ok(storageBlock.includes("title: '只读边界'"), '存储页必须展示只读边界');
+  assert.ok(storageBlock.includes('不提供格式化、挂载、卸载、存储池变更、快照删除、关机或重启操作'), '存储页必须明确禁止写操作');
+  assert.ok(!storageBlock.includes("type: 'actions'"), '存储页不得包含动作区');
+
+  const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
+  assert.ok(router.includes("path: '/storage'") && router.includes("pageId: 'storage'"), '存储路由必须挂载到只读动态页');
+});

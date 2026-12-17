@@ -389,8 +389,6 @@ export const ACTIONS: NativeAction[] = [
   { id: 'download.pause', domain: 'download', label: '暂停下载', risk: 'yellow', implemented: true, args: (p) => ['download', 'pause', S(p, 'id'), '--yes'] },
   { id: 'download.resume', domain: 'download', label: '继续下载', risk: 'yellow', implemented: true, args: (p) => ['download', 'resume', S(p, 'id'), '--yes'] },
   { id: 'download.rm', domain: 'download', label: '删除任务', risk: 'red', implemented: true, args: (p) => ['download', 'rm', S(p, 'id'), '--yes'] },
-  { id: 'storage.mount', domain: 'storage', label: '挂载存储', risk: 'red', implemented: true, args: (p) => ['storage', 'mount', S(p, 'uuid'), '--yes'] },
-  { id: 'storage.umount', domain: 'storage', label: '卸载存储', risk: 'red', implemented: true, args: (p) => ['storage', 'umount', S(p, 'uuid'), '--yes'] },
   { id: 'logs.export', domain: 'logs', label: '导出日志', risk: 'yellow', implemented: true, args: (p) => ['logger', 'export', '--level', S(p, 'level'), '--module', S(p, 'module'), '--yes'] },
   { id: 'logs.clear', domain: 'logs', label: '清空日志', risk: 'red', implemented: true, args: (p) => ['logger', 'clear', '--level', S(p, 'level'), '--module', S(p, 'module'), '--yes'] },
   { id: 'users.add', domain: 'users', label: '新增用户', risk: 'red', implemented: true, args: (p) => ['user', 'add', S(p, 'user'), '--password', S(p, 'password')] },
@@ -429,7 +427,7 @@ export function listActions(): Array<Omit<NativeAction, 'args'> & { params: stri
     if (id === 'files.cp' || id === 'files.mv') return ['src', 'dest'];
     if (id === 'download.add') return ['uri', 'saveDir'];
     if (id.startsWith('download.')) return ['id'];
-    if (id.startsWith('storage.')) return ['uuid'];
+    if (id.startsWith('storage.') && id !== 'storage.overview') return ['uuid'];
     if (id === 'files.ls') return ['path'];
     if (id === 'users.info') return ['user'];
     if (id === 'photos.search') return ['keyword', 'limit'];
@@ -447,6 +445,9 @@ export function listActions(): Array<Omit<NativeAction, 'args'> & { params: stri
 }
 
 export async function execute(uid: string, id: string, params: Record<string, unknown>, actor: string): Promise<{ action: string; result: unknown; ms: number }> {
+  if (id.startsWith('power.') || (id.startsWith('storage.') && id !== 'storage.overview')) {
+    throw new AppError('FNBOX_FORBIDDEN', '存储、硬盘、电源与重启能力保持只读', '面板不提供挂载、卸载、格式化、删除、关机或重启动作；请使用飞牛系统原生管理入口。');
+  }
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) throw new AppError('FNBOX_BAD_REQUEST', `未知原生动作：${id}`, '从原生能力页选择动作');
   if (!a.implemented) throw new AppError('FNBOX_NOT_IMPLEMENTED', `${a.label} 尚未接通`, '等待后续版本');

@@ -3772,3 +3772,39 @@ test('IMP-004a AC-SEC-009 失败/降级诚实语义与 backup 故障注入', asy
   assert.ok(fs.existsSync(backupsDir) && fs.statSync(backupsDir).isDirectory());
   console.log('[AC-SEC-009] 域失败 400/404/500 诚实信封+GET 回读 failed；backup 故障注入保留域记录/审计且哈希链连续；verify 业务 fail 但 apply 成功');
 });
+
+test('D3.4-01 存储与电源永久只读：计划、原生动作和页面均无写入口', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const postPlan = (body) => req('/api/v1/plans', { method: 'POST', body: JSON.stringify(body) }, csrf);
+
+  const kinds = await req('/api/v1/plans/kinds');
+  assert.equal(kinds.r.status, 200);
+  assert.ok(Array.isArray(kinds.j.data));
+  assert.ok(!kinds.j.data.some((item) => String(item.kind).startsWith('storage.')));
+  assert.ok(!kinds.j.data.some((item) => String(item.kind).startsWith('power.')));
+
+  const auditBefore = readAuditRows().length;
+  for (const kind of ['storage.disk.format', 'storage.disk.mount', 'storage.pool.umount', 'power.reboot', 'power.poweroff']) {
+    const denied = await postPlan({ kind, target: '/dev/fixture', params: {} });
+    assert.equal(denied.r.status, 403, `${kind} 应被永久只读策略拒绝`);
+    assert.equal(denied.j.error.code, 'FNBOX_FORBIDDEN');
+    assert.match(denied.j.error.message, /只读/);
+  }
+  assert.equal(readAuditRows().length, auditBefore, '只读拒绝不得创建 plan.create 审计');
+
+  const native = await req('/api/v1/native/action', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'storage.mount', params: { uuid: 'fixture-uuid' }, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(native.r.status, 400);
+  assert.equal(native.j.error.code, 'FNBOX_BAD_REQUEST');
+
+  const page = await req('/api/v1/pages/storage');
+  assert.equal(page.r.status, 200);
+  assert.equal(page.j.data.id, 'storage');
+  const pageJson = JSON.stringify(page.j.data);
+  assert.match(pageJson, /只读边界/);
+  assert.match(pageJson, /不提供格式化/);
+  assert.ok(!page.j.data.sections.some((section) => section.type === 'actions'), '存储页不得渲染动作区');
+});

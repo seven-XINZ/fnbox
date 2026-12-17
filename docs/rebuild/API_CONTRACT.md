@@ -638,3 +638,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - `GET /api/v1/files`、`GET /api/v1/files/content`、`GET /api/v1/files/download`、`POST /api/v1/files/upload` 和文件计划执行器均不得绕过该边界；越界返回 403 `FNBOX_FORBIDDEN`，非法格式返回 400 `FNBOX_BAD_REQUEST`，错误响应不得回显 `/etc/passwd` 等越权文件内容。
 - 在线保存的 JSON 请求体上限为 3MB（容纳 JSON 包装），业务内容仍限制 2MB；超过业务上限返回 400 且不得覆盖原文件。
 - 自动化集成测试已覆盖空字节、指向 `/etc` 的符号链接、上传绝对路径越界和超大在线保存；ACL 授权目录、文件搜索、下载审计和 NAS 真机读回仍需后续验收。
+
+## 38. D3.4-01 存储与电源永久只读契约
+
+- `POST /api/v1/plans` 对 `storage.*` 与 `power.*` 计划类型必须在能力探测、计划持久化和审计之前返回 403 `FNBOX_FORBIDDEN`，错误消息明确面板不提供格式化、挂载、卸载、存储池变更、删除、关机或重启；`GET /api/v1/plans/kinds` 不得返回这些永久只读类型。
+- 原生动作适配器不得暴露 `storage.mount`、`storage.umount`；`nativeExecute()` 对 `power.*` 以及除 `storage.overview` 外的 `storage.*` 必须纵深拒绝。`storage.overview` 仅允许只读快照，不产生写操作。
+- `GET /api/v1/pages/storage` 必须返回存储池、挂载、容量、块设备、SMART/RAID/LVM 等只读区块，并在页面顶部展示“只读边界”；响应区块不得包含 `actions` 动作区。存储监控能力缺失时必须返回可理解的降级说明，不得伪造 SMART/温度数据。
+- 前端 `/storage` 路由继续挂载 `DynamicPage`，不得新增格式化、挂载、卸载、电源或重启按钮；本切片不改变 `GET /api/v1/monitor/system` 的登录可读语义，也不执行任何 NAS 真机写操作。
+- 自动化测试覆盖计划拒绝、类型目录过滤、原生动作移除/守卫、存储页只读文案和无动作区；NAS 真机 SMART/温度、块设备和降级原因仍需在应用恢复后做只读巡查。
