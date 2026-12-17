@@ -990,3 +990,38 @@ test('D3.2-02b Docker 镜像/网络：五态、黄红确认词、影响说明与
   const integration = fs.readFileSync('tests/integration.test.mjs', 'utf8');
   assert.ok(integration.includes('D3.2-02b Docker 镜像/网络原生动作在执行器前校验确认词'));
 });
+
+test('D3.2-03a Docker Compose/仓库/设置：确认词、影响说明与统一状态', () => {
+  const compose = fs.readFileSync('web/src/pages/docker/ComposeTab.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../../components/StateView.vue'",
+    'retry-label="重新探测"',
+    'requireConfirmWord: true',
+    'confirmWordLabel: confirmWord',
+    '目标项目：${row.name}；动作标识：${action}',
+    '确认创建 Compose 项目',
+    "confirmWord: 'YES'",
+    ':disabled="!!pending" @click="openEditor(row)"',
+  ]) assert.ok(compose.includes(token), `Compose 页缺少：${token}`);
+
+  const registry = fs.readFileSync('web/src/pages/docker/RegistryTab.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../../components/StateView.vue'",
+    'retry-label="重新搜索"',
+    'requireConfirmWord: true',
+    "confirmWord: 'YES'",
+    'docker.image.pull 原生动作审计',
+  ]) assert.ok(registry.includes(token), `仓库页缺少：${token}`);
+
+  const settings = fs.readFileSync('web/src/pages/docker/SettingsTab.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../../components/StateView.vue'",
+    'variant="loading"',
+    'variant="error"',
+    'retry-label="重新读取"',
+    '当前为只读视图',
+  ]) assert.ok(settings.includes(token), `Docker 设置页缺少：${token}`);
+
+  const integration = fs.readFileSync('tests/integration.test.mjs', 'utf8');
+  assert.ok(integration.includes('D3.2-03a Docker Compose 原生动作在执行器前校验确认词'));
+});

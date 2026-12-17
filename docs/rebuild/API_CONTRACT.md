@@ -593,3 +593,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 上述动作统一走 `POST /api/v1/native/action`；后端注册器和处理器继续要求管理员、CSRF、动作白名单，并在 `nativeExecute()` 前按 `docker.image.*`、`docker.network.*` 风险校验确认词。缺失/错误返回 HTTP 412 `FNBOX_PRECONDITION`，不得调用 Docker 执行器。
 - 前端确认弹窗必须展示动作标识、目标对象、网络/镜像影响、服务中断或数据重建边界、后端管理员/CSRF/审计说明；提交期间禁用相关按钮，失败保留 toast 并刷新列表。
 - `ImagesTab.vue` 与 `NetworksTab.vue` 的加载/错误/空态必须使用统一状态组件或 `DataTable` 内置状态；网络详情继续使用 `Drawer`，不得回退为页面级移动卡片。本切片不执行真实镜像/网络写操作，真机 Docker 读回、镜像层占用、网络连接容器和删除拒绝路径待 NAS 恢复并获批准后验收。
+
+## 32. D3.2-03a Compose/仓库/设置契约
+
+- Compose 项目创建、启动、重启、构建为 yellow，前端必须要求 `YES`；停止、清理、删除为 red，前端必须要求 `APPLY`。动作统一走 `/api/v1/native/action`，后端在执行器前校验确认词；缺失/错误返回 HTTP 412 `FNBOX_PRECONDITION`。
+- Compose 创建弹窗必须展示项目名、目录、文件名、自动构建/启动选项和后端审计边界；项目动作弹窗必须展示项目名、动作标识、服务中断/重建/容器网络或卷保留边界。
+- 仓库搜索结果拉取镜像必须要求 `YES`，弹窗展示镜像引用、来源、磁盘占用和 `docker.image.pull` 审计边界；搜索失败使用 `StateView` 并提供重试。
+- Docker 设置页保持只读监控，不得在前端提供 daemon.json 写入、重启、电源或宿主级配置入口；加载和错误态使用 `StateView`，错误重试重新读取 `/api/v1/docker/overview`。
+- 本切片不覆盖 Compose YAML 保存/升级重建的完整计划与读回，也不执行真实 Compose/镜像写操作；这些能力在 D3.2-03b 与 NAS 恢复后验收。

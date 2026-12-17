@@ -271,3 +271,12 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 后端边界：动作仍走 `/api/v1/native/action`，注册器和处理器双重管理员/CSRF 校验，确认词在原生执行器前校验；新增集成测试覆盖 `docker.image.rm`、`docker.network.rm`、`docker.network.create` 的缺失/错误确认词。
 - 测试证据：契约测试 29/29；完整 `npm test` 340/340、UI 100/100、build 成功。
 - 未完成/不得宣称：Compose/仓库/设置、镜像详情结构化、网络详情真机读回和 Docker 真机写操作尚未完成；真实镜像删除/清理、网络连接/断开/删除必须等待用户批准。
+
+### 10.8 D3.2-03a Compose/仓库/设置基础收敛（2026-12-18）
+
+- 前端入口：`web/src/pages/docker/ComposeTab.vue`、`web/src/pages/docker/RegistryTab.vue`、`web/src/pages/docker/SettingsTab.vue`。
+- 已完成：Compose 项目创建、启动、重启、构建接入 `YES`，停止、清理、删除接入 `APPLY`；仓库搜索结果拉取接入 `YES`。弹窗展示项目/镜像目标、动作标识、服务中断、磁盘占用、后端管理员/CSRF/审计边界。
+- 状态与提交：Compose、仓库和 Docker 设置错误/加载态迁移到 `StateView`；Compose 移动卡片按钮在提交中禁用；Docker 设置保持只读，不提供 daemon.json 写入或电源/重启入口。
+- 后端边界：Compose 原生动作继续走 `/api/v1/native/action`，确认词在执行器前校验；新增集成测试覆盖 `docker.compose.delete/stop` 缺失/错误确认词。
+- 测试证据：契约测试 30/30；完整 `npm test` 342/342、UI 100/100、build 成功。
+- 未完成/不得宣称：Compose YAML 保存/升级重建、备份回滚、日志截断重试、镜像/网络详情结构化和 NAS 真机验收尚未完成；真实 Compose/镜像写操作必须等待用户批准。

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import StateView from '../../components/StateView.vue';
 import { nativeDockerAction, searchDockerRegistry, type DockerRegistryItem } from '../../api/docker';
 import { useUiStore } from '../../stores/ui';
 
@@ -40,7 +41,15 @@ async function pull(item: DockerRegistryItem): Promise<void> {
     title: `确认拉取镜像「${item.name}」？`,
     detail: '将通过 Docker 引擎从 Docker Hub 拉取镜像；镜像较大时可能需要等待。',
     tone: 'warn',
-    confirmLabel: '确认拉取'
+    confirmLabel: '确认拉取',
+    impact: [
+      `镜像引用：${item.name}；来源：${item.owner || 'Docker Hub'}`,
+      '拉取会写入本地镜像存储，可能占用较多磁盘空间；不会删除现有镜像或容器。',
+      '后端独立校验管理员、CSRF、YES 确认词和 docker.image.pull 原生动作审计。',
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'YES',
+    confirmWordLabel: 'YES',
   });
   if (!ok) return;
   pending.value = item.name;
@@ -70,7 +79,14 @@ onMounted(() => void search());
       </div>
     </div>
 
-    <div v-if="error" class="card error-card"><b>仓库搜索失败</b><p>{{ error }}</p></div>
+    <StateView
+      v-if="error"
+      variant="error"
+      title="仓库搜索失败"
+      :message="error"
+      retry-label="重新搜索"
+      @retry="search"
+    />
 
     <section v-else class="card table-card">
       <div class="table-scroll desktop-table">

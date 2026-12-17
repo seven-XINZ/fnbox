@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import StateView from '../../components/StateView.vue';
 import { fetchDockerOverview, type DockerOverview } from '../../api/docker';
 import { formatDockerBytes } from '../../stores/dockerResources';
 import { useAutoRefresh } from '../../composables/useAutoRefresh';
@@ -26,8 +27,20 @@ onMounted(() => void load());
 
 <template>
   <section class="docker-settings-tab">
-    <div v-if="loading && !overview" class="card muted">正在读取 Docker 引擎设置…</div>
-    <div v-else-if="error" class="card error-card"><b>Docker 设置不可用</b><p>{{ error }}</p></div>
+    <StateView
+      v-if="loading && !overview"
+      variant="loading"
+      title="正在读取 Docker 引擎设置"
+      message="正在读取引擎版本、存储驱动、镜像层和 Registry 配置。"
+    />
+    <StateView
+      v-else-if="error"
+      variant="error"
+      title="Docker 设置不可用"
+      :message="error"
+      retry-label="重新读取"
+      @retry="load()"
+    />
 
     <template v-else-if="overview">
       <section class="card settings-card">

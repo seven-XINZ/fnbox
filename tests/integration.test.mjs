@@ -179,6 +179,21 @@ test('D3.2-02b Docker 镜像/网络原生动作在执行器前校验确认词', 
   assert.equal(missingNetworkCreate.j.error.code, 'FNBOX_PRECONDITION');
   assert.match(missingNetworkCreate.j.error.message, /YES/);
 });
+test('D3.2-03a Docker Compose 原生动作在执行器前校验确认词', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const postAction = (body) => req('/api/v1/native/action', { method: 'POST', body: JSON.stringify(body) }, csrf);
+
+  const missingComposeDelete = await postAction({ action: 'docker.compose.delete', params: { project: 'fixture-compose' } });
+  assert.equal(missingComposeDelete.r.status, 412);
+  assert.equal(missingComposeDelete.j.error.code, 'FNBOX_PRECONDITION');
+  assert.match(missingComposeDelete.j.error.message, /APPLY/);
+
+  const wrongComposeStop = await postAction({ action: 'docker.compose.stop', params: { project: 'fixture-compose' }, confirm: 'YES' });
+  assert.equal(wrongComposeStop.r.status, 412);
+  assert.equal(wrongComposeStop.j.error.code, 'FNBOX_PRECONDITION');
+  assert.match(wrongComposeStop.j.error.message, /APPLY/);
+});
 test('P2-01 appstore sources POST/DELETE 经注册器保留管理员、CSRF 与本地 CRUD', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

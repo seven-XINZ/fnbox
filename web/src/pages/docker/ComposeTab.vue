@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import Modal from '../../components/Modal.vue';
+import StateView from '../../components/StateView.vue';
 import ComposeEditorModal from './ComposeEditorModal.vue';
 import { useDockerResourcesStore } from '../../stores/dockerResources';
 import { useUiStore } from '../../stores/ui';
@@ -142,13 +143,28 @@ async function load(): Promise<void> {
 
 async function runComposeAction(row: ComposeRow, action: string, label: string, risk: 'yellow' | 'red', confirmWord: 'YES' | 'APPLY'): Promise<void> {
   if (pending.value) return;
+  const impact = risk === 'red'
+    ? [
+      `目标项目：${row.name}；动作标识：${action}`,
+      '清理/删除可能移除容器、网络或项目记录；卷、镜像和目录是否保留取决于 Docker 原生动作，执行前应核对备份。',
+      '后端独立校验管理员、CSRF、APPLY 确认词和原生动作审计；该操作不自动删除宿主文件。',
+    ]
+    : [
+      `目标项目：${row.name}；动作标识：${action}`,
+      '该操作会作用于项目内全部服务，服务可能短暂中断或需要重新构建。',
+      '后端独立校验管理员、CSRF、YES 确认词和原生动作审计；执行结果以 Docker 读回为准。',
+    ];
   const ok = await ui.confirmAction({
     title: `确认${label}「${row.name}」？`,
     detail: risk === 'red'
       ? '该操作会影响整个 Compose 项目；清理/删除可能移除容器、网络或项目记录，卷与目录是否保留取决于 Docker 动作。'
       : '该操作会作用于项目内全部服务，服务可能短暂中断。',
     tone: risk === 'red' ? 'danger' : 'warn',
-    confirmLabel: risk === 'red' ? '确认执行' : '确认'
+    confirmLabel: risk === 'red' ? '确认执行' : '确认',
+    impact,
+    requireConfirmWord: true,
+    confirmWord,
+    confirmWordLabel: confirmWord
   });
   if (!ok) return;
   pending.value = `${action}:${row.name}`;
@@ -169,6 +185,21 @@ async function submitCreate(): Promise<void> {
     ui.toast('项目名不合法：字母、数字、点、下划线、短横线', 'bad');
     return;
   }
+  const confirmed = await ui.confirmAction({
+    title: `确认创建 Compose 项目「${projectName}」？`,
+    detail: '将通过飞牛 Docker 原生能力创建项目记录；勾选自动构建/启动时会立即执行构建和启动。',
+    tone: 'warn',
+    confirmLabel: '确认创建',
+    impact: [
+      `项目名：${projectName}；目录：${createFolder.value.trim() || 'Docker 默认目录'}；文件：${createFile.value.trim() || 'docker-compose.yml'}`,
+      `创建后自动构建/启动：${createAutoBuild.value ? '是' : '否'}`,
+      '后端独立校验管理员、CSRF、YES 确认词和原生动作审计；不会绕过权限直接改写宿主文件。',
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'YES',
+    confirmWordLabel: 'YES',
+  });
+  if (!confirmed) return;
   createSaving.value = true;
   try {
     await nativeDockerAction('docker.compose.create', {
@@ -242,11 +273,14 @@ onMounted(() => void load());
       </div>
     </div>
 
-    <div v-if="store.error.stacks" class="card error-card">
-      <b>Compose 数据不可用</b>
-      <p>{{ store.error.stacks }}</p>
-      <button class="btn primary" @click="load">重新探测</button>
-    </div>
+    <StateView
+      v-if="store.error.stacks"
+      variant="error"
+      title="Compose 数据不可用"
+      :message="store.error.stacks"
+      retry-label="重新探测"
+      @retry="load"
+    />
 
     <section v-else class="card resource-table-card">
       <div class="resource-table-scroll desktop-table">
@@ -300,12 +334,12 @@ onMounted(() => void load());
             <span class="state-pill" :class="statusTone(row.raw)">{{ row.status }}</span>
           </div>
           <div class="resource-row-actions">
-            <button class="btn mini primary" @click="openEditor(row)">编辑 YAML</button>
-            <button v-if="!['ready', 'running'].includes(row.raw.toLowerCase())" class="btn mini" @click="runComposeAction(row, 'docker.compose.start', '启动', 'yellow', 'YES')">启动</button>
-            <button v-else class="btn mini" @click="runComposeAction(row, 'docker.compose.stop', '停止', 'red', 'APPLY')">停止</button>
-            <button class="btn mini" @click="runComposeAction(row, 'docker.compose.restart', '重启', 'yellow', 'YES')">重启</button>
-            <button class="btn mini" @click="openLogs(row)">日志</button>
-            <button class="btn mini" @click="openMenu(row)">更多</button>
+            <button class="btn mini primary" :disabled="!!pending" @click="openEditor(row)">编辑 YAML</button>
+            <button v-if="!['ready', 'running'].includes(row.raw.toLowerCase())" class="btn mini" :disabled="!!pending" @click="runComposeAction(row, 'docker.compose.start', '启动', 'yellow', 'YES')">启动</button>
+            <button v-else class="btn mini" :disabled="!!pending" @click="runComposeAction(row, 'docker.compose.stop', '停止', 'red', 'APPLY')">停止</button>
+            <button class="btn mini" :disabled="!!pending" @click="runComposeAction(row, 'docker.compose.restart', '重启', 'yellow', 'YES')">重启</button>
+            <button class="btn mini" :disabled="!!pending" @click="openLogs(row)">日志</button>
+            <button class="btn mini" :disabled="!!pending" @click="openMenu(row)">更多</button>
           </div>
         </article>
       </div>
