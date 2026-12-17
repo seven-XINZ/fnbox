@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:10:21.163Z",
+  "generatedAt": "2026-12-17T20:13:30.846Z",
   "evidenceStatus": "STATIC_HEURISTIC_NEEDS_CONTRACT_TEST",
   "globalModel": {
     "anonymous": "handle() 对 /api/ 调用 principalOf(req)；无网关身份且未启用 FNBOX_DEV_IDENTITY 时返回 401。",

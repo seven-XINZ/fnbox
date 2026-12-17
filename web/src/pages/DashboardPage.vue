@@ -8,6 +8,7 @@ import { useThemeStore } from '../stores/theme';
 import { useUiStore } from '../stores/ui';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
 import { useAsyncState } from '../composables/useAsyncState';
+import StateView from '../components/StateView.vue';
 import WeatherIcon from '../components/WeatherIcon.vue';
 
 interface WeatherDay {
@@ -259,18 +260,22 @@ onMounted(() => void load());
       </div>
     </section>
 
-    <div v-if="loading && !page" class="card loading-card">
-      <div class="skeleton-line short"></div>
-      <div class="skeleton-line title"></div>
-      <div class="skeleton-line"></div>
-      <div class="skeleton-line"></div>
-    </div>
+    <StateView
+      v-if="loading && !page"
+      class="card"
+      variant="loading"
+      title="正在加载仪表盘"
+      message="正在读取实时资源、容量水位与快捷操作。"
+    />
 
-    <div v-else-if="error" class="card error-card">
-      <b>仪表盘数据加载失败</b>
-      <p>{{ error }}</p>
-      <button class="btn primary" @click="load">重新加载</button>
-    </div>
+    <StateView
+      v-else-if="error"
+      class="card"
+      variant="error"
+      title="仪表盘数据加载失败"
+      :message="error"
+      @retry="() => load()"
+    />
 
     <template v-else-if="page">
       <section

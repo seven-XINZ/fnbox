@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:10:21.063Z",
+  "generatedAt": "2026-12-17T20:13:30.749Z",
   "evidenceStatus": "HISTORICAL_1_6_4_LOCAL_PLAYWRIGHT",
   "currentBranchRerun": false,
   "source": {
@@ -21,7 +21,7 @@
     "consoleErrors": 217,
     "pageErrors": 0,
     "apiRequests": 428,
-    "vueFiles": 52,
+    "vueFiles": 53,
     "staticButtons": 631,
     "staticClickHandlers": 650,
     "staticSecretInputs": 11,
@@ -3007,20 +3007,6 @@
       "drawers": 0
     },
     {
-      "file": "web/src/pages/DashboardPage.vue",
-      "buttons": 2,
-      "links": 0,
-      "roleButtons": 0,
-      "clickHandlers": 2,
-      "inputs": 0,
-      "selects": 0,
-      "textareas": 0,
-      "secretInputs": 0,
-      "copyReferences": 0,
-      "modals": 0,
-      "drawers": 0
-    },
-    {
       "file": "web/src/pages/MonitorPage.vue",
       "buttons": 2,
       "links": 0,
@@ -3125,6 +3111,34 @@
       "roleButtons": 0,
       "clickHandlers": 1,
       "inputs": 1,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/components/StateView.vue",
+      "buttons": 1,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 1,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 0
+    },
+    {
+      "file": "web/src/pages/DashboardPage.vue",
+      "buttons": 1,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 1,
+      "inputs": 0,
       "selects": 0,
       "textareas": 0,
       "secretInputs": 0,

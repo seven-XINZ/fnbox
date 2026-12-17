@@ -606,3 +606,25 @@ test('P2-12 前端 API client：统一 baseURL、CSRF、错误、401、超时取
     assert.ok(!/\bfetch\s*\(/.test(source), `${file} 不得绕过统一 API client 直接 fetch`);
   }
 });
+
+test('P2-13a 统一状态视图：加载、空态、错误、权限与能力受限状态', () => {
+  const stateView = fs.readFileSync('web/src/components/StateView.vue', 'utf8');
+  for (const token of [
+    "type StateVariant = 'loading' | 'empty' | 'error' | 'forbidden' | 'capability'",
+    'variant: StateVariant',
+    'defineEmits<{ retry: [] }>()',
+    ":role=\"variant === 'loading' ? 'status' : 'alert'\"",
+    'state-loading',
+    'state-empty',
+    'state-error',
+    'state-forbidden',
+    'state-capability',
+    'prefers-reduced-motion',
+  ]) assert.ok(stateView.includes(token), `StateView 缺少：${token}`);
+
+  const dashboard = fs.readFileSync('web/src/pages/DashboardPage.vue', 'utf8');
+  assert.ok(dashboard.includes("import StateView from '../components/StateView.vue'"), '仪表盘必须使用统一 StateView');
+  assert.ok(dashboard.includes('variant="loading"') && dashboard.includes('variant="error"'), '仪表盘必须区分加载与错误状态');
+  assert.ok(!dashboard.includes('class="card loading-card"'), '仪表盘不得继续使用页面级加载卡片');
+  assert.ok(!dashboard.includes('class="card error-card"'), '仪表盘不得继续使用页面级错误卡片');
+});

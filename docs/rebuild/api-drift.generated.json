@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:10:20.678Z",
+  "generatedAt": "2026-12-17T20:13:30.366Z",
   "counts": {
     "serverExactPaths": 173,
     "serverPrefixFamilies": 0,
@@ -1822,7 +1822,7 @@
     },
     {
       "file": "web/src/pages/DashboardPage.vue",
-      "line": 212,
+      "line": 213,
       "raw": "/api/v1/pages/dashboard",
       "normalized": "/api/v1/pages/dashboard"
     },

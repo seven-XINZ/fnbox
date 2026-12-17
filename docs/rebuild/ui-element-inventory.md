@@ -1,6 +1,6 @@
 # FnBox 前端可交互元素清单（P1-03 初始汇总）
 
-> 生成时间：2026-12-17T20:10:21.063Z
+> 生成时间：2026-12-17T20:13:30.749Z
 > 证据状态：**历史 1.6.4 本地 Playwright 运行时证据 + 当前分支 Vue 源码静态扫描**；重构分支尚未重跑浏览器。
 > 本文件不是最终巡检报告；它为 P1-04 权限矩阵、P1-05 审计矩阵和后续 Playwright 脚本提供输入。
 
@@ -21,7 +21,7 @@
 | 控制台错误记录 | 217 |
 | 页面未捕获异常 | 0 |
 | API 请求记录 | 428 |
-| 当前 Vue 文件数 | 52 |
+| 当前 Vue 文件数 | 53 |
 | 静态 `<button>` 数 | 631 |
 | 静态 `@click` 数 | 650 |
 | 静态 SecretInput 使用数 | 11 |
@@ -174,10 +174,10 @@
 | web/src/pages/sites/SiteLogsTab.vue | 6 | 0 | 6 | 1 | 4 | 0 | 5 | 0 |
 | web/src/pages/docker/ComposeEditorModal.vue | 4 | 0 | 4 | 0 | 0 | 0 | 0 | 1 |
 | web/src/pages/docker/RegistryTab.vue | 3 | 0 | 3 | 1 | 0 | 0 | 0 | 0 |
-| web/src/pages/DashboardPage.vue | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | web/src/pages/MonitorPage.vue | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | web/src/pages/docker/ContainerCommandModal.vue | 2 | 0 | 2 | 0 | 1 | 0 | 0 | 1 |
 | web/src/pages/docker/ContainerExecModal.vue | 2 | 0 | 2 | 0 | 1 | 0 | 0 | 1 |
+| web/src/pages/firewall/AccessMapTab.vue | 2 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |
 
 ## 7. 后续补全要求
 

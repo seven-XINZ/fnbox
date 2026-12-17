@@ -450,5 +450,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 新增 `tests/unit/api-client.test.mjs`：用 esbuild 转换前端 TS 后注入 mock fetch，覆盖统一前缀、CSRF、credentials、错误字段、401 回调、session 引导豁免、超时和外部 AbortSignal。
 - 契约测试固定 client、`useAsyncState`、Dashboard 接入、main 401 注册和 session 清理动作；完整测试基线在提交前运行。
 - 边界：P2-12 只提供内核和仪表盘示范，不代表 36 个页面已全部迁移；P2-13 与逐域实现阶段需把列表 loading/空/错/重试、Tab 切换取消和写操作提交中状态逐页接入。自动重试仅保留错误分类，不自动重放非幂等写请求。
+
+## 19. P2-13a 统一状态视图契约
+
+- `web/src/components/StateView.vue` 提供 `loading/empty/error/forbidden/capability` 五种变体，统一标题、说明、图标、操作插槽和默认错误重试按钮；`variant=loading` 使用 `role="status"`，其余状态使用 `role="alert"`。
+- 错误状态默认发出 `retry` 事件，由页面重新调用统一 client/`useAsyncState`；组件自身不直接发起请求，避免绕过 CSRF、超时、取消和错误分类内核。
+- `forbidden` 与 `capability` 必须与普通错误区分：前者提示权限不足，后者提示官方能力/通道未启用，不得伪装成网络错误或返回 mock 成功。
+- `DashboardPage.vue` 已接入 `StateView`，首次加载和错误重试不再使用页面级 `loading-card/error-card` 标记；其余列表页在 P2-13 后续批次和逐域实现中迁移。
+- 样式使用 CSS 变量、44px 移动操作热区、`prefers-reduced-motion` 降级和窄屏单列布局；状态视图不替代真实空数据、权限后端校验或能力探测。
 - 明文复制的统一剪贴板、复制审计和失败降级归入 P2-11；`SecretInput` 与共享小眼睛组件的进一步收敛归入 P2-13。
 - P2-10 测试覆盖媒体揭示 TTL/时间戳、凭据揭示审计、契约中的管理员/CSRF 路由、组合式函数的失焦/隐藏/卸载清理标记和两个页面的接入点；完整 `npm test` 316/316 通过。
