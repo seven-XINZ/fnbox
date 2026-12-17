@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import Modal from '../../components/Modal.vue';
 import DataTable from '../../components/DataTable.vue';
+import Drawer from '../../components/Drawer.vue';
 import { useDockerResourcesStore, type DockerNetworkRow } from '../../stores/dockerResources';
 import { useDockerStore } from '../../stores/docker';
 import { useUiStore } from '../../stores/ui';
@@ -215,9 +216,12 @@ onMounted(() => {
       </div>
     </Modal>
 
-    <Modal :open="detailOpen" :title="`网络详情 · ${detailRow?.name ?? ''}`" width="780px" @close="detailOpen = false">
+    <Drawer :open="detailOpen" :title="`网络详情 · ${detailRow?.name ?? ''}`" width="680px" @close="detailOpen = false">
       <pre class="resource-json">{{ JSON.stringify(detailRow?.raw ?? {}, null, 2) }}</pre>
-    </Modal>
+      <template #footer>
+        <button class="btn primary" type="button" @click="detailOpen = false">关闭详情</button>
+      </template>
+    </Drawer>
   </section>
 </template>
 

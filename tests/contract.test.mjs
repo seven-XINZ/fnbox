@@ -714,3 +714,38 @@ test('P2-13c 统一数据表格：桌面表、移动卡片、状态视图与网�
   ]) assert.ok(networks.includes(token), `NetworksTab 未接入统一表格/确认词：${token}`);
   assert.ok(!networks.includes('resource-mobile-cards'), 'NetworksTab 不应继续维护页面级移动卡片结构');
 });
+
+test('P2-13d 统一抽屉：焦点循环、滚动锁定、Esc、移动底部 sheet 与网络详情接入', () => {
+  const drawer = fs.readFileSync('web/src/components/Drawer.vue', 'utf8');
+  for (const token of [
+    '<Teleport to="body">',
+    'role="dialog"',
+    'aria-modal="true"',
+    ':aria-labelledby="titleId"',
+    'closeOnBackdrop?: boolean',
+    'closeOnEsc?: boolean',
+    'function focusableElements()',
+    "event.key !== 'Tab'",
+    'event.shiftKey && document.activeElement === first',
+    'last?.focus()',
+    "document.body.style.overflow = 'hidden'",
+    "document.body.style.overflow = previousOverflow",
+    "event.key === 'Escape' && props.closeOnEsc && !ui.confirm.open",
+    'name="footer"',
+    '@media (max-width: 560px)',
+    'max-height: 92dvh',
+    'env(safe-area-inset-bottom)',
+  ]) assert.ok(drawer.includes(token), `Drawer 缺少：${token}`);
+
+  const networks = fs.readFileSync('web/src/pages/docker/NetworksTab.vue', 'utf8');
+  for (const token of [
+    "import Drawer from '../../components/Drawer.vue'",
+    '<Drawer :open="detailOpen"',
+    'width="680px"',
+    '@close="detailOpen = false"',
+    '网络详情 ·',
+    '<template #footer>',
+    '关闭详情',
+  ]) assert.ok(networks.includes(token), `NetworksTab 未接入统一抽屉：${token}`);
+  assert.ok(!networks.includes('<Modal :open="detailOpen"'), '网络详情不应继续使用居中 Modal');
+});

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:20:57.746Z",
+  "generatedAt": "2026-12-17T20:23:26.578Z",
   "evidenceStatus": "HISTORICAL_1_6_4_LOCAL_PLAYWRIGHT",
   "currentBranchRerun": false,
   "source": {
@@ -21,9 +21,9 @@
     "consoleErrors": 217,
     "pageErrors": 0,
     "apiRequests": 428,
-    "vueFiles": 54,
-    "staticButtons": 627,
-    "staticClickHandlers": 646,
+    "vueFiles": 55,
+    "staticButtons": 629,
+    "staticClickHandlers": 649,
     "staticSecretInputs": 11,
     "staticCopyReferences": 40
   },
@@ -2769,6 +2769,20 @@
       "drawers": 0
     },
     {
+      "file": "web/src/pages/docker/NetworksTab.vue",
+      "buttons": 11,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 11,
+      "inputs": 2,
+      "selects": 2,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 2,
+      "drawers": 4
+    },
+    {
       "file": "web/src/pages/DynamicPage.vue",
       "buttons": 9,
       "links": 0,
@@ -2780,20 +2794,6 @@
       "secretInputs": 0,
       "copyReferences": 0,
       "modals": 1,
-      "drawers": 0
-    },
-    {
-      "file": "web/src/pages/docker/NetworksTab.vue",
-      "buttons": 10,
-      "links": 0,
-      "roleButtons": 0,
-      "clickHandlers": 10,
-      "inputs": 2,
-      "selects": 2,
-      "textareas": 0,
-      "secretInputs": 0,
-      "copyReferences": 0,
-      "modals": 3,
       "drawers": 0
     },
     {
@@ -3061,6 +3061,20 @@
       "copyReferences": 0,
       "modals": 0,
       "drawers": 0
+    },
+    {
+      "file": "web/src/components/Drawer.vue",
+      "buttons": 1,
+      "links": 0,
+      "roleButtons": 0,
+      "clickHandlers": 2,
+      "inputs": 0,
+      "selects": 0,
+      "textareas": 0,
+      "secretInputs": 0,
+      "copyReferences": 0,
+      "modals": 0,
+      "drawers": 24
     },
     {
       "file": "web/src/components/Modal.vue",

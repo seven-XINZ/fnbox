@@ -1,6 +1,6 @@
 # FnBox 前端可交互元素清单（P1-03 初始汇总）
 
-> 生成时间：2026-12-17T20:20:57.746Z
+> 生成时间：2026-12-17T20:23:26.578Z
 > 证据状态：**历史 1.6.4 本地 Playwright 运行时证据 + 当前分支 Vue 源码静态扫描**；重构分支尚未重跑浏览器。
 > 本文件不是最终巡检报告；它为 P1-04 权限矩阵、P1-05 审计矩阵和后续 Playwright 脚本提供输入。
 
@@ -21,9 +21,9 @@
 | 控制台错误记录 | 217 |
 | 页面未捕获异常 | 0 |
 | API 请求记录 | 428 |
-| 当前 Vue 文件数 | 54 |
-| 静态 `<button>` 数 | 627 |
-| 静态 `@click` 数 | 646 |
+| 当前 Vue 文件数 | 55 |
+| 静态 `<button>` 数 | 629 |
+| 静态 `@click` 数 | 649 |
 | 静态 SecretInput 使用数 | 11 |
 | 静态复制相关引用数 | 40 |
 
@@ -157,8 +157,8 @@
 | web/src/pages/DatabasesPage.vue | 13 | 0 | 13 | 1 | 0 | 0 | 0 | 1 |
 | web/src/pages/GuidePage.vue | 12 | 0 | 14 | 1 | 2 | 0 | 0 | 2 |
 | web/src/pages/AiAssistantPanel.vue | 13 | 0 | 12 | 0 | 0 | 0 | 0 | 0 |
+| web/src/pages/docker/NetworksTab.vue | 11 | 0 | 11 | 2 | 2 | 0 | 0 | 2 |
 | web/src/pages/DynamicPage.vue | 9 | 0 | 11 | 3 | 1 | 0 | 0 | 1 |
-| web/src/pages/docker/NetworksTab.vue | 10 | 0 | 10 | 2 | 2 | 0 | 0 | 3 |
 | web/src/pages/docker/OverviewTab.vue | 10 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
 | web/src/pages/firewall/AccessCityAggregation.vue | 10 | 0 | 10 | 0 | 1 | 0 | 0 | 0 |
 | web/src/pages/docker/VolumesTab.vue | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 |
