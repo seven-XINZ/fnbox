@@ -1056,3 +1056,27 @@ test('D3.2-03b Compose 编辑器：APPLY、备份回读、升级步骤与统一�
     'const backupDir = dataPath(\'compose-backups\', ref.name)',
   ]) assert.ok(domain.includes(token), `Compose 域缺少：${token}`);
 });
+
+test('D3.2-03c Docker 日志与镜像详情：加载/错误/重试状态', () => {
+  const dockerPage = fs.readFileSync('web/src/pages/DockerPage.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../components/StateView.vue'",
+    'const logsError = ref(\'\')',
+    'logsError.value = error instanceof Error ? error.message : String(error)',
+    'variant="loading"',
+    'title="正在读取容器日志"',
+    'title="容器日志读取失败"',
+    'retry-label="重新读取"',
+    '@retry="loadLogs"',
+    ':disabled="logsLoading"',
+  ]) assert.ok(dockerPage.includes(token), `容器日志缺少：${token}`);
+
+  const images = fs.readFileSync('web/src/pages/docker/ImagesTab.vue', 'utf8');
+  for (const token of [
+    'const inspectError = ref(\'\')',
+    'inspectError.value = error instanceof Error ? error.message : \'镜像详情读取失败\'',
+    'title="正在读取镜像配置"',
+    'title="镜像详情读取失败"',
+    '@retry="inspectRow && openInspect(inspectRow)"',
+  ]) assert.ok(images.includes(token), `镜像详情缺少：${token}`);
+});

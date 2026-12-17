@@ -288,3 +288,10 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 后端边界：保存与升级路由均要求管理员、CSRF、Docker 能力和 `confirm=APPLY`；保存域校验 YAML、路径、大小和 `/vol` 范围，写前备份到 `data/compose-backups/<project>/`，写后重新读取比较内容，并写 `docker.compose.file.save` 审计。
 - 测试证据：契约测试 31/31；完整 `npm test` 343/343、UI 100/100、build 成功。
 - 未完成/不得宣称：真实 Compose 文件写入、升级重建、备份恢复、升级步骤真机读回和 NAS Docker 验收尚未执行；自动模式不代填 `APPLY`。
+
+### 10.10 D3.2-03c Docker 日志/详情状态（2026-12-18）
+
+- 前端入口：`web/src/pages/DockerPage.vue` 容器日志弹窗、`web/src/pages/docker/ImagesTab.vue` 镜像详情弹窗。
+- 已完成：容器日志新增独立错误态、重新读取、读取中禁用和 `StateView`；镜像详情新增加载/错误/重试状态，避免错误 JSON 被当作详情渲染。
+- 测试证据：契约测试 32/32；完整 `npm test` 344/344、UI 100/100、build 成功。
+- 未完成/不得宣称：日志截断/流式追踪、容器/镜像/网络详情字段结构化、Docker 能力缺失降级、NAS Docker 真机只读和写操作验收尚未完成。

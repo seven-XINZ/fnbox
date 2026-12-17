@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Modal from '../components/Modal.vue';
+import StateView from '../components/StateView.vue';
 import ImagesTab from './docker/ImagesTab.vue';
 import VolumesTab from './docker/VolumesTab.vue';
 import NetworksTab from './docker/NetworksTab.vue';
@@ -58,6 +59,7 @@ const logsOpen = ref(false);
 const logsRow = ref<DockerContainerRow | null>(null);
 const logsTail = ref('100');
 const logsData = ref('');
+const logsError = ref('');
 const logsLoading = ref(false);
 
 const detailOpen = ref(false);
@@ -246,12 +248,13 @@ async function loadLogs(): Promise<void> {
   if (!logsRow.value) return;
   logsLoading.value = true;
   logsData.value = '';
+  logsError.value = '';
   try {
     const tail = logsTail.value === 'all' ? 'all' : Number(logsTail.value);
     const result = await fetchContainerLogs(logsRow.value.fullId, tail);
     logsData.value = result.logs || '(暂无日志)';
   } catch (error) {
-    logsData.value = `日志读取失败：${error instanceof Error ? error.message : String(error)}`;
+    logsError.value = error instanceof Error ? error.message : String(error);
   } finally {
     logsLoading.value = false;
   }
@@ -574,14 +577,29 @@ onBeforeUnmount(() => stopStatsTimer());
 
     <Modal :open="logsOpen" :title="`容器日志 · ${logsRow?.name ?? ''}`" width="860px" @close="logsOpen = false">
       <div class="modal-toolbar">
-        <select v-model="logsTail" @change="loadLogs">
+        <select v-model="logsTail" :disabled="logsLoading" @change="loadLogs">
           <option value="100">最近 100 行</option>
           <option value="500">最近 500 行</option>
           <option value="1000">最近 1000 行</option>
           <option value="all">全部</option>
         </select>
+        <button class="btn mini" :disabled="logsLoading" @click="loadLogs">{{ logsLoading ? '读取中…' : '重新读取' }}</button>
       </div>
-      <pre class="logs-pre">{{ logsData || '暂无日志' }}</pre>
+      <StateView
+        v-if="logsLoading"
+        variant="loading"
+        title="正在读取容器日志"
+        message="日志来自 Docker 引擎，大日志可能需要等待。"
+      />
+      <StateView
+        v-else-if="logsError"
+        variant="error"
+        title="容器日志读取失败"
+        :message="logsError"
+        retry-label="重新读取"
+        @retry="loadLogs"
+      />
+      <pre v-else class="logs-pre">{{ logsData || '暂无日志' }}</pre>
     </Modal>
 
     <Modal :open="detailOpen" :title="`容器详情 · ${detailRow?.name ?? ''}`" width="820px" @close="closeDetail">

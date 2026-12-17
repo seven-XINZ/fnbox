@@ -25,6 +25,7 @@ const exportSaving = ref(false);
 const inspectOpen = ref(false);
 const inspectRow = ref<DockerImageRow | null>(null);
 const inspectData = ref<unknown>(null);
+const inspectError = ref('');
 const inspectLoading = ref(false);
 
 const filtered = computed(() => {
@@ -149,12 +150,13 @@ async function openInspect(row: DockerImageRow): Promise<void> {
   inspectRow.value = row;
   inspectOpen.value = true;
   inspectData.value = null;
+  inspectError.value = '';
   inspectLoading.value = true;
   try {
     const result = await nativeDockerAction('docker.image.inspect', { ref: row.ref }, 'YES');
     inspectData.value = (result as { result?: unknown }).result ?? result;
   } catch (error) {
-    inspectData.value = { error: error instanceof Error ? error.message : '镜像详情读取失败' };
+    inspectError.value = error instanceof Error ? error.message : '镜像详情读取失败';
   } finally {
     inspectLoading.value = false;
   }
@@ -287,7 +289,20 @@ onMounted(() => void store.load('images'));
     </Modal>
 
     <Modal :open="inspectOpen" :title="`镜像详情 · ${inspectRow?.ref ?? ''}`" width="820px" @close="inspectOpen = false">
-      <div v-if="inspectLoading" class="muted">正在读取镜像配置…</div>
+      <StateView
+        v-if="inspectLoading"
+        variant="loading"
+        title="正在读取镜像配置"
+        message="正在通过 Docker 引擎读取镜像元数据。"
+      />
+      <StateView
+        v-else-if="inspectError"
+        variant="error"
+        title="镜像详情读取失败"
+        :message="inspectError"
+        retry-label="重新读取"
+        @retry="inspectRow && openInspect(inspectRow)"
+      />
       <pre v-else class="resource-json">{{ JSON.stringify(inspectData, null, 2) }}</pre>
     </Modal>
   </section>
