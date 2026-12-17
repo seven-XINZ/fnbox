@@ -244,3 +244,12 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 7. 真机写操作边界：安装、升级、卸载、启停、源删除/同步、FPK 上传均必须先出 plan、影响说明、备份/回滚和用户手动确认词；自动模式不代填确认词。
 
 2026-12-18 只读核查结果：`appcenter-cli list` 无 `fnbox`，`status fnbox=noinstall`，`check fnbox=Not Installed`；`/vol1/@appcenter/fnbox`、`/var/apps/fnbox`、`/var/apps/fnbox/target` 不存在；`/vol1/@appdata/fnbox` 与 `/vol1/@appconf/fnbox` 仍保留历史数据、审计、源和站点元数据。该状态下 NAS 浏览器巡查 BLOCKED；恢复安装前必须先备份现有 `/vol1/@appdata/fnbox` 与 `/vol1/@appconf/fnbox`，并由用户明确批准安装方式。
+
+### 10.5 D3.2-01 Docker 容器动作确认（2026-12-18）
+
+- 前端入口：`web/src/pages/DockerPage.vue` 的容器列表、移动卡片、批量操作栏和容器菜单。
+- 已完成：单个容器启动使用 `YES`；停止、重启、删除使用 `APPLY`；批量启动/停止/删除使用对应确认词。确认弹窗展示目标容器、容器 ID、服务中断/数据保留边界、后端 CSRF/管理员/审计说明；批量弹窗展示前 5 个容器名、数量和“逐个执行、单个失败不回滚已成功动作”的语义。
+- 后端边界：`POST /api/v1/native/action` 注册器要求管理员和 CSRF；处理器在调用 `nativeExecute()` 前按原生动作风险校验：yellow 必须 `YES`，red 必须 `APPLY`。`docker.container.start` 为 yellow，`docker.container.stop/restart/rm` 为 red；原生执行结果继续写审计。
+- 错误处理：确认词缺失/错误返回 `FNBOX_PRECONDITION`，不调用 Docker CLI；前端执行失败保留 toast 错误并刷新列表；批量动作统计成功/失败数量，不把部分失败伪装成全部成功。
+- 测试证据：新增 D3.2-01 集成测试覆盖 start 缺 `YES`、stop 错用 `YES`、restart 缺 `APPLY`；契约测试 27/27；完整 `npm test` 336/336、UI 100/100、build 成功。
+- 未完成/不得宣称：镜像、卷、网络、Compose、仓库、设置、日志、exec/终端归属和 Docker 真机巡查尚未完成；真实容器启停、重启、删除和批量写操作仍需用户批准，自动模式不代填确认词。

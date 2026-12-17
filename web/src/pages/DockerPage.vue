@@ -145,13 +145,37 @@ useAutoRefresh(() => loadLogs(), 5_000, { immediate: false, enabled: () => logsO
 
 async function runContainerAction(row: DockerContainerRow, action: string, label: string, risk: 'yellow' | 'red', confirmWord: 'YES' | 'APPLY'): Promise<void> {
   if (pending.value) return;
+  const isRemove = action === 'docker.container.rm';
+  const impact = isRemove
+    ? [
+        `容器「${row.name}」将被强制删除，容器 ID：${row.id}`,
+        '删除容器不可自动回滚；命名卷与应用数据目录默认保留，不会自动删除卷数据',
+        '后端独立校验管理员、CSRF、APPLY 确认词和 docker.container.rm 审计',
+      ]
+    : risk === 'red'
+      ? [
+          `容器「${row.name}」将被${label}，容器 ID：${row.id}`,
+          '依赖该容器的服务会立即中断或重启；不会删除容器、命名卷或应用数据',
+          '后端独立校验管理员、CSRF、APPLY 确认词和原生动作审计',
+        ]
+      : [
+          `容器「${row.name}」将被${label}，容器 ID：${row.id}`,
+          '服务可能短暂恢复、中断或产生外部访问变化',
+          '后端独立校验管理员、CSRF、YES 确认词和原生动作审计',
+        ];
   const ok = await ui.confirmAction({
     title: `确认${label}「${row.name}」？`,
-    detail: risk === 'red'
-      ? '这是高风险操作，会立即改变容器运行状态；删除容器默认保留命名卷与应用数据目录。'
-      : '该操作会立即改变容器运行状态，服务可能短暂中断。',
+    detail: isRemove
+      ? '这是高风险操作，会立即删除容器；删除容器默认保留命名卷与应用数据目录。'
+      : risk === 'red'
+        ? '这是高风险操作，会立即改变容器运行状态；停止/重启不会删除容器或数据。'
+        : '该操作会立即改变容器运行状态，服务可能短暂中断。',
     tone: risk === 'red' ? 'danger' : 'warn',
-    confirmLabel: risk === 'red' ? '确认执行' : '确认'
+    confirmLabel: risk === 'red' ? '确认执行' : '确认',
+    impact,
+    requireConfirmWord: true,
+    confirmWord,
+    confirmWordLabel: confirmWord
   });
   if (!ok) return;
   pending.value = `${action}:${row.fullId}`;
@@ -171,11 +195,28 @@ async function runContainerAction(row: DockerContainerRow, action: string, label
 async function runBatch(action: string, label: string, risk: 'yellow' | 'red', confirmWord: 'YES' | 'APPLY'): Promise<void> {
   const ids = [...selected.value];
   if (!ids.length || pending.value) return;
+  const isRemove = action === 'docker.container.rm';
+  const previewNames = docker.items
+    .filter((item) => ids.includes(item.fullId))
+    .slice(0, 5)
+    .map((item) => item.name)
+    .join('、');
+  const impact = [
+    `本次将${label} ${ids.length} 个容器${previewNames ? `：${previewNames}${ids.length > 5 ? ' 等' : ''}` : ''}`,
+    isRemove
+      ? '批量删除不可自动回滚；默认保留命名卷和应用数据目录，不会自动删除卷数据'
+      : '批量操作会立即影响这些容器，服务可能短暂中断或重启',
+    '后端逐个校验管理员、CSRF、确认词和原生动作审计；单个失败不会回滚已成功动作',
+  ];
   const ok = await ui.confirmAction({
     title: `确认批量${label} ${ids.length} 个容器？`,
-    detail: risk === 'red' ? '批量删除不可自动回滚；默认保留命名卷和应用数据目录。' : '批量操作会立即影响这些容器，服务可能短暂中断。',
+    detail: risk === 'red' ? '批量删除/停止/重启属于高风险操作，请核对选中容器。' : '批量操作会立即影响这些容器，服务可能短暂中断。',
     tone: risk === 'red' ? 'danger' : 'warn',
-    confirmLabel: risk === 'red' ? '确认执行' : '确认'
+    confirmLabel: risk === 'red' ? '确认执行' : '确认',
+    impact,
+    requireConfirmWord: true,
+    confirmWord,
+    confirmWordLabel: confirmWord
   });
   if (!ok) return;
   pending.value = `batch:${action}`;

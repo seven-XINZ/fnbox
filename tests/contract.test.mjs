@@ -913,3 +913,26 @@ test('D3.1-04 应用中心验收收口：图标代理白名单、动作确认与
   assert.ok(integration.includes("'http://github.com/owner/repo.png'"));
   assert.ok(integration.includes("'https://evil.example.com/owner/repo.png'"));
 });
+
+test('D3.2-01 Docker 容器动作：单/批量影响说明、确认词与后端执行前校验', () => {
+  const page = fs.readFileSync('web/src/pages/DockerPage.vue', 'utf8');
+  for (const token of [
+    'const impact = isRemove',
+    'requireConfirmWord: true',
+    'confirmWordLabel: confirmWord',
+    '后端独立校验管理员、CSRF、APPLY 确认词和 docker.container.rm 审计',
+    '后端逐个校验管理员、CSRF、确认词和原生动作审计；单个失败不会回滚已成功动作',
+    "runBatch('docker.container.start', '启动', 'yellow', 'YES')",
+    "runBatch('docker.container.stop', '停止', 'red', 'APPLY')",
+    "runBatch('docker.container.rm', '删除', 'red', 'APPLY')",
+  ]) assert.ok(page.includes(token), `Docker 容器确认缺少：${token}`);
+
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  assert.ok(server.includes("if (found.risk === 'yellow' && String(b.confirm ?? '') !== 'YES')"));
+  assert.ok(server.includes("if (found.risk === 'red' && String(b.confirm ?? '') !== 'APPLY')"));
+
+  const integration = fs.readFileSync('tests/integration.test.mjs', 'utf8');
+  assert.ok(integration.includes('D3.2-01 Docker 容器原生动作确认词在调用执行器前校验'));
+  assert.ok(integration.includes("action: 'docker.container.start'"));
+  assert.ok(integration.includes("action: 'docker.container.stop'"));
+});

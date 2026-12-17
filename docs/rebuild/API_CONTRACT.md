@@ -570,3 +570,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 审计契约：GitHub 源增删、应用动作、GitHub 安装、FPK 上传、fnpack 预览/执行和失败路径必须可在 `data/audit/YYYY-MM-DD.jsonl` 或安全事件日志中追踪；审计写入前继续走递归脱敏与哈希链。
 - 测试契约：`tests/unit/appstore-action.test.mjs` 固定确认词先于 CLI 和成功审计；`tests/integration.test.mjs` 固定 CSRF/管理员/上传负向、图标白名单和 fnpack 旧管理员口令字段被忽略；`tests/contract.test.mjs` D3.1-04 固定图标代理、动作确认和测试文件存在。
 - NAS 真机契约：当前只读核查显示 fnbox 为 `noinstall`，应用目录缺失但数据/配置目录保留；在用户批准恢复/安装前，不得调用安装、卸载、启停、源同步/删除或 FPK 上传等生产写接口。恢复后真机巡查必须先做只读 `appcenter-cli list/status/check`、目录/健康接口和浏览器只读点击，再单独提交写操作 plan。
+
+## 29. D3.2-01 Docker 容器动作确认契约
+
+- `POST /api/v1/native/action` 必须继续要求管理员、CSRF 和动作白名单；`docker.container.start` 为 yellow，必须 `confirm=YES`；`docker.container.stop`、`docker.container.restart`、`docker.container.rm` 为 red，必须 `confirm=APPLY`。
+- 确认词校验必须发生在 `nativeExecute()` 之前；缺失或错误时返回 `FNBOX_PRECONDITION`，不得产生 Docker CLI 调用、容器状态变化或成功审计。
+- 前端容器列表、移动卡片、批量操作栏和菜单入口必须使用全局危险确认内核：红色动作展示影响列表和 `APPLY`，黄色动作展示 `YES`；弹窗必须说明容器 ID、服务中断、数据/卷保留边界、审计和批量部分失败语义。
+- 批量动作由前端逐个调用原生动作接口；后端不提供跨容器事务，因此前端必须明确“单个失败不会回滚已成功动作”，并在结束后汇总成功/失败数量、清空选择并刷新容器列表。
+- 本切片不执行真实 Docker 写操作；NAS Docker 真机状态、容器读回、日志、统计、exec/WS 归属和终端审计在后续 Docker 切片与 NAS 恢复后验收。

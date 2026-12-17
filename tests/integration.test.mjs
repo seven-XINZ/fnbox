@@ -116,6 +116,25 @@ test('P2-01 native action POST 经注册器保留 CSRF、管理员与未知动�
   assert.equal(unknown.r.status, 400);
   assert.equal(unknown.j.error.code, 'FNBOX_BAD_REQUEST');
 });
+test('D3.2-01 Docker 容器原生动作确认词在调用执行器前校验', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const postAction = (body) => req('/api/v1/native/action', { method: 'POST', body: JSON.stringify(body) }, csrf);
+
+  const missingYellow = await postAction({ action: 'docker.container.start', params: { id: 'fixture-container' } });
+  assert.equal(missingYellow.r.status, 412);
+  assert.equal(missingYellow.j.error.code, 'FNBOX_PRECONDITION');
+  assert.match(missingYellow.j.error.message, /YES/);
+
+  const wrongRed = await postAction({ action: 'docker.container.stop', params: { id: 'fixture-container' }, confirm: 'YES' });
+  assert.equal(wrongRed.r.status, 412);
+  assert.equal(wrongRed.j.error.code, 'FNBOX_PRECONDITION');
+  assert.match(wrongRed.j.error.message, /APPLY/);
+
+  const missingRed = await postAction({ action: 'docker.container.restart', params: { id: 'fixture-container' } });
+  assert.equal(missingRed.r.status, 412);
+  assert.equal(missingRed.j.error.code, 'FNBOX_PRECONDITION');
+});
 test('P2-01 appstore sources POST/DELETE 经注册器保留管理员、CSRF 与本地 CRUD', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;
