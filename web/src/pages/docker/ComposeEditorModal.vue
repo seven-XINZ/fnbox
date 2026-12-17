@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import Modal from '../../components/Modal.vue';
+import StateView from '../../components/StateView.vue';
 import { fetchComposeFile, saveComposeFile, upgradeComposeProject, type ComposeFileResponse } from '../../api/docker';
 import { useUiStore } from '../../stores/ui';
 
@@ -86,13 +87,29 @@ async function save(andUpgrade: boolean): Promise<void> {
     ui.toast('Compose 内容不能为空', 'bad');
     return;
   }
+  const impact = andUpgrade
+    ? [
+      `目标项目：${props.row.name}；文件：${props.row.file || meta.value?.file || props.row.config || '由项目解析'}`,
+      '将先写入 YAML 并回读校验，再执行构建、重启/启动；服务可能短暂中断，配置错误会导致项目启动失败。',
+      '保存前在 fnbox 数据目录保留备份；后端独立校验管理员、CSRF、APPLY 确认词、文件路径和审计。',
+      '升级结果按步骤返回；部分步骤失败不会自动回滚已写入文件或已完成的容器动作。',
+    ]
+    : [
+      `目标项目：${props.row.name}；文件：${props.row.file || meta.value?.file || props.row.config || '由项目解析'}`,
+      '仅写入 Compose 文件，不会自动重启项目；保存前在 fnbox 数据目录保留备份。',
+      '后端独立校验管理员、CSRF、APPLY 确认词、YAML 语法、/vol 路径和写后回读一致性。',
+    ];
   const ok = await ui.confirmAction({
     title: andUpgrade ? `保存并升级重建「${props.row.name}」？` : `保存 Compose「${props.row.name}」？`,
     detail: andUpgrade
       ? '将先写入 YAML，再执行构建并重启/启动项目；服务可能短暂中断，配置错误会导致项目启动失败。'
       : '仅写入 Compose 文件，不会自动重启项目。保存前会在 fnbox 数据目录保留备份。',
     confirmLabel: andUpgrade ? '保存并升级' : '确认保存',
-    tone: andUpgrade ? 'danger' : 'warn'
+    tone: andUpgrade ? 'danger' : 'warn',
+    impact,
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY',
   });
   if (!ok) return;
 
@@ -139,12 +156,20 @@ watch(() => props.open, (open) => {
         </div>
       </div>
 
-      <div v-if="loading" class="editor-state">正在读取 Compose YAML…</div>
-      <div v-else-if="error" class="editor-error">
-        <b>无法编辑该 Compose 文件</b>
-        <p>{{ error }}</p>
-        <button class="btn" @click="load">重新读取</button>
-      </div>
+      <StateView
+        v-if="loading"
+        variant="loading"
+        title="正在读取 Compose YAML"
+        message="正在解析项目路径、文件内容和可编辑来源。"
+      />
+      <StateView
+        v-else-if="error"
+        variant="error"
+        title="无法编辑该 Compose 文件"
+        :message="error"
+        retry-label="重新读取"
+        @retry="load"
+      />
       <template v-else>
         <textarea
           v-model="content"

@@ -280,3 +280,11 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 后端边界：Compose 原生动作继续走 `/api/v1/native/action`，确认词在执行器前校验；新增集成测试覆盖 `docker.compose.delete/stop` 缺失/错误确认词。
 - 测试证据：契约测试 30/30；完整 `npm test` 342/342、UI 100/100、build 成功。
 - 未完成/不得宣称：Compose YAML 保存/升级重建、备份回滚、日志截断重试、镜像/网络详情结构化和 NAS 真机验收尚未完成；真实 Compose/镜像写操作必须等待用户批准。
+
+### 10.9 D3.2-03b Compose 编辑器安全收口（2026-12-18）
+
+- 前端入口：`web/src/pages/docker/ComposeEditorModal.vue`，由 Compose 列表“编辑 YAML”打开。
+- 已完成：保存 YAML 与保存并升级重建均要求 `APPLY`；影响说明覆盖项目/文件、备份、写后回读、服务中断、升级步骤和部分失败不自动回滚。编辑器加载/错误态使用 `StateView`，提交期间禁用保存和升级按钮。
+- 后端边界：保存与升级路由均要求管理员、CSRF、Docker 能力和 `confirm=APPLY`；保存域校验 YAML、路径、大小和 `/vol` 范围，写前备份到 `data/compose-backups/<project>/`，写后重新读取比较内容，并写 `docker.compose.file.save` 审计。
+- 测试证据：契约测试 31/31；完整 `npm test` 343/343、UI 100/100、build 成功。
+- 未完成/不得宣称：真实 Compose 文件写入、升级重建、备份恢复、升级步骤真机读回和 NAS Docker 验收尚未执行；自动模式不代填 `APPLY`。

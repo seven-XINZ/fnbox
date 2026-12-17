@@ -1025,3 +1025,34 @@ test('D3.2-03a Docker Compose/仓库/设置：确认词、影响说明与统一�
   const integration = fs.readFileSync('tests/integration.test.mjs', 'utf8');
   assert.ok(integration.includes('D3.2-03a Docker Compose 原生动作在执行器前校验确认词'));
 });
+
+test('D3.2-03b Compose 编辑器：APPLY、备份回读、升级步骤与统一状态', () => {
+  const modal = fs.readFileSync('web/src/pages/docker/ComposeEditorModal.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../../components/StateView.vue'",
+    'variant="loading"',
+    'variant="error"',
+    'retry-label="重新读取"',
+    'requireConfirmWord: true',
+    "confirmWord: 'APPLY'",
+    '保存前在 fnbox 数据目录保留备份',
+    '部分步骤失败不会自动回滚已写入文件或已完成的容器动作',
+    'saveComposeFile(props.row.name, content.value, props.row.file || undefined)',
+    'upgradeComposeProject(props.row.name, saved.file, { build: true, restart: true })',
+  ]) assert.ok(modal.includes(token), `Compose 编辑器缺少：${token}`);
+
+  const api = fs.readFileSync('web/src/api/docker.ts', 'utf8');
+  assert.ok(api.includes("body: JSON.stringify({ project, file, content, confirm: 'APPLY' })"));
+  assert.ok(api.includes("body: JSON.stringify({ project, file, confirm: 'APPLY', build: options.build !== false, restart: options.restart !== false })"));
+
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  assert.ok(server.includes("if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '保存 Compose 需要确认词 APPLY'"));
+  assert.ok(server.includes("if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '升级重建需要确认词 APPLY'"));
+
+  const domain = fs.readFileSync('src/domain/docker-compose.ts', 'utf8');
+  for (const token of [
+    "audit(actor, 'docker.compose.file.save', ref.name, { file: ref.file, source, bytes: Buffer.byteLength(content, 'utf8'), backup })",
+    'if (after.content.replace(/\\r\\n/g, \'\\n\') !== content.replace(/\\r\\n/g, \'\\n\'))',
+    'const backupDir = dataPath(\'compose-backups\', ref.name)',
+  ]) assert.ok(domain.includes(token), `Compose 域缺少：${token}`);
+});

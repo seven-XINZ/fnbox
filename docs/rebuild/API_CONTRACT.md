@@ -601,3 +601,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 仓库搜索结果拉取镜像必须要求 `YES`，弹窗展示镜像引用、来源、磁盘占用和 `docker.image.pull` 审计边界；搜索失败使用 `StateView` 并提供重试。
 - Docker 设置页保持只读监控，不得在前端提供 daemon.json 写入、重启、电源或宿主级配置入口；加载和错误态使用 `StateView`，错误重试重新读取 `/api/v1/docker/overview`。
 - 本切片不覆盖 Compose YAML 保存/升级重建的完整计划与读回，也不执行真实 Compose/镜像写操作；这些能力在 D3.2-03b 与 NAS 恢复后验收。
+
+## 33. D3.2-03b Compose 编辑器契约
+
+- `POST /api/v1/docker/compose/projects/:project/file` 与 `POST /api/v1/docker/compose/projects/:project/upgrade` 均要求管理员、CSRF、Docker 能力和 `confirm=APPLY`；确认词校验必须在文件写入或升级执行前完成。
+- 保存接口必须校验项目名、`/vol` 路径、`.yml/.yaml` 后缀、YAML 语法、256KB 上限；保存前读取旧内容并写入 `data/compose-backups/<project>/`，写入后重新读取并比较规范化换行后的内容，不一致时返回能力错误且不得宣称保存成功。
+- 保存成功写 `docker.compose.file.save` 审计，字段包含项目、文件、来源、字节数和备份路径；升级接口按步骤返回 `action/ok/ms/result`，前端必须展示步骤结果，不得把部分失败伪装成整体成功。
+- 前端编辑器保存和“保存并升级重建”都必须通过全局危险确认内核输入 `APPLY`；影响说明包含目标项目/文件、备份、写后回读、服务中断、升级步骤和部分失败不自动回滚。编辑器加载/错误态使用 `StateView`，提交期间禁用保存和升级按钮。
+- 本切片仅完成本地代码、契约和测试；真实 Compose 文件写入、升级重建、备份恢复和 NAS Docker 读回仍需用户批准并在恢复 NAS 后验收。
