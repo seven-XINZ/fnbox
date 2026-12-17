@@ -3,8 +3,9 @@ import type { IncomingMessage } from 'node:http';
 import type net from 'node:net';
 import { Client, type ConnectConfig, type ClientChannel } from 'ssh2';
 import { verifyWebSocketCsrf, type Principal } from '../core/identity.js';
-import { audit } from '../core/store.js';
+import { audit, securityEvent } from '../core/store.js';
 import { acceptWebSocket, parseWsFrames, sendWsClose, sendWsPong, sendWsText } from '../core/ws.js';
+import { createTerminalWsGuard, isOversizedWsFrame } from '../core/ws-terminal.js';
 import { getSshHostForConnect, markSshHostConnected, saveSshHostFingerprint } from './ssh-hosts.js';
 import { describeSshError } from './ssh-diagnostics.js';
 
@@ -29,6 +30,15 @@ function rejectUpgrade(socket: net.Socket, status: number, message: string): voi
   socket.end();
 }
 
+function denyUpgrade(socket: net.Socket, principal: Principal, url: URL, status: number, reason: string): void {
+  securityEvent(principal.uid, 'ws.terminal.denied', 'websocket', {
+    path: url.pathname,
+    status,
+    reason,
+  }, { uid: principal.uid, source: principal.source });
+  rejectUpgrade(socket, status, reason);
+}
+
 function clampSize(value: unknown, fallback: number, min: number, max: number): number {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
@@ -37,30 +47,30 @@ function clampSize(value: unknown, fallback: number, min: number, max: number): 
 
 export function handleSshUpgrade(req: IncomingMessage, socket: net.Socket, p: Principal, url: URL): void {
   if (!p.isAdmin) {
-    rejectUpgrade(socket, 403, '仅管理员可建立 SSH 终端会话');
+    denyUpgrade(socket, p, url, 403, '仅管理员可建立 SSH 终端会话');
     return;
   }
   const fetchSite = String(req.headers['sec-fetch-site'] ?? '').toLowerCase();
   if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
-    rejectUpgrade(socket, 403, '拒绝跨站 WebSocket 连接');
+    denyUpgrade(socket, p, url, 403, '拒绝跨站 WebSocket 连接');
     return;
   }
   try {
     verifyWebSocketCsrf(req, p, String(url.searchParams.get('csrf') ?? ''));
   } catch (error) {
-    rejectUpgrade(socket, 403, error instanceof Error ? error.message : 'WebSocket 会话校验失败');
+    denyUpgrade(socket, p, url, 403, error instanceof Error ? error.message : 'WebSocket 会话校验失败');
     return;
   }
   const hostId = String(url.searchParams.get('hostId') ?? '').trim();
   if (!hostId) {
-    rejectUpgrade(socket, 400, '缺少 hostId');
+    denyUpgrade(socket, p, url, 400, '缺少 hostId');
     return;
   }
   let host;
   try {
     host = getSshHostForConnect(hostId);
   } catch (error) {
-    rejectUpgrade(socket, 400, error instanceof Error ? error.message : 'SSH 主机不存在');
+    denyUpgrade(socket, p, url, 400, error instanceof Error ? error.message : 'SSH 主机不存在');
     return;
   }
 
@@ -84,21 +94,34 @@ export function handleSshUpgrade(req: IncomingMessage, socket: net.Socket, p: Pr
   const cleanup = (code = 1000, reason = ''): void => {
     if (cleaned) return;
     cleaned = true;
+    guard.stop();
     try { shell?.end(); } catch { /* ignore */ }
     try { sshClient?.end(); } catch { /* ignore */ }
     sendWsClose(socket, code, reason);
   };
+  const guard = createTerminalWsGuard(socket, {
+    onTimeout: (reason) => cleanup(1001, reason),
+  });
 
   socket.on('data', (chunk: Buffer) => {
+    guard.markClientActivity();
     restBuffer = Buffer.concat([restBuffer, chunk]);
     const { frames, rest } = parseWsFrames(restBuffer);
     restBuffer = rest;
     for (const frame of frames) {
       if (frame.opcode === 0x8) { cleanup(1000, 'client closed'); return; }
       if (frame.opcode === 0x9) { sendWsPong(socket, frame.payload); continue; }
+      if (frame.opcode === 0xa) { guard.markPong(); continue; }
       if (frame.opcode !== 0x1) continue;
+      if (isOversizedWsFrame(frame.payload.length)) {
+        cleanup(1009, 'terminal frame too large');
+        return;
+      }
       let message: WsMessage;
-      try { message = JSON.parse(frame.payload.toString('utf8')) as WsMessage; } catch { continue; }
+      try { message = JSON.parse(frame.payload.toString('utf8')) as WsMessage; } catch {
+        cleanup(1003, 'invalid terminal message');
+        return;
+      }
       if (message.type === 'input') {
         if (shell && message.data !== undefined) shell.write(message.data);
       } else if (message.type === 'resize') {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T18:10:52.686Z",
+  "generatedAt": "2026-12-17T19:29:47.541Z",
   "evidenceStatus": "STATIC_ERROR_MATRIX_NEEDS_CONTRACT_TEST",
   "envelope": {
     "success": "{ ok: true, data, meta? }",
@@ -8,7 +8,7 @@
   },
   "counts": {
     "codes": 13,
-    "throwSites": 538,
+    "throwSites": 542,
     "frontendCodeReferences": 0
   },
   "codes": [
@@ -210,7 +210,7 @@
         },
         {
           "file": "src/server.ts",
-          "line": 3000,
+          "line": 3029,
           "code": "FNBOX_UNAUTHORIZED",
           "message": "'缺少可信身份'",
           "hint": "'请从飞牛桌面或飞牛 App 打开'",
@@ -313,7 +313,7 @@
         },
         {
           "file": "src/domain/plans.ts",
-          "line": 115,
+          "line": 118,
           "code": "FNBOX_FORBIDDEN",
           "message": "'黑级操作默认关闭'",
           "hint": "'在桌面端设置页显式开启实验能力后再执行；移动端永久禁用'",
@@ -321,7 +321,7 @@
         },
         {
           "file": "src/domain/plans.ts",
-          "line": 210,
+          "line": 236,
           "code": "FNBOX_FORBIDDEN",
           "message": "'黑级操作默认关闭'",
           "hint": "'仅桌面端且显式开启实验能力后可执行'",
@@ -443,7 +443,7 @@
     {
       "code": "FNBOX_CONFLICT",
       "http": 409,
-      "throwSites": 9,
+      "throwSites": 12,
       "frontendReferences": 0,
       "policy": {
         "http": 409,
@@ -487,7 +487,31 @@
         },
         {
           "file": "src/domain/plans.ts",
-          "line": 206,
+          "line": 198,
+          "code": "FNBOX_CONFLICT",
+          "message": "'已执行计划不能取消'",
+          "hint": "'如需回滚请生成回滚草案或反向操作计划'",
+          "snippet": "if (p.state === 'applied') throw new AppError('FNBOX_CONFLICT', '已执行计划不能取消', '如需回滚请生成回滚草案或反向操作计划');"
+        },
+        {
+          "file": "src/domain/plans.ts",
+          "line": 199,
+          "code": "FNBOX_CONFLICT",
+          "message": "'失败计划不能取消'",
+          "hint": "'请查看错误后重新生成计划'",
+          "snippet": "if (p.state === 'failed') throw new AppError('FNBOX_CONFLICT', '失败计划不能取消', '请查看错误后重新生成计划');"
+        },
+        {
+          "file": "src/domain/plans.ts",
+          "line": 231,
+          "code": "FNBOX_CONFLICT",
+          "message": "'计划已取消'",
+          "hint": "'重新生成计划'",
+          "snippet": "if (p.state === 'canceled') throw new AppError('FNBOX_CONFLICT', '计划已取消', '重新生成计划');"
+        },
+        {
+          "file": "src/domain/plans.ts",
+          "line": 232,
           "code": "FNBOX_CONFLICT",
           "message": "'计划已过期'",
           "hint": "'重新生成计划'",
@@ -519,7 +543,7 @@
         },
         {
           "file": "src/server.ts",
-          "line": 326,
+          "line": 325,
           "code": "FNBOX_CONFLICT",
           "message": "'目标文件已存在'",
           "hint": "'确认覆盖时传入 overwrite=1'",
@@ -530,7 +554,7 @@
     {
       "code": "FNBOX_PRECONDITION",
       "http": 412,
-      "throwSites": 63,
+      "throwSites": 64,
       "frontendReferences": 0,
       "policy": {
         "http": 412,
@@ -796,7 +820,7 @@
         },
         {
           "file": "src/domain/plans.ts",
-          "line": 117,
+          "line": 120,
           "code": "FNBOX_NOT_IMPLEMENTED",
           "message": "'该动作尚未接通'",
           "hint": "'3.0 的 T5 写能力落地后再开放'",
@@ -804,7 +828,7 @@
         },
         {
           "file": "src/domain/plans.ts",
-          "line": 211,
+          "line": 237,
           "code": "FNBOX_NOT_IMPLEMENTED",
           "message": "'该动作尚未接通'",
           "hint": "'T5 写能力落地后再开放'",
@@ -859,7 +883,7 @@
         },
         {
           "file": "src/core/middleware.ts",
-          "line": 96,
+          "line": 124,
           "code": "FNBOX_INTERNAL",
           "message": "'服务器内部错误'",
           "hint": "'查看应用日志或在“设置 → 诊断包”导出上下文', true",
@@ -875,7 +899,7 @@
         },
         {
           "file": "src/domain/plans.ts",
-          "line": 200,
+          "line": 225,
           "code": "FNBOX_INTERNAL",
           "message": "msg",
           "hint": "'查看应用日志或在“设置 → 诊断包”导出上下文'",
@@ -883,7 +907,7 @@
         },
         {
           "file": "src/domain/plans.ts",
-          "line": 325,
+          "line": 349,
           "code": "FNBOX_INTERNAL",
           "message": "`备份创建失败：${rec.error ?? '未知错误'}`",
           "hint": "'检查应用数据目录权限与磁盘空间'",
@@ -891,7 +915,7 @@
         },
         {
           "file": "src/server.ts",
-          "line": 247,
+          "line": 246,
           "code": "FNBOX_INTERNAL",
           "message": "'Webhook 发送失败'",
           "hint": "e instanceof Error ? e.message : '检查地址与网络'",
@@ -899,7 +923,7 @@
         },
         {
           "file": "src/server.ts",
-          "line": 2953,
+          "line": 2982,
           "code": "FNBOX_INTERNAL",
           "message": "'写入安装包失败'",
           "hint": "'检查数据目录空间'",
@@ -1786,7 +1810,7 @@
     },
     {
       "file": "src/core/middleware.ts",
-      "line": 58,
+      "line": 86,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'请求体过大'",
       "hint": "`上限 ${maxBytes} 字节`",
@@ -1794,7 +1818,7 @@
     },
     {
       "file": "src/core/middleware.ts",
-      "line": 70,
+      "line": 98,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'请求体必须是 JSON 对象'",
       "hint": "'检查请求体格式'",
@@ -1802,7 +1826,7 @@
     },
     {
       "file": "src/core/middleware.ts",
-      "line": 75,
+      "line": 103,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'请求体不是 JSON'",
       "hint": "'检查 content-type 与 JSON 格式'",
@@ -1810,7 +1834,7 @@
     },
     {
       "file": "src/core/middleware.ts",
-      "line": 96,
+      "line": 124,
       "code": "FNBOX_INTERNAL",
       "message": "'服务器内部错误'",
       "hint": "'查看应用日志或在“设置 → 诊断包”导出上下文', true",
@@ -2826,7 +2850,7 @@
     },
     {
       "file": "src/domain/docker-exec-terminal.ts",
-      "line": 21,
+      "line": 22,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'请输入要执行的命令'",
       "hint": "'命令会在目标容器内通过 /bin/sh -c 执行'",
@@ -2834,7 +2858,7 @@
     },
     {
       "file": "src/domain/docker-exec-terminal.ts",
-      "line": 22,
+      "line": 23,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'命令过长'",
       "hint": "'单次命令最多 4000 个字符'",
@@ -2842,7 +2866,7 @@
     },
     {
       "file": "src/domain/docker-exec-terminal.ts",
-      "line": 25,
+      "line": 26,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'执行超时不合法'",
       "hint": "'允许 1-120 秒'",
@@ -3570,7 +3594,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 104,
+      "line": 107,
       "code": "FNBOX_BAD_REQUEST",
       "message": "`未知计划类型：${input.kind}`",
       "hint": "'使用 /api/v1/plans/kinds 查看允许动作'",
@@ -3578,7 +3602,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 106,
+      "line": 109,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 能力不可用'",
       "hint": "caps.t3.reason",
@@ -3586,7 +3610,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 107,
+      "line": 110,
       "code": "FNBOX_CAPABILITY",
       "message": "'文件授权能力不可用'",
       "hint": "caps.t1.reason",
@@ -3594,7 +3618,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 115,
+      "line": 118,
       "code": "FNBOX_FORBIDDEN",
       "message": "'黑级操作默认关闭'",
       "hint": "'在桌面端设置页显式开启实验能力后再执行；移动端永久禁用'",
@@ -3602,7 +3626,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 117,
+      "line": 120,
       "code": "FNBOX_NOT_IMPLEMENTED",
       "message": "'该动作尚未接通'",
       "hint": "'3.0 的 T5 写能力落地后再开放'",
@@ -3610,7 +3634,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 188,
+      "line": 191,
       "code": "FNBOX_NOT_FOUND",
       "message": "'计划不存在或已清理'",
       "hint": "'重新生成计划'",
@@ -3619,6 +3643,30 @@
     {
       "file": "src/domain/plans.ts",
       "line": 198,
+      "code": "FNBOX_CONFLICT",
+      "message": "'已执行计划不能取消'",
+      "hint": "'如需回滚请生成回滚草案或反向操作计划'",
+      "snippet": "if (p.state === 'applied') throw new AppError('FNBOX_CONFLICT', '已执行计划不能取消', '如需回滚请生成回滚草案或反向操作计划');"
+    },
+    {
+      "file": "src/domain/plans.ts",
+      "line": 199,
+      "code": "FNBOX_CONFLICT",
+      "message": "'失败计划不能取消'",
+      "hint": "'请查看错误后重新生成计划'",
+      "snippet": "if (p.state === 'failed') throw new AppError('FNBOX_CONFLICT', '失败计划不能取消', '请查看错误后重新生成计划');"
+    },
+    {
+      "file": "src/domain/plans.ts",
+      "line": 201,
+      "code": "FNBOX_PRECONDITION",
+      "message": "'资源版本已变化'",
+      "hint": "'重新读取计划后再取消'",
+      "snippet": "throw new AppError('FNBOX_PRECONDITION', '资源版本已变化', '重新读取计划后再取消');"
+    },
+    {
+      "file": "src/domain/plans.ts",
+      "line": 223,
       "code": "FNBOX_NOT_FOUND",
       "message": "msg",
       "hint": "'刷新列表后重试'",
@@ -3626,7 +3674,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 199,
+      "line": 224,
       "code": "FNBOX_BAD_REQUEST",
       "message": "msg",
       "hint": "'检查任务名称与动作参数'",
@@ -3634,7 +3682,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 200,
+      "line": 225,
       "code": "FNBOX_INTERNAL",
       "message": "msg",
       "hint": "'查看应用日志或在“设置 → 诊断包”导出上下文'",
@@ -3642,7 +3690,15 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 206,
+      "line": 231,
+      "code": "FNBOX_CONFLICT",
+      "message": "'计划已取消'",
+      "hint": "'重新生成计划'",
+      "snippet": "if (p.state === 'canceled') throw new AppError('FNBOX_CONFLICT', '计划已取消', '重新生成计划');"
+    },
+    {
+      "file": "src/domain/plans.ts",
+      "line": 232,
       "code": "FNBOX_CONFLICT",
       "message": "'计划已过期'",
       "hint": "'重新生成计划'",
@@ -3650,7 +3706,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 207,
+      "line": 233,
       "code": "FNBOX_PRECONDITION",
       "message": "'资源版本已变化'",
       "hint": "'重新读取对象并生成新计划'",
@@ -3658,7 +3714,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 209,
+      "line": 235,
       "code": "FNBOX_PRECONDITION",
       "message": "'风险表已变更'",
       "hint": "'重新生成计划'",
@@ -3666,7 +3722,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 210,
+      "line": 236,
       "code": "FNBOX_FORBIDDEN",
       "message": "'黑级操作默认关闭'",
       "hint": "'仅桌面端且显式开启实验能力后可执行'",
@@ -3674,7 +3730,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 211,
+      "line": 237,
       "code": "FNBOX_NOT_IMPLEMENTED",
       "message": "'该动作尚未接通'",
       "hint": "'T5 写能力落地后再开放'",
@@ -3682,7 +3738,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 213,
+      "line": 239,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 能力不可用'",
       "hint": "caps.t3.reason",
@@ -3690,7 +3746,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 216,
+      "line": 242,
       "code": "FNBOX_PRECONDITION",
       "message": "'高危动作需要确认词 APPLY'",
       "hint": "'确认影响清单后传入 confirm=APPLY'",
@@ -3698,7 +3754,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 270,
+      "line": 294,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'容器默认目录不合法'",
       "hint": "'只接受绝对路径，且不能包含 ..'",
@@ -3706,7 +3762,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 296,
+      "line": 320,
       "code": "FNBOX_NOT_FOUND",
       "message": "'告警规则不存在'",
       "hint": "'刷新后重试'",
@@ -3714,7 +3770,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 315,
+      "line": 339,
       "code": "FNBOX_NOT_FOUND",
       "message": "'任务不存在'",
       "hint": "'刷新任务列表后重试'",
@@ -3722,7 +3778,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 325,
+      "line": 349,
       "code": "FNBOX_INTERNAL",
       "message": "`备份创建失败：${rec.error ?? '未知错误'}`",
       "hint": "'检查应用数据目录权限与磁盘空间'",
@@ -3730,7 +3786,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 344,
+      "line": 368,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'缺少目标路径'",
       "hint": "'传入 params.dest'",
@@ -3738,7 +3794,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 348,
+      "line": 372,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'缺少目标路径'",
       "hint": "'传入 params.dest'",
@@ -3746,7 +3802,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 394,
+      "line": 418,
       "code": "FNBOX_NOT_FOUND",
       "message": "'任务不存在'",
       "hint": "'刷新后重试'",
@@ -4690,7 +4746,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 234,
+      "line": 233,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'Webhook 未启用或地址为空'",
       "hint": "'先在设置页填写并保存'",
@@ -4698,7 +4754,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 247,
+      "line": 246,
       "code": "FNBOX_INTERNAL",
       "message": "'Webhook 发送失败'",
       "hint": "e instanceof Error ? e.message : '检查地址与网络'",
@@ -4706,7 +4762,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 272,
+      "line": 271,
       "code": "FNBOX_CAPABILITY",
       "message": "'文件授权不可用'",
       "hint": "caps.t1.reason",
@@ -4714,7 +4770,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 295,
+      "line": 294,
       "code": "FNBOX_CAPABILITY",
       "message": "'ACL 不可用'",
       "hint": "caps.t1.reason",
@@ -4722,7 +4778,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 305,
+      "line": 304,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'只能编辑文件'",
       "hint": "'选择文件后重试'",
@@ -4730,7 +4786,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 306,
+      "line": 305,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'文件过大'",
       "hint": "'在线编辑上限 2MB，请下载后使用本地编辑器'",
@@ -4738,7 +4794,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 321,
+      "line": 320,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'上传目标不是目录'",
       "hint": "'先进入目标目录'",
@@ -4746,7 +4802,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 326,
+      "line": 325,
       "code": "FNBOX_CONFLICT",
       "message": "'目标文件已存在'",
       "hint": "'确认覆盖时传入 overwrite=1'",
@@ -4754,7 +4810,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 344,
+      "line": 343,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'只能保存已有文件'",
       "hint": "'选择文件后重试'",
@@ -4762,7 +4818,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 346,
+      "line": 345,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'内容过大'",
       "hint": "'在线保存上限 2MB'",
@@ -4770,7 +4826,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 419,
+      "line": 418,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'只能下载文件'",
       "hint": "'选择文件后重试'",
@@ -4778,7 +4834,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 619,
+      "line": 636,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'问题为空'",
       "hint": "'输入一个具体问题'",
@@ -4786,7 +4842,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 721,
+      "line": 738,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'问题为空'",
       "hint": "'输入需要预演的运维操作'",
@@ -4794,7 +4850,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 793,
+      "line": 810,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'AI Provider 不合法'",
       "hint": "'使用 none、local 或 openai-compatible'",
@@ -4802,7 +4858,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 881,
+      "line": 898,
       "code": "FNBOX_NOT_FOUND",
       "message": "'OpenAPI 文档未随包提供'",
       "hint": "'重新安装完整 FPK'",
@@ -4810,7 +4866,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1083,
+      "line": 1100,
       "code": "FNBOX_NOT_FOUND",
       "message": "'会话不存在'",
       "hint": "'检查 id 或刷新列表'",
@@ -4818,7 +4874,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1176,
+      "line": 1193,
       "code": "FNBOX_NOT_FOUND",
       "message": "'任务不存在'",
       "hint": "'刷新任务列表后重试'",
@@ -4826,7 +4882,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1247,
+      "line": 1264,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'防护值不能为空'",
       "hint": "'输入 IP、CIDR 或 User-Agent 关键字'",
@@ -4834,7 +4890,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1249,
+      "line": 1266,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'IP 或 CIDR 格式不正确'",
       "hint": "'例如 192.168.1.10、10.0.0.0/24 或 IPv6 地址'",
@@ -4842,7 +4898,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1251,
+      "line": 1268,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'UA 关键字过短'",
       "hint": "'至少输入 2 个字符'",
@@ -4850,7 +4906,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1252,
+      "line": 1269,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'到期时间格式不正确'",
       "hint": "'使用 ISO 时间或留空表示长期有效'",
@@ -4858,7 +4914,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1268,
+      "line": 1285,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'缺少待移除的防护值'",
       "hint": "'从名单中选择一条记录'",
@@ -4866,7 +4922,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1301,
+      "line": 1318,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'缺少源 ID'",
       "hint": "'从已添加的源中选择'",
@@ -4874,7 +4930,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1318,
+      "line": 1335,
       "code": "FNBOX_NOT_FOUND",
       "message": "'源缓存不存在'",
       "hint": "'先同步 fnpack.json'",
@@ -4882,7 +4938,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1424,
+      "line": 1441,
       "code": "FNBOX_PRECONDITION",
       "message": "'安装引擎需要确认词 APPLY'",
       "hint": "'确认后传入 confirm=APPLY'",
@@ -4890,7 +4946,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1488,
+      "line": 1505,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'需要 APPLY 确认'",
       "hint": "'导入登记只写 fnbox 数据，不修改站点配置'",
@@ -4898,7 +4954,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1490,
+      "line": 1507,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -4906,7 +4962,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1506,
+      "line": 1523,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'未知站点动作'",
       "hint": "'使用 test/reload/restart/start/stop/save/delete/enable/disable/meta/logs-clear'",
@@ -4914,7 +4970,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1566,
+      "line": 1583,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'未知 ACME 账户动作'",
       "hint": "'使用 create/update/delete'",
@@ -4922,7 +4978,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1602,
+      "line": 1619,
       "code": "FNBOX_PRECONDITION",
       "message": "'接管现有证书需要确认词 APPLY'",
       "hint": "'确认后传入 confirm=APPLY'",
@@ -4930,7 +4986,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1618,
+      "line": 1635,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'未知证书动作'",
       "hint": "'使用 upload/selfsign/issue/delete'",
@@ -4938,7 +4994,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2013,
+      "line": 2030,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'未知日志来源'",
       "hint": "'source=events|audit|changes'",
@@ -4946,7 +5002,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2051,
+      "line": 2068,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -4954,7 +5010,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2064,
+      "line": 2081,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -4962,7 +5018,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2078,
+      "line": 2095,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -4970,7 +5026,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2082,
+      "line": 2099,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'卷名称不合法'",
       "hint": "'字母、数字、点、下划线、短横线，长度 1-128'",
@@ -4978,7 +5034,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2083,
+      "line": 2100,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'卷驱动不合法'",
       "hint": "'通常使用 local'",
@@ -4986,7 +5042,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2096,
+      "line": 2113,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -4994,7 +5050,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2098,
+      "line": 2115,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'卷名称不合法'",
       "hint": "'从卷列表选择要删除的卷'",
@@ -5002,7 +5058,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2111,
+      "line": 2128,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'缺少 SSH 主机'",
       "hint": "'选择已配置的宿主 SSH 主机'",
@@ -5010,7 +5066,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2168,
+      "line": 2185,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'请选择特权 SSH 主机'",
       "hint": "",
@@ -5018,7 +5074,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2287,
+      "line": 2304,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5026,7 +5082,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2296,
+      "line": 2313,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5034,7 +5090,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2305,
+      "line": 2322,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5042,7 +5098,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2333,
+      "line": 2350,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'xdb 文件过小'",
       "hint": "'选择有效的 ip2region xdb 文件'",
@@ -5050,7 +5106,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2385,
+      "line": 2402,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'缺少搜索关键词'",
       "hint": "'输入镜像名后重试'",
@@ -5058,7 +5114,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2426,
+      "line": 2443,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5066,7 +5122,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2645,
+      "line": 2674,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'只允许上传 .fpk 文件'",
       "hint": "'选择 FPK 安装包'",
@@ -5074,7 +5130,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2648,
+      "line": 2677,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'安装包为空或过小'",
       "hint": "'重新选择 FPK'",
@@ -5082,7 +5138,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2682,
+      "line": 2711,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5090,7 +5146,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2691,
+      "line": 2720,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5098,7 +5154,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2707,
+      "line": 2736,
       "code": "FNBOX_NOT_FOUND",
       "message": "`未知 Docker 资源：${what}`",
       "hint": "'使用 containers/images/volumes/networks/stacks'",
@@ -5106,7 +5162,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2715,
+      "line": 2744,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5114,7 +5170,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2717,
+      "line": 2746,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'缺少容器 ID'",
       "hint": "'从容器列表选择容器'",
@@ -5122,7 +5178,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2730,
+      "line": 2759,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5130,7 +5186,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2732,
+      "line": 2761,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'缺少容器 ID'",
       "hint": "'从容器列表选择容器'",
@@ -5138,7 +5194,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2741,
+      "line": 2770,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5146,27 +5202,11 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2743,
+      "line": 2772,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'缺少容器 ID'",
       "hint": "'从容器列表选择容器'",
       "snippet": "if (!id) throw new AppError('FNBOX_BAD_REQUEST', '缺少容器 ID', '从容器列表选择容器');"
-    },
-    {
-      "file": "src/server.ts",
-      "line": 2756,
-      "code": "FNBOX_CAPABILITY",
-      "message": "'Docker 不可用'",
-      "hint": "caps.t3.reason",
-      "snippet": "if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);"
-    },
-    {
-      "file": "src/server.ts",
-      "line": 2758,
-      "code": "FNBOX_BAD_REQUEST",
-      "message": "'缺少合法容器 ID'",
-      "hint": "'从容器列表选择容器'",
-      "snippet": "if (!id || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(id)) throw new AppError('FNBOX_BAD_REQUEST', '缺少合法容器 ID', '从容器列表选择容器');"
     },
     {
       "file": "src/server.ts",
@@ -5178,7 +5218,23 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2789,
+      "line": 2787,
+      "code": "FNBOX_BAD_REQUEST",
+      "message": "'缺少合法容器 ID'",
+      "hint": "'从容器列表选择容器'",
+      "snippet": "if (!id || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(id)) throw new AppError('FNBOX_BAD_REQUEST', '缺少合法容器 ID', '从容器列表选择容器');"
+    },
+    {
+      "file": "src/server.ts",
+      "line": 2814,
+      "code": "FNBOX_CAPABILITY",
+      "message": "'Docker 不可用'",
+      "hint": "caps.t3.reason",
+      "snippet": "if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);"
+    },
+    {
+      "file": "src/server.ts",
+      "line": 2818,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'容器名称不合法'",
       "hint": "'只允许字母、数字、点、下划线、短横线'",
@@ -5186,31 +5242,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2803,
-      "code": "FNBOX_CAPABILITY",
-      "message": "'Docker 不可用'",
-      "hint": "caps.t3.reason",
-      "snippet": "if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);"
-    },
-    {
-      "file": "src/server.ts",
-      "line": 2808,
-      "code": "FNBOX_BAD_REQUEST",
-      "message": "'缺少镜像名'",
-      "hint": "'填写仓库名，例如 fnbox/emby'",
-      "snippet": "if (!id || !repo) throw new AppError('FNBOX_BAD_REQUEST', '缺少镜像名', '填写仓库名，例如 fnbox/emby');"
-    },
-    {
-      "file": "src/server.ts",
-      "line": 2818,
-      "code": "FNBOX_CAPABILITY",
-      "message": "'Docker 不可用'",
-      "hint": "caps.t3.reason",
-      "snippet": "if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);"
-    },
-    {
-      "file": "src/server.ts",
-      "line": 2834,
+      "line": 2832,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5219,6 +5251,30 @@
     {
       "file": "src/server.ts",
       "line": 2837,
+      "code": "FNBOX_BAD_REQUEST",
+      "message": "'缺少镜像名'",
+      "hint": "'填写仓库名，例如 fnbox/emby'",
+      "snippet": "if (!id || !repo) throw new AppError('FNBOX_BAD_REQUEST', '缺少镜像名', '填写仓库名，例如 fnbox/emby');"
+    },
+    {
+      "file": "src/server.ts",
+      "line": 2847,
+      "code": "FNBOX_CAPABILITY",
+      "message": "'Docker 不可用'",
+      "hint": "caps.t3.reason",
+      "snippet": "if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);"
+    },
+    {
+      "file": "src/server.ts",
+      "line": 2863,
+      "code": "FNBOX_CAPABILITY",
+      "message": "'Docker 不可用'",
+      "hint": "caps.t3.reason",
+      "snippet": "if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);"
+    },
+    {
+      "file": "src/server.ts",
+      "line": 2866,
       "code": "FNBOX_PRECONDITION",
       "message": "'保存 Compose 需要确认词 APPLY'",
       "hint": "'确认 YAML 与目标项目后传入 confirm=APPLY'",
@@ -5226,7 +5282,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2851,
+      "line": 2880,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5234,7 +5290,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2854,
+      "line": 2883,
       "code": "FNBOX_PRECONDITION",
       "message": "'升级重建需要确认词 APPLY'",
       "hint": "'该操作会构建并重启项目内服务'",
@@ -5242,7 +5298,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2892,
+      "line": 2921,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'未知原生动作'",
       "hint": "'从原生能力页选择动作'",
@@ -5250,7 +5306,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2893,
+      "line": 2922,
       "code": "FNBOX_PRECONDITION",
       "message": "'该动作需要确认词 YES'",
       "hint": "'确认影响后传入 confirm=YES'",
@@ -5258,7 +5314,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2894,
+      "line": 2923,
       "code": "FNBOX_PRECONDITION",
       "message": "'高危动作需要确认词 APPLY'",
       "hint": "'确认影响后传入 confirm=APPLY'",
@@ -5266,7 +5322,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2905,
+      "line": 2934,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5274,7 +5330,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2914,
+      "line": 2943,
       "code": "FNBOX_CAPABILITY",
       "message": "'Docker 不可用'",
       "hint": "caps.t3.reason",
@@ -5282,7 +5338,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2931,
+      "line": 2960,
       "code": "FNBOX_NOT_FOUND",
       "message": "'页面不存在'",
       "hint": "'检查页面 id'",
@@ -5290,7 +5346,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2949,
+      "line": 2978,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'安装包过大'",
       "hint": "'上限 512MB'",
@@ -5298,7 +5354,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2953,
+      "line": 2982,
       "code": "FNBOX_INTERNAL",
       "message": "'写入安装包失败'",
       "hint": "'检查数据目录空间'",
@@ -5306,7 +5362,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2955,
+      "line": 2984,
       "code": "FNBOX_BAD_REQUEST",
       "message": "'上传中断'",
       "hint": "'重新上传'",
@@ -5314,7 +5370,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2983,
+      "line": 3012,
       "code": "FNBOX_NOT_FOUND",
       "message": "`没有这个 API：${pathname}`",
       "hint": "'检查 /api/v1/nav 与文档'",
@@ -5322,7 +5378,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 3000,
+      "line": 3029,
       "code": "FNBOX_UNAUTHORIZED",
       "message": "'缺少可信身份'",
       "hint": "'请从飞牛桌面或飞牛 App 打开'",

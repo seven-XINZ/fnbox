@@ -1,19 +1,20 @@
 {
-  "generatedAt": "2026-12-17T18:22:34.117Z",
+  "generatedAt": "2026-12-17T19:29:46.897Z",
   "evidenceStatus": "STATIC_AUDIT_SCAN_NEEDS_RUNTIME_TEST",
   "auditStorage": {
     "implementation": "src/core/store.ts audit() 追加到 DATA_DIR/audit/YYYY-MM-DD.jsonl，含 prevHash/hash 链式摘要。",
     "note": "哈希链用于完整性线索，不等同于防篡改审计系统；权限、备份和轮转需在阶段 2 评估。"
   },
   "counts": {
-    "auditCalls": 138,
-    "actionFamilies": 87,
+    "auditCalls": 139,
+    "actionFamilies": 88,
     "confirmGuards": 19,
     "requiredCoverageRows": 12
   },
   "familyCounts": {
     "native.action": 4,
     "action: string": 1,
+    "ws.connect": 1,
     "certs.acme-account": 3,
     "appstore.source": 2,
     "appstore.action": 2,
@@ -160,6 +161,18 @@
       "native": false,
       "plan": false,
       "snippet": "export function audit(actor: string, action: string, target: string, detail: unknown, extra: Record<string, unknown> = {}): void {"
+    },
+    {
+      "file": "src/core/ws-gateway.ts",
+      "line": 62,
+      "action": "ws.connect",
+      "success": false,
+      "failure": false,
+      "reveal": false,
+      "exec": false,
+      "native": false,
+      "plan": false,
+      "snippet": "audit(principal.uid, 'ws.connect', 'websocket', { path: url.pathname }, { uid: principal.uid, source: principal.source });"
     },
     {
       "file": "src/domain/acme.ts",
@@ -487,7 +500,7 @@
     },
     {
       "file": "src/domain/docker-exec-terminal.ts",
-      "line": 123,
+      "line": 146,
       "action": "docker.exec.connect",
       "success": false,
       "failure": false,
@@ -1495,7 +1508,7 @@
     },
     {
       "file": "src/domain/ssh-terminal.ts",
-      "line": 167,
+      "line": 190,
       "action": "ssh.session.connect",
       "success": false,
       "failure": false,
@@ -1555,7 +1568,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 245,
+      "line": 244,
       "action": "notify.test",
       "success": false,
       "failure": false,
@@ -1567,7 +1580,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 329,
+      "line": 328,
       "action": "file.upload",
       "success": false,
       "failure": false,
@@ -1579,7 +1592,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 348,
+      "line": 347,
       "action": "file.content.save",
       "success": false,
       "failure": false,
@@ -1591,7 +1604,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 558,
+      "line": 557,
       "action": "ai.rollback-draft",
       "success": false,
       "failure": false,
@@ -1603,7 +1616,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 712,
+      "line": 711,
       "action": "ai.ask",
       "success": false,
       "failure": false,
@@ -1615,7 +1628,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 754,
+      "line": 753,
       "action": "ai.plan-draft",
       "success": false,
       "failure": false,
@@ -1627,7 +1640,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 828,
+      "line": 827,
       "action": "settings.ai.update",
       "success": false,
       "failure": false,
@@ -1639,7 +1652,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 952,
+      "line": 951,
       "action": "t5.revoke",
       "success": false,
       "failure": false,
@@ -1651,7 +1664,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2356,
+      "line": 2355,
       "action": "access.ipdb.import",
       "success": false,
       "failure": false,
@@ -1663,7 +1676,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2378,
+      "line": 2377,
       "action": "access.ipdb.settings",
       "success": false,
       "failure": false,
@@ -1675,7 +1688,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2394,
+      "line": 2393,
       "action": "access.ipdb.update",
       "success": false,
       "failure": false,
@@ -1687,7 +1700,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2456,
+      "line": 2455,
       "action": "cert.download",
       "success": false,
       "failure": false,
@@ -1699,7 +1712,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2563,
+      "line": 2562,
       "action": "report.create",
       "success": false,
       "failure": false,
@@ -1711,7 +1724,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2597,
+      "line": 2596,
       "action": "audit.export",
       "success": false,
       "failure": false,
@@ -1723,7 +1736,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2608,
+      "line": 2607,
       "action": "audit.verify",
       "success": false,
       "failure": false,
@@ -1735,7 +1748,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2679,
+      "line": 2678,
       "action": "appstore.upload",
       "success": false,
       "failure": false,
@@ -1747,7 +1760,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2796,
+      "line": 2795,
       "action": "docker.exec.once",
       "success": false,
       "failure": false,
@@ -1846,12 +1859,12 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1506,
+      "line": 1505,
       "snippet": "if (b.confirm !== 'APPLY') throw new AppError('FNBOX_BAD_REQUEST', '需要 APPLY 确认', '导入登记只写 fnbox 数据，不修改站点配置');"
     },
     {
       "file": "src/server.ts",
-      "line": 2199,
+      "line": 2198,
       "snippet": "ok(res, await setFnosFirewallEnabled(principal.uid, Boolean(b.enable), principal.username, b.confirm === true, b.hostId ? String(b.hostId) : undefined));"
     }
   ],
@@ -1867,7 +1880,7 @@
       "category": "成功写操作",
       "required": "应用、Docker、文件、站点、证书、防火墙、备份、通知、凭据、媒体库、SSH 主机等成功动作记录 actor/action/target/detail。",
       "staticStatus": "IMPLEMENTED_PARTIAL",
-      "evidence": "静态发现 138 个 audit() 调用，覆盖 87 个动作族；仍需逐路由验证。",
+      "evidence": "静态发现 139 个 audit() 调用，覆盖 88 个动作族；仍需逐路由验证。",
       "testPoint": "每个写域至少一条成功审计，且 detail 不含密钥、完整密码或令牌明文。"
     },
     {

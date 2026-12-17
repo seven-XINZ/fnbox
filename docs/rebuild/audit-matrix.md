@@ -1,6 +1,6 @@
 # FnBox 审计矩阵（P1-05 静态基线）
 
-> 生成时间：2026-12-17T18:22:34.117Z
+> 生成时间：2026-12-17T19:29:46.897Z
 > 证据状态：**源码静态扫描，待运行时审计契约测试**。存在 `audit()` 调用不代表所有路径都已落盘，也不代表审计内容足够。
 
 ## 1. 审计存储现状
@@ -13,8 +13,8 @@
 
 | 指标 | 数量 |
 | --- | ---: |
-| 静态 audit() 调用 | 138 |
-| 动作族 | 87 |
+| 静态 audit() 调用 | 139 |
+| 动作族 | 88 |
 | 确认词守卫 | 19 |
 | 必审覆盖域 | 12 |
 
@@ -23,7 +23,7 @@
 | 域 | 要求 | 静态状态 | 证据 | 测试点 |
 | --- | --- | --- | --- | --- |
 | 认证与会话 | 会话撤销、T5 授权撤销、登录/网关身份失败、CSRF 失败、403 授权拒绝均应可追溯。 | PARTIAL | t5.revoke 有审计；session/revoke、verifyCsrf 拒绝、requireAdmin 拒绝未在静态扫描中发现 authz/session 审计。 | 普通用户访问管理员路由、错误 CSRF、过期会话、T5 撤销后访问均应返回正确错误并验证审计策略。 |
-| 成功写操作 | 应用、Docker、文件、站点、证书、防火墙、备份、通知、凭据、媒体库、SSH 主机等成功动作记录 actor/action/target/detail。 | IMPLEMENTED_PARTIAL | 静态发现 138 个 audit() 调用，覆盖 87 个动作族；仍需逐路由验证。 | 每个写域至少一条成功审计，且 detail 不含密钥、完整密码或令牌明文。 |
+| 成功写操作 | 应用、Docker、文件、站点、证书、防火墙、备份、通知、凭据、媒体库、SSH 主机等成功动作记录 actor/action/target/detail。 | IMPLEMENTED_PARTIAL | 静态发现 139 个 audit() 调用，覆盖 88 个动作族；仍需逐路由验证。 | 每个写域至少一条成功审计，且 detail 不含密钥、完整密码或令牌明文。 |
 | 失败写操作 | 外部命令失败、能力缺失、校验失败、回滚失败、备份失败和原生动作失败应记录 result=failed/ok=false/error。 | PARTIAL | native.action、appstore.action、restic、fnpack source sync、firewall 等存在失败审计；通用 AppError 拒绝路径未统一审计。 | 注入 Docker/SSH/native 失败，验证审计落盘、错误响应不泄露敏感命令输出给普通用户。 |
 | 高危确认与取消 | YES/APPLY/DELETE/RESTORE 确认词缺失、错误、成功执行、用户取消和计划取消均应可审计。 | PARTIAL | 静态发现 19 处确认词守卫；plan.create/plan.apply 有审计，但取消/拒绝确认未发现统一审计事件。 | 错误确认词不得产生副作用；取消弹窗应记录 canceled 或至少在前端测试中证明无写请求；阶段 2 决定是否补后端 cancel 审计。 |
 | 敏感信息揭示 | 凭据、媒体 API Key、AI Key、证书私钥等揭示必须记录 actor、target、时间、revealCount/服务类型，不记录明文。 | PARTIAL | credential.reveal 与 media-library.api-key.reveal 已存在；AI 配置 Key 与证书私钥下载/查看需逐项确认。 | 普通用户拒绝；管理员成功后审计存在；响应短期有效；审计 JSONL 不含明文；前端掩码和复制行为单独测试。 |
@@ -61,6 +61,7 @@
 | sites.template | 2 |
 | sites.${action} | 2 |
 | action: string | 1 |
+| ws.connect | 1 |
 | appstore.github | 1 |
 | backup.verify | 1 |
 | certs.${source} | 1 |
@@ -136,6 +137,7 @@
 | src/adapters/native.ts | 474 | native.action | 否 | 是 | 否 | 否 | 是 | 否 |
 | src/adapters/native.ts | 477 | native.action | 是 | 否 | 否 | 否 | 是 | 否 |
 | src/core/store.ts | 70 | action: string | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/core/ws-gateway.ts | 62 | ws.connect | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/acme.ts | 322 | certs.acme-account.create | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/acme.ts | 334 | certs.acme-account.update-email | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/acme.ts | 341 | certs.acme-account.delete | 否 | 否 | 否 | 否 | 否 | 否 |
@@ -163,7 +165,7 @@
 | src/domain/docker-compose.ts | 249 | docker.compose.file.save | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/docker-compose.ts | 278 | docker.compose.upgrade | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/docker-compose.ts | 304 | docker.compose.upgrade | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/domain/docker-exec-terminal.ts | 123 | docker.exec.connect | 否 | 否 | 否 | 是 | 否 | 否 |
+| src/domain/docker-exec-terminal.ts | 146 | docker.exec.connect | 否 | 否 | 否 | 是 | 否 | 否 |
 | src/domain/files.ts | 22 | file.trash | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/files.ts | 34 | file.restore | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/files.ts | 44 | file.purge | 否 | 否 | 否 | 否 | 否 | 否 |
@@ -247,28 +249,28 @@
 | src/domain/ssh-hosts.ts | 256 | ssh.host.update | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/ssh-hosts.ts | 265 | ssh.host.delete | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/ssh-hosts.ts | 293 | ssh.host.fingerprint | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/domain/ssh-terminal.ts | 167 | ssh.session.connect | 否 | 否 | 否 | 是 | 否 | 否 |
+| src/domain/ssh-terminal.ts | 190 | ssh.session.connect | 否 | 否 | 否 | 是 | 否 | 否 |
 | src/domain/tasks.ts | 21 | task.create | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/tasks.ts | 31 | task.update | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/tasks.ts | 36 | task.delete | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/tasks.ts | 68 | task.run | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 245 | notify.test | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 329 | file.upload | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 348 | file.content.save | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 558 | ai.rollback-draft | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 712 | ai.ask | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 754 | ai.plan-draft | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 828 | settings.ai.update | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 952 | t5.revoke | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2356 | access.ipdb.import | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2378 | access.ipdb.settings | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2394 | access.ipdb.update | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2456 | cert.download | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2563 | report.create | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2597 | audit.export | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2608 | audit.verify | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2679 | appstore.upload | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2796 | docker.exec.once | 否 | 否 | 否 | 是 | 否 | 否 |
+| src/server.ts | 244 | notify.test | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 328 | file.upload | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 347 | file.content.save | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 557 | ai.rollback-draft | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 711 | ai.ask | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 753 | ai.plan-draft | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 827 | settings.ai.update | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 951 | t5.revoke | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2355 | access.ipdb.import | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2377 | access.ipdb.settings | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2393 | access.ipdb.update | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2455 | cert.download | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2562 | report.create | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2596 | audit.export | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2607 | audit.verify | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2678 | appstore.upload | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2795 | docker.exec.once | 否 | 否 | 否 | 是 | 否 | 否 |
 
 ## 6. 确认词守卫样本
 
@@ -291,8 +293,8 @@
 | src/domain/sites.ts | 619 | if (input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '关闭访问控制需要确认词 APPLY', '传入 confirm=APPLY'); |
 | src/domain/sites.ts | 710 | if (input.confirm !== 'DELETE') throw new AppError('FNBOX_PRECONDITION', '删除站点需要确认词 DELETE', '传入 confirm=DELETE'); |
 | src/domain/sites.ts | 847 | if (input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '修改默认页面需要确认词 APPLY', '传入 confirm=APPLY'); |
-| src/server.ts | 1506 | if (b.confirm !== 'APPLY') throw new AppError('FNBOX_BAD_REQUEST', '需要 APPLY 确认', '导入登记只写 fnbox 数据，不修改站点配置'); |
-| src/server.ts | 2199 | ok(res, await setFnosFirewallEnabled(principal.uid, Boolean(b.enable), principal.username, b.confirm === true, b.hostId ? String(b.hostId) : undefined)); |
+| src/server.ts | 1505 | if (b.confirm !== 'APPLY') throw new AppError('FNBOX_BAD_REQUEST', '需要 APPLY 确认', '导入登记只写 fnbox 数据，不修改站点配置'); |
+| src/server.ts | 2198 | ok(res, await setFnosFirewallEnabled(principal.uid, Boolean(b.enable), principal.username, b.confirm === true, b.hostId ? String(b.hostId) : undefined)); |
 
 ## 7. 阶段 2 审计内核要求
 

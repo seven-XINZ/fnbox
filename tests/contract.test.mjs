@@ -382,6 +382,27 @@ test('通知中心：面板通知、WebSocket 推送、已读删除与顶栏入�
   }
 });
 
+test('终端 WebSocket 心跳、帧大小限制和拒绝安全事件契约', () => {
+  const guard = fs.readFileSync('src/core/ws-terminal.ts', 'utf8');
+  for (const token of ['createTerminalWsGuard', 'heartbeatIntervalMs', 'idleTimeoutMs', 'DEFAULT_TERMINAL_MAX_FRAME_BYTES', 'isOversizedWsFrame', 'terminal heartbeat timeout', 'terminal idle timeout']) {
+    assert.ok(guard.includes(token), `终端 WS 守护缺少 ${token}`);
+  }
+  for (const file of ['src/domain/ssh-terminal.ts', 'src/domain/docker-exec-terminal.ts']) {
+    const source = fs.readFileSync(file, 'utf8');
+    for (const token of [
+      'createTerminalWsGuard',
+      'isOversizedWsFrame',
+      'ws.terminal.denied',
+      'guard.markClientActivity()',
+      'guard.markPong()',
+      "cleanup(1009, 'terminal frame too large')",
+      "cleanup(1003, 'invalid terminal message')",
+    ]) {
+      assert.ok(source.includes(token), `${file} 缺少终端 WS 安全契约 ${token}`);
+    }
+  }
+});
+
 test('飞牛运行设置只保留访问方式，AI 在面板内配置且无额外管理员口令', () => {
   const wizardFiles = ['wizard/install', 'wizard/config', 'wizard/upgrade'];
   for (const file of wizardFiles) {
