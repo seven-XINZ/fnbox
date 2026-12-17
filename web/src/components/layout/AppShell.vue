@@ -385,7 +385,7 @@ function notificationLevelLabel(level: string): string {
                   <p v-if="item.body">{{ item.body }}</p>
                   <div class="notification-item-foot">
                     <small>{{ item.source }}<span v-if="item.ref"> · {{ item.ref }}</span></small>
-                    <button class="btn ghost mini" type="button" @click.stop="notifications.remove(item.id)">删除</button>
+                    <button v-if="session.principal?.isAdmin" class="btn ghost mini" type="button" @click.stop="notifications.remove(item.id)">删除</button>
                   </div>
                 </article>
               </div>

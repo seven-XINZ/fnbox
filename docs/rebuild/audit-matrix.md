@@ -1,6 +1,6 @@
 # FnBox 审计矩阵（P1-05 静态基线）
 
-> 生成时间：2026-12-17T19:45:11.969Z
+> 生成时间：2026-12-17T19:52:35.960Z
 > 证据状态：**源码静态扫描，待运行时审计契约测试**。存在 `audit()` 调用不代表所有路径都已落盘，也不代表审计内容足够。
 
 ## 1. 审计存储现状
@@ -33,7 +33,7 @@
 | 文件与存储 | 上传、保存、删除、回收站、恢复、彻底删除、复制/移动计划和 ACL 检查应审计；存储/硬盘/电源保持只读。 | PARTIAL | file.upload、file.content.save、file.trash、file.restore、file.purge 与 plan 审计存在；ACL 检查和只读存储监控不应产生写审计。 | 路径穿越、越权访问、回收站恢复、复制/移动计划取消和存储只读接口分别测试。 |
 | 站点、证书与 DNS | 站点保存/删除/重载/重启、证书申请/上传/自签/删除/接管、DNS 账号变更和 ACME 账户变更应审计。 | IMPLEMENTED_PARTIAL | sites.*、certs.*、dns.*、acme.* 审计调用丰富；需与权限矩阵和前端按钮逐一核对。 | 删除站点/证书、接管证书、重载配置、ACME 账户修改均验证确认词、审计和回滚备份。 |
 | 备份与恢复 | 仓库增删改、初始化/测试/解锁、备份、恢复、快照删除和失败恢复应审计。 | IMPLEMENTED_PARTIAL | restic.repo.*、restic.job.*、restic.backup、restic.restore、restic.snapshot.delete 已存在。 | 恢复到原路径需 RESTORE 确认；失败恢复记录 warning/failed；审计不得包含仓库密码。 |
-| 通知与告警 | 通知创建、已读、全部已读、删除、Webhook 测试和飞牛通知同步应审计。 | PARTIAL | notification.create/read/read-all/delete 与 notify.test 已存在；alerts/fnos-notifications 只读同步需确认是否需要审计。 | Webhook 测试失败、通知删除、已读状态和渠道配置变更均验证审计与错误提示。 |
+| 通知与告警 | 站内通知创建、已读、全部已读、删除、Webhook 测试和密封渠道变更应审计；飞牛通知只读同步不要求写审计。 | IMPLEMENTED_PARTIAL | notification.create/read/read-all/delete、notify.test 与 notify-webhook 的 credential.create/update/delete 已存在；alerts/fnos-notifications 为只读快照，不产生写审计；失败路径仍需运行时逐域验证。 | Webhook 测试失败、通知删除、已读状态和渠道配置变更均验证审计与错误提示；审计详情不得包含 Webhook URL 中的 token。 |
 
 ## 4. 动作族计数
 
@@ -206,11 +206,11 @@
 | src/domain/notifications.ts | 94 | notification.read | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/notifications.ts | 113 | notification.read-all | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/notifications.ts | 124 | notification.delete | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/domain/plans.ts | 136 | plan.create | 否 | 否 | 否 | 否 | 否 | 是 |
-| src/domain/plans.ts | 208 | plan.cancel | 否 | 否 | 否 | 否 | 否 | 是 |
-| src/domain/plans.ts | 364 |  | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/domain/plans.ts | 366 | backup.create | 否 | 是 | 否 | 否 | 否 | 否 |
-| src/domain/plans.ts | 442 | plan.apply | 否 | 否 | 否 | 否 | 否 | 是 |
+| src/domain/plans.ts | 137 | plan.create | 否 | 否 | 否 | 否 | 否 | 是 |
+| src/domain/plans.ts | 209 | plan.cancel | 否 | 否 | 否 | 否 | 否 | 是 |
+| src/domain/plans.ts | 358 |  | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/domain/plans.ts | 360 | backup.create | 否 | 是 | 否 | 否 | 否 | 否 |
+| src/domain/plans.ts | 436 | plan.apply | 否 | 否 | 否 | 否 | 否 | 是 |
 | src/domain/restic-backup.ts | 353 | restic.repo.create | 是 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/restic-backup.ts | 384 | restic.repo.update | 是 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/restic-backup.ts | 393 | restic.repo.delete | 是 | 否 | 否 | 否 | 否 | 否 |
@@ -256,25 +256,25 @@
 | src/domain/tasks.ts | 31 | task.update | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/tasks.ts | 36 | task.delete | 否 | 否 | 否 | 否 | 否 | 否 |
 | src/domain/tasks.ts | 68 | task.run | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 244 | notify.test | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 328 | file.upload | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 347 | file.content.save | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 557 | ai.rollback-draft | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 711 | ai.ask | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 753 | ai.plan-draft | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 850 | settings.ai.update | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 868 | settings.theme.update | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 886 | settings.dashboard.update | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 989 | t5.revoke | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2393 | access.ipdb.import | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2415 | access.ipdb.settings | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2431 | access.ipdb.update | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2493 | cert.download | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2600 | report.create | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2634 | audit.export | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2645 | audit.verify | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2716 | appstore.upload | 否 | 否 | 否 | 否 | 否 | 否 |
-| src/server.ts | 2833 | docker.exec.once | 否 | 否 | 否 | 是 | 否 | 否 |
+| src/server.ts | 233 | notify.test | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 315 | file.upload | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 334 | file.content.save | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 544 | ai.rollback-draft | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 698 | ai.ask | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 740 | ai.plan-draft | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 837 | settings.ai.update | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 855 | settings.theme.update | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 873 | settings.dashboard.update | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 976 | t5.revoke | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2380 | access.ipdb.import | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2402 | access.ipdb.settings | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2418 | access.ipdb.update | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2480 | cert.download | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2587 | report.create | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2621 | audit.export | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2632 | audit.verify | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2703 | appstore.upload | 否 | 否 | 否 | 否 | 否 | 否 |
+| src/server.ts | 2820 | docker.exec.once | 否 | 否 | 否 | 是 | 否 | 否 |
 
 ## 6. 确认词守卫样本
 
@@ -297,8 +297,8 @@
 | src/domain/sites.ts | 619 | if (input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '关闭访问控制需要确认词 APPLY', '传入 confirm=APPLY'); |
 | src/domain/sites.ts | 710 | if (input.confirm !== 'DELETE') throw new AppError('FNBOX_PRECONDITION', '删除站点需要确认词 DELETE', '传入 confirm=DELETE'); |
 | src/domain/sites.ts | 847 | if (input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '修改默认页面需要确认词 APPLY', '传入 confirm=APPLY'); |
-| src/server.ts | 1543 | if (b.confirm !== 'APPLY') throw new AppError('FNBOX_BAD_REQUEST', '需要 APPLY 确认', '导入登记只写 fnbox 数据，不修改站点配置'); |
-| src/server.ts | 2236 | ok(res, await setFnosFirewallEnabled(principal.uid, Boolean(b.enable), principal.username, b.confirm === true, b.hostId ? String(b.hostId) : undefined)); |
+| src/server.ts | 1530 | if (b.confirm !== 'APPLY') throw new AppError('FNBOX_BAD_REQUEST', '需要 APPLY 确认', '导入登记只写 fnbox 数据，不修改站点配置'); |
+| src/server.ts | 2223 | ok(res, await setFnosFirewallEnabled(principal.uid, Boolean(b.enable), principal.username, b.confirm === true, b.hostId ? String(b.hostId) : undefined)); |
 
 ## 7. 阶段 2 审计内核要求
 

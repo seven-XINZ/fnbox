@@ -1,6 +1,6 @@
 # FnBox 错误码与前端提示矩阵（P1-06 静态基线）
 
-> 生成时间：2026-12-17T19:45:12.608Z
+> 生成时间：2026-12-17T19:52:36.627Z
 > 证据状态：**源码静态扫描，待契约测试和前端交互测试**。错误码存在不等于前端已正确处理。
 
 ## 1. 统一信封与当前缺口
@@ -15,14 +15,14 @@
 | 指标 | 数量 |
 | --- | ---: |
 | 错误码 | 13 |
-| 服务端 AppError 抛出点 | 544 |
+| 服务端 AppError 抛出点 | 545 |
 | 前端 FNBOX_ 字面量引用 | 0 |
 
 ## 3. 错误码策略矩阵
 
 | 错误码 | HTTP | 抛出点 | 前端引用 | 重试策略 | 前端提示 | 通知 | 测试点 |
 | --- | ---: | ---: | ---: | --- | --- | --- | --- |
-| FNBOX_BAD_REQUEST | 400 | 233 | 0 | 否，修正表单/参数后重试 | 内联字段错误 + 顶部轻提示；保留用户输入，不自动重放写请求。 | 否 | 缺参、格式错误、超大请求体、非法路径和 JSON 解析失败。 |
+| FNBOX_BAD_REQUEST | 400 | 234 | 0 | 否，修正表单/参数后重试 | 内联字段错误 + 顶部轻提示；保留用户输入，不自动重放写请求。 | 否 | 缺参、格式错误、超大请求体、非法路径和 JSON 解析失败。 |
 | FNBOX_UNAUTHORIZED | 401 | 10 | 0 | 否，重新建立飞牛网关会话 | 清理失效会话并引导从飞牛桌面/App 重新打开；避免无限刷新。 | 否 | 无身份、会话过期、T5 撤销和 WebSocket 未认证。 |
 | FNBOX_FORBIDDEN | 403 | 13 | 0 | 否，提升权限或由管理员处理 | 明确无权限；隐藏/禁用入口不能替代后端拒绝；记录安全审计。 | 否 | 普通用户访问管理员路由、黑级动作、内网安全策略和内置模板删除。 |
 | FNBOX_NOT_FOUND | 404 | 55 | 0 | 否，刷新列表或检查资源是否删除 | 空状态/资源不存在提示；提供返回列表和刷新动作。 | 否 | 未知 API、缺失资源、已删除计划/任务/凭据/站点。 |
@@ -38,7 +38,7 @@
 
 ## 4. 服务端抛出点样本（每码前 12 条）
 
-### FNBOX_BAD_REQUEST（400，233 处）
+### FNBOX_BAD_REQUEST（400，234 处）
 
 | 文件 | 行 | 消息 | hint |
 | --- | ---: | --- | --- |
@@ -68,7 +68,7 @@
 | src/core/identity.ts | 93 | '会话已过期' | '刷新页面重新建立会话' |
 | src/domain/appstore.ts | 55 | '尚未完成 T5 授权' | '在设置页完成 3 级授权后使用应用商店' |
 | src/domain/fnpack-sources.ts | 379 | '尚未完成 T5 授权' | '在设置页完成 3 级授权后使用应用商店' |
-| src/server.ts | 3067 | '缺少可信身份' | '请从飞牛桌面或飞牛 App 打开' |
+| src/server.ts | 3054 | '缺少可信身份' | '请从飞牛桌面或飞牛 App 打开' |
 
 ### FNBOX_FORBIDDEN（403，13 处）
 
@@ -84,8 +84,8 @@
 | src/core/net-safe.ts | 51 | '禁止访问云元数据地址' | '该地址可能泄露实例凭据' |
 | src/core/net-safe.ts | 53 | '默认禁止访问内网地址' | '如确为 NAS 内网源，请显式开启“允许内网地址”' |
 | src/core/net-safe.ts | 69 | '源地址解析结果被安全策略拒绝' | '检查内网开关与云元数据限制' |
-| src/domain/plans.ts | 118 | '黑级操作默认关闭' | '在桌面端设置页显式开启实验能力后再执行；移动端永久禁用' |
-| src/domain/plans.ts | 236 | '黑级操作默认关闭' | '仅桌面端且显式开启实验能力后可执行' |
+| src/domain/plans.ts | 119 | '黑级操作默认关闭' | '在桌面端设置页显式开启实验能力后再执行；移动端永久禁用' |
+| src/domain/plans.ts | 237 | '黑级操作默认关闭' | '仅桌面端且显式开启实验能力后可执行' |
 
 ### FNBOX_NOT_FOUND（404，55 处）
 
@@ -112,14 +112,14 @@
 | src/domain/fnpack-sources.ts | 127 | '相同 URL 的源已存在' | '直接编辑已有源或更换 URL' |
 | src/domain/fnpack-sources.ts | 146 | '相同 URL 的源已存在' | '直接编辑已有源或更换 URL' |
 | src/domain/media-library.ts | 1019 | '计划已过期' | '重新生成计划' |
-| src/domain/plans.ts | 198 | '已执行计划不能取消' | '如需回滚请生成回滚草案或反向操作计划' |
-| src/domain/plans.ts | 199 | '失败计划不能取消' | '请查看错误后重新生成计划' |
-| src/domain/plans.ts | 231 | '计划已取消' | '重新生成计划' |
-| src/domain/plans.ts | 232 | '计划已过期' | '重新生成计划' |
+| src/domain/plans.ts | 199 | '已执行计划不能取消' | '如需回滚请生成回滚草案或反向操作计划' |
+| src/domain/plans.ts | 200 | '失败计划不能取消' | '请查看错误后重新生成计划' |
+| src/domain/plans.ts | 232 | '计划已取消' | '重新生成计划' |
+| src/domain/plans.ts | 233 | '计划已过期' | '重新生成计划' |
 | src/domain/restic-backup.ts | 337 | '仓库名称已存在' |  |
 | src/domain/restic-backup.ts | 372 | '仓库名称已存在' |  |
 | src/domain/restic-backup.ts | 571 | '备份任务名称已存在' |  |
-| src/server.ts | 325 | '目标文件已存在' | '确认覆盖时传入 overwrite=1' |
+| src/server.ts | 312 | '目标文件已存在' | '确认覆盖时传入 overwrite=1' |
 
 ### FNBOX_PRECONDITION（412，64 处）
 
@@ -163,8 +163,8 @@
 | src/ai/rollback-draft.ts | 130 | '该计划暂不支持自动回滚草案' | '请参考计划卡片中的回滚说明，或在对应管理页面手动恢复' |
 | src/ai/rollback-draft.ts | 134 | '回滚动作尚未接通' | '请使用对应管理页面的已接通操作' |
 | src/domain/media-library.ts | 1046 | '未知媒体编排动作' | '重新生成计划' |
-| src/domain/plans.ts | 120 | '该动作尚未接通' | '3.0 的 T5 写能力落地后再开放' |
-| src/domain/plans.ts | 237 | '该动作尚未接通' | 'T5 写能力落地后再开放' |
+| src/domain/plans.ts | 121 | '该动作尚未接通' | '3.0 的 T5 写能力落地后再开放' |
+| src/domain/plans.ts | 238 | '该动作尚未接通' | 'T5 写能力落地后再开放' |
 
 ### FNBOX_INTERNAL（500，10 处）
 
@@ -176,10 +176,10 @@
 | src/core/fs-safe.ts | 71 | '跨卷移动失败' | e instanceof Error ? e.message : '复制或回滚失败' |
 | src/core/middleware.ts | 124 | '服务器内部错误' | '查看应用日志或在“设置 → 诊断包”导出上下文', true |
 | src/domain/media-library.ts | 991 | 'Compose 回读不一致' | '检查文件系统或权限' |
-| src/domain/plans.ts | 225 | msg | '查看应用日志或在“设置 → 诊断包”导出上下文' |
-| src/domain/plans.ts | 367 | `备份创建失败：${rec.error ?? '未知错误'}` | '检查应用数据目录权限与磁盘空间' |
-| src/server.ts | 246 | 'Webhook 发送失败' | e instanceof Error ? e.message : '检查地址与网络' |
-| src/server.ts | 3020 | '写入安装包失败' | '检查数据目录空间' |
+| src/domain/notify-channels.ts | 82 | 'Webhook 发送失败' | '检查地址、网络和目标服务状态；详细错误已记录到服务端日志' |
+| src/domain/plans.ts | 226 | msg | '查看应用日志或在“设置 → 诊断包”导出上下文' |
+| src/domain/plans.ts | 361 | `备份创建失败：${rec.error ?? '未知错误'}` | '检查应用数据目录权限与磁盘空间' |
+| src/server.ts | 3007 | '写入安装包失败' | '检查数据目录空间' |
 
 ### FNBOX_RATE_LIMIT（429，0 处）
 

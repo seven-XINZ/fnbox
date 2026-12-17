@@ -8,6 +8,7 @@ import { probe, clearCapabilityCache } from '../core/capabilities.js';
 import { docker } from '../adapters/t3.js';
 import { getSettings, saveSettings, publicSettings, Settings } from '../core/settings.js';
 import { migrateAiCredentials, upsertCredential } from './credentials.js';
+import { clearNotifyWebhook, saveNotifyWebhook } from './notify-channels.js';
 import { t1 } from '../adapters/t1.js';
 import { safePath, movePath, copyPath } from '../core/fs-safe.js';
 import { createTask, updateTask, deleteTask, runTask } from './tasks.js';
@@ -287,18 +288,11 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
       if (webhookUrl.includes('•')) {
         // 前端回填的是掩码；未修改时不得用掩码覆盖已保存地址。
       } else if (!webhookUrl) {
+        clearNotifyWebhook(input.actor);
         notify.webhookUrl = '';
       } else {
-        let parsed: URL;
-        try {
-          parsed = new URL(webhookUrl);
-        } catch {
-          throw new AppError('FNBOX_BAD_REQUEST', 'Webhook 地址不合法', '请输入 http(s):// 开头的完整 URL');
-        }
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-          throw new AppError('FNBOX_BAD_REQUEST', 'Webhook 协议不支持', '仅允许 http 或 https');
-        }
-        notify.webhookUrl = webhookUrl;
+        saveNotifyWebhook(webhookUrl, input.actor);
+        notify.webhookUrl = '';
       }
     }
     patch.notify = notify;

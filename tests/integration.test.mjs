@@ -687,31 +687,64 @@ test('P2-08 设置内核：主题/仪表盘审计、Webhook 掩码与掩码不�
     return applied;
   };
 
-  await applySettingsPlan({ notifyEnabled: true, webhookUrl: 'https://hooks.example.invalid/secret-token' });
-  const settings = await req('/api/v1/settings');
-  assert.equal(settings.j.data.notify.webhookUrl, '••••••');
-  assert.doesNotMatch(JSON.stringify(settings.j.data), /secret-token/);
+  const mockReceived = [];
+  const mockServer = http.createServer((request, response) => {
+    let body = '';
+    request.on('data', (chunk) => { body += chunk.toString('utf8'); });
+    request.on('end', () => {
+      mockReceived.push({ url: request.url, body });
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end('{"ok":true}');
+    });
+  });
+  await new Promise((resolve) => mockServer.listen(0, '127.0.0.1', resolve));
+  const mockPort = mockServer.address().port;
+  const webhookUrl = `http://127.0.0.1:${mockPort}/hook?token=secret-token`;
+  try {
+    await applySettingsPlan({ notifyEnabled: true, webhookUrl });
+    const settings = await req('/api/v1/settings');
+    assert.equal(settings.j.data.notify.webhookUrl, '••••••');
+    assert.doesNotMatch(JSON.stringify(settings.j.data), /secret-token/);
 
-  const alertsPage = await req('/api/v1/pages/alerts');
-  assert.equal(alertsPage.r.status, 200);
-  assert.match(JSON.stringify(alertsPage.j.data), /••••••/);
-  assert.doesNotMatch(JSON.stringify(alertsPage.j.data), /secret-token/);
+    const alertsPage = await req('/api/v1/pages/alerts');
+    assert.equal(alertsPage.r.status, 200);
+    assert.match(JSON.stringify(alertsPage.j.data), /••••••/);
+    assert.doesNotMatch(JSON.stringify(alertsPage.j.data), /secret-token/);
 
-  await applySettingsPlan({ notifyEnabled: true, webhookUrl: '••••••' });
-  const persisted = JSON.parse(fs.readFileSync(path.join(tmp, 'etc', 'settings.json'), 'utf8'));
-  assert.equal(persisted.notify.webhookUrl, 'https://hooks.example.invalid/secret-token');
+    const testWebhook = await req('/api/v1/alerts/channels/test', { method: 'POST', body: '{}' }, csrf);
+    assert.equal(testWebhook.r.status, 200, JSON.stringify(testWebhook.j));
+    assert.equal(testWebhook.j.data.status, 200);
+    assert.equal(mockReceived.length, 1);
+    assert.match(mockReceived[0].body, /fnbox 测试通知/);
 
-  const invalidPlan = await req('/api/v1/plans', {
-    method: 'POST',
-    body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { notifyEnabled: true, webhookUrl: 'ftp://hooks.example.invalid/x' } }),
-  }, csrf);
-  assert.equal(invalidPlan.r.status, 200, JSON.stringify(invalidPlan.j));
-  const invalidApply = await req(`/api/v1/plans/${invalidPlan.j.data.id}/apply`, {
-    method: 'POST',
-    body: JSON.stringify({ expectedVersion: invalidPlan.j.data.resourceVersion }),
-  }, csrf);
-  assert.equal(invalidApply.r.status, 400);
-  assert.equal(invalidApply.j.error?.code, 'FNBOX_BAD_REQUEST');
+    const persisted = JSON.parse(fs.readFileSync(path.join(tmp, 'etc', 'settings.json'), 'utf8'));
+    assert.equal(persisted.notify.webhookUrl, '');
+    assert.doesNotMatch(JSON.stringify(persisted), /secret-token/);
+    const storedCredentials = JSON.parse(fs.readFileSync(path.join(tmp, 'var', 'credentials.json'), 'utf8'));
+    const webhookCredential = storedCredentials.find((item) => item.id === 'notify-webhook');
+    assert.ok(webhookCredential);
+    assert.equal(webhookCredential.kind, 'webhook');
+    assert.match(webhookCredential.secretSealed, /^v1:/);
+
+    await applySettingsPlan({ notifyEnabled: true, webhookUrl: '••••••' });
+    const maskedPersisted = JSON.parse(fs.readFileSync(path.join(tmp, 'etc', 'settings.json'), 'utf8'));
+    assert.equal(maskedPersisted.notify.webhookUrl, '');
+    assert.ok(JSON.parse(fs.readFileSync(path.join(tmp, 'var', 'credentials.json'), 'utf8')).some((item) => item.id === 'notify-webhook'));
+
+    const invalidPlan = await req('/api/v1/plans', {
+      method: 'POST',
+      body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { notifyEnabled: true, webhookUrl: 'ftp://hooks.example.invalid/x' } }),
+    }, csrf);
+    assert.equal(invalidPlan.r.status, 200, JSON.stringify(invalidPlan.j));
+    const invalidApply = await req(`/api/v1/plans/${invalidPlan.j.data.id}/apply`, {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion: invalidPlan.j.data.resourceVersion }),
+    }, csrf);
+    assert.equal(invalidApply.r.status, 400);
+    assert.equal(invalidApply.j.error?.code, 'FNBOX_BAD_REQUEST');
+  } finally {
+    await new Promise((resolve) => mockServer.close(resolve));
+  }
 });
 test('36 页导航与每页可渲染', async () => {
   const { j } = await req('/api/v1/nav');

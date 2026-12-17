@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T19:45:11.688Z",
+  "generatedAt": "2026-12-17T19:52:35.648Z",
   "counts": {
     "serverExactPaths": 172,
     "serverPrefixFamilies": 0,
@@ -18,7 +18,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2363
+      "line": 2352
     },
     {
       "route": "/api/v1/alerts/fnos-notifications",
@@ -26,7 +26,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 214
+      "line": 215
     },
     {
       "route": "/api/v1/appstore/action",
@@ -34,7 +34,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2676
+      "line": 2665
     },
     {
       "route": "/api/v1/appstore/data",
@@ -42,7 +42,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2647
+      "line": 2636
     },
     {
       "route": "/api/v1/appstore/detail",
@@ -51,7 +51,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 2654
+      "line": 2643
     },
     {
       "route": "/api/v1/appstore/github-install",
@@ -59,7 +59,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2688
+      "line": 2677
     },
     {
       "route": "/api/v1/appstore/icon",
@@ -67,7 +67,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2718
+      "line": 2707
     },
     {
       "route": "/api/v1/appstore/sources",
@@ -77,7 +77,7 @@
         "POST"
       ],
       "occurrences": 3,
-      "line": 1326
+      "line": 1315
     },
     {
       "route": "/api/v1/appstore/upload",
@@ -85,7 +85,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2700
+      "line": 2689
     },
     {
       "route": "/api/v1/audit/verify",
@@ -93,7 +93,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2636
+      "line": 2625
     },
     {
       "route": "/api/v1/backups",
@@ -102,7 +102,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 1147
+      "line": 1136
     },
     {
       "route": "/api/v1/backups/:id/verify",
@@ -110,7 +110,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 1255
+      "line": 1244
     },
     {
       "route": "/api/v1/databases",
@@ -118,7 +118,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2099
+      "line": 2088
     },
     {
       "route": "/api/v1/databases/:id/query",
@@ -126,7 +126,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2108
+      "line": 2097
     },
     {
       "route": "/api/v1/docker/compose/projects/:project/file",
@@ -135,7 +135,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 2877
+      "line": 2866
     },
     {
       "route": "/api/v1/docker/compose/projects/:project/upgrade",
@@ -143,7 +143,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2907
+      "line": 2896
     },
     {
       "route": "/api/v1/docker/containers/:id/commit",
@@ -151,7 +151,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2859
+      "line": 2848
     },
     {
       "route": "/api/v1/docker/containers/:id/exec",
@@ -159,7 +159,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2812
+      "line": 2801
     },
     {
       "route": "/api/v1/docker/containers/:id/inspect",
@@ -167,7 +167,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2790
+      "line": 2779
     },
     {
       "route": "/api/v1/docker/containers/:id/rename",
@@ -175,7 +175,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2841
+      "line": 2830
     },
     {
       "route": "/api/v1/docker/containers/:id/stats",
@@ -183,7 +183,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2801
+      "line": 2790
     },
     {
       "route": "/api/v1/docker/overview",
@@ -191,7 +191,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2335
+      "line": 2324
     },
     {
       "route": "/api/v1/docker/registry",
@@ -199,7 +199,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2433
+      "line": 2422
     },
     {
       "route": "/api/v1/docker/volumes/:name/delete",
@@ -207,7 +207,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2140
+      "line": 2129
     },
     {
       "route": "/api/v1/files/content",
@@ -216,7 +216,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 298
+      "line": 285
     },
     {
       "route": "/api/v1/files/download",
@@ -224,7 +224,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 411
+      "line": 398
     },
     {
       "route": "/api/v1/files/trash",
@@ -232,7 +232,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 250
+      "line": 237
     },
     {
       "route": "/api/v1/files/upload",
@@ -240,7 +240,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 310
+      "line": 297
     },
     {
       "route": "/api/v1/firewall",
@@ -248,7 +248,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2157
+      "line": 2146
     },
     {
       "route": "/api/v1/firewall/fnos",
@@ -256,7 +256,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2168
+      "line": 2157
     },
     {
       "route": "/api/v1/firewall/fnos/enable",
@@ -264,7 +264,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2225
+      "line": 2214
     },
     {
       "route": "/api/v1/firewall/fnos/rules",
@@ -272,7 +272,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2237
+      "line": 2226
     },
     {
       "route": "/api/v1/firewall/fnos/ssh-probe",
@@ -280,7 +280,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2211
+      "line": 2200
     },
     {
       "route": "/api/v1/firewall/ipblocker",
@@ -288,7 +288,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2178
+      "line": 2167
     },
     {
       "route": "/api/v1/firewall/ipblocker/allow/add",
@@ -296,7 +296,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2305
+      "line": 2294
     },
     {
       "route": "/api/v1/firewall/ipblocker/allow/delete",
@@ -304,7 +304,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2278
+      "line": 2267
     },
     {
       "route": "/api/v1/firewall/ipblocker/auto-rule",
@@ -312,7 +312,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2318
+      "line": 2307
     },
     {
       "route": "/api/v1/firewall/ipblocker/deny/add",
@@ -320,7 +320,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2291
+      "line": 2280
     },
     {
       "route": "/api/v1/firewall/ipblocker/deny/delete",
@@ -328,7 +328,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2265
+      "line": 2254
     },
     {
       "route": "/api/v1/firewall/port-forwards",
@@ -336,7 +336,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 491
+      "line": 478
     },
     {
       "route": "/api/v1/firewall/rules",
@@ -344,7 +344,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2187
+      "line": 2176
     },
     {
       "route": "/api/v1/firewall/rules/delete",
@@ -352,7 +352,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 2199
+      "line": 2188
     },
     {
       "route": "/api/v1/guard",
@@ -361,7 +361,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 1276
+      "line": 1265
     },
     {
       "route": "/api/v1/guard/remove",
@@ -369,7 +369,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 1310
+      "line": 1299
     },
     {
       "route": "/api/v1/monitor/system",
@@ -377,7 +377,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2075
+      "line": 2064
     },
     {
       "route": "/api/v1/plans/:id/cancel",
@@ -385,7 +385,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 529
+      "line": 516
     },
     {
       "route": "/api/v1/restic/restores",
@@ -393,7 +393,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 1715
+      "line": 1704
     },
     {
       "route": "/api/v1/restic/runs",
@@ -401,7 +401,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 1706
+      "line": 1695
     },
     {
       "route": "/api/v1/session/revoke",
@@ -409,7 +409,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 907
+      "line": 896
     },
     {
       "route": "/api/v1/settings/dashboard",
@@ -417,7 +417,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 874
+      "line": 863
     },
     {
       "route": "/api/v1/settings/theme",
@@ -425,7 +425,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 856
+      "line": 845
     },
     {
       "route": "/api/v1/sites/acme-account",
@@ -434,7 +434,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 767
+      "line": 754
     },
     {
       "route": "/api/v1/sites/backups",
@@ -443,7 +443,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 1448
+      "line": 1437
     },
     {
       "route": "/api/v1/sites/batch",
@@ -451,7 +451,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 1578
+      "line": 1567
     },
     {
       "route": "/api/v1/sites/batch-cert",
@@ -459,7 +459,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 1590
+      "line": 1579
     },
     {
       "route": "/api/v1/sites/cert/download",
@@ -467,7 +467,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2483
+      "line": 2472
     },
     {
       "route": "/api/v1/sites/changes",
@@ -475,7 +475,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 1675
+      "line": 1664
     },
     {
       "route": "/api/v1/sites/install",
@@ -483,7 +483,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 1468
+      "line": 1457
     },
     {
       "route": "/api/v1/sites/inventory",
@@ -491,7 +491,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2353
+      "line": 2342
     },
     {
       "route": "/api/v1/sites/inventory/import",
@@ -499,7 +499,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 1532
+      "line": 1521
     },
     {
       "route": "/api/v1/sites/logs",
@@ -507,7 +507,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 2974
+      "line": 2963
     },
     {
       "route": "/api/v1/sites/runtime",
@@ -515,7 +515,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 1503
+      "line": 1492
     },
     {
       "route": "/api/v1/sites/runtimes",
@@ -523,7 +523,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 437
+      "line": 424
     },
     {
       "route": "/api/v1/sites/templates",
@@ -532,7 +532,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 430
+      "line": 417
     },
     {
       "route": "/api/v1/ssh/hosts",
@@ -541,7 +541,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 1025
+      "line": 1014
     },
     {
       "route": "/api/v1/ssh/hosts/:id",
@@ -550,7 +550,7 @@
         "PUT"
       ],
       "occurrences": 2,
-      "line": 1055
+      "line": 1044
     },
     {
       "route": "/api/v1/ssh/hosts/:id/test",
@@ -558,7 +558,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 1044
+      "line": 1033
     },
     {
       "route": "/api/v1/t5/finish",
@@ -566,7 +566,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 969
+      "line": 958
     },
     {
       "route": "/api/v1/t5/revoke",
@@ -574,7 +574,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 979
+      "line": 968
     },
     {
       "route": "/api/v1/t5/start",
@@ -582,7 +582,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 959
+      "line": 948
     },
     {
       "route": "/api/v1/t5/status",
@@ -590,7 +590,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 945
+      "line": 934
     },
     {
       "route": "/api/v1/t5/system",
@@ -598,7 +598,7 @@
         "GET"
       ],
       "occurrences": 1,
-      "line": 952
+      "line": 941
     },
     {
       "route": "/api/v1/tasks",
@@ -607,7 +607,7 @@
         "POST"
       ],
       "occurrences": 2,
-      "line": 1140
+      "line": 1129
     },
     {
       "route": "/api/v1/tasks/:id",
@@ -616,7 +616,7 @@
         "PATCH"
       ],
       "occurrences": 2,
-      "line": 1176
+      "line": 1165
     },
     {
       "route": "/api/v1/tasks/:id/run",
@@ -624,7 +624,7 @@
         "POST"
       ],
       "occurrences": 1,
-      "line": 1219
+      "line": 1208
     }
   ],
   "openapiOnlyServer": [],

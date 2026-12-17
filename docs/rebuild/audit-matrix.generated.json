@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T19:45:11.969Z",
+  "generatedAt": "2026-12-17T19:52:35.960Z",
   "evidenceStatus": "STATIC_AUDIT_SCAN_NEEDS_RUNTIME_TEST",
   "auditStorage": {
     "implementation": "src/core/store.ts audit() 追加到 DATA_DIR/audit/YYYY-MM-DD.jsonl，含 prevHash/hash 链式摘要。",
@@ -970,7 +970,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 136,
+      "line": 137,
       "action": "plan.create",
       "success": false,
       "failure": false,
@@ -982,7 +982,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 208,
+      "line": 209,
       "action": "plan.cancel",
       "success": false,
       "failure": false,
@@ -994,7 +994,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 364,
+      "line": 358,
       "action": "",
       "success": false,
       "failure": false,
@@ -1006,7 +1006,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 366,
+      "line": 360,
       "action": "backup.create",
       "success": false,
       "failure": true,
@@ -1018,7 +1018,7 @@
     },
     {
       "file": "src/domain/plans.ts",
-      "line": 442,
+      "line": 436,
       "action": "plan.apply",
       "success": false,
       "failure": false,
@@ -1570,7 +1570,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 244,
+      "line": 233,
       "action": "notify.test",
       "success": false,
       "failure": false,
@@ -1578,11 +1578,11 @@
       "exec": false,
       "native": false,
       "plan": false,
-      "snippet": "audit(principal.username, 'notify.test', 'webhook', { status: r.status });"
+      "snippet": "audit(principal.username, 'notify.test', 'webhook', { status: result.status, ok: result.ok });"
     },
     {
       "file": "src/server.ts",
-      "line": 328,
+      "line": 315,
       "action": "file.upload",
       "success": false,
       "failure": false,
@@ -1594,7 +1594,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 347,
+      "line": 334,
       "action": "file.content.save",
       "success": false,
       "failure": false,
@@ -1606,7 +1606,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 557,
+      "line": 544,
       "action": "ai.rollback-draft",
       "success": false,
       "failure": false,
@@ -1618,7 +1618,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 711,
+      "line": 698,
       "action": "ai.ask",
       "success": false,
       "failure": false,
@@ -1630,7 +1630,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 753,
+      "line": 740,
       "action": "ai.plan-draft",
       "success": false,
       "failure": false,
@@ -1642,7 +1642,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 850,
+      "line": 837,
       "action": "settings.ai.update",
       "success": false,
       "failure": false,
@@ -1654,7 +1654,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 868,
+      "line": 855,
       "action": "settings.theme.update",
       "success": false,
       "failure": false,
@@ -1666,7 +1666,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 886,
+      "line": 873,
       "action": "settings.dashboard.update",
       "success": false,
       "failure": false,
@@ -1678,7 +1678,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 989,
+      "line": 976,
       "action": "t5.revoke",
       "success": false,
       "failure": false,
@@ -1690,7 +1690,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2393,
+      "line": 2380,
       "action": "access.ipdb.import",
       "success": false,
       "failure": false,
@@ -1702,7 +1702,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2415,
+      "line": 2402,
       "action": "access.ipdb.settings",
       "success": false,
       "failure": false,
@@ -1714,7 +1714,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2431,
+      "line": 2418,
       "action": "access.ipdb.update",
       "success": false,
       "failure": false,
@@ -1726,7 +1726,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2493,
+      "line": 2480,
       "action": "cert.download",
       "success": false,
       "failure": false,
@@ -1738,7 +1738,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2600,
+      "line": 2587,
       "action": "report.create",
       "success": false,
       "failure": false,
@@ -1750,7 +1750,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2634,
+      "line": 2621,
       "action": "audit.export",
       "success": false,
       "failure": false,
@@ -1762,7 +1762,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2645,
+      "line": 2632,
       "action": "audit.verify",
       "success": false,
       "failure": false,
@@ -1774,7 +1774,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2716,
+      "line": 2703,
       "action": "appstore.upload",
       "success": false,
       "failure": false,
@@ -1786,7 +1786,7 @@
     },
     {
       "file": "src/server.ts",
-      "line": 2833,
+      "line": 2820,
       "action": "docker.exec.once",
       "success": false,
       "failure": false,
@@ -1885,12 +1885,12 @@
     },
     {
       "file": "src/server.ts",
-      "line": 1543,
+      "line": 1530,
       "snippet": "if (b.confirm !== 'APPLY') throw new AppError('FNBOX_BAD_REQUEST', '需要 APPLY 确认', '导入登记只写 fnbox 数据，不修改站点配置');"
     },
     {
       "file": "src/server.ts",
-      "line": 2236,
+      "line": 2223,
       "snippet": "ok(res, await setFnosFirewallEnabled(principal.uid, Boolean(b.enable), principal.username, b.confirm === true, b.hostId ? String(b.hostId) : undefined));"
     }
   ],
@@ -1974,10 +1974,10 @@
     },
     {
       "category": "通知与告警",
-      "required": "通知创建、已读、全部已读、删除、Webhook 测试和飞牛通知同步应审计。",
-      "staticStatus": "PARTIAL",
-      "evidence": "notification.create/read/read-all/delete 与 notify.test 已存在；alerts/fnos-notifications 只读同步需确认是否需要审计。",
-      "testPoint": "Webhook 测试失败、通知删除、已读状态和渠道配置变更均验证审计与错误提示。"
+      "required": "站内通知创建、已读、全部已读、删除、Webhook 测试和密封渠道变更应审计；飞牛通知只读同步不要求写审计。",
+      "staticStatus": "IMPLEMENTED_PARTIAL",
+      "evidence": "notification.create/read/read-all/delete、notify.test 与 notify-webhook 的 credential.create/update/delete 已存在；alerts/fnos-notifications 为只读快照，不产生写审计；失败路径仍需运行时逐域验证。",
+      "testPoint": "Webhook 测试失败、通知删除、已读状态和渠道配置变更均验证审计与错误提示；审计详情不得包含 Webhook URL 中的 token。"
     }
   ]
 }

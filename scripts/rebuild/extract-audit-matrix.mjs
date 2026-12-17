@@ -142,10 +142,10 @@ const requiredCoverage = [
   },
   {
     category: '通知与告警',
-    required: '通知创建、已读、全部已读、删除、Webhook 测试和飞牛通知同步应审计。',
-    staticStatus: 'PARTIAL',
-    evidence: 'notification.create/read/read-all/delete 与 notify.test 已存在；alerts/fnos-notifications 只读同步需确认是否需要审计。',
-    testPoint: 'Webhook 测试失败、通知删除、已读状态和渠道配置变更均验证审计与错误提示。',
+    required: '站内通知创建、已读、全部已读、删除、Webhook 测试和密封渠道变更应审计；飞牛通知只读同步不要求写审计。',
+    staticStatus: 'IMPLEMENTED_PARTIAL',
+    evidence: 'notification.create/read/read-all/delete、notify.test 与 notify-webhook 的 credential.create/update/delete 已存在；alerts/fnos-notifications 为只读快照，不产生写审计；失败路径仍需运行时逐域验证。',
+    testPoint: 'Webhook 测试失败、通知删除、已读状态和渠道配置变更均验证审计与错误提示；审计详情不得包含 Webhook URL 中的 token。',
   },
 ];
 

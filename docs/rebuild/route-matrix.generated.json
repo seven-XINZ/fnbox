@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T19:45:12.806Z",
+  "generatedAt": "2026-12-17T19:52:36.842Z",
   "source": "src/server.ts",
   "openapi": {
     "file": "openapi.json",
@@ -20,7 +20,7 @@
       "methods": [],
       "occurrences": [
         {
-          "line": 3061,
+          "line": 3048,
           "methods": [],
           "snippet": "if (route === '/api/health') { send(res, 200, { ok: true, version: APP_VERSION, uptime: process.uptime() }); return; }"
         }
@@ -38,7 +38,7 @@
       ],
       "occurrences": [
         {
-          "line": 2365,
+          "line": 2352,
           "methods": [
             "GET"
           ],
@@ -56,7 +56,7 @@
       ],
       "occurrences": [
         {
-          "line": 473,
+          "line": 460,
           "methods": [
             "GET"
           ],
@@ -76,7 +76,7 @@
       ],
       "occurrences": [
         {
-          "line": 2374,
+          "line": 2361,
           "methods": [
             "POST"
           ],
@@ -96,7 +96,7 @@
       ],
       "occurrences": [
         {
-          "line": 2400,
+          "line": 2387,
           "methods": [
             "PATCH"
           ],
@@ -116,7 +116,7 @@
       ],
       "occurrences": [
         {
-          "line": 464,
+          "line": 451,
           "methods": [
             "GET"
           ],
@@ -136,7 +136,7 @@
       ],
       "occurrences": [
         {
-          "line": 2419,
+          "line": 2406,
           "methods": [
             "POST"
           ],
@@ -156,7 +156,7 @@
       ],
       "occurrences": [
         {
-          "line": 628,
+          "line": 615,
           "methods": [
             "POST"
           ],
@@ -176,7 +176,7 @@
       ],
       "occurrences": [
         {
-          "line": 728,
+          "line": 715,
           "methods": [
             "POST"
           ],
@@ -196,7 +196,7 @@
       ],
       "occurrences": [
         {
-          "line": 1124,
+          "line": 1111,
           "methods": [
             "GET"
           ],
@@ -216,7 +216,7 @@
       ],
       "occurrences": [
         {
-          "line": 1131,
+          "line": 1118,
           "methods": [
             "GET"
           ],
@@ -236,7 +236,7 @@
       ],
       "occurrences": [
         {
-          "line": 621,
+          "line": 608,
           "methods": [
             "GET"
           ],
@@ -256,7 +256,7 @@
       ],
       "occurrences": [
         {
-          "line": 207,
+          "line": 208,
           "methods": [
             "GET"
           ],
@@ -276,7 +276,7 @@
       ],
       "occurrences": [
         {
-          "line": 181,
+          "line": 182,
           "methods": [
             "POST"
           ],
@@ -296,7 +296,7 @@
       ],
       "occurrences": [
         {
-          "line": 194,
+          "line": 195,
           "methods": [
             "POST"
           ],
@@ -316,7 +316,7 @@
       ],
       "occurrences": [
         {
-          "line": 223,
+          "line": 224,
           "methods": [
             "POST"
           ],
@@ -336,7 +336,7 @@
       ],
       "occurrences": [
         {
-          "line": 214,
+          "line": 215,
           "methods": [
             "GET"
           ],
@@ -355,14 +355,14 @@
       ],
       "occurrences": [
         {
-          "line": 109,
+          "line": 110,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 116,
+          "line": 117,
           "methods": [
             "POST"
           ],
@@ -383,14 +383,14 @@
       ],
       "occurrences": [
         {
-          "line": 139,
+          "line": 140,
           "methods": [
             "PATCH"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 160,
+          "line": 161,
           "methods": [
             "DELETE"
           ],
@@ -410,7 +410,7 @@
       ],
       "occurrences": [
         {
-          "line": 2678,
+          "line": 2665,
           "methods": [
             "POST"
           ],
@@ -428,7 +428,7 @@
       ],
       "occurrences": [
         {
-          "line": 2649,
+          "line": 2636,
           "methods": [
             "GET"
           ],
@@ -447,14 +447,14 @@
       ],
       "occurrences": [
         {
-          "line": 2656,
+          "line": 2643,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 2668,
+          "line": 2655,
           "methods": [
             "POST"
           ],
@@ -472,7 +472,7 @@
       ],
       "occurrences": [
         {
-          "line": 1438,
+          "line": 1425,
           "methods": [
             "POST"
           ],
@@ -492,7 +492,7 @@
       ],
       "occurrences": [
         {
-          "line": 1426,
+          "line": 1413,
           "methods": [
             "POST"
           ],
@@ -513,14 +513,14 @@
       ],
       "occurrences": [
         {
-          "line": 1360,
+          "line": 1347,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1377,
+          "line": 1364,
           "methods": [
             "POST"
           ],
@@ -542,14 +542,14 @@
       ],
       "occurrences": [
         {
-          "line": 1389,
+          "line": 1376,
           "methods": [
             "PATCH"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1402,
+          "line": 1389,
           "methods": [
             "DELETE"
           ],
@@ -570,7 +570,7 @@
       ],
       "occurrences": [
         {
-          "line": 1367,
+          "line": 1354,
           "methods": [
             "GET"
           ],
@@ -590,7 +590,7 @@
       ],
       "occurrences": [
         {
-          "line": 1414,
+          "line": 1401,
           "methods": [
             "POST"
           ],
@@ -610,7 +610,7 @@
       ],
       "occurrences": [
         {
-          "line": 2690,
+          "line": 2677,
           "methods": [
             "POST"
           ],
@@ -628,7 +628,7 @@
       ],
       "occurrences": [
         {
-          "line": 2720,
+          "line": 2707,
           "methods": [
             "GET"
           ],
@@ -648,21 +648,21 @@
       ],
       "occurrences": [
         {
-          "line": 1328,
+          "line": 1315,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1335,
+          "line": 1322,
           "methods": [
             "POST"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1347,
+          "line": 1334,
           "methods": [
             "DELETE"
           ],
@@ -680,7 +680,7 @@
       ],
       "occurrences": [
         {
-          "line": 2702,
+          "line": 2689,
           "methods": [
             "POST"
           ],
@@ -698,7 +698,7 @@
       ],
       "occurrences": [
         {
-          "line": 2627,
+          "line": 2614,
           "methods": [
             "GET"
           ],
@@ -718,7 +718,7 @@
       ],
       "occurrences": [
         {
-          "line": 2638,
+          "line": 2625,
           "methods": [
             "GET"
           ],
@@ -737,14 +737,14 @@
       ],
       "occurrences": [
         {
-          "line": 1149,
+          "line": 1136,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1235,
+          "line": 1222,
           "methods": [
             "POST"
           ],
@@ -762,7 +762,7 @@
       ],
       "occurrences": [
         {
-          "line": 1257,
+          "line": 1244,
           "methods": [
             "POST"
           ],
@@ -780,7 +780,7 @@
       ],
       "occurrences": [
         {
-          "line": 940,
+          "line": 927,
           "methods": [
             "GET"
           ],
@@ -800,7 +800,7 @@
       ],
       "occurrences": [
         {
-          "line": 444,
+          "line": 431,
           "methods": [
             "GET"
           ],
@@ -820,7 +820,7 @@
       ],
       "occurrences": [
         {
-          "line": 453,
+          "line": 440,
           "methods": [
             "POST"
           ],
@@ -841,14 +841,14 @@
       ],
       "occurrences": [
         {
-          "line": 2506,
+          "line": 2493,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 2515,
+          "line": 2502,
           "methods": [
             "POST"
           ],
@@ -869,7 +869,7 @@
       ],
       "occurrences": [
         {
-          "line": 2549,
+          "line": 2536,
           "methods": [
             "DELETE"
           ],
@@ -889,7 +889,7 @@
       ],
       "occurrences": [
         {
-          "line": 2538,
+          "line": 2525,
           "methods": [
             "POST"
           ],
@@ -909,7 +909,7 @@
       ],
       "occurrences": [
         {
-          "line": 2527,
+          "line": 2514,
           "methods": [
             "POST"
           ],
@@ -929,7 +929,7 @@
       ],
       "occurrences": [
         {
-          "line": 2054,
+          "line": 2041,
           "methods": [
             "GET"
           ],
@@ -949,7 +949,7 @@
       ],
       "occurrences": [
         {
-          "line": 2101,
+          "line": 2088,
           "methods": [
             "GET"
           ],
@@ -967,7 +967,7 @@
       ],
       "occurrences": [
         {
-          "line": 2110,
+          "line": 2097,
           "methods": [
             "POST"
           ],
@@ -985,7 +985,7 @@
       ],
       "occurrences": [
         {
-          "line": 2560,
+          "line": 2547,
           "methods": [
             "GET"
           ],
@@ -1005,7 +1005,7 @@
       ],
       "occurrences": [
         {
-          "line": 2604,
+          "line": 2591,
           "methods": [
             "GET"
           ],
@@ -1026,14 +1026,14 @@
       ],
       "occurrences": [
         {
-          "line": 2879,
+          "line": 2866,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 2892,
+          "line": 2879,
           "methods": [
             "POST"
           ],
@@ -1051,7 +1051,7 @@
       ],
       "occurrences": [
         {
-          "line": 2909,
+          "line": 2896,
           "methods": [
             "POST"
           ],
@@ -1069,7 +1069,7 @@
       ],
       "occurrences": [
         {
-          "line": 2744,
+          "line": 2731,
           "methods": [
             "GET"
           ],
@@ -1089,7 +1089,7 @@
       ],
       "occurrences": [
         {
-          "line": 2861,
+          "line": 2848,
           "methods": [
             "POST"
           ],
@@ -1107,7 +1107,7 @@
       ],
       "occurrences": [
         {
-          "line": 2814,
+          "line": 2801,
           "methods": [
             "POST"
           ],
@@ -1125,7 +1125,7 @@
       ],
       "occurrences": [
         {
-          "line": 2792,
+          "line": 2779,
           "methods": [
             "GET"
           ],
@@ -1143,7 +1143,7 @@
       ],
       "occurrences": [
         {
-          "line": 2777,
+          "line": 2764,
           "methods": [
             "GET"
           ],
@@ -1163,7 +1163,7 @@
       ],
       "occurrences": [
         {
-          "line": 2843,
+          "line": 2830,
           "methods": [
             "POST"
           ],
@@ -1181,7 +1181,7 @@
       ],
       "occurrences": [
         {
-          "line": 2803,
+          "line": 2790,
           "methods": [
             "GET"
           ],
@@ -1199,7 +1199,7 @@
       ],
       "occurrences": [
         {
-          "line": 2337,
+          "line": 2324,
           "methods": [
             "GET"
           ],
@@ -1217,7 +1217,7 @@
       ],
       "occurrences": [
         {
-          "line": 2435,
+          "line": 2422,
           "methods": [
             "GET"
           ],
@@ -1235,7 +1235,7 @@
       ],
       "occurrences": [
         {
-          "line": 2124,
+          "line": 2111,
           "methods": [
             "POST"
           ],
@@ -1255,7 +1255,7 @@
       ],
       "occurrences": [
         {
-          "line": 2142,
+          "line": 2129,
           "methods": [
             "POST"
           ],
@@ -1273,7 +1273,7 @@
       ],
       "occurrences": [
         {
-          "line": 257,
+          "line": 244,
           "methods": [
             "GET"
           ],
@@ -1293,7 +1293,7 @@
       ],
       "occurrences": [
         {
-          "line": 286,
+          "line": 273,
           "methods": [
             "POST"
           ],
@@ -1314,14 +1314,14 @@
       ],
       "occurrences": [
         {
-          "line": 298,
+          "line": 285,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 332,
+          "line": 319,
           "methods": [
             "POST"
           ],
@@ -1339,7 +1339,7 @@
       ],
       "occurrences": [
         {
-          "line": 411,
+          "line": 398,
           "methods": [
             "GET"
           ],
@@ -1357,7 +1357,7 @@
       ],
       "occurrences": [
         {
-          "line": 351,
+          "line": 338,
           "methods": [
             "POST"
           ],
@@ -1377,7 +1377,7 @@
       ],
       "occurrences": [
         {
-          "line": 391,
+          "line": 378,
           "methods": [
             "POST"
           ],
@@ -1397,7 +1397,7 @@
       ],
       "occurrences": [
         {
-          "line": 371,
+          "line": 358,
           "methods": [
             "POST"
           ],
@@ -1417,7 +1417,7 @@
       ],
       "occurrences": [
         {
-          "line": 250,
+          "line": 237,
           "methods": [
             "GET"
           ],
@@ -1435,7 +1435,7 @@
       ],
       "occurrences": [
         {
-          "line": 310,
+          "line": 297,
           "methods": [
             "POST"
           ],
@@ -1453,7 +1453,7 @@
       ],
       "occurrences": [
         {
-          "line": 2159,
+          "line": 2146,
           "methods": [
             "GET"
           ],
@@ -1471,7 +1471,7 @@
       ],
       "occurrences": [
         {
-          "line": 2170,
+          "line": 2157,
           "methods": [
             "GET"
           ],
@@ -1489,7 +1489,7 @@
       ],
       "occurrences": [
         {
-          "line": 2227,
+          "line": 2214,
           "methods": [
             "POST"
           ],
@@ -1507,7 +1507,7 @@
       ],
       "occurrences": [
         {
-          "line": 2239,
+          "line": 2226,
           "methods": [
             "POST"
           ],
@@ -1525,7 +1525,7 @@
       ],
       "occurrences": [
         {
-          "line": 2213,
+          "line": 2200,
           "methods": [
             "POST"
           ],
@@ -1543,7 +1543,7 @@
       ],
       "occurrences": [
         {
-          "line": 2180,
+          "line": 2167,
           "methods": [
             "GET"
           ],
@@ -1561,7 +1561,7 @@
       ],
       "occurrences": [
         {
-          "line": 2307,
+          "line": 2294,
           "methods": [
             "POST"
           ],
@@ -1579,7 +1579,7 @@
       ],
       "occurrences": [
         {
-          "line": 2280,
+          "line": 2267,
           "methods": [
             "POST"
           ],
@@ -1597,7 +1597,7 @@
       ],
       "occurrences": [
         {
-          "line": 2320,
+          "line": 2307,
           "methods": [
             "POST"
           ],
@@ -1615,7 +1615,7 @@
       ],
       "occurrences": [
         {
-          "line": 2293,
+          "line": 2280,
           "methods": [
             "POST"
           ],
@@ -1633,7 +1633,7 @@
       ],
       "occurrences": [
         {
-          "line": 2267,
+          "line": 2254,
           "methods": [
             "POST"
           ],
@@ -1651,7 +1651,7 @@
       ],
       "occurrences": [
         {
-          "line": 491,
+          "line": 478,
           "methods": [
             "GET"
           ],
@@ -1669,7 +1669,7 @@
       ],
       "occurrences": [
         {
-          "line": 2189,
+          "line": 2176,
           "methods": [
             "POST"
           ],
@@ -1687,7 +1687,7 @@
       ],
       "occurrences": [
         {
-          "line": 2201,
+          "line": 2188,
           "methods": [
             "POST"
           ],
@@ -1706,14 +1706,14 @@
       ],
       "occurrences": [
         {
-          "line": 1278,
+          "line": 1265,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1288,
+          "line": 1275,
           "methods": [
             "POST"
           ],
@@ -1731,7 +1731,7 @@
       ],
       "occurrences": [
         {
-          "line": 1312,
+          "line": 1299,
           "methods": [
             "POST"
           ],
@@ -1749,7 +1749,7 @@
       ],
       "occurrences": [
         {
-          "line": 2061,
+          "line": 2048,
           "methods": [
             "GET"
           ],
@@ -1769,7 +1769,7 @@
       ],
       "occurrences": [
         {
-          "line": 2005,
+          "line": 1992,
           "methods": [
             "POST"
           ],
@@ -1790,14 +1790,14 @@
       ],
       "occurrences": [
         {
-          "line": 1942,
+          "line": 1929,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1981,
+          "line": 1968,
           "methods": [
             "PUT"
           ],
@@ -1818,7 +1818,7 @@
       ],
       "occurrences": [
         {
-          "line": 1969,
+          "line": 1956,
           "methods": [
             "POST"
           ],
@@ -1839,14 +1839,14 @@
       ],
       "occurrences": [
         {
-          "line": 1933,
+          "line": 1920,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 2017,
+          "line": 2004,
           "methods": [
             "POST"
           ],
@@ -1867,7 +1867,7 @@
       ],
       "occurrences": [
         {
-          "line": 2035,
+          "line": 2022,
           "methods": [
             "POST"
           ],
@@ -1887,7 +1887,7 @@
       ],
       "occurrences": [
         {
-          "line": 1993,
+          "line": 1980,
           "methods": [
             "POST"
           ],
@@ -1907,7 +1907,7 @@
       ],
       "occurrences": [
         {
-          "line": 1924,
+          "line": 1911,
           "methods": [
             "GET"
           ],
@@ -1927,7 +1927,7 @@
       ],
       "occurrences": [
         {
-          "line": 1960,
+          "line": 1947,
           "methods": [
             "GET"
           ],
@@ -1947,7 +1947,7 @@
       ],
       "occurrences": [
         {
-          "line": 1951,
+          "line": 1938,
           "methods": [
             "GET"
           ],
@@ -1967,7 +1967,7 @@
       ],
       "occurrences": [
         {
-          "line": 1012,
+          "line": 999,
           "methods": [
             "GET"
           ],
@@ -1987,7 +1987,7 @@
       ],
       "occurrences": [
         {
-          "line": 2077,
+          "line": 2064,
           "methods": [
             "GET"
           ],
@@ -2005,7 +2005,7 @@
       ],
       "occurrences": [
         {
-          "line": 2948,
+          "line": 2935,
           "methods": [
             "POST"
           ],
@@ -2025,7 +2025,7 @@
       ],
       "occurrences": [
         {
-          "line": 2933,
+          "line": 2920,
           "methods": [
             "GET"
           ],
@@ -2045,7 +2045,7 @@
       ],
       "occurrences": [
         {
-          "line": 2940,
+          "line": 2927,
           "methods": [
             "GET"
           ],
@@ -2065,7 +2065,7 @@
       ],
       "occurrences": [
         {
-          "line": 2926,
+          "line": 2913,
           "methods": [
             "GET"
           ],
@@ -2085,7 +2085,7 @@
       ],
       "occurrences": [
         {
-          "line": 921,
+          "line": 908,
           "methods": [
             "GET"
           ],
@@ -2106,14 +2106,14 @@
       ],
       "occurrences": [
         {
-          "line": 1081,
+          "line": 1068,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1089,
+          "line": 1076,
           "methods": [
             "POST"
           ],
@@ -2134,7 +2134,7 @@
       ],
       "occurrences": [
         {
-          "line": 1112,
+          "line": 1099,
           "methods": [
             "DELETE"
           ],
@@ -2154,7 +2154,7 @@
       ],
       "occurrences": [
         {
-          "line": 1101,
+          "line": 1088,
           "methods": [
             "POST"
           ],
@@ -2174,7 +2174,7 @@
       ],
       "occurrences": [
         {
-          "line": 931,
+          "line": 918,
           "methods": [
             "GET"
           ],
@@ -2194,7 +2194,7 @@
       ],
       "occurrences": [
         {
-          "line": 993,
+          "line": 980,
           "methods": [
             "GET"
           ],
@@ -2214,7 +2214,7 @@
       ],
       "occurrences": [
         {
-          "line": 2989,
+          "line": 2976,
           "methods": [
             "GET"
           ],
@@ -2235,14 +2235,14 @@
       ],
       "occurrences": [
         {
-          "line": 500,
+          "line": 487,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 507,
+          "line": 494,
           "methods": [
             "POST"
           ],
@@ -2262,7 +2262,7 @@
       ],
       "occurrences": [
         {
-          "line": 603,
+          "line": 590,
           "methods": [
             "GET"
           ],
@@ -2282,7 +2282,7 @@
       ],
       "occurrences": [
         {
-          "line": 561,
+          "line": 548,
           "methods": [
             "POST"
           ],
@@ -2302,7 +2302,7 @@
       ],
       "occurrences": [
         {
-          "line": 529,
+          "line": 516,
           "methods": [
             "POST"
           ],
@@ -2320,7 +2320,7 @@
       ],
       "occurrences": [
         {
-          "line": 547,
+          "line": 534,
           "methods": [
             "POST"
           ],
@@ -2340,7 +2340,7 @@
       ],
       "occurrences": [
         {
-          "line": 611,
+          "line": 598,
           "methods": [
             "GET"
           ],
@@ -2360,7 +2360,7 @@
       ],
       "occurrences": [
         {
-          "line": 1020,
+          "line": 1007,
           "methods": [
             "GET"
           ],
@@ -2380,7 +2380,7 @@
       ],
       "occurrences": [
         {
-          "line": 2579,
+          "line": 2566,
           "methods": [
             "POST"
           ],
@@ -2400,7 +2400,7 @@
       ],
       "occurrences": [
         {
-          "line": 1726,
+          "line": 1713,
           "methods": [
             "GET"
           ],
@@ -2421,14 +2421,14 @@
       ],
       "occurrences": [
         {
-          "line": 1699,
+          "line": 1686,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1843,
+          "line": 1830,
           "methods": [
             "POST"
           ],
@@ -2450,14 +2450,14 @@
       ],
       "occurrences": [
         {
-          "line": 1855,
+          "line": 1842,
           "methods": [
             "PATCH"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1867,
+          "line": 1854,
           "methods": [
             "DELETE"
           ],
@@ -2478,7 +2478,7 @@
       ],
       "occurrences": [
         {
-          "line": 1878,
+          "line": 1865,
           "methods": [
             "POST"
           ],
@@ -2498,7 +2498,7 @@
       ],
       "occurrences": [
         {
-          "line": 1889,
+          "line": 1876,
           "methods": [
             "POST"
           ],
@@ -2519,14 +2519,14 @@
       ],
       "occurrences": [
         {
-          "line": 1690,
+          "line": 1677,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1775,
+          "line": 1762,
           "methods": [
             "POST"
           ],
@@ -2548,14 +2548,14 @@
       ],
       "occurrences": [
         {
-          "line": 1787,
+          "line": 1774,
           "methods": [
             "PATCH"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1799,
+          "line": 1786,
           "methods": [
             "DELETE"
           ],
@@ -2576,7 +2576,7 @@
       ],
       "occurrences": [
         {
-          "line": 1810,
+          "line": 1797,
           "methods": [
             "POST"
           ],
@@ -2596,7 +2596,7 @@
       ],
       "occurrences": [
         {
-          "line": 1751,
+          "line": 1738,
           "methods": [
             "GET"
           ],
@@ -2616,7 +2616,7 @@
       ],
       "occurrences": [
         {
-          "line": 1900,
+          "line": 1887,
           "methods": [
             "DELETE"
           ],
@@ -2636,7 +2636,7 @@
       ],
       "occurrences": [
         {
-          "line": 1759,
+          "line": 1746,
           "methods": [
             "GET"
           ],
@@ -2656,7 +2656,7 @@
       ],
       "occurrences": [
         {
-          "line": 1821,
+          "line": 1808,
           "methods": [
             "POST"
           ],
@@ -2676,7 +2676,7 @@
       ],
       "occurrences": [
         {
-          "line": 1832,
+          "line": 1819,
           "methods": [
             "POST"
           ],
@@ -2696,7 +2696,7 @@
       ],
       "occurrences": [
         {
-          "line": 1912,
+          "line": 1899,
           "methods": [
             "POST"
           ],
@@ -2716,7 +2716,7 @@
       ],
       "occurrences": [
         {
-          "line": 1717,
+          "line": 1704,
           "methods": [
             "GET"
           ],
@@ -2734,7 +2734,7 @@
       ],
       "occurrences": [
         {
-          "line": 1708,
+          "line": 1695,
           "methods": [
             "GET"
           ],
@@ -2752,7 +2752,7 @@
       ],
       "occurrences": [
         {
-          "line": 1735,
+          "line": 1722,
           "methods": [
             "GET"
           ],
@@ -2772,7 +2772,7 @@
       ],
       "occurrences": [
         {
-          "line": 893,
+          "line": 880,
           "methods": [
             "GET"
           ],
@@ -2792,7 +2792,7 @@
       ],
       "occurrences": [
         {
-          "line": 909,
+          "line": 896,
           "methods": [
             "POST"
           ],
@@ -2810,7 +2810,7 @@
       ],
       "occurrences": [
         {
-          "line": 781,
+          "line": 768,
           "methods": [
             "GET"
           ],
@@ -2830,7 +2830,7 @@
       ],
       "occurrences": [
         {
-          "line": 800,
+          "line": 787,
           "methods": [
             "POST"
           ],
@@ -2850,7 +2850,7 @@
       ],
       "occurrences": [
         {
-          "line": 876,
+          "line": 863,
           "methods": [
             "POST"
           ],
@@ -2868,7 +2868,7 @@
       ],
       "occurrences": [
         {
-          "line": 788,
+          "line": 775,
           "methods": [
             "POST"
           ],
@@ -2888,7 +2888,7 @@
       ],
       "occurrences": [
         {
-          "line": 858,
+          "line": 845,
           "methods": [
             "POST"
           ],
@@ -2907,14 +2907,14 @@
       ],
       "occurrences": [
         {
-          "line": 767,
+          "line": 754,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1604,
+          "line": 1591,
           "methods": [
             "POST"
           ],
@@ -2932,7 +2932,7 @@
       ],
       "occurrences": [
         {
-          "line": 1550,
+          "line": 1537,
           "methods": [
             "POST"
           ],
@@ -2953,14 +2953,14 @@
       ],
       "occurrences": [
         {
-          "line": 1450,
+          "line": 1437,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1457,
+          "line": 1444,
           "methods": [
             "POST"
           ],
@@ -2978,7 +2978,7 @@
       ],
       "occurrences": [
         {
-          "line": 1580,
+          "line": 1567,
           "methods": [
             "POST"
           ],
@@ -2996,7 +2996,7 @@
       ],
       "occurrences": [
         {
-          "line": 1592,
+          "line": 1579,
           "methods": [
             "POST"
           ],
@@ -3014,7 +3014,7 @@
       ],
       "occurrences": [
         {
-          "line": 1645,
+          "line": 1632,
           "methods": [
             "POST"
           ],
@@ -3034,7 +3034,7 @@
       ],
       "occurrences": [
         {
-          "line": 774,
+          "line": 761,
           "methods": [
             "GET"
           ],
@@ -3054,7 +3054,7 @@
       ],
       "occurrences": [
         {
-          "line": 2485,
+          "line": 2472,
           "methods": [
             "GET"
           ],
@@ -3072,7 +3072,7 @@
       ],
       "occurrences": [
         {
-          "line": 2476,
+          "line": 2463,
           "methods": [
             "GET"
           ],
@@ -3092,7 +3092,7 @@
       ],
       "occurrences": [
         {
-          "line": 1677,
+          "line": 1664,
           "methods": [
             "GET"
           ],
@@ -3110,7 +3110,7 @@
       ],
       "occurrences": [
         {
-          "line": 2967,
+          "line": 2954,
           "methods": [
             "GET"
           ],
@@ -3130,7 +3130,7 @@
       ],
       "occurrences": [
         {
-          "line": 2346,
+          "line": 2333,
           "methods": [
             "GET"
           ],
@@ -3151,14 +3151,14 @@
       ],
       "occurrences": [
         {
-          "line": 760,
+          "line": 747,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1625,
+          "line": 1612,
           "methods": [
             "POST"
           ],
@@ -3178,7 +3178,7 @@
       ],
       "occurrences": [
         {
-          "line": 1470,
+          "line": 1457,
           "methods": [
             "POST"
           ],
@@ -3196,7 +3196,7 @@
       ],
       "occurrences": [
         {
-          "line": 2355,
+          "line": 2342,
           "methods": [
             "GET"
           ],
@@ -3214,7 +3214,7 @@
       ],
       "occurrences": [
         {
-          "line": 1534,
+          "line": 1521,
           "methods": [
             "POST"
           ],
@@ -3232,7 +3232,7 @@
       ],
       "occurrences": [
         {
-          "line": 2976,
+          "line": 2963,
           "methods": [
             "GET"
           ],
@@ -3250,7 +3250,7 @@
       ],
       "occurrences": [
         {
-          "line": 1505,
+          "line": 1492,
           "methods": [
             "POST"
           ],
@@ -3268,7 +3268,7 @@
       ],
       "occurrences": [
         {
-          "line": 437,
+          "line": 424,
           "methods": [
             "GET"
           ],
@@ -3287,14 +3287,14 @@
       ],
       "occurrences": [
         {
-          "line": 430,
+          "line": 417,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1483,
+          "line": 1470,
           "methods": [
             "POST"
           ],
@@ -3313,14 +3313,14 @@
       ],
       "occurrences": [
         {
-          "line": 1027,
+          "line": 1014,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1034,
+          "line": 1021,
           "methods": [
             "POST"
           ],
@@ -3339,14 +3339,14 @@
       ],
       "occurrences": [
         {
-          "line": 1057,
+          "line": 1044,
           "methods": [
             "PUT"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1069,
+          "line": 1056,
           "methods": [
             "DELETE"
           ],
@@ -3364,7 +3364,7 @@
       ],
       "occurrences": [
         {
-          "line": 1046,
+          "line": 1033,
           "methods": [
             "POST"
           ],
@@ -3382,7 +3382,7 @@
       ],
       "occurrences": [
         {
-          "line": 971,
+          "line": 958,
           "methods": [
             "POST"
           ],
@@ -3400,7 +3400,7 @@
       ],
       "occurrences": [
         {
-          "line": 981,
+          "line": 968,
           "methods": [
             "POST"
           ],
@@ -3418,7 +3418,7 @@
       ],
       "occurrences": [
         {
-          "line": 961,
+          "line": 948,
           "methods": [
             "POST"
           ],
@@ -3436,7 +3436,7 @@
       ],
       "occurrences": [
         {
-          "line": 947,
+          "line": 934,
           "methods": [
             "GET"
           ],
@@ -3454,7 +3454,7 @@
       ],
       "occurrences": [
         {
-          "line": 954,
+          "line": 941,
           "methods": [
             "GET"
           ],
@@ -3473,14 +3473,14 @@
       ],
       "occurrences": [
         {
-          "line": 1142,
+          "line": 1129,
           "methods": [
             "GET"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1156,
+          "line": 1143,
           "methods": [
             "POST"
           ],
@@ -3499,14 +3499,14 @@
       ],
       "occurrences": [
         {
-          "line": 1178,
+          "line": 1165,
           "methods": [
             "PATCH"
           ],
           "snippet": "routeRegistry.add"
         },
         {
-          "line": 1200,
+          "line": 1187,
           "methods": [
             "DELETE"
           ],
@@ -3524,7 +3524,7 @@
       ],
       "occurrences": [
         {
-          "line": 1221,
+          "line": 1208,
           "methods": [
             "POST"
           ],
@@ -3540,7 +3540,7 @@
     {
       "route": "/^\\/api\\/v1\\/docker\\/([^/]+)(?:\\/.*)?$/",
       "kind": "registry-regex",
-      "line": 2753,
+      "line": 2740,
       "methods": [
         "GET"
       ],

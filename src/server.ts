@@ -21,6 +21,7 @@ import { dataPath, readJson, writeJson, readJsonl, listJsonlFiles, audit, verify
 import { getSettings, publicSettings, saveSettings, saveAiSettings } from './core/settings.js';
 import { listCredentials, upsertCredential, deleteCredential, revealCredential, migrateAiCredentials } from './domain/credentials.js';
 import { listNotifications, createNotification, markNotificationRead, markAllNotificationsRead, deleteNotification, unreadNotificationCount } from './domain/notifications.js';
+import { migrateNotifyWebhook, testNotifyWebhook } from './domain/notify-channels.js';
 import { handleNotificationWsUpgrade } from './core/ws-gateway.js';
 import { safePath, listDir } from './core/fs-safe.js';
 import { listTrash } from './domain/files.js';
@@ -228,23 +229,9 @@ routeRegistry.add({
   handler: async ({ req, res, principal }) => {
     verifyCsrf(req, principal);
     requireAdmin(principal);
-    const s = getSettings();
-    if (!s.notify.enabled || !s.notify.webhookUrl) {
-      throw new AppError('FNBOX_BAD_REQUEST', 'Webhook 未启用或地址为空', '先在设置页填写并保存');
-    }
-    const payload = { text: `fnbox 测试通知 ${new Date().toISOString()}`, source: 'fnbox', version: APP_VERSION };
-    try {
-      const r = await fetch(s.notify.webhookUrl, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(8_000),
-      });
-      ok(res, { status: r.status, ok: r.ok });
-      audit(principal.username, 'notify.test', 'webhook', { status: r.status });
-    } catch (e) {
-      throw new AppError('FNBOX_INTERNAL', 'Webhook 发送失败', e instanceof Error ? e.message : '检查地址与网络');
-    }
+    const result = await testNotifyWebhook();
+    audit(principal.username, 'notify.test', 'webhook', { status: result.status, ok: result.ok });
+    ok(res, result);
   },
 });
 routeRegistry.add({
@@ -3096,6 +3083,7 @@ function attachWebSocket(server: http.Server, prefix: string): void {
 function start(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
   migrateAiCredentials('system');
+  migrateNotifyWebhook('system');
   void initIpdb();
   startCollector(METRICS_INTERVAL_MS);
   startTaskScheduler();

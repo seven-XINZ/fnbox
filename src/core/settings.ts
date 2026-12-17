@@ -85,7 +85,7 @@ export function saveAiSettings(input: Partial<AiSettings> & { clearApiKeys?: boo
   return saveSettings({ ai: nextAi });
 }
 
-function hasSealedAiCredential(id: string): boolean {
+function hasSealedCredential(id: string): boolean {
   try {
     const rows = readJson<unknown>(dataPath('credentials.json'), []);
     return Array.isArray(rows) && rows.some((row) => {
@@ -99,8 +99,9 @@ function hasSealedAiCredential(id: string): boolean {
 
 export function publicSettings(): Record<string, unknown> {
   const s = getSettings();
-  const primaryMasked = s.ai.apiKey || hasSealedAiCredential('ai-primary') ? '••••••' : '';
-  const fallbackMasked = s.ai.fallback.apiKey || hasSealedAiCredential('ai-fallback') ? '••••••' : '';
+  const primaryMasked = s.ai.apiKey || hasSealedCredential('ai-primary') ? '••••••' : '';
+  const fallbackMasked = s.ai.fallback.apiKey || hasSealedCredential('ai-fallback') ? '••••••' : '';
+  const webhookMasked = s.notify.webhookUrl || hasSealedCredential('notify-webhook') ? '••••••' : '';
   return {
     ...s,
     ai: {
@@ -110,7 +111,7 @@ export function publicSettings(): Record<string, unknown> {
     },
     notify: {
       ...s.notify,
-      webhookUrl: s.notify.webhookUrl ? '••••••' : '',
+      webhookUrl: webhookMasked,
     },
   };
 }

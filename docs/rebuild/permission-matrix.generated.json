@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T19:45:12.706Z",
+  "generatedAt": "2026-12-17T19:52:36.743Z",
   "evidenceStatus": "STATIC_HEURISTIC_NEEDS_CONTRACT_TEST",
   "globalModel": {
     "anonymous": "handle() 对 /api/ 调用 principalOf(req)；无网关身份且未启用 FNBOX_DEV_IDENTITY 时返回 401。",
@@ -13,8 +13,8 @@
     "exactRoutes": 172,
     "writeRoutes": 104,
     "adminStaticRoutes": 120,
-    "sensitiveRoutes": 125,
-    "reviewQueue": 84
+    "sensitiveRoutes": 116,
+    "reviewQueue": 78
   },
   "routes": [
     {
@@ -34,10 +34,10 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 3059,
+      "firstLine": 3048,
       "evidence": [
         {
-          "line": 3059,
+          "line": 3048,
           "methods": []
         }
       ]
@@ -50,11 +50,8 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
+      "adminStatic": true,
+      "capabilityHints": [],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
@@ -62,10 +59,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2363,
+      "firstLine": 2352,
       "evidence": [
         {
-          "line": 2363,
+          "line": 2352,
           "methods": [
             "GET"
           ]
@@ -89,10 +86,10 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 473,
+      "firstLine": 460,
       "evidence": [
         {
-          "line": 473,
+          "line": 460,
           "methods": [
             "GET"
           ]
@@ -108,20 +105,20 @@
         "POST"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "upload"
+      ],
       "write": true,
       "frontendCalls": 1,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF"
-      ],
-      "firstLine": 2372,
+      "review": [],
+      "firstLine": 2361,
       "evidence": [
         {
-          "line": 2372,
+          "line": 2361,
           "methods": [
             "POST"
           ]
@@ -141,16 +138,14 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "upload"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 2398,
+      "firstLine": 2387,
       "evidence": [
         {
-          "line": 2398,
+          "line": 2387,
           "methods": [
             "PATCH"
           ]
@@ -174,10 +169,10 @@
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 464,
+      "firstLine": 451,
       "evidence": [
         {
-          "line": 464,
+          "line": 451,
           "methods": [
             "GET"
           ]
@@ -201,10 +196,10 @@
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 2417,
+      "firstLine": 2406,
       "evidence": [
         {
-          "line": 2417,
+          "line": 2406,
           "methods": [
             "POST"
           ]
@@ -236,10 +231,10 @@
       "review": [
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
       ],
-      "firstLine": 628,
+      "firstLine": 615,
       "evidence": [
         {
-          "line": 628,
+          "line": 615,
           "methods": [
             "POST"
           ]
@@ -266,10 +261,10 @@
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 728,
+      "firstLine": 715,
       "evidence": [
         {
-          "line": 728,
+          "line": 715,
           "methods": [
             "POST"
           ]
@@ -285,20 +280,18 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
+      "csrfStatic": false,
+      "adminStatic": false,
       "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "delete"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1122,
+      "firstLine": 1111,
       "evidence": [
         {
-          "line": 1122,
+          "line": 1111,
           "methods": [
             "GET"
           ]
@@ -322,10 +315,10 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1129,
+      "firstLine": 1118,
       "evidence": [
         {
-          "line": 1129,
+          "line": 1118,
           "methods": [
             "GET"
           ]
@@ -349,10 +342,10 @@
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 621,
+      "firstLine": 608,
       "evidence": [
         {
-          "line": 621,
+          "line": 608,
           "methods": [
             "GET"
           ]
@@ -376,10 +369,10 @@
       "write": false,
       "frontendCalls": 6,
       "review": [],
-      "firstLine": 207,
+      "firstLine": 208,
       "evidence": [
         {
-          "line": 207,
+          "line": 208,
           "methods": [
             "GET"
           ]
@@ -405,10 +398,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 181,
+      "firstLine": 182,
       "evidence": [
         {
-          "line": 181,
+          "line": 182,
           "methods": [
             "POST"
           ]
@@ -434,10 +427,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 194,
+      "firstLine": 195,
       "evidence": [
         {
-          "line": 194,
+          "line": 195,
           "methods": [
             "POST"
           ]
@@ -463,10 +456,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 223,
+      "firstLine": 224,
       "evidence": [
         {
-          "line": 223,
+          "line": 224,
           "methods": [
             "POST"
           ]
@@ -490,10 +483,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 214,
+      "firstLine": 215,
       "evidence": [
         {
-          "line": 214,
+          "line": 215,
           "methods": [
             "GET"
           ]
@@ -520,16 +513,16 @@
       "write": true,
       "frontendCalls": 2,
       "review": [],
-      "firstLine": 109,
+      "firstLine": 110,
       "evidence": [
         {
-          "line": 109,
+          "line": 110,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 116,
+          "line": 117,
           "methods": [
             "POST"
           ]
@@ -557,16 +550,16 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 139,
+      "firstLine": 140,
       "evidence": [
         {
-          "line": 139,
+          "line": 140,
           "methods": [
             "PATCH"
           ]
         },
         {
-          "line": 160,
+          "line": 161,
           "methods": [
             "DELETE"
           ]
@@ -581,20 +574,19 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": true,
-      "adminStatic": false,
+      "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 1,
       "review": [
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2676,
+      "firstLine": 2665,
       "evidence": [
         {
-          "line": 2676,
+          "line": 2665,
           "methods": [
             "POST"
           ]
@@ -609,7 +601,7 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": true,
+      "adminStatic": false,
       "capabilityHints": [],
       "sensitive": false,
       "sensitiveReasons": [],
@@ -618,10 +610,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2647,
+      "firstLine": 2636,
       "evidence": [
         {
-          "line": 2647,
+          "line": 2636,
           "methods": [
             "GET"
           ]
@@ -636,7 +628,7 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": false,
       "capabilityHints": [],
       "sensitive": true,
@@ -644,20 +636,19 @@
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2654,
+      "firstLine": 2643,
       "evidence": [
         {
-          "line": 2654,
+          "line": 2643,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 2666,
+          "line": 2655,
           "methods": [
             "POST"
           ]
@@ -684,10 +675,10 @@
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1436,
+      "firstLine": 1425,
       "evidence": [
         {
-          "line": 1436,
+          "line": 1425,
           "methods": [
             "POST"
           ]
@@ -713,10 +704,10 @@
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1424,
+      "firstLine": 1413,
       "evidence": [
         {
-          "line": 1424,
+          "line": 1413,
           "methods": [
             "POST"
           ]
@@ -738,22 +729,20 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "delete"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 3,
       "review": [],
-      "firstLine": 1358,
+      "firstLine": 1347,
       "evidence": [
         {
-          "line": 1358,
+          "line": 1347,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1375,
+          "line": 1364,
           "methods": [
             "POST"
           ]
@@ -775,20 +764,22 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "delete"
+      ],
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1387,
+      "firstLine": 1376,
       "evidence": [
         {
-          "line": 1387,
+          "line": 1376,
           "methods": [
             "PATCH"
           ]
         },
         {
-          "line": 1400,
+          "line": 1389,
           "methods": [
             "DELETE"
           ]
@@ -812,10 +803,10 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1365,
+      "firstLine": 1354,
       "evidence": [
         {
-          "line": 1365,
+          "line": 1354,
           "methods": [
             "GET"
           ]
@@ -835,16 +826,14 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "delete"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1412,
+      "firstLine": 1401,
       "evidence": [
         {
-          "line": 1412,
+          "line": 1401,
           "methods": [
             "POST"
           ]
@@ -870,10 +859,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2688,
+      "firstLine": 2677,
       "evidence": [
         {
-          "line": 2688,
+          "line": 2677,
           "methods": [
             "POST"
           ]
@@ -887,22 +876,20 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
+      "csrfStatic": false,
+      "adminStatic": false,
       "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "upload"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2718,
+      "firstLine": 2707,
       "evidence": [
         {
-          "line": 2718,
+          "line": 2707,
           "methods": [
             "GET"
           ]
@@ -923,29 +910,29 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "apply"
+        "delete"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1326,
+      "firstLine": 1315,
       "evidence": [
         {
-          "line": 1326,
+          "line": 1315,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1333,
+          "line": 1322,
           "methods": [
             "POST"
           ]
         },
         {
-          "line": 1345,
+          "line": 1334,
           "methods": [
             "DELETE"
           ]
@@ -964,7 +951,6 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "install",
         "upload"
       ],
       "write": true,
@@ -972,10 +958,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2700,
+      "firstLine": 2689,
       "evidence": [
         {
-          "line": 2700,
+          "line": 2689,
           "methods": [
             "POST"
           ]
@@ -992,19 +978,17 @@
       ],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "probe"
-      ],
+      "adminStatic": true,
+      "capabilityHints": [],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 2625,
+      "firstLine": 2614,
       "evidence": [
         {
-          "line": 2625,
+          "line": 2614,
           "methods": [
             "GET"
           ]
@@ -1028,10 +1012,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2636,
+      "firstLine": 2625,
       "evidence": [
         {
-          "line": 2636,
+          "line": 2625,
           "methods": [
             "GET"
           ]
@@ -1056,16 +1040,16 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1147,
+      "firstLine": 1136,
       "evidence": [
         {
-          "line": 1147,
+          "line": 1136,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1233,
+          "line": 1222,
           "methods": [
             "POST"
           ]
@@ -1089,10 +1073,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1255,
+      "firstLine": 1244,
       "evidence": [
         {
-          "line": 1255,
+          "line": 1244,
           "methods": [
             "POST"
           ]
@@ -1110,16 +1094,18 @@
       "auth": "gateway-principal-required",
       "csrfStatic": false,
       "adminStatic": false,
-      "capabilityHints": [],
+      "capabilityHints": [
+        "probe"
+      ],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 938,
+      "firstLine": 927,
       "evidence": [
         {
-          "line": 938,
+          "line": 927,
           "methods": [
             "GET"
           ]
@@ -1143,10 +1129,10 @@
       "write": false,
       "frontendCalls": 2,
       "review": [],
-      "firstLine": 444,
+      "firstLine": 431,
       "evidence": [
         {
-          "line": 444,
+          "line": 431,
           "methods": [
             "GET"
           ]
@@ -1170,10 +1156,10 @@
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 453,
+      "firstLine": 440,
       "evidence": [
         {
-          "line": 453,
+          "line": 440,
           "methods": [
             "POST"
           ]
@@ -1191,29 +1177,26 @@
         "POST"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "credential",
-        "cert"
+        "credential"
       ],
       "write": true,
       "frontendCalls": 4,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF"
-      ],
-      "firstLine": 2504,
+      "review": [],
+      "firstLine": 2493,
       "evidence": [
         {
-          "line": 2504,
+          "line": 2493,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 2513,
+          "line": 2502,
           "methods": [
             "POST"
           ]
@@ -1235,15 +1218,15 @@
       "sensitive": true,
       "sensitiveReasons": [
         "credential",
-        "reveal"
+        "delete"
       ],
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2547,
+      "firstLine": 2536,
       "evidence": [
         {
-          "line": 2547,
+          "line": 2536,
           "methods": [
             "DELETE"
           ]
@@ -1270,10 +1253,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2536,
+      "firstLine": 2525,
       "evidence": [
         {
-          "line": 2536,
+          "line": 2525,
           "methods": [
             "POST"
           ]
@@ -1299,10 +1282,10 @@
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 2525,
+      "firstLine": 2514,
       "evidence": [
         {
-          "line": 2525,
+          "line": 2514,
           "methods": [
             "POST"
           ]
@@ -1318,20 +1301,18 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
+      "csrfStatic": false,
+      "adminStatic": false,
       "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "apply"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2052,
+      "firstLine": 2041,
       "evidence": [
         {
-          "line": 2052,
+          "line": 2041,
           "methods": [
             "GET"
           ]
@@ -1347,20 +1328,21 @@
       "auth": "gateway-principal-required",
       "csrfStatic": false,
       "adminStatic": false,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "dns"
+      "capabilityHints": [
+        "T3",
+        "probe"
       ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 2,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2099,
+      "firstLine": 2088,
       "evidence": [
         {
-          "line": 2099,
+          "line": 2088,
           "methods": [
             "GET"
           ]
@@ -1374,8 +1356,8 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
+      "csrfStatic": true,
+      "adminStatic": true,
       "capabilityHints": [
         "T3",
         "probe"
@@ -1385,14 +1367,12 @@
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2108,
+      "firstLine": 2097,
       "evidence": [
         {
-          "line": 2108,
+          "line": 2097,
           "methods": [
             "POST"
           ]
@@ -1408,21 +1388,20 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "credential",
-        "delete"
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "probe"
       ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2558,
+      "firstLine": 2547,
       "evidence": [
         {
-          "line": 2558,
+          "line": 2547,
           "methods": [
             "GET"
           ]
@@ -1438,18 +1417,20 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [],
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "probe"
+      ],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2602,
+      "firstLine": 2591,
       "evidence": [
         {
-          "line": 2602,
+          "line": 2591,
           "methods": [
             "GET"
           ]
@@ -1471,22 +1452,24 @@
         "probe"
       ],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "apply"
+      ],
       "write": true,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2877,
+      "firstLine": 2866,
       "evidence": [
         {
-          "line": 2877,
+          "line": 2866,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 2890,
+          "line": 2879,
           "methods": [
             "POST"
           ]
@@ -1515,10 +1498,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2907,
+      "firstLine": 2896,
       "evidence": [
         {
-          "line": 2907,
+          "line": 2896,
           "methods": [
             "POST"
           ]
@@ -1536,16 +1519,19 @@
       "auth": "gateway-principal-required",
       "csrfStatic": false,
       "adminStatic": false,
-      "capabilityHints": [],
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 7,
       "review": [],
-      "firstLine": 2742,
+      "firstLine": 2731,
       "evidence": [
         {
-          "line": 2742,
+          "line": 2731,
           "methods": [
             "GET"
           ]
@@ -1572,10 +1558,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2859,
+      "firstLine": 2848,
       "evidence": [
         {
-          "line": 2859,
+          "line": 2848,
           "methods": [
             "POST"
           ]
@@ -1589,8 +1575,8 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
+      "csrfStatic": true,
+      "adminStatic": true,
       "capabilityHints": [
         "T3",
         "probe"
@@ -1600,14 +1586,12 @@
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2812,
+      "firstLine": 2801,
       "evidence": [
         {
-          "line": 2812,
+          "line": 2801,
           "methods": [
             "POST"
           ]
@@ -1616,6 +1600,96 @@
     },
     {
       "route": "/api/v1/docker/containers/:id/inspect",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2779,
+      "evidence": [
+        {
+          "line": 2779,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/logs",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2764,
+      "evidence": [
+        {
+          "line": 2764,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/rename",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2830,
+      "evidence": [
+        {
+          "line": 2830,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/stats",
       "methods": [
         "GET"
       ],
@@ -1645,118 +1719,29 @@
       ]
     },
     {
-      "route": "/api/v1/docker/containers/:id/logs",
-      "methods": [
-        "GET"
-      ],
-      "openapiMethods": [
-        "GET"
-      ],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
-      "sensitive": false,
-      "sensitiveReasons": [],
-      "write": false,
-      "frontendCalls": 0,
-      "review": [],
-      "firstLine": 2775,
-      "evidence": [
-        {
-          "line": 2775,
-          "methods": [
-            "GET"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/docker/containers/:id/rename",
-      "methods": [
-        "POST"
-      ],
-      "openapiMethods": [],
-      "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
-      "sensitive": true,
-      "sensitiveReasons": [],
-      "write": true,
-      "frontendCalls": 0,
-      "review": [
-        "NOT_IN_OPENAPI"
-      ],
-      "firstLine": 2841,
-      "evidence": [
-        {
-          "line": 2841,
-          "methods": [
-            "POST"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/docker/containers/:id/stats",
-      "methods": [
-        "GET"
-      ],
-      "openapiMethods": [],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
-      "sensitive": false,
-      "sensitiveReasons": [],
-      "write": false,
-      "frontendCalls": 0,
-      "review": [
-        "NOT_IN_OPENAPI"
-      ],
-      "firstLine": 2801,
-      "evidence": [
-        {
-          "line": 2801,
-          "methods": [
-            "GET"
-          ]
-        }
-      ]
-    },
-    {
       "route": "/api/v1/docker/overview",
       "methods": [
         "GET"
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "firewall"
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
       ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2335,
+      "firstLine": 2324,
       "evidence": [
         {
-          "line": 2335,
+          "line": 2324,
           "methods": [
             "GET"
           ]
@@ -1770,9 +1755,12 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [],
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T5",
+        "native-cli"
+      ],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
@@ -1780,10 +1768,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2433,
+      "firstLine": 2422,
       "evidence": [
         {
-          "line": 2433,
+          "line": 2422,
           "methods": [
             "GET"
           ]
@@ -1810,10 +1798,10 @@
       "write": true,
       "frontendCalls": 2,
       "review": [],
-      "firstLine": 2122,
+      "firstLine": 2111,
       "evidence": [
         {
-          "line": 2122,
+          "line": 2111,
           "methods": [
             "POST"
           ]
@@ -1842,10 +1830,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2140,
+      "firstLine": 2129,
       "evidence": [
         {
-          "line": 2140,
+          "line": 2129,
           "methods": [
             "POST"
           ]
@@ -1872,10 +1860,10 @@
       "write": false,
       "frontendCalls": 4,
       "review": [],
-      "firstLine": 257,
+      "firstLine": 244,
       "evidence": [
         {
-          "line": 257,
+          "line": 244,
           "methods": [
             "GET"
           ]
@@ -1906,10 +1894,10 @@
       "review": [
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
       ],
-      "firstLine": 286,
+      "firstLine": 273,
       "evidence": [
         {
-          "line": 286,
+          "line": 273,
           "methods": [
             "POST"
           ]
@@ -1934,16 +1922,16 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 298,
+      "firstLine": 285,
       "evidence": [
         {
-          "line": 298,
+          "line": 285,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 332,
+          "line": 319,
           "methods": [
             "POST"
           ]
@@ -1967,10 +1955,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 411,
+      "firstLine": 398,
       "evidence": [
         {
-          "line": 411,
+          "line": 398,
           "methods": [
             "GET"
           ]
@@ -1994,10 +1982,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 351,
+      "firstLine": 338,
       "evidence": [
         {
-          "line": 351,
+          "line": 338,
           "methods": [
             "POST"
           ]
@@ -2023,10 +2011,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 391,
+      "firstLine": 378,
       "evidence": [
         {
-          "line": 391,
+          "line": 378,
           "methods": [
             "POST"
           ]
@@ -2050,10 +2038,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 371,
+      "firstLine": 358,
       "evidence": [
         {
-          "line": 371,
+          "line": 358,
           "methods": [
             "POST"
           ]
@@ -2077,10 +2065,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 250,
+      "firstLine": 237,
       "evidence": [
         {
-          "line": 250,
+          "line": 237,
           "methods": [
             "GET"
           ]
@@ -2106,10 +2094,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 310,
+      "firstLine": 297,
       "evidence": [
         {
-          "line": 310,
+          "line": 297,
           "methods": [
             "POST"
           ]
@@ -2123,26 +2111,23 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
+      "csrfStatic": false,
       "adminStatic": true,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
+      "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "firewall",
-        "delete"
+        "ssh",
+        "firewall"
       ],
       "write": false,
       "frontendCalls": 14,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2157,
+      "firstLine": 2146,
       "evidence": [
         {
-          "line": 2157,
+          "line": 2146,
           "methods": [
             "GET"
           ]
@@ -2161,7 +2146,6 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "ssh",
         "firewall"
       ],
       "write": false,
@@ -2169,10 +2153,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2168,
+      "firstLine": 2157,
       "evidence": [
         {
-          "line": 2168,
+          "line": 2157,
           "methods": [
             "GET"
           ]
@@ -2191,7 +2175,6 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "ssh",
         "firewall"
       ],
       "write": true,
@@ -2199,10 +2182,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2225,
+      "firstLine": 2214,
       "evidence": [
         {
-          "line": 2225,
+          "line": 2214,
           "methods": [
             "POST"
           ]
@@ -2228,10 +2211,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2237,
+      "firstLine": 2226,
       "evidence": [
         {
-          "line": 2237,
+          "line": 2226,
           "methods": [
             "POST"
           ]
@@ -2251,18 +2234,17 @@
       "sensitive": true,
       "sensitiveReasons": [
         "ssh",
-        "firewall",
-        "delete"
+        "firewall"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2211,
+      "firstLine": 2200,
       "evidence": [
         {
-          "line": 2211,
+          "line": 2200,
           "methods": [
             "POST"
           ]
@@ -2288,10 +2270,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2178,
+      "firstLine": 2167,
       "evidence": [
         {
-          "line": 2178,
+          "line": 2167,
           "methods": [
             "GET"
           ]
@@ -2317,10 +2299,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2305,
+      "firstLine": 2294,
       "evidence": [
         {
-          "line": 2305,
+          "line": 2294,
           "methods": [
             "POST"
           ]
@@ -2347,10 +2329,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2278,
+      "firstLine": 2267,
       "evidence": [
         {
-          "line": 2278,
+          "line": 2267,
           "methods": [
             "POST"
           ]
@@ -2376,10 +2358,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2318,
+      "firstLine": 2307,
       "evidence": [
         {
-          "line": 2318,
+          "line": 2307,
           "methods": [
             "POST"
           ]
@@ -2398,18 +2380,17 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "firewall",
-        "delete"
+        "firewall"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2291,
+      "firstLine": 2280,
       "evidence": [
         {
-          "line": 2291,
+          "line": 2280,
           "methods": [
             "POST"
           ]
@@ -2436,10 +2417,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2265,
+      "firstLine": 2254,
       "evidence": [
         {
-          "line": 2265,
+          "line": 2254,
           "methods": [
             "POST"
           ]
@@ -2465,10 +2446,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 491,
+      "firstLine": 478,
       "evidence": [
         {
-          "line": 491,
+          "line": 478,
           "methods": [
             "GET"
           ]
@@ -2482,7 +2463,7 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
@@ -2492,13 +2473,12 @@
       "write": true,
       "frontendCalls": 2,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2187,
+      "firstLine": 2176,
       "evidence": [
         {
-          "line": 2187,
+          "line": 2176,
           "methods": [
             "POST"
           ]
@@ -2525,10 +2505,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2199,
+      "firstLine": 2188,
       "evidence": [
         {
-          "line": 2199,
+          "line": 2188,
           "methods": [
             "POST"
           ]
@@ -2547,22 +2527,24 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "apply"
+      ],
       "write": true,
       "frontendCalls": 2,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1276,
+      "firstLine": 1265,
       "evidence": [
         {
-          "line": 1276,
+          "line": 1265,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1286,
+          "line": 1275,
           "methods": [
             "POST"
           ]
@@ -2588,10 +2570,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1310,
+      "firstLine": 1299,
       "evidence": [
         {
-          "line": 1310,
+          "line": 1299,
           "methods": [
             "POST"
           ]
@@ -2608,17 +2590,17 @@
       ],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": false,
+      "adminStatic": true,
       "capabilityHints": [],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 2059,
+      "firstLine": 2048,
       "evidence": [
         {
-          "line": 2059,
+          "line": 2048,
           "methods": [
             "GET"
           ]
@@ -2642,10 +2624,10 @@
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 2003,
+      "firstLine": 1992,
       "evidence": [
         {
-          "line": 2003,
+          "line": 1992,
           "methods": [
             "POST"
           ]
@@ -2667,23 +2649,20 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "reveal",
-        "apikey"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 2,
       "review": [],
-      "firstLine": 1940,
+      "firstLine": 1929,
       "evidence": [
         {
-          "line": 1940,
+          "line": 1929,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1979,
+          "line": 1968,
           "methods": [
             "PUT"
           ]
@@ -2699,22 +2678,21 @@
         "POST"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "reveal"
+        "reveal",
+        "apikey"
       ],
       "write": true,
       "frontendCalls": 1,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF"
-      ],
-      "firstLine": 1967,
+      "review": [],
+      "firstLine": 1956,
       "evidence": [
         {
-          "line": 1967,
+          "line": 1956,
           "methods": [
             "POST"
           ]
@@ -2740,16 +2718,16 @@
       "write": true,
       "frontendCalls": 2,
       "review": [],
-      "firstLine": 1931,
+      "firstLine": 1920,
       "evidence": [
         {
-          "line": 1931,
+          "line": 1920,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 2015,
+          "line": 2004,
           "methods": [
             "POST"
           ]
@@ -2775,10 +2753,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2033,
+      "firstLine": 2022,
       "evidence": [
         {
-          "line": 2033,
+          "line": 2022,
           "methods": [
             "POST"
           ]
@@ -2802,10 +2780,10 @@
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1991,
+      "firstLine": 1980,
       "evidence": [
         {
-          "line": 1991,
+          "line": 1980,
           "methods": [
             "POST"
           ]
@@ -2821,20 +2799,18 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
+      "csrfStatic": false,
       "adminStatic": true,
       "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "restore"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1922,
+      "firstLine": 1911,
       "evidence": [
         {
-          "line": 1922,
+          "line": 1911,
           "methods": [
             "GET"
           ]
@@ -2858,10 +2834,10 @@
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1958,
+      "firstLine": 1947,
       "evidence": [
         {
-          "line": 1958,
+          "line": 1947,
           "methods": [
             "GET"
           ]
@@ -2885,10 +2861,10 @@
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1949,
+      "firstLine": 1938,
       "evidence": [
         {
-          "line": 1949,
+          "line": 1938,
           "methods": [
             "GET"
           ]
@@ -2906,19 +2882,16 @@
       "auth": "gateway-principal-required",
       "csrfStatic": false,
       "adminStatic": false,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
+      "capabilityHints": [],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1010,
+      "firstLine": 999,
       "evidence": [
         {
-          "line": 1010,
+          "line": 999,
           "methods": [
             "GET"
           ]
@@ -2933,19 +2906,21 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": true,
+      "adminStatic": false,
       "capabilityHints": [],
-      "sensitive": false,
-      "sensitiveReasons": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "dns"
+      ],
       "write": false,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2075,
+      "firstLine": 2064,
       "evidence": [
         {
-          "line": 2075,
+          "line": 2064,
           "methods": [
             "GET"
           ]
@@ -2961,25 +2936,23 @@
         "POST"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
+      "csrfStatic": true,
+      "adminStatic": true,
       "capabilityHints": [
         "native-cli"
       ],
       "sensitive": true,
       "sensitiveReasons": [
-        "native/action"
+        "native/action",
+        "apply"
       ],
       "write": true,
       "frontendCalls": 3,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
-      ],
-      "firstLine": 2946,
+      "review": [],
+      "firstLine": 2935,
       "evidence": [
         {
-          "line": 2946,
+          "line": 2935,
           "methods": [
             "POST"
           ]
@@ -2997,18 +2970,16 @@
       "auth": "gateway-principal-required",
       "csrfStatic": false,
       "adminStatic": false,
-      "capabilityHints": [
-        "native-cli"
-      ],
+      "capabilityHints": [],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2931,
+      "firstLine": 2920,
       "evidence": [
         {
-          "line": 2931,
+          "line": 2920,
           "methods": [
             "GET"
           ]
@@ -3026,16 +2997,18 @@
       "auth": "gateway-principal-required",
       "csrfStatic": false,
       "adminStatic": false,
-      "capabilityHints": [],
+      "capabilityHints": [
+        "native-cli"
+      ],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2938,
+      "firstLine": 2927,
       "evidence": [
         {
-          "line": 2938,
+          "line": 2927,
           "methods": [
             "GET"
           ]
@@ -3051,23 +3024,20 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
+      "csrfStatic": false,
+      "adminStatic": false,
       "capabilityHints": [
-        "T3",
-        "probe"
+        "native-cli"
       ],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "apply"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2924,
+      "firstLine": 2913,
       "evidence": [
         {
-          "line": 2924,
+          "line": 2913,
           "methods": [
             "GET"
           ]
@@ -3083,7 +3053,7 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
+      "csrfStatic": false,
       "adminStatic": false,
       "capabilityHints": [],
       "sensitive": false,
@@ -3091,10 +3061,10 @@
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 919,
+      "firstLine": 908,
       "evidence": [
         {
-          "line": 919,
+          "line": 908,
           "methods": [
             "GET"
           ]
@@ -3116,23 +3086,20 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "ssh",
-        "delete"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 3,
       "review": [],
-      "firstLine": 1079,
+      "firstLine": 1068,
       "evidence": [
         {
-          "line": 1079,
+          "line": 1068,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1087,
+          "line": 1076,
           "methods": [
             "POST"
           ]
@@ -3149,19 +3116,19 @@
       ],
       "auth": "gateway-principal-required",
       "csrfStatic": true,
-      "adminStatic": false,
+      "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "delete"
+      ],
       "write": true,
       "frontendCalls": 0,
-      "review": [
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
-      ],
-      "firstLine": 1110,
+      "review": [],
+      "firstLine": 1099,
       "evidence": [
         {
-          "line": 1110,
+          "line": 1099,
           "methods": [
             "DELETE"
           ]
@@ -3178,17 +3145,19 @@
       ],
       "auth": "gateway-principal-required",
       "csrfStatic": true,
-      "adminStatic": true,
+      "adminStatic": false,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 1,
-      "review": [],
-      "firstLine": 1099,
+      "review": [
+        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
+      ],
+      "firstLine": 1088,
       "evidence": [
         {
-          "line": 1099,
+          "line": 1088,
           "methods": [
             "POST"
           ]
@@ -3212,10 +3181,10 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 929,
+      "firstLine": 918,
       "evidence": [
         {
-          "line": 929,
+          "line": 918,
           "methods": [
             "GET"
           ]
@@ -3224,33 +3193,6 @@
     },
     {
       "route": "/api/v1/overview",
-      "methods": [
-        "GET"
-      ],
-      "openapiMethods": [
-        "GET"
-      ],
-      "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": false,
-      "capabilityHints": [],
-      "sensitive": false,
-      "sensitiveReasons": [],
-      "write": false,
-      "frontendCalls": 0,
-      "review": [],
-      "firstLine": 991,
-      "evidence": [
-        {
-          "line": 991,
-          "methods": [
-            "GET"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/pages/:id",
       "methods": [
         "GET"
       ],
@@ -3269,10 +3211,37 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2987,
+      "firstLine": 980,
       "evidence": [
         {
-          "line": 2987,
+          "line": 980,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/pages/:id",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [
+        "GET"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 2976,
+      "evidence": [
+        {
+          "line": 2976,
           "methods": [
             "GET"
           ]
@@ -3297,16 +3266,16 @@
       "write": true,
       "frontendCalls": 11,
       "review": [],
-      "firstLine": 500,
+      "firstLine": 487,
       "evidence": [
         {
-          "line": 500,
+          "line": 487,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 507,
+          "line": 494,
           "methods": [
             "POST"
           ]
@@ -3330,10 +3299,10 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 603,
+      "firstLine": 590,
       "evidence": [
         {
-          "line": 603,
+          "line": 590,
           "methods": [
             "GET"
           ]
@@ -3359,10 +3328,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 561,
+      "firstLine": 548,
       "evidence": [
         {
-          "line": 561,
+          "line": 548,
           "methods": [
             "POST"
           ]
@@ -3386,10 +3355,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 529,
+      "firstLine": 516,
       "evidence": [
         {
-          "line": 529,
+          "line": 516,
           "methods": [
             "POST"
           ]
@@ -3413,10 +3382,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 547,
+      "firstLine": 534,
       "evidence": [
         {
-          "line": 547,
+          "line": 534,
           "methods": [
             "POST"
           ]
@@ -3440,10 +3409,10 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 611,
+      "firstLine": 598,
       "evidence": [
         {
-          "line": 611,
+          "line": 598,
           "methods": [
             "GET"
           ]
@@ -3467,10 +3436,10 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1018,
+      "firstLine": 1007,
       "evidence": [
         {
-          "line": 1018,
+          "line": 1007,
           "methods": [
             "GET"
           ]
@@ -3486,23 +3455,18 @@
         "POST"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "probe"
-      ],
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 0,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
-      ],
-      "firstLine": 2577,
+      "review": [],
+      "firstLine": 2566,
       "evidence": [
         {
-          "line": 2577,
+          "line": 2566,
           "methods": [
             "POST"
           ]
@@ -3521,17 +3485,15 @@
       "csrfStatic": false,
       "adminStatic": true,
       "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "restore"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1724,
+      "firstLine": 1713,
       "evidence": [
         {
-          "line": 1724,
+          "line": 1713,
           "methods": [
             "GET"
           ]
@@ -3557,16 +3519,16 @@
       "write": true,
       "frontendCalls": 4,
       "review": [],
-      "firstLine": 1697,
+      "firstLine": 1686,
       "evidence": [
         {
-          "line": 1697,
+          "line": 1686,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1841,
+          "line": 1830,
           "methods": [
             "POST"
           ]
@@ -3588,20 +3550,22 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "delete"
+      ],
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1853,
+      "firstLine": 1842,
       "evidence": [
         {
-          "line": 1853,
+          "line": 1842,
           "methods": [
             "PATCH"
           ]
         },
         {
-          "line": 1865,
+          "line": 1854,
           "methods": [
             "DELETE"
           ]
@@ -3621,16 +3585,14 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "delete"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1876,
+      "firstLine": 1865,
       "evidence": [
         {
-          "line": 1876,
+          "line": 1865,
           "methods": [
             "POST"
           ]
@@ -3654,10 +3616,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1887,
+      "firstLine": 1876,
       "evidence": [
         {
-          "line": 1887,
+          "line": 1876,
           "methods": [
             "POST"
           ]
@@ -3675,26 +3637,24 @@
         "POST"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 8,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF"
-      ],
-      "firstLine": 1688,
+      "review": [],
+      "firstLine": 1677,
       "evidence": [
         {
-          "line": 1688,
+          "line": 1677,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1773,
+          "line": 1762,
           "methods": [
             "POST"
           ]
@@ -3716,20 +3676,22 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "delete"
+      ],
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1785,
+      "firstLine": 1774,
       "evidence": [
         {
-          "line": 1785,
+          "line": 1774,
           "methods": [
             "PATCH"
           ]
         },
         {
-          "line": 1797,
+          "line": 1786,
           "methods": [
             "DELETE"
           ]
@@ -3749,16 +3711,14 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "delete"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1808,
+      "firstLine": 1797,
       "evidence": [
         {
-          "line": 1808,
+          "line": 1797,
           "methods": [
             "POST"
           ]
@@ -3774,37 +3734,18 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [
-        "T3",
-        "T5",
-        "native-cli",
-        "probe"
-      ],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "credential",
-        "reveal",
-        "apikey",
-        "cert",
-        "dns",
-        "ssh",
-        "firewall",
-        "native/action",
-        "apply",
-        "delete",
-        "restore",
-        "install",
-        "upload"
-      ],
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1749,
+      "firstLine": 1738,
       "evidence": [
         {
-          "line": 1749,
+          "line": 1738,
           "methods": [
             "GET"
           ]
@@ -3824,14 +3765,16 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "delete"
+      ],
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1898,
+      "firstLine": 1887,
       "evidence": [
         {
-          "line": 1898,
+          "line": 1887,
           "methods": [
             "DELETE"
           ]
@@ -3848,17 +3791,17 @@
       ],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": false,
+      "adminStatic": true,
       "capabilityHints": [],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 1757,
+      "firstLine": 1746,
       "evidence": [
         {
-          "line": 1757,
+          "line": 1746,
           "methods": [
             "GET"
           ]
@@ -3867,6 +3810,33 @@
     },
     {
       "route": "/api/v1/restic/repos/:id/test",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [
+        "POST"
+      ],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [],
+      "firstLine": 1808,
+      "evidence": [
+        {
+          "line": 1808,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/restic/repos/:id/unlock",
       "methods": [
         "POST"
       ],
@@ -3893,33 +3863,6 @@
       ]
     },
     {
-      "route": "/api/v1/restic/repos/:id/unlock",
-      "methods": [
-        "POST"
-      ],
-      "openapiMethods": [
-        "POST"
-      ],
-      "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [],
-      "write": true,
-      "frontendCalls": 0,
-      "review": [],
-      "firstLine": 1830,
-      "evidence": [
-        {
-          "line": 1830,
-          "methods": [
-            "POST"
-          ]
-        }
-      ]
-    },
-    {
       "route": "/api/v1/restic/restore",
       "methods": [
         "POST"
@@ -3933,16 +3876,15 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "delete",
         "restore"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1910,
+      "firstLine": 1899,
       "evidence": [
         {
-          "line": 1910,
+          "line": 1899,
           "methods": [
             "POST"
           ]
@@ -3968,10 +3910,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1715,
+      "firstLine": 1704,
       "evidence": [
         {
-          "line": 1715,
+          "line": 1704,
           "methods": [
             "GET"
           ]
@@ -3995,10 +3937,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1706,
+      "firstLine": 1695,
       "evidence": [
         {
-          "line": 1706,
+          "line": 1695,
           "methods": [
             "GET"
           ]
@@ -4017,15 +3959,17 @@
       "csrfStatic": false,
       "adminStatic": true,
       "capabilityHints": [],
-      "sensitive": false,
-      "sensitiveReasons": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "restore"
+      ],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1733,
+      "firstLine": 1722,
       "evidence": [
         {
-          "line": 1733,
+          "line": 1722,
           "methods": [
             "GET"
           ]
@@ -4041,18 +3985,20 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
+      "csrfStatic": false,
+      "adminStatic": false,
       "capabilityHints": [],
-      "sensitive": false,
-      "sensitiveReasons": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "token"
+      ],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 891,
+      "firstLine": 880,
       "evidence": [
         {
-          "line": 891,
+          "line": 880,
           "methods": [
             "GET"
           ]
@@ -4066,24 +4012,21 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": false,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "token"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 907,
+      "firstLine": 896,
       "evidence": [
         {
-          "line": 907,
+          "line": 896,
           "methods": [
             "POST"
           ]
@@ -4107,10 +4050,10 @@
       "write": false,
       "frontendCalls": 5,
       "review": [],
-      "firstLine": 781,
+      "firstLine": 768,
       "evidence": [
         {
-          "line": 781,
+          "line": 768,
           "methods": [
             "GET"
           ]
@@ -4139,10 +4082,10 @@
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 800,
+      "firstLine": 787,
       "evidence": [
         {
-          "line": 800,
+          "line": 787,
           "methods": [
             "POST"
           ]
@@ -4166,10 +4109,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 874,
+      "firstLine": 863,
       "evidence": [
         {
-          "line": 874,
+          "line": 863,
           "methods": [
             "POST"
           ]
@@ -4195,10 +4138,10 @@
       "write": true,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 788,
+      "firstLine": 775,
       "evidence": [
         {
-          "line": 788,
+          "line": 775,
           "methods": [
             "POST"
           ]
@@ -4216,21 +4159,16 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "credential",
-        "secret",
-        "apikey",
-        "settings/ai"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 856,
+      "firstLine": 845,
       "evidence": [
         {
-          "line": 856,
+          "line": 845,
           "methods": [
             "POST"
           ]
@@ -4250,24 +4188,23 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "cert",
-        "apply"
+        "delete"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 767,
+      "firstLine": 754,
       "evidence": [
         {
-          "line": 767,
+          "line": 754,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1602,
+          "line": 1591,
           "methods": [
             "POST"
           ]
@@ -4285,21 +4222,19 @@
       "auth": "gateway-principal-required",
       "csrfStatic": true,
       "adminStatic": true,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
+      "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "apply"
+        "password",
+        "delete"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 1548,
+      "firstLine": 1537,
       "evidence": [
         {
-          "line": 1548,
+          "line": 1537,
           "methods": [
             "POST"
           ]
@@ -4319,24 +4254,23 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "apply",
-        "install"
+        "restore"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1448,
+      "firstLine": 1437,
       "evidence": [
         {
-          "line": 1448,
+          "line": 1437,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1455,
+          "line": 1444,
           "methods": [
             "POST"
           ]
@@ -4355,7 +4289,6 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "password",
         "delete"
       ],
       "write": true,
@@ -4363,10 +4296,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1578,
+      "firstLine": 1567,
       "evidence": [
         {
-          "line": 1578,
+          "line": 1567,
           "methods": [
             "POST"
           ]
@@ -4386,17 +4319,17 @@
       "sensitive": true,
       "sensitiveReasons": [
         "cert",
-        "delete"
+        "apply"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1590,
+      "firstLine": 1579,
       "evidence": [
         {
-          "line": 1590,
+          "line": 1579,
           "methods": [
             "POST"
           ]
@@ -4417,17 +4350,18 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "secret",
         "cert",
-        "dns"
+        "apply",
+        "delete",
+        "upload"
       ],
       "write": true,
       "frontendCalls": 3,
       "review": [],
-      "firstLine": 1643,
+      "firstLine": 1632,
       "evidence": [
         {
-          "line": 1643,
+          "line": 1632,
           "methods": [
             "POST"
           ]
@@ -4453,10 +4387,10 @@
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 774,
+      "firstLine": 761,
       "evidence": [
         {
-          "line": 774,
+          "line": 761,
           "methods": [
             "GET"
           ]
@@ -4471,25 +4405,21 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
+      "adminStatic": true,
+      "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "cert",
-        "dns"
+        "cert"
       ],
       "write": false,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2483,
+      "firstLine": 2472,
       "evidence": [
         {
-          "line": 2483,
+          "line": 2472,
           "methods": [
             "GET"
           ]
@@ -4508,20 +4438,21 @@
       "csrfStatic": false,
       "adminStatic": false,
       "capabilityHints": [
-        "T5",
-        "native-cli"
+        "T3",
+        "probe"
       ],
       "sensitive": true,
       "sensitiveReasons": [
-        "cert"
+        "cert",
+        "dns"
       ],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 2474,
+      "firstLine": 2463,
       "evidence": [
         {
-          "line": 2474,
+          "line": 2463,
           "methods": [
             "GET"
           ]
@@ -4535,25 +4466,20 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
+      "csrfStatic": false,
       "adminStatic": true,
       "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "cert",
-        "apply",
-        "delete",
-        "upload"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1675,
+      "firstLine": 1664,
       "evidence": [
         {
-          "line": 1675,
+          "line": 1664,
           "methods": [
             "GET"
           ]
@@ -4569,23 +4495,21 @@
         "GET"
       ],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
+      "csrfStatic": false,
+      "adminStatic": false,
       "capabilityHints": [
-        "native-cli"
+        "T3",
+        "probe"
       ],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "native/action",
-        "apply"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 2965,
+      "firstLine": 2954,
       "evidence": [
         {
-          "line": 2965,
+          "line": 2954,
           "methods": [
             "GET"
           ]
@@ -4612,10 +4536,10 @@
       "write": false,
       "frontendCalls": 0,
       "review": [],
-      "firstLine": 2344,
+      "firstLine": 2333,
       "evidence": [
         {
-          "line": 2344,
+          "line": 2333,
           "methods": [
             "GET"
           ]
@@ -4637,22 +4561,22 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "dns",
-        "delete"
+        "secret",
+        "dns"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [],
-      "firstLine": 760,
+      "firstLine": 747,
       "evidence": [
         {
-          "line": 760,
+          "line": 747,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1623,
+          "line": 1612,
           "methods": [
             "POST"
           ]
@@ -4671,7 +4595,7 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "restore",
+        "apply",
         "install"
       ],
       "write": true,
@@ -4679,10 +4603,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1468,
+      "firstLine": 1457,
       "evidence": [
         {
-          "line": 1468,
+          "line": 1457,
           "methods": [
             "POST"
           ]
@@ -4709,10 +4633,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2353,
+      "firstLine": 2342,
       "evidence": [
         {
-          "line": 2353,
+          "line": 2342,
           "methods": [
             "GET"
           ]
@@ -4728,18 +4652,23 @@
       "auth": "gateway-principal-required",
       "csrfStatic": true,
       "adminStatic": true,
-      "capabilityHints": [],
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "apply"
+      ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1532,
+      "firstLine": 1521,
       "evidence": [
         {
-          "line": 1532,
+          "line": 1521,
           "methods": [
             "POST"
           ]
@@ -4766,10 +4695,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2974,
+      "firstLine": 2963,
       "evidence": [
         {
-          "line": 2974,
+          "line": 2963,
           "methods": [
             "GET"
           ]
@@ -4787,18 +4716,16 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "delete"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1503,
+      "firstLine": 1492,
       "evidence": [
         {
-          "line": 1503,
+          "line": 1492,
           "methods": [
             "POST"
           ]
@@ -4822,10 +4749,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 437,
+      "firstLine": 424,
       "evidence": [
         {
-          "line": 437,
+          "line": 424,
           "methods": [
             "GET"
           ]
@@ -4845,24 +4772,23 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "apply",
-        "install"
+        "delete"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 430,
+      "firstLine": 417,
       "evidence": [
         {
-          "line": 430,
+          "line": 417,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1481,
+          "line": 1470,
           "methods": [
             "POST"
           ]
@@ -4877,8 +4803,8 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
+      "csrfStatic": true,
+      "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
@@ -4887,20 +4813,18 @@
       "write": true,
       "frontendCalls": 3,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1025,
+      "firstLine": 1014,
       "evidence": [
         {
-          "line": 1025,
+          "line": 1014,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1032,
+          "line": 1021,
           "methods": [
             "POST"
           ]
@@ -4920,23 +4844,24 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "ssh"
+        "ssh",
+        "delete"
       ],
       "write": true,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1055,
+      "firstLine": 1044,
       "evidence": [
         {
-          "line": 1055,
+          "line": 1044,
           "methods": [
             "PUT"
           ]
         },
         {
-          "line": 1067,
+          "line": 1056,
           "methods": [
             "DELETE"
           ]
@@ -4962,10 +4887,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1044,
+      "firstLine": 1033,
       "evidence": [
         {
-          "line": 1044,
+          "line": 1033,
           "methods": [
             "POST"
           ]
@@ -4990,10 +4915,10 @@
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 969,
+      "firstLine": 958,
       "evidence": [
         {
-          "line": 969,
+          "line": 958,
           "methods": [
             "POST"
           ]
@@ -5018,10 +4943,10 @@
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 979,
+      "firstLine": 968,
       "evidence": [
         {
-          "line": 979,
+          "line": 968,
           "methods": [
             "POST"
           ]
@@ -5035,7 +4960,7 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": false,
       "capabilityHints": [],
       "sensitive": true,
@@ -5043,14 +4968,13 @@
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 959,
+      "firstLine": 948,
       "evidence": [
         {
-          "line": 959,
+          "line": 948,
           "methods": [
             "POST"
           ]
@@ -5059,35 +4983,6 @@
     },
     {
       "route": "/api/v1/t5/status",
-      "methods": [
-        "GET"
-      ],
-      "openapiMethods": [],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "probe"
-      ],
-      "sensitive": false,
-      "sensitiveReasons": [],
-      "write": false,
-      "frontendCalls": 0,
-      "review": [
-        "NOT_IN_OPENAPI"
-      ],
-      "firstLine": 945,
-      "evidence": [
-        {
-          "line": 945,
-          "methods": [
-            "GET"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/t5/system",
       "methods": [
         "GET"
       ],
@@ -5105,10 +5000,37 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 952,
+      "firstLine": 934,
       "evidence": [
         {
-          "line": 952,
+          "line": 934,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/system",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 941,
+      "evidence": [
+        {
+          "line": 941,
           "methods": [
             "GET"
           ]
@@ -5123,28 +5045,26 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
+      "csrfStatic": true,
+      "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 2,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1140,
+      "firstLine": 1129,
       "evidence": [
         {
-          "line": 1140,
+          "line": 1129,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1154,
+          "line": 1143,
           "methods": [
             "POST"
           ]
@@ -5163,22 +5083,24 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "delete"
+      ],
       "write": true,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1176,
+      "firstLine": 1165,
       "evidence": [
         {
-          "line": 1176,
+          "line": 1165,
           "methods": [
             "PATCH"
           ]
         },
         {
-          "line": 1198,
+          "line": 1187,
           "methods": [
             "DELETE"
           ]
@@ -5196,18 +5118,16 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "delete"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1219,
+      "firstLine": 1208,
       "evidence": [
         {
-          "line": 1219,
+          "line": 1208,
           "methods": [
             "POST"
           ]
@@ -5224,11 +5144,8 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
+      "adminStatic": true,
+      "capabilityHints": [],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
@@ -5236,41 +5153,12 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2363,
+      "firstLine": 2352,
       "evidence": [
         {
-          "line": 2363,
+          "line": 2352,
           "methods": [
             "GET"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/access-map/ipdb/import",
-      "methods": [
-        "POST"
-      ],
-      "openapiMethods": [
-        "POST"
-      ],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": true,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [],
-      "write": true,
-      "frontendCalls": 1,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF"
-      ],
-      "firstLine": 2372,
-      "evidence": [
-        {
-          "line": 2372,
-          "methods": [
-            "POST"
           ]
         }
       ]
@@ -5300,10 +5188,10 @@
       "review": [
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
       ],
-      "firstLine": 628,
+      "firstLine": 615,
       "evidence": [
         {
-          "line": 628,
+          "line": 615,
           "methods": [
             "POST"
           ]
@@ -5327,10 +5215,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 214,
+      "firstLine": 215,
       "evidence": [
         {
-          "line": 214,
+          "line": 215,
           "methods": [
             "GET"
           ]
@@ -5345,20 +5233,19 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": true,
-      "adminStatic": false,
+      "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 1,
       "review": [
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2676,
+      "firstLine": 2665,
       "evidence": [
         {
-          "line": 2676,
+          "line": 2665,
           "methods": [
             "POST"
           ]
@@ -5373,7 +5260,7 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": true,
+      "adminStatic": false,
       "capabilityHints": [],
       "sensitive": false,
       "sensitiveReasons": [],
@@ -5382,10 +5269,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2647,
+      "firstLine": 2636,
       "evidence": [
         {
-          "line": 2647,
+          "line": 2636,
           "methods": [
             "GET"
           ]
@@ -5400,7 +5287,7 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": false,
       "capabilityHints": [],
       "sensitive": true,
@@ -5408,20 +5295,19 @@
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2654,
+      "firstLine": 2643,
       "evidence": [
         {
-          "line": 2654,
+          "line": 2643,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 2666,
+          "line": 2655,
           "methods": [
             "POST"
           ]
@@ -5447,10 +5333,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2688,
+      "firstLine": 2677,
       "evidence": [
         {
-          "line": 2688,
+          "line": 2677,
           "methods": [
             "POST"
           ]
@@ -5464,22 +5350,20 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
+      "csrfStatic": false,
+      "adminStatic": false,
       "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "upload"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2718,
+      "firstLine": 2707,
       "evidence": [
         {
-          "line": 2718,
+          "line": 2707,
           "methods": [
             "GET"
           ]
@@ -5500,29 +5384,29 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "apply"
+        "delete"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1326,
+      "firstLine": 1315,
       "evidence": [
         {
-          "line": 1326,
+          "line": 1315,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1333,
+          "line": 1322,
           "methods": [
             "POST"
           ]
         },
         {
-          "line": 1345,
+          "line": 1334,
           "methods": [
             "DELETE"
           ]
@@ -5541,7 +5425,6 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "install",
         "upload"
       ],
       "write": true,
@@ -5549,10 +5432,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2700,
+      "firstLine": 2689,
       "evidence": [
         {
-          "line": 2700,
+          "line": 2689,
           "methods": [
             "POST"
           ]
@@ -5576,10 +5459,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2636,
+      "firstLine": 2625,
       "evidence": [
         {
-          "line": 2636,
+          "line": 2625,
           "methods": [
             "GET"
           ]
@@ -5604,16 +5487,16 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1147,
+      "firstLine": 1136,
       "evidence": [
         {
-          "line": 1147,
+          "line": 1136,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1233,
+          "line": 1222,
           "methods": [
             "POST"
           ]
@@ -5637,50 +5520,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1255,
+      "firstLine": 1244,
       "evidence": [
         {
-          "line": 1255,
-          "methods": [
-            "POST"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/config/credentials",
-      "methods": [
-        "GET",
-        "POST"
-      ],
-      "openapiMethods": [
-        "GET",
-        "POST"
-      ],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": true,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "credential",
-        "cert"
-      ],
-      "write": true,
-      "frontendCalls": 4,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF"
-      ],
-      "firstLine": 2504,
-      "evidence": [
-        {
-          "line": 2504,
-          "methods": [
-            "GET"
-          ]
-        },
-        {
-          "line": 2513,
+          "line": 1244,
           "methods": [
             "POST"
           ]
@@ -5696,20 +5539,21 @@
       "auth": "gateway-principal-required",
       "csrfStatic": false,
       "adminStatic": false,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "dns"
+      "capabilityHints": [
+        "T3",
+        "probe"
       ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 2,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2099,
+      "firstLine": 2088,
       "evidence": [
         {
-          "line": 2099,
+          "line": 2088,
           "methods": [
             "GET"
           ]
@@ -5723,8 +5567,8 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
+      "csrfStatic": true,
+      "adminStatic": true,
       "capabilityHints": [
         "T3",
         "probe"
@@ -5734,14 +5578,12 @@
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2108,
+      "firstLine": 2097,
       "evidence": [
         {
-          "line": 2108,
+          "line": 2097,
           "methods": [
             "POST"
           ]
@@ -5763,22 +5605,24 @@
         "probe"
       ],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "apply"
+      ],
       "write": true,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2877,
+      "firstLine": 2866,
       "evidence": [
         {
-          "line": 2877,
+          "line": 2866,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 2890,
+          "line": 2879,
           "methods": [
             "POST"
           ]
@@ -5807,10 +5651,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2907,
+      "firstLine": 2896,
       "evidence": [
         {
-          "line": 2907,
+          "line": 2896,
           "methods": [
             "POST"
           ]
@@ -5837,10 +5681,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2859,
+      "firstLine": 2848,
       "evidence": [
         {
-          "line": 2859,
+          "line": 2848,
           "methods": [
             "POST"
           ]
@@ -5854,8 +5698,8 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
+      "csrfStatic": true,
+      "adminStatic": true,
       "capabilityHints": [
         "T3",
         "probe"
@@ -5865,14 +5709,12 @@
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2812,
+      "firstLine": 2801,
       "evidence": [
         {
-          "line": 2812,
+          "line": 2801,
           "methods": [
             "POST"
           ]
@@ -5881,6 +5723,66 @@
     },
     {
       "route": "/api/v1/docker/containers/:id/inspect",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2779,
+      "evidence": [
+        {
+          "line": 2779,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/rename",
+      "methods": [
+        "POST"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": true,
+      "adminStatic": true,
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
+      "sensitive": true,
+      "sensitiveReasons": [],
+      "write": true,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 2830,
+      "evidence": [
+        {
+          "line": 2830,
+          "methods": [
+            "POST"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/docker/containers/:id/stats",
       "methods": [
         "GET"
       ],
@@ -5910,37 +5812,7 @@
       ]
     },
     {
-      "route": "/api/v1/docker/containers/:id/rename",
-      "methods": [
-        "POST"
-      ],
-      "openapiMethods": [],
-      "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
-      "sensitive": true,
-      "sensitiveReasons": [],
-      "write": true,
-      "frontendCalls": 0,
-      "review": [
-        "NOT_IN_OPENAPI"
-      ],
-      "firstLine": 2841,
-      "evidence": [
-        {
-          "line": 2841,
-          "methods": [
-            "POST"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/docker/containers/:id/stats",
+      "route": "/api/v1/docker/overview",
       "methods": [
         "GET"
       ],
@@ -5955,43 +5827,14 @@
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
-      "frontendCalls": 0,
-      "review": [
-        "NOT_IN_OPENAPI"
-      ],
-      "firstLine": 2801,
-      "evidence": [
-        {
-          "line": 2801,
-          "methods": [
-            "GET"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/docker/overview",
-      "methods": [
-        "GET"
-      ],
-      "openapiMethods": [],
-      "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "firewall"
-      ],
-      "write": false,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2335,
+      "firstLine": 2324,
       "evidence": [
         {
-          "line": 2335,
+          "line": 2324,
           "methods": [
             "GET"
           ]
@@ -6005,9 +5848,12 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
-      "adminStatic": true,
-      "capabilityHints": [],
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [
+        "T5",
+        "native-cli"
+      ],
       "sensitive": false,
       "sensitiveReasons": [],
       "write": false,
@@ -6015,10 +5861,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2433,
+      "firstLine": 2422,
       "evidence": [
         {
-          "line": 2433,
+          "line": 2422,
           "methods": [
             "GET"
           ]
@@ -6047,10 +5893,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2140,
+      "firstLine": 2129,
       "evidence": [
         {
-          "line": 2140,
+          "line": 2129,
           "methods": [
             "POST"
           ]
@@ -6081,10 +5927,10 @@
       "review": [
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
       ],
-      "firstLine": 286,
+      "firstLine": 273,
       "evidence": [
         {
-          "line": 286,
+          "line": 273,
           "methods": [
             "POST"
           ]
@@ -6109,16 +5955,16 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 298,
+      "firstLine": 285,
       "evidence": [
         {
-          "line": 298,
+          "line": 285,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 332,
+          "line": 319,
           "methods": [
             "POST"
           ]
@@ -6142,10 +5988,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 411,
+      "firstLine": 398,
       "evidence": [
         {
-          "line": 411,
+          "line": 398,
           "methods": [
             "GET"
           ]
@@ -6169,10 +6015,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 250,
+      "firstLine": 237,
       "evidence": [
         {
-          "line": 250,
+          "line": 237,
           "methods": [
             "GET"
           ]
@@ -6198,10 +6044,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 310,
+      "firstLine": 297,
       "evidence": [
         {
-          "line": 310,
+          "line": 297,
           "methods": [
             "POST"
           ]
@@ -6215,26 +6061,23 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
+      "csrfStatic": false,
       "adminStatic": true,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
+      "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "firewall",
-        "delete"
+        "ssh",
+        "firewall"
       ],
       "write": false,
       "frontendCalls": 14,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2157,
+      "firstLine": 2146,
       "evidence": [
         {
-          "line": 2157,
+          "line": 2146,
           "methods": [
             "GET"
           ]
@@ -6253,7 +6096,6 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "ssh",
         "firewall"
       ],
       "write": false,
@@ -6261,10 +6103,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2168,
+      "firstLine": 2157,
       "evidence": [
         {
-          "line": 2168,
+          "line": 2157,
           "methods": [
             "GET"
           ]
@@ -6283,7 +6125,6 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "ssh",
         "firewall"
       ],
       "write": true,
@@ -6291,10 +6132,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2225,
+      "firstLine": 2214,
       "evidence": [
         {
-          "line": 2225,
+          "line": 2214,
           "methods": [
             "POST"
           ]
@@ -6320,10 +6161,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2237,
+      "firstLine": 2226,
       "evidence": [
         {
-          "line": 2237,
+          "line": 2226,
           "methods": [
             "POST"
           ]
@@ -6343,18 +6184,17 @@
       "sensitive": true,
       "sensitiveReasons": [
         "ssh",
-        "firewall",
-        "delete"
+        "firewall"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2211,
+      "firstLine": 2200,
       "evidence": [
         {
-          "line": 2211,
+          "line": 2200,
           "methods": [
             "POST"
           ]
@@ -6380,10 +6220,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2178,
+      "firstLine": 2167,
       "evidence": [
         {
-          "line": 2178,
+          "line": 2167,
           "methods": [
             "GET"
           ]
@@ -6409,10 +6249,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2305,
+      "firstLine": 2294,
       "evidence": [
         {
-          "line": 2305,
+          "line": 2294,
           "methods": [
             "POST"
           ]
@@ -6439,10 +6279,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2278,
+      "firstLine": 2267,
       "evidence": [
         {
-          "line": 2278,
+          "line": 2267,
           "methods": [
             "POST"
           ]
@@ -6468,10 +6308,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2318,
+      "firstLine": 2307,
       "evidence": [
         {
-          "line": 2318,
+          "line": 2307,
           "methods": [
             "POST"
           ]
@@ -6490,18 +6330,17 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "firewall",
-        "delete"
+        "firewall"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2291,
+      "firstLine": 2280,
       "evidence": [
         {
-          "line": 2291,
+          "line": 2280,
           "methods": [
             "POST"
           ]
@@ -6528,10 +6367,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2265,
+      "firstLine": 2254,
       "evidence": [
         {
-          "line": 2265,
+          "line": 2254,
           "methods": [
             "POST"
           ]
@@ -6557,10 +6396,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 491,
+      "firstLine": 478,
       "evidence": [
         {
-          "line": 491,
+          "line": 478,
           "methods": [
             "GET"
           ]
@@ -6574,7 +6413,7 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
@@ -6584,13 +6423,12 @@
       "write": true,
       "frontendCalls": 2,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2187,
+      "firstLine": 2176,
       "evidence": [
         {
-          "line": 2187,
+          "line": 2176,
           "methods": [
             "POST"
           ]
@@ -6617,10 +6455,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2199,
+      "firstLine": 2188,
       "evidence": [
         {
-          "line": 2199,
+          "line": 2188,
           "methods": [
             "POST"
           ]
@@ -6639,22 +6477,24 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "apply"
+      ],
       "write": true,
       "frontendCalls": 2,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1276,
+      "firstLine": 1265,
       "evidence": [
         {
-          "line": 1276,
+          "line": 1265,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1286,
+          "line": 1275,
           "methods": [
             "POST"
           ]
@@ -6680,41 +6520,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1310,
+      "firstLine": 1299,
       "evidence": [
         {
-          "line": 1310,
-          "methods": [
-            "POST"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/media-library/config/reveal",
-      "methods": [
-        "POST"
-      ],
-      "openapiMethods": [
-        "POST"
-      ],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": true,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "reveal"
-      ],
-      "write": true,
-      "frontendCalls": 1,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF"
-      ],
-      "firstLine": 1967,
-      "evidence": [
-        {
-          "line": 1967,
+          "line": 1299,
           "methods": [
             "POST"
           ]
@@ -6729,19 +6538,21 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": true,
+      "adminStatic": false,
       "capabilityHints": [],
-      "sensitive": false,
-      "sensitiveReasons": [],
+      "sensitive": true,
+      "sensitiveReasons": [
+        "dns"
+      ],
       "write": false,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2075,
+      "firstLine": 2064,
       "evidence": [
         {
-          "line": 2075,
+          "line": 2064,
           "methods": [
             "GET"
           ]
@@ -6749,46 +6560,12 @@
       ]
     },
     {
-      "route": "/api/v1/native/action",
+      "route": "/api/v1/notifications/read",
       "methods": [
         "POST"
       ],
       "openapiMethods": [
         "POST"
-      ],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "native-cli"
-      ],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "native/action"
-      ],
-      "write": true,
-      "frontendCalls": 3,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
-      ],
-      "firstLine": 2946,
-      "evidence": [
-        {
-          "line": 2946,
-          "methods": [
-            "POST"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/notifications/:id",
-      "methods": [
-        "DELETE"
-      ],
-      "openapiMethods": [
-        "DELETE"
       ],
       "auth": "gateway-principal-required",
       "csrfStatic": true,
@@ -6797,16 +6574,16 @@
       "sensitive": true,
       "sensitiveReasons": [],
       "write": true,
-      "frontendCalls": 0,
+      "frontendCalls": 1,
       "review": [
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
       ],
-      "firstLine": 1110,
+      "firstLine": 1088,
       "evidence": [
         {
-          "line": 1110,
+          "line": 1088,
           "methods": [
-            "DELETE"
+            "POST"
           ]
         }
       ]
@@ -6828,79 +6605,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 529,
+      "firstLine": 516,
       "evidence": [
         {
-          "line": 529,
-          "methods": [
-            "POST"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/reports/run",
-      "methods": [
-        "POST"
-      ],
-      "openapiMethods": [
-        "POST"
-      ],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "probe"
-      ],
-      "sensitive": true,
-      "sensitiveReasons": [],
-      "write": true,
-      "frontendCalls": 0,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN"
-      ],
-      "firstLine": 2577,
-      "evidence": [
-        {
-          "line": 2577,
-          "methods": [
-            "POST"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/restic/repos",
-      "methods": [
-        "GET",
-        "POST"
-      ],
-      "openapiMethods": [
-        "GET",
-        "POST"
-      ],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": true,
-      "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [],
-      "write": true,
-      "frontendCalls": 8,
-      "review": [
-        "WRITE_WITHOUT_STATIC_CSRF"
-      ],
-      "firstLine": 1688,
-      "evidence": [
-        {
-          "line": 1688,
-          "methods": [
-            "GET"
-          ]
-        },
-        {
-          "line": 1773,
+          "line": 516,
           "methods": [
             "POST"
           ]
@@ -6926,10 +6634,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1715,
+      "firstLine": 1704,
       "evidence": [
         {
-          "line": 1715,
+          "line": 1704,
           "methods": [
             "GET"
           ]
@@ -6953,10 +6661,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1706,
+      "firstLine": 1695,
       "evidence": [
         {
-          "line": 1706,
+          "line": 1695,
           "methods": [
             "GET"
           ]
@@ -6970,24 +6678,21 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": false,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "token"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 907,
+      "firstLine": 896,
       "evidence": [
         {
-          "line": 907,
+          "line": 896,
           "methods": [
             "POST"
           ]
@@ -7011,10 +6716,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 874,
+      "firstLine": 863,
       "evidence": [
         {
-          "line": 874,
+          "line": 863,
           "methods": [
             "POST"
           ]
@@ -7032,21 +6737,16 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "credential",
-        "secret",
-        "apikey",
-        "settings/ai"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 856,
+      "firstLine": 845,
       "evidence": [
         {
-          "line": 856,
+          "line": 845,
           "methods": [
             "POST"
           ]
@@ -7066,24 +6766,23 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "cert",
-        "apply"
+        "delete"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 767,
+      "firstLine": 754,
       "evidence": [
         {
-          "line": 767,
+          "line": 754,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1602,
+          "line": 1591,
           "methods": [
             "POST"
           ]
@@ -7103,24 +6802,23 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "apply",
-        "install"
+        "restore"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1448,
+      "firstLine": 1437,
       "evidence": [
         {
-          "line": 1448,
+          "line": 1437,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1455,
+          "line": 1444,
           "methods": [
             "POST"
           ]
@@ -7139,7 +6837,6 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "password",
         "delete"
       ],
       "write": true,
@@ -7147,10 +6844,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1578,
+      "firstLine": 1567,
       "evidence": [
         {
-          "line": 1578,
+          "line": 1567,
           "methods": [
             "POST"
           ]
@@ -7170,17 +6867,17 @@
       "sensitive": true,
       "sensitiveReasons": [
         "cert",
-        "delete"
+        "apply"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1590,
+      "firstLine": 1579,
       "evidence": [
         {
-          "line": 1590,
+          "line": 1579,
           "methods": [
             "POST"
           ]
@@ -7195,25 +6892,21 @@
       "openapiMethods": [],
       "auth": "gateway-principal-required",
       "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "T3",
-        "probe"
-      ],
+      "adminStatic": true,
+      "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "cert",
-        "dns"
+        "cert"
       ],
       "write": false,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2483,
+      "firstLine": 2472,
       "evidence": [
         {
-          "line": 2483,
+          "line": 2472,
           "methods": [
             "GET"
           ]
@@ -7227,25 +6920,20 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": true,
+      "csrfStatic": false,
       "adminStatic": true,
       "capabilityHints": [],
-      "sensitive": true,
-      "sensitiveReasons": [
-        "cert",
-        "apply",
-        "delete",
-        "upload"
-      ],
+      "sensitive": false,
+      "sensitiveReasons": [],
       "write": false,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1675,
+      "firstLine": 1664,
       "evidence": [
         {
-          "line": 1675,
+          "line": 1664,
           "methods": [
             "GET"
           ]
@@ -7264,7 +6952,7 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "restore",
+        "apply",
         "install"
       ],
       "write": true,
@@ -7272,10 +6960,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1468,
+      "firstLine": 1457,
       "evidence": [
         {
-          "line": 1468,
+          "line": 1457,
           "methods": [
             "POST"
           ]
@@ -7302,10 +6990,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2353,
+      "firstLine": 2342,
       "evidence": [
         {
-          "line": 2353,
+          "line": 2342,
           "methods": [
             "GET"
           ]
@@ -7321,18 +7009,23 @@
       "auth": "gateway-principal-required",
       "csrfStatic": true,
       "adminStatic": true,
-      "capabilityHints": [],
+      "capabilityHints": [
+        "T3",
+        "probe"
+      ],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "apply"
+      ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1532,
+      "firstLine": 1521,
       "evidence": [
         {
-          "line": 1532,
+          "line": 1521,
           "methods": [
             "POST"
           ]
@@ -7359,10 +7052,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 2974,
+      "firstLine": 2963,
       "evidence": [
         {
-          "line": 2974,
+          "line": 2963,
           "methods": [
             "GET"
           ]
@@ -7380,18 +7073,16 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "delete"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1503,
+      "firstLine": 1492,
       "evidence": [
         {
-          "line": 1503,
+          "line": 1492,
           "methods": [
             "POST"
           ]
@@ -7415,10 +7106,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 437,
+      "firstLine": 424,
       "evidence": [
         {
-          "line": 437,
+          "line": 424,
           "methods": [
             "GET"
           ]
@@ -7438,24 +7129,23 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "apply",
-        "install"
+        "delete"
       ],
       "write": true,
       "frontendCalls": 1,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 430,
+      "firstLine": 417,
       "evidence": [
         {
-          "line": 430,
+          "line": 417,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1481,
+          "line": 1470,
           "methods": [
             "POST"
           ]
@@ -7470,8 +7160,8 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
+      "csrfStatic": true,
+      "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
@@ -7480,20 +7170,18 @@
       "write": true,
       "frontendCalls": 3,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1025,
+      "firstLine": 1014,
       "evidence": [
         {
-          "line": 1025,
+          "line": 1014,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1032,
+          "line": 1021,
           "methods": [
             "POST"
           ]
@@ -7513,23 +7201,24 @@
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [
-        "ssh"
+        "ssh",
+        "delete"
       ],
       "write": true,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1055,
+      "firstLine": 1044,
       "evidence": [
         {
-          "line": 1055,
+          "line": 1044,
           "methods": [
             "PUT"
           ]
         },
         {
-          "line": 1067,
+          "line": 1056,
           "methods": [
             "DELETE"
           ]
@@ -7555,10 +7244,10 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1044,
+      "firstLine": 1033,
       "evidence": [
         {
-          "line": 1044,
+          "line": 1033,
           "methods": [
             "POST"
           ]
@@ -7583,10 +7272,10 @@
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 969,
+      "firstLine": 958,
       "evidence": [
         {
-          "line": 969,
+          "line": 958,
           "methods": [
             "POST"
           ]
@@ -7611,10 +7300,10 @@
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 979,
+      "firstLine": 968,
       "evidence": [
         {
-          "line": 979,
+          "line": 968,
           "methods": [
             "POST"
           ]
@@ -7628,7 +7317,7 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
+      "csrfStatic": true,
       "adminStatic": false,
       "capabilityHints": [],
       "sensitive": true,
@@ -7636,14 +7325,13 @@
       "write": true,
       "frontendCalls": 0,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
         "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 959,
+      "firstLine": 948,
       "evidence": [
         {
-          "line": 959,
+          "line": 948,
           "methods": [
             "POST"
           ]
@@ -7652,35 +7340,6 @@
     },
     {
       "route": "/api/v1/t5/status",
-      "methods": [
-        "GET"
-      ],
-      "openapiMethods": [],
-      "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
-      "capabilityHints": [
-        "probe"
-      ],
-      "sensitive": false,
-      "sensitiveReasons": [],
-      "write": false,
-      "frontendCalls": 0,
-      "review": [
-        "NOT_IN_OPENAPI"
-      ],
-      "firstLine": 945,
-      "evidence": [
-        {
-          "line": 945,
-          "methods": [
-            "GET"
-          ]
-        }
-      ]
-    },
-    {
-      "route": "/api/v1/t5/system",
       "methods": [
         "GET"
       ],
@@ -7698,10 +7357,37 @@
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 952,
+      "firstLine": 934,
       "evidence": [
         {
-          "line": 952,
+          "line": 934,
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    {
+      "route": "/api/v1/t5/system",
+      "methods": [
+        "GET"
+      ],
+      "openapiMethods": [],
+      "auth": "gateway-principal-required",
+      "csrfStatic": false,
+      "adminStatic": false,
+      "capabilityHints": [],
+      "sensitive": false,
+      "sensitiveReasons": [],
+      "write": false,
+      "frontendCalls": 0,
+      "review": [
+        "NOT_IN_OPENAPI"
+      ],
+      "firstLine": 941,
+      "evidence": [
+        {
+          "line": 941,
           "methods": [
             "GET"
           ]
@@ -7716,28 +7402,26 @@
       ],
       "openapiMethods": [],
       "auth": "gateway-principal-required",
-      "csrfStatic": false,
-      "adminStatic": false,
+      "csrfStatic": true,
+      "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
       "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 2,
       "review": [
-        "WRITE_WITHOUT_STATIC_CSRF",
-        "SENSITIVE_WRITE_WITHOUT_STATIC_ADMIN",
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1140,
+      "firstLine": 1129,
       "evidence": [
         {
-          "line": 1140,
+          "line": 1129,
           "methods": [
             "GET"
           ]
         },
         {
-          "line": 1154,
+          "line": 1143,
           "methods": [
             "POST"
           ]
@@ -7756,22 +7440,24 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [],
+      "sensitiveReasons": [
+        "delete"
+      ],
       "write": true,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1176,
+      "firstLine": 1165,
       "evidence": [
         {
-          "line": 1176,
+          "line": 1165,
           "methods": [
             "PATCH"
           ]
         },
         {
-          "line": 1198,
+          "line": 1187,
           "methods": [
             "DELETE"
           ]
@@ -7789,18 +7475,16 @@
       "adminStatic": true,
       "capabilityHints": [],
       "sensitive": true,
-      "sensitiveReasons": [
-        "delete"
-      ],
+      "sensitiveReasons": [],
       "write": true,
       "frontendCalls": 0,
       "review": [
         "NOT_IN_OPENAPI"
       ],
-      "firstLine": 1219,
+      "firstLine": 1208,
       "evidence": [
         {
-          "line": 1219,
+          "line": 1208,
           "methods": [
             "POST"
           ]

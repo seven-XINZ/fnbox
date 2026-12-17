@@ -350,3 +350,36 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 前端回填的 `••••••` 掩码在计划更新时视为“未修改”，不得覆盖已保存地址；空字符串表示显式清空。
 - `/api/v1/pages/alerts` 与 `/api/v1/pages/settings` 的通知渠道表单必须使用 `publicSettings()` 快照，不得把内部 `getSettings().notify.webhookUrl` 明文放入动态页面响应。
 - P2-08 边界：Webhook URL 内部仍暂存于 `settings.json`，公共 API 与动态页面已完成掩码；将 Webhook/渠道 URL 迁入统一密封凭据库、渠道测试和 ClawBot/Koishi 适配归入 P2-09。
+
+## 15. P2-09 通知中心与 Webhook 渠道契约
+
+### 15.1 站内通知
+
+- `GET /api/v1/notifications?limit=50` 对已认证会话开放；`limit` 被限制在 1–200，非法值回退 50，响应固定为 `{ items, unread }`。
+- `POST /api/v1/notifications` 必须经过管理员与 CSRF 门禁；`title` 必填且截断到 160 字，`level` 仅接受 `info/success/warn/bad`，`body/source/ref` 长度受限。创建成功写 `notification.create` 审计并通过通用通知 WS 广播 `notification`。
+- `POST /api/v1/notifications/read` 对已认证会话开放并要求 CSRF：请求体含 `id` 时标记单条已读，不含 `id` 时标记全部已读；重复已读保持幂等。成功分别写 `notification.read`、`notification.read-all` 审计，并广播 `notification.read` / `notification.read-all`。
+- `DELETE /api/v1/notifications/:id` 必须经过管理员与 CSRF 门禁；不存在返回 `FNBOX_NOT_FOUND`，成功写 `notification.delete` 并广播 `notification.delete`。
+- 前端通知面板通过 `/ws?csrf=...` 接收事件并重新拉取列表；WS 断开后按 5 秒退避重连，面板关闭不影响后端通知落盘。删除按钮仅对 `session.principal.isAdmin === true` 渲染，后端管理员门禁仍是权威边界。
+
+### 15.2 Webhook 密封渠道
+
+- Webhook URL 使用统一凭据库记录：`id=notify-webhook`、`kind=webhook`、`label=通知 Webhook`，密文格式为 `v1:`；`settings.json` 的 `notify.webhookUrl` 必须为空字符串。
+- `saveNotifyWebhook()` 校验 `http:`/`https:`、长度上限 1000，调用 `upsertCredential()` 后清空 settings 明文；`clearNotifyWebhook()` 删除密封记录并清空 settings；`migrateNotifyWebhook()` 在服务启动时迁移历史明文，若密文库已有权威记录则只清理 settings 残留。
+- `settings.update` 计划中的 `webhookUrl`：`••••••` 视为未修改；空字符串显式清空并删除凭据；新 URL 经 `saveNotifyWebhook()` 写入密文库。计划执行后的 `patch.notify.webhookUrl` 固定为空，避免把 URL 再次写回 settings。
+- `GET /api/v1/settings`、`GET /api/v1/session` 与动态告警/设置页只返回 `••••••`；响应不得包含 URL query 中的 token 或 `v1:` 密文。
+
+### 15.3 Webhook 测试
+
+- `POST /api/v1/alerts/channels/test` 必须经过管理员与 CSRF 门禁；测试前要求 `notify.enabled=true` 且能从密封凭据库或兼容历史字段解析 URL。
+- 测试请求使用 10 秒超时、`POST application/json` 和固定摘要 `fnbox 测试通知`；成功返回 `{ status, ok }`，并写 `notify.test` 审计，detail 仅含 HTTP 状态与布尔结果。
+- 网络失败、超时或非 2xx 不向客户端回显完整 URL、底层异常消息或 query token；统一返回 `FNBOX_INTERNAL` 与可操作提示，服务端日志保留排障细节。
+
+### 15.4 ClawBot / Koishi 渠道核查
+
+- P2-09 对仓库运行时代码执行 `clawbot|koishi|ClawBot|Koishi` 静态搜索：未发现可执行的 ClawBot/Koishi 通知渠道实现；当前仅存在文档、QA 报告和设计中的缺口描述。
+- 因此产品与 API 契约不得宣称已支持 ClawBot/Koishi。未来接入时必须新增独立渠道域、密封凭据、管理员/CSRF 路由、发送超时与错误脱敏、审计动作、WS/站内通知、前端表单和集成测试，不能把 Webhook 适配器冒充为已支持的机器人渠道。
+
+### 15.5 P2-09 验收证据
+
+- 新增 `tests/unit/notify-webhook.test.mjs` 覆盖密封保存、非法协议、清空和历史迁移；集成测试覆盖本地 HTTP Webhook 测试、settings 无明文、凭据 `v1:` 密文、掩码不覆盖和非法协议计划拒绝。
+- 完整 `npm test` 为 316/316 通过；P2-09 后静态矩阵已刷新。飞牛通知只读快照 `/api/v1/alerts/fnos-notifications` 保持只读，不把它误判为可写通知渠道。

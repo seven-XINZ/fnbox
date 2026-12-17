@@ -73,7 +73,7 @@
 - [x] **P2-06 会话与 CSRF 加固**：评估多实例会话、Cookie 属性、WS CSRF、会话撤销和过期测试。进展：`src/core/identity.ts` 保持进程内单实例会话，固定 `HttpOnly; SameSite=Lax`、HTTPS `Secure`、8 小时空闲/12 小时绝对过期、按 uid 撤销和双提交 CSRF；WebSocket `/ws/ssh`、`/ws/docker-exec` 已使用会话 Cookie + `?csrf=` 校验，访问日志不记录 query string。新增 `tests/unit/identity.test.mjs` 5 个用例，覆盖 Cookie 属性、CSRF 有效/错误/缺失、空闲与绝对过期、按 uid 撤销、WS CSRF 和安全请求识别；最终集成 90/90、单元 196/196、契约 14/14、UI 100/100、build 通过。多实例共享会话结论已写入 API_CONTRACT：飞牛应用单 Node 进程内网关 Socket 与端口服务共享 Map，未来多实例必须先改共享签名会话存储。
 - [x] **P2-07 WebSocket 内核**：通用通知 WS、SSH、Docker exec 的鉴权、心跳、限流、关闭和错误事件。完成（第 120–122 批）：`src/core/ws-gateway.ts` 实现通用 `/ws` 的 CSRF、跨站来源、协议 Ping/Pong、30 秒心跳超时、30 条/10 秒消息限流、非法 JSON/超限关闭、断线清理、`ws.connect` 审计和拒绝安全事件；`src/core/ws-hub.ts` 支持 uid 元数据与定向广播；`src/core/ws.ts` 新增 `sendWsPing()`。新增 `src/core/ws-terminal.ts`，SSH/Docker PTY 共用 30 秒心跳、10 分钟空闲超时、256KiB 文本帧上限、1003/1009 关闭和 `ws.terminal.denied` 安全事件；交互式终端不套用通知 WS 文本限流。新增 5 个终端守护单测和 1 个终端契约测试；最终 build、单元 204/204、集成 90/90、契约 15/15、UI 100/100 通过。
 - [x] **P2-08 设置内核**：公开设置、AI 设置、主题、仪表盘偏好、通知渠道和敏感配置分离。完成（第 123 批）：`publicSettings()` 对 AI 主/备 Key 与 Webhook URL 统一掩码，AI 掩码同时识别 `settings.json` 历史明文和 `credentials.json` 密封记录；`POST /api/v1/settings/ai` 不再把新 Key 写入 `settings.json`，而是直接 `upsertCredential('ai-primary'/'ai-fallback')`，审计只记录 `credentialUpdates`；主题与仪表盘偏好保存补 `settings.theme.update`、`settings.dashboard.update` 审计；`settings.update` 计划支持 Webhook URL http(s) 校验、空值清空和 `••••••` 掩码不覆盖；动态告警/设置页改用公开快照回填。新增公开设置掩码单测、历史明文残留清理单测和 P2-08 集成/契约断言；最终单元 206/206、集成 91/91、契约 15/15、完整 `npm test` 312/312 通过。边界：Webhook URL 目前仍在 `settings.json` 内部保存，公共响应和动态页面已掩码；密封渠道库与多渠道适配在 P2-09 通知中心继续。
-- [ ] **P2-09 通知中心**：站内通知、未读、已读、删除、WS 广播、Webhook 测试；搜索并确认 ClawBot/Koishi 等渠道是否已有实现。
+- [x] **P2-09 通知中心**：站内通知、未读、已读、删除、WS 广播、Webhook 测试；搜索并确认 ClawBot/Koishi 等渠道是否已有实现。完成（第 124 批）：`src/domain/notifications.ts` 保持通知创建/单条已读/全部已读/删除、审计和 WS 广播；`/api/v1/notifications` GET 对已认证会话开放，POST/DELETE 保留管理员+CSRF，`/read` 保留 CSRF；前端通知面板通过 `/ws` 实时刷新，删除按钮仅管理员可见。新增 `src/domain/notify-channels.ts`，将 Webhook URL 迁入 `notify-webhook` 密封凭据，启动迁移历史明文，计划更新支持新值密封、空值清空和 `••••••` 掩码不覆盖；`/api/v1/alerts/channels/test` 改走统一渠道域，10 秒超时、固定错误脱敏和 `notify.test` 审计。全仓静态搜索确认无 ClawBot/Koishi 运行时适配器，契约明确不得宣称支持。新增 4 个 Webhook 渠道单测并扩展本地 HTTP 集成测试、契约断言；最终单元 210/210、集成 91/91、契约 15/15、完整 `npm test` 316/316 通过。剩余逐域验收：通知去重、失败重试、渠道管理 UI 和 ClawBot/Koishi 真实适配。
 - [ ] **P2-10 密钥揭示内核**：统一掩码、reveal 权限、短期明文、超时、审计、通知和前端状态。
 - [ ] **P2-11 剪贴板内核**：统一 `CopyButton`/`useClipboard`、安全上下文检测、失败提示、明文复制审计。
 - [ ] **P2-12 前端 API client**：统一 baseURL、CSRF、错误、401、取消请求、竞态保护和 loading/error 状态。
@@ -178,9 +178,9 @@
 
 ### 3.16 通知中心
 
-- [ ] 站内通知、未读计数、单条/全部已读、删除、WS 实时推送。
-- [ ] Webhook/HTTP 渠道；阶段 1 搜索 ClawBot/Koishi 等渠道并决定实现或明确缺口。
-- [ ] 验收：通知不含密钥；删除/已读有审计；WS 断线有降级；外部渠道失败有错误状态。
+- [x] 站内通知、未读计数、单条/全部已读、删除、WS 实时推送。
+- [x] Webhook/HTTP 渠道已密封存储并支持测试；ClawBot/Koishi 静态搜索确认未实现，后续接入需独立渠道域。
+- [x] 验收：通知不含密钥；删除/已读有审计；WS 断线有自动重连；Webhook 失败有脱敏错误状态。剩余：通知去重、失败重试和渠道管理 UI 的逐域验收。
 
 ### 3.17 联动媒体库
 

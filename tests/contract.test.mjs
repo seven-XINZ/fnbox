@@ -460,11 +460,22 @@ test('飞牛运行设置只保留访问方式，AI 在面板内配置且无额�
   const settingsCore = fs.readFileSync('src/core/settings.ts', 'utf8');
   assert.ok(!/adminPasswordHash\s*:\s*string/.test(settingsCore), 'Settings 类型不得继续声明管理员口令哈希');
   assert.ok(settingsCore.includes('saveAiSettings'), '设置核心层必须提供 AI 保存函数');
-  assert.ok(settingsCore.includes('hasSealedAiCredential'), '公开设置必须根据密文库返回 AI Key 掩码');
-  assert.ok(settingsCore.includes("webhookUrl: s.notify.webhookUrl ? '••••••' : ''"), '公开设置必须掩码 Webhook URL');
+  assert.ok(settingsCore.includes("hasSealedCredential('ai-primary')"), '公开设置必须根据密文库返回 AI Key 掩码');
+  assert.ok(settingsCore.includes("hasSealedCredential('notify-webhook')"), '公开设置必须根据密文库返回 Webhook 掩码');
 
   const plansDomain = fs.readFileSync('src/domain/plans.ts', 'utf8');
   assert.ok(plansDomain.includes("webhookUrl.includes('•')"), '计划更新不得用 Webhook 掩码覆盖原值');
+  assert.ok(plansDomain.includes('saveNotifyWebhook(webhookUrl, input.actor)'), 'Webhook 新值必须写入密封渠道库');
+  assert.ok(plansDomain.includes('clearNotifyWebhook(input.actor)'), 'Webhook 清空必须删除密封渠道记录');
+  const notifyChannels = fs.readFileSync('src/domain/notify-channels.ts', 'utf8');
+  assert.ok(notifyChannels.includes('upsertCredential('), '通知渠道必须复用凭据密封内核');
+  assert.ok(notifyChannels.includes('migrateNotifyWebhook'), '启动时必须迁移历史 Webhook 明文');
+  assert.ok(notifyChannels.includes('testNotifyWebhook'), 'Webhook 测试必须走统一渠道域');
+  const serverSource = fs.readFileSync('src/server.ts', 'utf8');
+  assert.ok(serverSource.includes('migrateNotifyWebhook(\'system\')'), '服务启动必须执行 Webhook 迁移');
+  assert.ok(serverSource.includes('testNotifyWebhook()'), 'Webhook 测试路由必须调用渠道域');
+  const appShell = fs.readFileSync('web/src/components/layout/AppShell.vue', 'utf8');
+  assert.ok(appShell.includes('v-if="session.principal?.isAdmin"'), '通知删除入口必须仅管理员可见');
   const pagesDomain = fs.readFileSync('src/domain/pages.ts', 'utf8');
   assert.ok(pagesDomain.includes('publicSettingsSnapshot.notify'), '动态告警页必须使用公开设置快照回填 Webhook');
   assert.ok(pagesDomain.includes('(pub.notify as Record<string, unknown>).webhookUrl'), '动态设置页不得回填明文 Webhook URL');

@@ -164,6 +164,15 @@ export function revealCredential(id: string, actor: string): { id: string; secre
   return { id, secret, expiresInSec: 30, revealedAt };
 }
 
+export function resolveCredentialSecret(id: string): string | null {
+  const existing = readAll().find((row) => row.id === id);
+  return existing ? openSealed(existing.secretSealed) : null;
+}
+
+export function hasCredential(id: string): boolean {
+  return readAll().some((row) => row.id === id);
+}
+
 export function migrateAiCredentials(actor = 'system'): { migrated: number; skipped: number; cleared: number } {
   const settings = getSettings();
   const rows = readAll();

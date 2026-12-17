@@ -12,7 +12,7 @@
 | R-004 | SSH 写桥成为高权限旁路 | `src/domain/ssh-exec.ts`、`ssh-hosts.ts`、`fnos-firewall.ts` 存在特权 SSH 回退 | P0 | CONTROLLED | 主机凭据加密存储、主机指纹确认、参数化命令、超时、审计；仅作为官方通道失败后的受控回退 | 补 SSH 命令白名单、指纹、超时、脱敏和失败审计测试 |
 | R-005 | Docker Socket 等价宿主高权限 | T3 使用 `/var/run/docker.sock`；容器 exec、挂载、卷删除、Compose 写均可能影响宿主 | P0 | CONTROLLED | 能力探测、管理员/CSRF、计划确认、审计、容器 ID 校验；高危动作只到确认弹窗，自动模式不执行 | 逐路由核验 Docker 启停删、exec、卷、Compose、镜像清理的权限和确认 |
 | R-006 | 文件路径穿越或越权读写 | `src/core/fs-safe.ts`、`files.ts`、`ALLOWED_ROOTS`、文件上传/下载/编辑 | P0 | CONTROLLED | realpath 校验、授权根、`..` 拒绝、下载路径限制、上传大小限制；复制/移动/删除走计划 | 补路径穿越、符号链接、大小写、编码、空字节和授权根外测试 |
-| R-007 | 密钥/Token/私钥泄露到日志、URL、AI 上下文或浏览器存储 | 凭据、媒体 API Key、ACME/DNS、SSH 密码、Webhook、证书私钥均为敏感配置；巡检任务要求专项检查 | P0 | PARTIAL | 普通接口掩码；独立 reveal；审计；前端不持久化明文；AI 工具白名单；日志脱敏；`GET /api/v1/sites/cert/download` 已收紧为管理员并写 `cert.download` 审计，前端下载入口仅管理员可见；P2-08 后 AI 新 Key 直接进入密封凭据库，`settings.json` 不再写入新 AI Key，公开设置和动态页面掩码 Webhook URL | P2-09 将 Webhook/渠道 URL 迁入密封渠道库；P2-10 统一 reveal；P2-11 统一复制组件；补证书下载成功 PEM 头、审计落盘和普通用户 403 的运行时契约 |
+| R-007 | 密钥/Token/私钥泄露到日志、URL、AI 上下文或浏览器存储 | 凭据、媒体 API Key、ACME/DNS、SSH 密码、Webhook、证书私钥均为敏感配置；巡检任务要求专项检查 | P0 | PARTIAL | 普通接口掩码；独立 reveal；审计；前端不持久化明文；AI 工具白名单；日志脱敏；`GET /api/v1/sites/cert/download` 已收紧为管理员并写 `cert.download` 审计，前端下载入口仅管理员可见；P2-08 后 AI 新 Key 直接进入密封凭据库，`settings.json` 不再写入新 AI Key；P2-09 后 Webhook URL 也迁入 `notify-webhook` 密封凭据，公开设置和动态页面只返回掩码，测试错误不回显 URL token | P2-10 统一 reveal；P2-11 统一复制组件；补证书下载成功 PEM 头、审计落盘和普通用户 403 的运行时契约 |
 | R-008 | 会话、CSRF 或管理员授权绕过 | `identity.ts` 依赖网关注入头、内存会话、Cookie 和 CSRF；部分路由授权在业务函数内 | P0 | OPEN | 网关身份、非 GET CSRF、`requireAdmin`、会话过期；前端隐藏不能替代后端校验 | 路由矩阵逐行标注授权；补普通用户/无 CSRF/过期会话测试 |
 | R-009 | WebSocket 未鉴权或终端命令越权 | `/ws`、`/ws/ssh`、`/ws/docker-exec` 升级路径；终端可执行命令 | P0 | CONTROLLED | 升级时 `principalOf`；SSH/Docker exec 独立处理器；通用 WS 仅广播事件 | 补 WS 握手、CSRF、跨用户、容器归属、命令限制和断线测试 |
 | R-010 | T5 OAuth 令牌或 native CLI profile 泄露 | `native.ts` 将 T5 会话写入 `0600` 临时 profile，CLI 刷新后同步令牌 | P1 | CONTROLLED | 数据目录 `0700`、profile `0600`、临时文件原子写、令牌不进日志；CLI 二进制限定在应用目录 | 检查 profile 清理、并发刷新、过期令牌、文件权限和审计 |
@@ -28,7 +28,7 @@
 | R-020 | 审计覆盖不完整或审计元数据含敏感信息 | 现有 `audit()` 分散在各域；部分写路由可能未记录目标、前后值或结果 | P1 | OPEN | 阶段 1 建审计矩阵；统一审计中间件/辅助函数；敏感字段脱敏 | 每个写域补成功、失败、拒绝、确认取消四类审计测试 |
 | R-021 | 复制功能假成功或复制未授权内容 | 巡检任务要求所有复制入口验证剪贴板、提示、失败、审计和权限 | P1 | OPEN | 统一 Clipboard 工具；安全上下文检测；失败不假装成功；明文复制审计 | 阶段 2 实现共享 `useClipboard`/`CopyButton` 和测试 |
 | R-022 | 移动端布局、弹窗和敏感按钮不可用 | 用户要求覆盖手机宽度、抽屉、表格横滚、小眼睛/复制不被遮挡 | P2 | OPEN | 阶段 1 建立移动视口元素清单；Playwright 390px 检查；触摸目标和横滚测试 | 前端阶段逐页补移动验收截图和交互测试 |
-| R-023 | 外部通知渠道能力被高估 | 用户长期目标包含 ws/http/clawbot/koishi 等多渠道；当前已读代码明确有站内通知、WS 广播和 Webhook 测试，未确认独立 ClawBot/Koishi 适配器 | P2 | OPEN | 阶段 1 全仓搜索渠道实现和文档；未实现则列入 BACKLOG，不宣称已支持 | 搜索 `clawbot`、`koishi`、`webhook`、`notify` 并形成渠道矩阵 |
+| R-023 | 外部通知渠道能力被高估 | 用户长期目标包含 ws/http/clawbot/koishi 等多渠道；当前已实现站内通知、WS 广播和密封 Webhook 测试，静态搜索未发现独立 ClawBot/Koishi 适配器 | P2 | CONTROLLED | P2-09 已完成全仓 `clawbot|koishi` 核查并写入 API_CONTRACT 第 15.4 节：当前不得宣称支持 ClawBot/Koishi；Webhook 已密封存储、测试超时、错误脱敏和审计 | 后续若接入 ClawBot/Koishi，必须新增独立渠道域、凭据、权限/CSRF、审计、测试和前端表单；告警通知去重与失败重试仍在逐域实现阶段验收 |
 | R-024 | 测试连续失败导致虚假推进 | 用户规则：测试连续失败两次必须暂停并在 STATUS 写 BLOCKED | P1 | CONTROLLED | 每阶段运行静态检查/单测/契约/构建；失败先修复，不跳过；记录命令和日志 | 若同一测试连续两次失败，停止扩展并更新 STATUS |
 | R-025 | 需求冲突或官方能力缺失 | 例如下载/相册/百度网盘可能只有原生读取域；宿主防火墙、用户写、电源等受 fnOS 边界限制 | P1 | BLOCKED | 先查官方 API/CLI 返回和 NAS 只读证据；无法突破应用边界时明确降级，不虚构接口 | 在 CAPABILITIES/BACKLOG 标注 UNVERIFIED/GAP，必要时请用户确认产品取舍 |
 
