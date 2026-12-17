@@ -646,3 +646,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - `GET /api/v1/pages/storage` 必须返回存储池、挂载、容量、块设备、SMART/RAID/LVM 等只读区块，并在页面顶部展示“只读边界”；响应区块不得包含 `actions` 动作区。存储监控能力缺失时必须返回可理解的降级说明，不得伪造 SMART/温度数据。
 - 前端 `/storage` 路由继续挂载 `DynamicPage`，不得新增格式化、挂载、卸载、电源或重启按钮；本切片不改变 `GET /api/v1/monitor/system` 的登录可读语义，也不执行任何 NAS 真机写操作。
 - 自动化测试覆盖计划拒绝、类型目录过滤、原生动作移除/守卫、存储页只读文案和无动作区；NAS 真机 SMART/温度、块设备和降级原因仍需在应用恢复后做只读巡查。
+
+## 39. D3.5-01 用户域只读与管理员门禁契约
+
+- `GET /api/v1/pages/users` 必须要求管理员；普通用户返回 403 `FNBOX_FORBIDDEN`，不得返回账号、用户组、会话、SMB 用户或 sudoers 数据。管理员页面可展示 T4 只读账号/组、SSH 特权只读监控、SMB 账号、最近会话和 sudo/wheel 规则。
+- 用户页必须展示“只读边界”：不创建、删除、改名、重置用户，不修改用户组、sudoers、配额、登录设备或管理员角色；页面不得绑定 `users.*` 写动作。能力缺失时可展示“重新探测/查看能力矩阵”等导航动作，但不得出现用户写操作。
+- 原生动作目录仅保留 `users.list`、`users.info` 只读动作；`users.add`、`users.mod`、`users.set-admin` 不得出现在 `GET /api/v1/native/domains`。`nativeExecute()` 对除 `users.list/users.info` 外的 `users.*` 动作返回 403 `FNBOX_FORBIDDEN`，HTTP 路由在动作目录缺失时先返回 400，形成双层拒绝。
+- `users-monitor` 不得读取 `/etc/shadow`，不得把 `/etc/passwd` 第二字段中的哈希带入响应；`passwd -S` 只允许输出密码状态摘要。T4 适配器只解析 `name/uid/gid/home/shell/groups/kind`，不解析密码字段。
+- 本切片不宣称已支持飞牛账号体系写操作；新增/改名/改密/管理员授权必须在 NAS 恢复后取得官方 API/CLI 证据，并另行实现权限、CSRF、计划确认、审计、写后读回和真机验收。

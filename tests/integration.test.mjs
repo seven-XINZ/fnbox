@@ -3808,3 +3808,42 @@ test('D3.4-01 存储与电源永久只读：计划、原生动作和页面均无
   assert.match(pageJson, /不提供格式化/);
   assert.ok(!page.j.data.sections.some((section) => section.type === 'actions'), '存储页不得渲染动作区');
 });
+
+test('D3.5-01 用户域只读：管理员可见脱敏快照，普通用户 403，写动作不暴露', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+
+  const nonAdminPage = await req('/api/v1/pages/users', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(nonAdminPage.r.status, 403);
+  assert.equal(nonAdminPage.j.error.code, 'FNBOX_FORBIDDEN');
+
+  const page = await req('/api/v1/pages/users');
+  assert.equal(page.r.status, 200);
+  assert.equal(page.j.data.id, 'users');
+  const pageJson = JSON.stringify(page.j.data);
+  assert.match(pageJson, /只读边界/);
+  assert.match(pageJson, /不创建、删除、改名或重置用户/);
+  const userWriteActions = page.j.data.sections
+    .flatMap((section) => Array.isArray(section.items) ? section.items : [])
+    .filter((item) => String(item.nativeAction ?? '').startsWith('users.'));
+  assert.equal(userWriteActions.length, 0, '用户页不得绑定用户写动作');
+  assert.ok(!pageJson.includes('$6$'), '用户页不得回传密码哈希');
+
+  const domains = await req('/api/v1/native/domains');
+  assert.equal(domains.r.status, 200);
+  const actions = domains.j.data.actions ?? [];
+  for (const actionId of ['users.add', 'users.mod', 'users.set-admin']) {
+    assert.ok(!actions.some((action) => action.id === actionId), `原生动作目录不得暴露 ${actionId}`);
+  }
+  assert.ok(actions.some((action) => action.id === 'users.list'));
+  assert.ok(actions.some((action) => action.id === 'users.info'));
+
+  for (const action of ['users.add', 'users.mod', 'users.set-admin']) {
+    const denied = await req('/api/v1/native/action', {
+      method: 'POST',
+      body: JSON.stringify({ action, params: { user: 'fixture', password: 'fixture' }, confirm: 'APPLY' })
+    }, csrf);
+    assert.equal(denied.r.status, 400);
+    assert.equal(denied.j.error.code, 'FNBOX_BAD_REQUEST');
+  }
+});

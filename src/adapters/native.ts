@@ -391,9 +391,6 @@ export const ACTIONS: NativeAction[] = [
   { id: 'download.rm', domain: 'download', label: '删除任务', risk: 'red', implemented: true, args: (p) => ['download', 'rm', S(p, 'id'), '--yes'] },
   { id: 'logs.export', domain: 'logs', label: '导出日志', risk: 'yellow', implemented: true, args: (p) => ['logger', 'export', '--level', S(p, 'level'), '--module', S(p, 'module'), '--yes'] },
   { id: 'logs.clear', domain: 'logs', label: '清空日志', risk: 'red', implemented: true, args: (p) => ['logger', 'clear', '--level', S(p, 'level'), '--module', S(p, 'module'), '--yes'] },
-  { id: 'users.add', domain: 'users', label: '新增用户', risk: 'red', implemented: true, args: (p) => ['user', 'add', S(p, 'user'), '--password', S(p, 'password')] },
-  { id: 'users.mod', domain: 'users', label: '修改用户', risk: 'red', implemented: true, args: (p) => ['user', 'mod', S(p, 'user'), '--new-name', S(p, 'newName')] },
-  { id: 'users.set-admin', domain: 'users', label: '设置管理员', risk: 'red', implemented: true, args: (p) => ['user', 'set-admin', S(p, 'user'), p.enabled === true || p.enabled === 'true' ? '--on' : '--off', '--yes'] },
   { id: 'baidu.mkdir', domain: 'baidu', label: '网盘新建目录', risk: 'yellow', implemented: true, args: (p) => ['baidu-netdisk', 'mkdir', S(p, 'path'), '--yes'] },
   { id: 'baidu.rm', domain: 'baidu', label: '网盘删除', risk: 'red', implemented: true, args: (p) => ['baidu-netdisk', 'rm', S(p, 'path'), '--yes'] },
   { id: 'network.ssh', domain: 'network', label: 'SSH 开关', risk: 'red', implemented: true, args: (p) => ['network', 'ssh', 'switch', B(p, 'enabled') ? '--enable' : '--disable', '--yes'] },
@@ -434,9 +431,6 @@ export function listActions(): Array<Omit<NativeAction, 'args'> & { params: stri
     if (id === 'photos.info') return ['id'];
     if (id === 'baidu.ls') return ['path'];
     if (id === 'logs.export' || id === 'logs.clear') return ['level', 'module'];
-    if (id === 'users.add') return ['user', 'password'];
-    if (id === 'users.mod') return ['user', 'newName'];
-    if (id === 'users.set-admin') return ['user', 'enabled'];
     if (id.startsWith('baidu.')) return ['path'];
     if (id === 'network.ssh') return ['enabled'];
     return [];
@@ -447,6 +441,9 @@ export function listActions(): Array<Omit<NativeAction, 'args'> & { params: stri
 export async function execute(uid: string, id: string, params: Record<string, unknown>, actor: string): Promise<{ action: string; result: unknown; ms: number }> {
   if (id.startsWith('power.') || (id.startsWith('storage.') && id !== 'storage.overview')) {
     throw new AppError('FNBOX_FORBIDDEN', '存储、硬盘、电源与重启能力保持只读', '面板不提供挂载、卸载、格式化、删除、关机或重启动作；请使用飞牛系统原生管理入口。');
+  }
+  if (id.startsWith('users.') && id !== 'users.list' && id !== 'users.info') {
+    throw new AppError('FNBOX_FORBIDDEN', '用户写操作尚未获得官方能力证据', '当前版本仅提供用户、用户组、会话和权限状态只读展示；新增、改名、改密或管理员授权请使用飞牛账号体系。');
   }
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) throw new AppError('FNBOX_BAD_REQUEST', `未知原生动作：${id}`, '从原生能力页选择动作');

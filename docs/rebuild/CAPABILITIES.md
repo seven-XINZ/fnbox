@@ -327,3 +327,11 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 后端边界：`src/domain/plans.ts` 在计划创建前拒绝 `storage.*`/`power.*`，`planKinds()` 过滤这些类型；`src/adapters/native.ts` 移除 `storage.mount`/`storage.umount`，并在执行器入口对电源和非只读存储动作纵深拒绝。
 - 测试证据：契约测试 36/36；集成测试 101/101；完整 `npm test` 352/352、UI 100/100、build 成功。
 - 未完成/不得宣称：SMART/温度、RAID/LVM、inode 和块设备的 NAS 真机证据尚未采集；存储监控在真实 fnOS 上的能力降级、只读 SSH/官方 API 映射和电源记录展示仍需恢复 NAS 后验收。
+
+### 10.15 D3.5-01 用户域只读与权限收敛（2026-12-18）
+
+- 前端入口：`/users` 动态页（`DynamicPage.vue` + `src/domain/pages.ts` 的 `users` 区块）。
+- 已完成：用户页固定只读边界，不绑定用户写动作；`GET /api/v1/pages/users` 收紧为管理员门禁；T4 与 SSH 只读监控继续展示账号、组、会话、SMB 用户、sudo/wheel 和 sudoers 规则。
+- 后端边界：移除未取得真机证据的 `users.add/mod/set-admin` 原生动作，执行器入口对非只读 `users.*` 纵深拒绝；用户监控不读取 `/etc/shadow`，不回传 passwd 哈希。
+- 测试证据：契约测试 37/37；集成测试 102/102；用户监控单测 3/3；完整 `npm test` 355/355、UI 100/100、build 成功。
+- 未完成/不得宣称：飞牛账号、角色、共享授权、配额、登录设备和管理员角色的官方写能力尚未验证；NAS 真机用户/sudoers/SMB 只读证据、普通用户前端 403 展示和真实账号体系映射仍待恢复后验收。

@@ -1177,3 +1177,33 @@ test('D3.4-01 存储与电源只读：计划、原生适配器和存储页静态
   const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
   assert.ok(router.includes("path: '/storage'") && router.includes("pageId: 'storage'"), '存储路由必须挂载到只读动态页');
 });
+
+test('D3.5-01 用户域只读：写动作移除、页面边界、管理员门禁和敏感字段收敛', () => {
+  const native = fs.readFileSync('src/adapters/native.ts', 'utf8');
+  for (const actionId of ["id: 'users.add'", "id: 'users.mod'", "id: 'users.set-admin'"]) {
+    assert.ok(!native.includes(actionId), `不得暴露未验证用户写动作：${actionId}`);
+  }
+  assert.ok(native.includes("id.startsWith('users.') && id !== 'users.list' && id !== 'users.info'"), '用户写动作必须有执行器纵深守卫');
+  assert.ok(native.includes("用户写操作尚未获得官方能力证据"), '用户写动作拒绝原因必须明确');
+
+  const pages = fs.readFileSync('src/domain/pages.ts', 'utf8');
+  const start = pages.indexOf("if (id === 'users')");
+  const end = pages.indexOf("if (id === 'security')", start);
+  assert.ok(start >= 0 && end > start, '缺少 users 页面定义');
+  const usersBlock = pages.slice(start, end);
+  assert.ok(usersBlock.includes("title: '只读边界'"), '用户页必须展示只读边界');
+  assert.ok(usersBlock.includes('不创建、删除、改名或重置用户'), '用户页必须明确禁止账号写操作');
+  assert.ok(!usersBlock.includes("nativeAction: 'users."), '用户页不得绑定用户写动作');
+  assert.ok(!usersBlock.includes("users.add") && !usersBlock.includes("users.mod") && !usersBlock.includes("users.set-admin"), '用户页不得引用未验证写动作');
+
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  assert.ok(server.includes("if (id === 'audit' || id === 'users') requireAdmin(principal);"), '用户动态页必须管理员门禁');
+
+  const monitor = fs.readFileSync('src/domain/users-monitor.ts', 'utf8');
+  assert.ok(!monitor.includes('/etc/shadow'), '用户监控不得读取 shadow 密码哈希文件');
+  assert.ok(monitor.includes("getent', ['passwd']"), '用户监控只能读取 passwd 元数据');
+
+  const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
+  assert.ok(router.includes("path: `/${page.id}`") && router.includes("pageId: page.id"), 'PAGE_DEFS 中的用户页必须由动态路由挂载');
+  assert.ok(pages.includes("users: '用户与权限'"), '用户页必须登记在页面定义中');
+});

@@ -832,7 +832,9 @@ async function pageBody(id: string, caps: Capabilities, uid: string, query: URLS
   }
   if (id === 'users') {
     const monitor = await getUsersMonitorSnapshot();
-    const sections: Section[] = [];
+    const sections: Section[] = [
+      { type: 'text', title: '只读边界', content: '本页仅展示飞牛账号、本地用户、用户组、登录会话、SMB 账号和 sudo/wheel 权限状态。FnBox 不创建、删除、改名或重置用户，不修改用户组、sudoers、配额、登录设备或管理员角色；这些操作请在飞牛账号与系统设置中完成。' }
+    ];
     if (caps.t4.ok) {
       const accounts = t4.accounts(); const groups = t4.groups();
       const login = accounts.filter((a) => a.kind === '登录');

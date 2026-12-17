@@ -3017,7 +3017,7 @@ routeRegistry.add({
     const id = String(params.id ?? '');
     const proto = String(req.headers['x-forwarded-proto'] ?? ((req.socket as { encrypted?: boolean }).encrypted ? 'https' : 'http')).split(',')[0]?.trim();
     url.searchParams.set('origin', `${proto}://${String(req.headers.host ?? '')}`);
-    if (id === 'audit') requireAdmin(principal);
+    if (id === 'audit' || id === 'users') requireAdmin(principal);
     const pageData = await getPage(id, principal.uid, url.searchParams);
     if (!pageData) throw new AppError('FNBOX_NOT_FOUND', '页面不存在', '检查页面 id');
     ok(res, pageData);

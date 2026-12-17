@@ -56,3 +56,19 @@ test('用户监控空输出不伪造登录会话', () => {
   assert.equal(snapshot.sessions.length, 0);
   assert.equal(snapshot.smbUsers.length, 0);
 });
+
+test('用户监控不回传 passwd 第二字段中的密码哈希', () => {
+  const secretHash = '$6$saltsalt$abcdefghijklmnopqrstuvwxyz';
+  const snapshot = normalizeUsersMonitorPayload({
+    passwd: `seven:${secretHash}:1000:1000:Seven:/home/seven:/bin/bash`,
+    group: '',
+    last: '',
+    pdbUsers: '',
+    sudoGroup: '',
+    wheelGroup: ''
+  });
+  assert.equal(snapshot.users.length, 1);
+  assert.equal(snapshot.users[0].用户名, 'seven');
+  assert.equal(snapshot.users[0].密码状态, '未采集');
+  assert.ok(!JSON.stringify(snapshot).includes(secretHash));
+});
