@@ -72,8 +72,8 @@ export function downloadFileUrl(path: string): string {
   return `${import.meta.env.BASE_URL}api/v1/files/download?path=${encodeURIComponent(path)}`;
 }
 
-export function uploadFile(dir: string, file: File, overwrite = false): Promise<{ path: string; name: string; size: number }> {
-  const params = new URLSearchParams({ path: dir });
+export function uploadFile(dir: string, file: File, overwrite = false, confirm: 'YES' | 'APPLY' = 'YES'): Promise<{ path: string; name: string; size: number }> {
+  const params = new URLSearchParams({ path: dir, confirm });
   if (overwrite) params.set('overwrite', '1');
   return api(`/api/v1/files/upload?${params.toString()}`, {
     method: 'POST',
@@ -86,10 +86,10 @@ export function fetchFileContent(path: string): Promise<{ path: string; content:
   return api(`/api/v1/files/content?path=${encodeURIComponent(path)}`);
 }
 
-export function saveFileContent(path: string, content: string): Promise<{ path: string; size: number; mtime: string }> {
+export function saveFileContent(path: string, content: string, confirm: 'YES' = 'YES'): Promise<{ path: string; size: number; mtime: string }> {
   return api('/api/v1/files/content', {
     method: 'POST',
-    body: JSON.stringify({ path, content })
+    body: JSON.stringify({ path, content, confirm })
   });
 }
 

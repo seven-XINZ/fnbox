@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import Modal from '../components/Modal.vue';
+import StateView from '../components/StateView.vue';
 import { useUiStore } from '../stores/ui';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
 import {
@@ -380,13 +381,17 @@ async function onUploadChange(event: Event): Promise<void> {
     title: `确认上传「${file.name}」？`,
     detail: `目标目录：${currentPath.value}\n大小：${formatSize(file.size)}；同名文件默认拒绝，覆盖需再次确认。`,
     tone: 'warn',
+    impact: [`文件将写入 ${currentPath.value}`, '同名文件默认拒绝；覆盖必须另行输入 APPLY'],
+    requireConfirmWord: true,
+    confirmWord: 'YES',
+    confirmWordLabel: '确认词',
     confirmLabel: '确认上传'
   });
   if (!confirmed) return;
   uploading.value = true;
   try {
     try {
-      const result = await uploadFile(currentPath.value, file, false);
+      const result = await uploadFile(currentPath.value, file, false, 'YES');
       ui.toast(`已上传 ${result.name}`, 'ok');
     } catch (e) {
       if (!(e instanceof Error) || !e.message.includes('已存在')) throw e;
@@ -394,10 +399,14 @@ async function onUploadChange(event: Event): Promise<void> {
         title: `确认覆盖「${file.name}」？`,
         detail: '同名文件已存在；覆盖后旧内容会被替换，且不保留自动备份。',
         tone: 'danger',
+        impact: ['旧文件内容将被上传文件替换', '覆盖前不会自动创建备份'],
+        requireConfirmWord: true,
+        confirmWord: 'APPLY',
+        confirmWordLabel: '确认词',
         confirmLabel: '覆盖上传'
       });
       if (!overwrite) return;
-      const result = await uploadFile(currentPath.value, file, true);
+      const result = await uploadFile(currentPath.value, file, true, 'APPLY');
       ui.toast(`已覆盖上传 ${result.name}`, 'ok');
     }
     await load(currentPath.value, false);
@@ -430,12 +439,16 @@ async function saveEditor(): Promise<void> {
     title: '确认保存文件？',
     detail: `${editorPath.value}\n保存会覆盖当前文本内容；在线编辑上限 2MB。`,
     tone: 'warn',
+    impact: ['当前文件内容将被编辑器内容覆盖', '在线保存上限 2MB，保存动作写入审计'],
+    requireConfirmWord: true,
+    confirmWord: 'YES',
+    confirmWordLabel: '确认词',
     confirmLabel: '确认保存'
   });
   if (!confirmed) return;
   editorSaving.value = true;
   try {
-    await saveFileContent(editorPath.value, editorContent.value);
+    await saveFileContent(editorPath.value, editorContent.value, 'YES');
     ui.toast('文件已保存', 'ok');
     editorOpen.value = false;
     await load(currentPath.value, false);
@@ -486,11 +499,14 @@ onMounted(() => void loadRoots());
       <span v-if="!folders.length" class="muted">暂无飞牛授权目录；可在飞牛应用设置中授权。</span>
     </div>
 
-    <div v-if="view === 'browser' && error" class="card error-card">
-      <b>文件目录不可用</b>
-      <p>{{ error }}</p>
-      <button class="btn primary" @click="loadRoots">重新探测</button>
-    </div>
+    <StateView
+      v-if="view === 'browser' && error"
+      variant="error"
+      title="文件目录不可用"
+      :message="error"
+      retry-label="重新探测"
+      @retry="loadRoots"
+    />
 
     <template v-else-if="view === 'browser'">
       <div class="card breadcrumb-card">
@@ -537,7 +553,14 @@ onMounted(() => void loadRoots());
                 </td>
               </tr>
               <tr v-if="!entries.length">
-                <td colspan="5" class="empty-row">{{ loading ? '正在读取目录…' : '当前目录为空。' }}</td>
+                <td colspan="5">
+                  <StateView
+                    compact
+                    :variant="loading ? 'loading' : 'empty'"
+                    :title="loading ? '正在读取目录' : '当前目录为空'"
+                    :message="loading ? '正在读取应用目录或已授权目录。' : '可上传文件、新建文件夹，或切换到其他授权根目录。'"
+                  />
+                </td>
               </tr>
             </tbody>
           </table>
@@ -563,17 +586,26 @@ onMounted(() => void loadRoots());
               <button class="btn mini danger" :disabled="deleteSaving" @click="removeEntry(entry)">{{ deleteSaving ? '处理中…' : '删除' }}</button>
             </div>
           </article>
-          <div v-if="!entries.length" class="empty-row">{{ loading ? '正在读取目录…' : '当前目录为空。' }}</div>
+          <StateView
+            v-if="!entries.length"
+            compact
+            :variant="loading ? 'loading' : 'empty'"
+            :title="loading ? '正在读取目录' : '当前目录为空'"
+            :message="loading ? '正在读取应用目录或已授权目录。' : '可上传文件、新建文件夹，或切换到其他授权根目录。'"
+          />
         </div>
       </section>
     </template>
 
     <section v-else class="card table-card">
-      <div v-if="trashError" class="error-card trash-error">
-        <b>回收站加载失败</b>
-        <p>{{ trashError }}</p>
-        <button class="btn primary" @click="loadTrash">重新加载</button>
-      </div>
+      <StateView
+        v-if="trashError"
+        variant="error"
+        title="回收站加载失败"
+        :message="trashError"
+        retry-label="重新加载"
+        @retry="loadTrash"
+      />
       <div class="table-scroll desktop-table">
         <table class="files-table">
           <thead>
@@ -601,7 +633,14 @@ onMounted(() => void loadRoots());
               </td>
             </tr>
             <tr v-if="!trash.length">
-              <td colspan="6" class="empty-row">{{ trashLoading ? '正在读取回收站…' : '回收站为空。' }}</td>
+              <td colspan="6">
+                <StateView
+                  compact
+                  :variant="trashLoading ? 'loading' : 'empty'"
+                  :title="trashLoading ? '正在读取回收站' : '回收站为空'"
+                  :message="trashLoading ? '正在读取已删除文件记录。' : '删除的文件会先进入回收站，可在此恢复或彻底删除。'"
+                />
+              </td>
             </tr>
           </tbody>
         </table>
@@ -616,7 +655,13 @@ onMounted(() => void loadRoots());
             <button class="btn mini danger" @click="purgeTrashEntry(row)">彻底删除</button>
           </div>
         </article>
-        <div v-if="!trash.length" class="empty-row">{{ trashLoading ? '正在读取回收站…' : '回收站为空。' }}</div>
+        <StateView
+          v-if="!trash.length"
+          compact
+          :variant="trashLoading ? 'loading' : 'empty'"
+          :title="trashLoading ? '正在读取回收站' : '回收站为空'"
+          :message="trashLoading ? '正在读取已删除文件记录。' : '删除的文件会先进入回收站，可在此恢复或彻底删除。'"
+        />
       </div>
     </section>
 

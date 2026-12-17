@@ -1104,3 +1104,33 @@ test('D3.3-01 文件计划：复制/移动/恢复 YES，删除/彻底删除 APPL
     "const deleteSaving = ref(false)",
   ]) assert.ok(page.includes(token), `文件页缺少：${token}`);
 });
+
+test('D3.3-02 文件上传/在线保存：确认词、统一状态与 API 透传', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const token of [
+    "const uploadConfirm = url.searchParams.get('confirm') ?? ''",
+    "if (overwrite) {",
+    "if (uploadConfirm !== 'APPLY')",
+    "if (uploadConfirm !== 'YES')",
+    "if (String(b.confirm ?? '') !== 'YES')",
+  ]) assert.ok(server.includes(token), `文件写路由缺少：${token}`);
+
+  const api = fs.readFileSync('web/src/api/files.ts', 'utf8');
+  for (const token of [
+    "export function uploadFile(dir: string, file: File, overwrite = false, confirm: 'YES' | 'APPLY' = 'YES')",
+    "new URLSearchParams({ path: dir, confirm })",
+    "export function saveFileContent(path: string, content: string, confirm: 'YES' = 'YES')",
+    "body: JSON.stringify({ path, content, confirm })",
+  ]) assert.ok(api.includes(token), `文件 API 缺少：${token}`);
+
+  const page = fs.readFileSync('web/src/pages/FilesPage.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../components/StateView.vue'",
+    "uploadFile(currentPath.value, file, false, 'YES')",
+    "uploadFile(currentPath.value, file, true, 'APPLY')",
+    "saveFileContent(editorPath.value, editorContent.value, 'YES')",
+    'title="文件目录不可用"',
+    'title="回收站加载失败"',
+    ':variant="loading ? \'loading\' : \'empty\'"',
+  ]) assert.ok(page.includes(token), `文件页状态/上传保存缺少：${token}`);
+});

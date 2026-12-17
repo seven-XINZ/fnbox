@@ -623,3 +623,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - `POST /api/v1/plans/:id/apply` 对 `files.*` 计划在执行器前按风险校验：`files.copy`、`files.move`、`files.restore` 为 yellow，必须传 `confirm=YES`；`files.delete`、`files.purge` 为 red，必须传 `confirm=APPLY`。缺失或错误确认词返回 412 `FNBOX_PRECONDITION`，不得执行文件操作，也不得写成功 `plan.apply` 审计。
 - 前端文件页必须先创建计划，再通过全局危险确认内核展示 `summary`、`impacts`、`rollback`，并要求用户准确输入 `YES`/`APPLY`；复制、移动、恢复成功后使用 `YES`，删除、彻底删除使用 `APPLY`。删除按钮在提交期间禁用并显示处理中。
 - 文件计划成功后仍由统一 `plan.apply` 审计记录 `planId/kind/risk`，文件域执行器保留目标、来源和结果；本切片不替代 `safePath`、ACL、符号链接、空字节和大小限制专项验收。
+
+## 36. D3.3-02 文件直写与状态视图契约
+
+- `POST /api/v1/files/upload?path=...` 必须管理员、CSRF，并在读取上传体和写盘前校验确认词：普通上传 `confirm=YES`；`overwrite=1` 覆盖上传必须 `confirm=APPLY`。缺词/错词返回 412 `FNBOX_PRECONDITION`，不得创建或覆盖文件。
+- `POST /api/v1/files/content` 在线保存必须管理员、CSRF，并在读取/写入文件前校验 JSON `confirm=YES`；缺词/错词返回 412，不得覆盖原文件。保存仍受 2MB 上限、已有文件校验和 `file.content.save` 审计约束。
+- 前端 `uploadFile()` 必须透传 `YES/APPLY`，`saveFileContent()` 必须在请求体携带 `YES`；普通上传、覆盖上传和在线保存弹窗均使用全局危险确认内核展示影响、确认词和提交态。
+- 文件浏览与回收站页面必须使用 `StateView` 呈现加载、空态、错误和重试；表格/移动卡片不得把加载中或错误字符串当作目录条目。
+- 本切片不改变下载只读接口的管理员边界，也不替代路径安全、ACL、符号链接、空字节、超大文件和真机写回读验收。

@@ -2757,6 +2757,29 @@ test('D3.3-01 文件删除计划缺少 APPLY 时在执行前拒绝', async () =>
   assert.equal(rows.some((r) => r.action === 'plan.apply' && r.detail?.planId === plan.id), false);
 });
 
+test('D3.3-02 文件上传与在线保存缺少确认词时在写盘前拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const uploadPath = path.join(tmp, 'var', 'd3-3-02-upload.txt');
+  const upload = await req(`/api/v1/files/upload?path=${encodeURIComponent(path.join(tmp, 'var'))}`, {
+    method: 'POST',
+    body: 'hello',
+    headers: { 'content-type': 'application/octet-stream', 'x-filename': 'd3-3-02-upload.txt' },
+  }, csrf);
+  assert.equal(upload.r.status, 412);
+  assert.equal(upload.j.error?.code, 'FNBOX_PRECONDITION');
+  assert.ok(!fs.existsSync(uploadPath));
+
+  const savePath = path.join(tmp, 'var', 'd3-3-02-save.txt');
+  const save = await req('/api/v1/files/content', {
+    method: 'POST',
+    body: JSON.stringify({ path: savePath, content: 'hello' }),
+  }, csrf);
+  assert.equal(save.r.status, 412);
+  assert.equal(save.j.error?.code, 'FNBOX_PRECONDITION');
+  assert.ok(!fs.existsSync(savePath));
+});
+
 test('安全红线：能力缺失降级明确且不伪造数据（AC-SEC-009）', async () => {
   const caps = await req('/api/v1/capabilities');
   assert.equal(caps.r.status, 200);

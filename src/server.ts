@@ -303,6 +303,13 @@ routeRegistry.add({
   handler: async ({ req, res, url, principal }) => {
     verifyCsrf(req, principal);
     requireAdmin(principal);
+    const overwrite = url.searchParams.get('overwrite') === '1';
+    const uploadConfirm = url.searchParams.get('confirm') ?? '';
+    if (overwrite) {
+      if (uploadConfirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '覆盖上传需要确认词 APPLY', '确认覆盖旧文件后传入 confirm=APPLY');
+    } else if (uploadConfirm !== 'YES') {
+      throw new AppError('FNBOX_PRECONDITION', '上传文件需要确认词 YES', '确认目标目录和文件后传入 confirm=YES');
+    }
     const dir = safePath(url.searchParams.get('path') ?? '');
     const dirStat = fs.statSync(dir);
     if (!dirStat.isDirectory()) throw new AppError('FNBOX_BAD_REQUEST', '上传目标不是目录', '先进入目标目录');
@@ -326,6 +333,9 @@ routeRegistry.add({
     verifyCsrf(req, principal);
     requireAdmin(principal);
     const b = await readJsonBody(req);
+    if (String(b.confirm ?? '') !== 'YES') {
+      throw new AppError('FNBOX_PRECONDITION', '保存文件需要确认词 YES', '确认覆盖当前文本后传入 confirm=YES');
+    }
     const file = safePath(String(b.path ?? ''));
     const st = fs.statSync(file);
     if (!st.isFile()) throw new AppError('FNBOX_BAD_REQUEST', '只能保存已有文件', '选择文件后重试');
