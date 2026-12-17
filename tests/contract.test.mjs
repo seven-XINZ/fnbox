@@ -665,11 +665,11 @@ test('P2-13b 危险确认内核：影响说明、确认词、提交态、焦点�
 
   const imagesTab = fs.readFileSync('web/src/pages/docker/ImagesTab.vue', 'utf8');
   for (const token of [
-    'const requireConfirmWord = risk === \'red\'',
-    'impact: risk === \'red\'',
-    'requireConfirmWord,',
-    'confirmWord: requireConfirmWord ? confirmWord : undefined',
-  ]) assert.ok(imagesTab.includes(token), `Docker 红色镜像操作必须接入确认词：${token}`);
+    'requireConfirmWord: true',
+    'confirmWord,',
+    'confirmWordLabel: confirmWord',
+    'impact,',
+  ]) assert.ok(imagesTab.includes(token), `Docker 镜像操作必须接入黄/红确认词：${token}`);
 
   const css = fs.readFileSync('web/src/styles/main.css', 'utf8');
   for (const token of ['.confirm-impact', '.confirm-word-field', '.confirm-error', '.confirm-foot .btn:disabled']) {
@@ -710,8 +710,9 @@ test('P2-13c 统一数据表格：桌面表、移动卡片、状态视图与网�
     '#mobile-subtitle="{ row }"',
     '#mobile-status="{ row }"',
     '#actions="{ row }"',
-    'const requireConfirmWord = risk === \'red\'',
-    'confirmWord: requireConfirmWord ? confirmWord : undefined',
+    'requireConfirmWord: true',
+    'confirmWord,',
+    'confirmWordLabel: confirmWord',
   ]) assert.ok(networks.includes(token), `NetworksTab 未接入统一表格/确认词：${token}`);
   assert.ok(!networks.includes('resource-mobile-cards'), 'NetworksTab 不应继续维护页面级移动卡片结构');
 });
@@ -963,4 +964,29 @@ test('D3.2-02 Docker 数据卷：创建 YES、删除 APPLY、影响说明与审�
 
   const integration = fs.readFileSync('tests/integration.test.mjs', 'utf8');
   assert.ok(integration.includes('D3.2-02 Docker 数据卷创建/删除在 Docker 调用前校验确认词'));
+});
+
+test('D3.2-02b Docker 镜像/网络：五态、黄红确认词、影响说明与提交态', () => {
+  const images = fs.readFileSync('web/src/pages/docker/ImagesTab.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../../components/StateView.vue'",
+    'retry-label="重新探测"',
+    'requireConfirmWord: true',
+    'confirmWordLabel: confirmWord',
+    '目标动作：${label}；动作标识：${action}',
+    ':disabled="!!pending" @click="openExport(row)"',
+  ]) assert.ok(images.includes(token), `镜像页缺少：${token}`);
+
+  const networks = fs.readFileSync('web/src/pages/docker/NetworksTab.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../../components/StateView.vue'",
+    'retry-label="重新探测"',
+    'requireConfirmWord: true',
+    'confirmWordLabel: confirmWord',
+    '断开操作不会删除容器或其数据',
+    '后端独立校验管理员、CSRF、APPLY 确认词和原生动作审计',
+  ]) assert.ok(networks.includes(token), `网络页缺少：${token}`);
+
+  const integration = fs.readFileSync('tests/integration.test.mjs', 'utf8');
+  assert.ok(integration.includes('D3.2-02b Docker 镜像/网络原生动作在执行器前校验确认词'));
 });

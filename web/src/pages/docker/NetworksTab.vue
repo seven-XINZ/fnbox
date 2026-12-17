@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import Modal from '../../components/Modal.vue';
 import DataTable from '../../components/DataTable.vue';
 import Drawer from '../../components/Drawer.vue';
+import StateView from '../../components/StateView.vue';
 import { useDockerResourcesStore, type DockerNetworkRow } from '../../stores/dockerResources';
 import { useDockerStore } from '../../stores/docker';
 import { useUiStore } from '../../stores/ui';
@@ -44,18 +45,26 @@ const columns = [
 
 async function runAction(action: string, params: Record<string, unknown>, label: string, risk: 'yellow' | 'red', confirmWord: 'YES' | 'APPLY'): Promise<boolean> {
   if (pending.value) return false;
-  const requireConfirmWord = risk === 'red';
+  const impact = risk === 'red'
+    ? [
+      `目标动作：${label}；动作标识：${action}`,
+      '删除后网络配置不可恢复；仍连接的容器可能导致 Docker 拒绝删除。',
+      '操作会立即影响容器网络连通性；后端独立校验管理员、CSRF、APPLY 确认词和原生动作审计。',
+    ]
+    : [
+      `目标动作：${label}；动作标识：${action}`,
+      '该操作会改变容器网络连接，运行中的容器可能短暂断网。',
+      '后端独立校验管理员、CSRF、YES 确认词和原生动作审计；断开操作不会删除容器或其数据。',
+    ];
   const ok = await ui.confirmAction({
     title: `确认${label}？`,
     detail: risk === 'red' ? '删除网络前需要确保没有容器仍连接该网络；操作会立即影响网络连通性。' : '该操作会改变容器网络连接，运行中的容器可能短暂断网。',
     tone: risk === 'red' ? 'danger' : 'warn',
     confirmLabel: risk === 'red' ? '确认执行' : '确认',
-    impact: risk === 'red'
-      ? ['删除后网络配置不可恢复，仍连接的容器可能导致 Docker 拒绝删除。', '操作会立即影响容器网络连通性。', '后端仍会校验确认词并写入审计记录。']
-      : undefined,
-    requireConfirmWord,
-    confirmWord: requireConfirmWord ? confirmWord : undefined,
-    confirmWordLabel: '确认词'
+    impact,
+    requireConfirmWord: true,
+    confirmWord,
+    confirmWordLabel: confirmWord
   });
   if (!ok) return false;
   pending.value = action;
@@ -138,11 +147,14 @@ onMounted(() => {
       </div>
     </div>
 
-    <div v-if="store.error.networks" class="card error-card">
-      <b>网络数据不可用</b>
-      <p>{{ store.error.networks }}</p>
-      <button class="btn primary" @click="store.load('networks')">重新探测</button>
-    </div>
+    <StateView
+      v-if="store.error.networks"
+      variant="error"
+      title="网络数据不可用"
+      :message="store.error.networks"
+      retry-label="重新探测"
+      @retry="store.load('networks')"
+    />
 
     <section v-else class="card resource-table-card">
       <DataTable

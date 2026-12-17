@@ -262,3 +262,12 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 错误处理：缺失/错误确认词返回 HTTP 412 `FNBOX_PRECONDITION`；前端提交中禁用按钮，失败保留 toast 并刷新列表，卷错误态迁移到 `StateView`。
 - 测试证据：新增集成测试覆盖创建/删除缺失与错误确认词；契约测试 28/28；完整 `npm test` 338/338、UI 100/100、build 成功。
 - 未完成/不得宣称：镜像/网络页面收敛、Compose/仓库/设置、卷挂载容器真机读回、Docker 卷创建/删除真机执行尚未完成；真实卷写操作必须单独 plan、影响说明、用户输入确认词、执行、读回和审计。
+
+### 10.7 D3.2-02b Docker 镜像/网络动作收敛（2026-12-18）
+
+- 前端入口：`web/src/pages/docker/ImagesTab.vue`、`web/src/pages/docker/NetworksTab.vue`。
+- 已完成：镜像拉取/导入/导出接入 `YES`，镜像删除/悬空清理接入 `APPLY`；网络创建/连接/断开接入 `YES`，网络删除接入 `APPLY`。确认弹窗展示动作标识、目标对象、镜像重建/网络中断影响、后端管理员/CSRF/审计边界。
+- 状态与提交：镜像和网络错误态迁移到 `StateView`；网络列表继续使用 `DataTable` 与 `Drawer`；移动卡片操作按钮在提交中禁用，避免重复点击。
+- 后端边界：动作仍走 `/api/v1/native/action`，注册器和处理器双重管理员/CSRF 校验，确认词在原生执行器前校验；新增集成测试覆盖 `docker.image.rm`、`docker.network.rm`、`docker.network.create` 的缺失/错误确认词。
+- 测试证据：契约测试 29/29；完整 `npm test` 340/340、UI 100/100、build 成功。
+- 未完成/不得宣称：Compose/仓库/设置、镜像详情结构化、网络详情真机读回和 Docker 真机写操作尚未完成；真实镜像删除/清理、网络连接/断开/删除必须等待用户批准。

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import Modal from '../../components/Modal.vue';
+import StateView from '../../components/StateView.vue';
 import { useDockerResourcesStore, type DockerImageRow } from '../../stores/dockerResources';
 import { useUiStore } from '../../stores/ui';
 import { nativeDockerAction } from '../../api/docker';
@@ -51,18 +52,26 @@ function formatBytes(bytes: number): string {
 
 async function runAction(action: string, params: Record<string, unknown>, label: string, risk: 'yellow' | 'red', confirmWord: 'YES' | 'APPLY'): Promise<boolean> {
   if (pending.value) return false;
-  const requireConfirmWord = risk === 'red';
+  const impact = risk === 'red'
+    ? [
+      `目标动作：${label}；动作标识：${action}`,
+      '删除或清理后，镜像层需要重新拉取或构建；依赖该镜像的容器可能无法继续启动。',
+      '后端独立校验管理员、CSRF、APPLY 确认词和原生动作审计；本操作不自动删除容器或卷数据。',
+    ]
+    : [
+      `目标动作：${label}；动作标识：${action}`,
+      '该操作会访问 Docker 引擎或 NAS 文件路径，可能需要等待一段时间。',
+      '后端独立校验管理员、CSRF、YES 确认词和原生动作审计；执行结果以 Docker 读回和 toast 为准。',
+    ];
   const ok = await ui.confirmAction({
     title: `确认${label}？`,
     detail: risk === 'red' ? '该操作会立即改变本地镜像，删除后需要重新拉取或构建。' : '该操作会访问 Docker 引擎或 NAS 文件路径，可能需要等待一段时间。',
     tone: risk === 'red' ? 'danger' : 'warn',
     confirmLabel: risk === 'red' ? '确认执行' : '确认',
-    impact: risk === 'red'
-      ? ['删除或清理后，镜像层需要重新拉取或构建。', '依赖该镜像的容器可能无法继续启动。', '后端仍会校验确认词并写入审计记录。']
-      : undefined,
-    requireConfirmWord,
-    confirmWord: requireConfirmWord ? confirmWord : undefined,
-    confirmWordLabel: '确认词'
+    impact,
+    requireConfirmWord: true,
+    confirmWord,
+    confirmWordLabel: confirmWord
   });
   if (!ok) return false;
   pending.value = action;
@@ -167,11 +176,14 @@ onMounted(() => void store.load('images'));
       </div>
     </div>
 
-    <div v-if="store.error.images" class="card error-card">
-      <b>镜像数据不可用</b>
-      <p>{{ store.error.images }}</p>
-      <button class="btn primary" @click="store.load('images')">重新探测</button>
-    </div>
+    <StateView
+      v-if="store.error.images"
+      variant="error"
+      title="镜像数据不可用"
+      :message="store.error.images"
+      retry-label="重新探测"
+      @retry="store.load('images')"
+    />
 
     <section v-else class="card resource-table-card">
       <div class="resource-table-scroll desktop-table">
@@ -224,10 +236,10 @@ onMounted(() => void store.load('images'));
             <span>创建：{{ row.created }}</span>
           </div>
           <div class="resource-row-actions">
-            <button class="btn mini" @click="runAction('docker.image.pull', { ref: row.ref }, `拉取 ${row.ref}`, 'yellow', 'YES')">拉取</button>
-            <button class="btn mini" @click="openInspect(row)">详情</button>
-            <button class="btn mini" @click="openExport(row)">导出</button>
-            <button class="btn mini danger" @click="runAction('docker.image.rm', { ref: row.ref }, `删除镜像 ${row.ref}`, 'red', 'APPLY')">删除</button>
+            <button class="btn mini" :disabled="!!pending" @click="runAction('docker.image.pull', { ref: row.ref }, `拉取 ${row.ref}`, 'yellow', 'YES')">拉取</button>
+            <button class="btn mini" :disabled="!!pending" @click="openInspect(row)">详情</button>
+            <button class="btn mini" :disabled="!!pending" @click="openExport(row)">导出</button>
+            <button class="btn mini danger" :disabled="!!pending" @click="runAction('docker.image.rm', { ref: row.ref }, `删除镜像 ${row.ref}`, 'red', 'APPLY')">删除</button>
           </div>
         </article>
       </div>

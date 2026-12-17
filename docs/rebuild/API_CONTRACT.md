@@ -586,3 +586,10 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 两条路由必须分别写 `docker.volume.create` 与 `docker.volume.delete` 审计；成功记录卷名、驱动/force 和 `ok:true`，失败记录 `ok:false` 与脱敏后的错误消息。审计失败不得掩盖原始 Docker 错误。
 - 前端 `VolumesTab.vue` 创建卷必须先通过全局危险确认内核输入 `YES`；删除卷必须输入 `APPLY`，弹窗展示卷名、挂载点、当前挂载容器、卷内数据不可恢复、Docker 可能因挂载拒绝删除、后端管理员/CSRF/审计边界。
 - 删除提交期间桌面和移动删除按钮必须禁用，防止重复提交；错误态使用统一 `StateView` 提供重试。本切片不执行真实卷创建/删除，真机挂载容器、卷内数据和 Docker 拒绝删除路径待 NAS 恢复并获批准后验收。
+
+## 31. D3.2-02b Docker 镜像/网络动作契约
+
+- 镜像拉取、导入、导出为 yellow，前端必须要求 `YES`；镜像删除、悬空镜像清理为 red，前端必须要求 `APPLY`。网络创建、连接、断开为 yellow，必须要求 `YES`；网络删除为 red，必须要求 `APPLY`。
+- 上述动作统一走 `POST /api/v1/native/action`；后端注册器和处理器继续要求管理员、CSRF、动作白名单，并在 `nativeExecute()` 前按 `docker.image.*`、`docker.network.*` 风险校验确认词。缺失/错误返回 HTTP 412 `FNBOX_PRECONDITION`，不得调用 Docker 执行器。
+- 前端确认弹窗必须展示动作标识、目标对象、网络/镜像影响、服务中断或数据重建边界、后端管理员/CSRF/审计说明；提交期间禁用相关按钮，失败保留 toast 并刷新列表。
+- `ImagesTab.vue` 与 `NetworksTab.vue` 的加载/错误/空态必须使用统一状态组件或 `DataTable` 内置状态；网络详情继续使用 `Drawer`，不得回退为页面级移动卡片。本切片不执行真实镜像/网络写操作，真机 Docker 读回、镜像层占用、网络连接容器和删除拒绝路径待 NAS 恢复并获批准后验收。

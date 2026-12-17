@@ -159,6 +159,26 @@ test('D3.2-02 Docker 数据卷创建/删除在 Docker 调用前校验确认词',
   assert.equal(wrongDeleteConfirm.r.status, 412);
   assert.equal(wrongDeleteConfirm.j.error.code, 'FNBOX_PRECONDITION');
 });
+test('D3.2-02b Docker 镜像/网络原生动作在执行器前校验确认词', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const postAction = (body) => req('/api/v1/native/action', { method: 'POST', body: JSON.stringify(body) }, csrf);
+
+  const missingImageDelete = await postAction({ action: 'docker.image.rm', params: { ref: 'fixture-image' } });
+  assert.equal(missingImageDelete.r.status, 412);
+  assert.equal(missingImageDelete.j.error.code, 'FNBOX_PRECONDITION');
+  assert.match(missingImageDelete.j.error.message, /APPLY/);
+
+  const wrongNetworkDelete = await postAction({ action: 'docker.network.rm', params: { fields: { NetworkID: 'fixture-network' } }, confirm: 'YES' });
+  assert.equal(wrongNetworkDelete.r.status, 412);
+  assert.equal(wrongNetworkDelete.j.error.code, 'FNBOX_PRECONDITION');
+  assert.match(wrongNetworkDelete.j.error.message, /APPLY/);
+
+  const missingNetworkCreate = await postAction({ action: 'docker.network.create', params: { fields: { Name: 'fixture-net', Driver: 'bridge' } } });
+  assert.equal(missingNetworkCreate.r.status, 412);
+  assert.equal(missingNetworkCreate.j.error.code, 'FNBOX_PRECONDITION');
+  assert.match(missingNetworkCreate.j.error.message, /YES/);
+});
 test('P2-01 appstore sources POST/DELETE 经注册器保留管理员、CSRF 与本地 CRUD', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;
