@@ -343,3 +343,11 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 后端边界：`/api/v1/logs/search` 校验 `q<=200`、`limit=1..200`、`from/to` 日期格式和顺序；`audit/changes` 保持管理员门禁；`/api/v1/audit/export` 保持管理员专属并写 `audit.export`，审计记录经 `audit()` 递归脱敏。
 - 测试证据：契约测试 38/38；集成测试 103/103；完整 `npm test` 357/357、UI 100/100、build 成功。
 - 未完成/不得宣称：当前 `events/audit/changes` 是面板本地 JSONL 日志，不等同 fnOS 全量系统日志；应用日志官方来源、实时流式追踪、导出文件格式、日志保留策略和 NAS 真机导出读回仍待恢复后验收。
+
+### 10.17 D3.7-01 下载域只读收口（2026-12-18）
+
+- 前端入口：新增 `/downloads` 动态页，位于“媒体与文件”导航组；由 `DynamicPage.vue` 渲染。
+- 已完成：下载页固定只读边界和 UNVERIFIED 说明，只通过 T5 只读域 `download.list` 探测任务；未知返回结构以原始 JSON 展示，不使用 mock 数据，不绑定任何下载写动作。
+- 后端边界：移除缺少 NAS 真机证据的 `download.add/pause/resume/rm` 动作定义和参数映射；执行器入口对非 `download.list` 的 `download.*` 纵深拒绝。
+- 测试证据：契约测试 39/39；集成测试 104/104；下载执行器守卫单测 1/1；完整 `npm test` 360/360、UI 100/100、build 成功。
+- 未完成/不得宣称：`download ls` 的真实字段、scope、错误码和任务控制能力尚未在 NAS 恢复后验证；新增、暂停、继续、删除任务必须另立写操作切片并等待批准。

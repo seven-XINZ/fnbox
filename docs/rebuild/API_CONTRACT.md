@@ -663,3 +663,10 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - `GET /api/v1/audit/export` 保持管理员专属和 CSRF 无关的 GET 只读导出；导出前审计记录由 `audit()` 统一脱敏，导出动作本身写 `audit.export`，记录导出条数和操作者。
 - 前端 `LogsPage.vue` 必须使用 `StateView` 区分加载、空态、错误和 403；非管理员不展示审计/变更来源页签和审计导出按钮，后端门禁仍是最终边界。
 - 本切片不宣称应用日志/系统日志的完整官方来源映射、日志流式追踪、导出文件格式或 NAS 真机日志保留策略；这些需在 NAS 恢复后做只读巡查并另立切片。
+
+## 41. D3.7-01 下载域只读契约
+
+- `GET /api/v1/pages/downloads` 由 `PAGE_DEFS` 动态挂载，登录用户可访问页面壳；页面数据通过 `readDomain(uid, 'download')` 走 T5 授权和 `trim.download.all` scope，未授权或读取失败时返回页面内能力错误，不返回 mock 任务。
+- 下载页必须展示“只读边界”和 `UNVERIFIED` 状态：当前仅登记 `download ls` 只读命令，不提供新增、暂停、继续、删除或移动任务；表格优先展示已知字段，未知结构以原始 JSON 兜底，不得虚构进度、大小或保存目录。
+- 原生动作目录仅保留 `download.list`；`download.add`、`download.pause`、`download.resume`、`download.rm` 不得出现在 `GET /api/v1/native/domains`。`execute()` 对除 `download.list` 外的 `download.*` 返回 403 `FNBOX_FORBIDDEN`，路由动作目录缺失时先返回 400，形成双层拒绝。
+- 未来若实现下载任务写操作，必须先取得飞牛官方 CLI/API 证据，再补齐管理员/CSRF、计划确认词、审计、写后读回、错误处理和 NAS 真机验收；不得直接恢复历史动作字符串。

@@ -277,7 +277,7 @@ export const ACTIONS: NativeAction[] = [
   { id: 'users.info', domain: 'users', label: '用户详情', risk: 'read', implemented: true, args: (p) => p.user ? ['user', 'info', String(p.user)] : ['user', 'list'] },
   { id: 'logs.modules', domain: 'logs', label: '日志模块', risk: 'read', implemented: true, args: () => ['logger', 'modules'] },
   { id: 'logs.list', domain: 'logs', label: '日志查询', risk: 'read', implemented: true, args: () => ['logger', 'list'] },
-  { id: 'download.list', domain: 'download', label: '下载任务', risk: 'read', implemented: true, args: () => ['download', 'ls'] },
+  { id: 'download.list', domain: 'download', label: '下载任务（只读探测）', risk: 'read', implemented: true, args: () => ['download', 'ls'] },
   { id: 'photos.folders', domain: 'photos', label: '相册目录', risk: 'read', implemented: true, args: () => ['photos', 'folders'] },
   { id: 'photos.search', domain: 'photos', label: '相册搜索', risk: 'read', implemented: true, args: (p) => ['photos', 'search', S(p, 'keyword'), '--limit', String(Math.min(100, Math.max(1, Number(p.limit) || 20)))] },
   { id: 'photos.info', domain: 'photos', label: '相册详情', risk: 'read', implemented: true, args: (p) => ['photos', 'info', S(p, 'id')] },
@@ -385,10 +385,6 @@ export const ACTIONS: NativeAction[] = [
   { id: 'files.cp', domain: 'files', label: '复制', risk: 'yellow', implemented: true, args: (p) => ['file', 'cp', S(p, 'src'), S(p, 'dest'), '--yes'] },
   { id: 'files.mv', domain: 'files', label: '移动', risk: 'yellow', implemented: true, args: (p) => ['file', 'mv', S(p, 'src'), S(p, 'dest'), '--yes'] },
   { id: 'files.rm', domain: 'files', label: '删除', risk: 'red', implemented: true, args: (p) => ['file', 'rm', S(p, 'path'), '--yes'] },
-  { id: 'download.add', domain: 'download', label: '添加下载', risk: 'yellow', implemented: true, args: (p) => ['download', 'add-uri', S(p, 'uri'), S(p, 'saveDir'), '--yes'] },
-  { id: 'download.pause', domain: 'download', label: '暂停下载', risk: 'yellow', implemented: true, args: (p) => ['download', 'pause', S(p, 'id'), '--yes'] },
-  { id: 'download.resume', domain: 'download', label: '继续下载', risk: 'yellow', implemented: true, args: (p) => ['download', 'resume', S(p, 'id'), '--yes'] },
-  { id: 'download.rm', domain: 'download', label: '删除任务', risk: 'red', implemented: true, args: (p) => ['download', 'rm', S(p, 'id'), '--yes'] },
   { id: 'logs.export', domain: 'logs', label: '导出日志', risk: 'yellow', implemented: true, args: (p) => ['logger', 'export', '--level', S(p, 'level'), '--module', S(p, 'module'), '--yes'] },
   { id: 'logs.clear', domain: 'logs', label: '清空日志', risk: 'red', implemented: true, args: (p) => ['logger', 'clear', '--level', S(p, 'level'), '--module', S(p, 'module'), '--yes'] },
   { id: 'baidu.mkdir', domain: 'baidu', label: '网盘新建目录', risk: 'yellow', implemented: true, args: (p) => ['baidu-netdisk', 'mkdir', S(p, 'path'), '--yes'] },
@@ -422,8 +418,6 @@ export function listActions(): Array<Omit<NativeAction, 'args'> & { params: stri
     if (id === 'files.upload') return ['remoteDir', 'localFile', 'overwrite'];
     if (id === 'files.rename') return ['path', 'name'];
     if (id === 'files.cp' || id === 'files.mv') return ['src', 'dest'];
-    if (id === 'download.add') return ['uri', 'saveDir'];
-    if (id.startsWith('download.')) return ['id'];
     if (id.startsWith('storage.') && id !== 'storage.overview') return ['uuid'];
     if (id === 'files.ls') return ['path'];
     if (id === 'users.info') return ['user'];
@@ -444,6 +438,9 @@ export async function execute(uid: string, id: string, params: Record<string, un
   }
   if (id.startsWith('users.') && id !== 'users.list' && id !== 'users.info') {
     throw new AppError('FNBOX_FORBIDDEN', '用户写操作尚未获得官方能力证据', '当前版本仅提供用户、用户组、会话和权限状态只读展示；新增、改名、改密或管理员授权请使用飞牛账号体系。');
+  }
+  if (id.startsWith('download.') && id !== 'download.list') {
+    throw new AppError('FNBOX_FORBIDDEN', '下载任务写操作尚未获得官方能力证据', '当前版本仅提供下载任务只读探测；新增、暂停、继续或删除任务请使用飞牛下载中心或对应下载器自身控制台。');
   }
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) throw new AppError('FNBOX_BAD_REQUEST', `未知原生动作：${id}`, '从原生能力页选择动作');

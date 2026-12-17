@@ -5,11 +5,11 @@ import path from 'node:path';
 import { PAGE_DEFS, PAGE_GROUPS } from '../app/server/dist/domain/pages.js';
 import { CHECK_DEFS } from '../app/server/dist/domain/checks.js';
 
-test('36 页、8 组且 id 唯一', () => {
-  assert.equal(PAGE_DEFS.length, 36);
+test('37 页、8 组且 id 唯一', () => {
+  assert.equal(PAGE_DEFS.length, 37);
   assert.equal(PAGE_GROUPS.length, 8);
-  assert.equal(new Set(PAGE_DEFS.map((p) => p.id)).size, 36);
-  const expected = ['dashboard','alerts','guide','assistant','insight','reports','automate','governance','appstore','apps','openapi','native','docker','databases','sites','tasks','backups','media','medialib','files','storage','shares','network','monitor','map','logs','users','security','guard','firewall','audit','access','terminal','hardware','credentials','settings'];
+  assert.equal(new Set(PAGE_DEFS.map((p) => p.id)).size, 37);
+  const expected = ['dashboard','alerts','guide','assistant','insight','reports','automate','governance','appstore','apps','openapi','native','docker','databases','sites','tasks','backups','media','medialib','files','downloads','storage','shares','network','monitor','map','logs','users','security','guard','firewall','audit','access','terminal','hardware','credentials','settings'];
   assert.deepEqual(PAGE_DEFS.map((p) => p.id).sort(), expected.sort());
 });
 test('10 域 46 项体检', () => {
@@ -1234,4 +1234,31 @@ test('D3.6-01 日志域查询边界、审计导出和前端状态收敛', () => 
   assert.ok(page.includes('visibleSources') && page.includes('canExportAudit'), '审计来源和导出按钮必须按管理员身份收敛');
   assert.ok(page.includes('from: fromDate.value || undefined') && page.includes('limit: 200'), '日志查询必须传递日期范围和固定上限');
   assert.ok(!page.includes('<div v-if="error" class="card error-card">'), '旧错误卡片必须迁移到 StateView');
+});
+
+test('D3.7-01 下载域只读收口：未验证写动作移除、只读页面登记和执行器守卫', () => {
+  const native = fs.readFileSync('src/adapters/native.ts', 'utf8');
+  for (const actionId of ["id: 'download.add'", "id: 'download.pause'", "id: 'download.resume'", "id: 'download.rm'"]) {
+    assert.ok(!native.includes(actionId), `不得暴露未验证下载写动作：${actionId}`);
+  }
+  assert.ok(native.includes("id.startsWith('download.') && id !== 'download.list'"), '下载写动作必须有执行器纵深守卫');
+  assert.ok(native.includes('下载任务写操作尚未获得官方能力证据'), '下载写动作拒绝原因必须明确');
+  assert.ok(native.includes("id: 'download.list'"), '必须保留 download.list 只读探测');
+
+  const pages = fs.readFileSync('src/domain/pages.ts', 'utf8');
+  assert.ok(pages.includes("pages: ['media', 'medialib', 'files', 'downloads']"), '下载页必须进入媒体与文件导航组');
+  assert.ok(pages.includes("downloads: '下载任务'"), '下载页必须登记标题');
+  assert.ok(pages.includes("downloads: ['t5']"), '下载页必须标注 T5 能力要求');
+  const start = pages.indexOf("if (id === 'downloads')");
+  const end = pages.indexOf("if (id === 'files')", start);
+  assert.ok(start >= 0 && end > start, '缺少 downloads 页面定义');
+  const downloadBlock = pages.slice(start, end);
+  assert.ok(downloadBlock.includes('只读边界'), '下载页必须展示只读边界');
+  assert.ok(downloadBlock.includes('不提供新增、暂停、继续、删除或移动任务'), '下载页必须明确禁止任务写操作');
+  assert.ok(downloadBlock.includes('UNVERIFIED'), '下载页必须标明真机结构未验证');
+  assert.ok(!downloadBlock.includes("nativeAction: 'download."), '下载页不得绑定下载写动作');
+  assert.ok(!downloadBlock.includes('download.add') && !downloadBlock.includes('download.pause') && !downloadBlock.includes('download.resume') && !downloadBlock.includes('download.rm'), '下载页不得引用未验证写动作');
+
+  const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
+  assert.ok(router.includes("path: `/${page.id}`") && router.includes("pageId: page.id"), '下载页必须由动态路由挂载');
 });

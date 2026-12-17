@@ -50,6 +50,7 @@
 | R-042 | 历史原生动作目录残留存储写能力，可能被 API 直调或前端动态渲染暴露 | D3.4-01 盘点发现 `native.ts` 曾定义 `storage.mount`、`storage.umount` 红色动作；即使前端无入口，注册动作仍可能形成绕过路径 | P0 | CONTROLLED | D3.4-01 已删除两个动作定义，`nativeExecute()` 对 `power.*` 和非 `storage.overview` 的 `storage.*` 显式 403；计划层同步拒绝 `storage.*`/`power.*`，契约测试扫描源码，集成测试验证计划和原生动作拒绝 | 后续若新增存储只读详情，必须保持 `storage.overview` 白名单；NAS 真机只读证据恢复前不得宣称 SMART/RAID/LVM 全量覆盖 |
 | R-043 | 用户管理写能力被虚构或普通用户越权读取 sudoers/账号信息 | 旧原生目录曾注册 `users.add/mod/set-admin`，但缺少 NAS 官方命令、scope、审计和真机证据；`/api/v1/pages/users` 原仅登录可读，可能向普通用户暴露本地账号和 sudoers | P0 | CONTROLLED | D3.5-01 移除未验证用户写动作并在执行器入口拒绝；用户动态页收紧管理员门禁；用户监控不读 shadow、不回传 passwd 哈希；契约/集成/单测固定普通用户 403、动作目录和敏感字段边界 | 若未来实现飞牛用户写操作，必须先取得官方 API/CLI 证据，再补管理员/CSRF、计划确认、审计、写后读回、普通用户隔离和 NAS 真机验收 |
 | R-044 | 日志查询无界、审计导出越权或前端把 403/错误误显示为空日志 | 大关键字、超大 limit 或非法日期可增加文件读取/序列化成本；审计和配置变更可能包含操作者、对象和脱敏前上下文；前端若把加载失败当空态会误导管理员 | P1 | CONTROLLED | D3.6-01 固定 `q<=200`、`limit=1..200`、日期格式与顺序校验；`audit/changes` 和审计导出保持管理员门禁，导出写 `audit.export`；日志页使用 `StateView` 区分加载/空/错误/403，非管理员隐藏审计入口 | 面板本地 JSONL 不等同 fnOS 全量系统日志；应用日志来源、流式追踪、导出格式、保留策略和 NAS 真机抽样仍待验收 |
+| R-045 | 下载任务写能力被虚构，或未验证 CLI 动作被 API 直调 | 历史原生目录曾登记 `download.add/pause/resume/rm`，但 NAS 当前 `fnbox=noinstall`，缺少 `download ls` 返回结构、写命令语义、scope、审计和真机读回证据；直接暴露会让面板误以为可控制飞牛下载中心 | P0 | CONTROLLED | D3.7-01 新增只读 `/downloads` 页面和 UNVERIFIED 说明；移除四个未验证写动作，执行器对非 `download.list` 的 `download.*` 拒绝；契约/集成测试固定页面无写动作、动作目录和直调拒绝 | NAS 恢复后必须先只读确认官方能力，再为写操作补管理员/CSRF、计划确认、审计、写后读回和真机验收；不得用本地模拟替代 |
 
 ## 2. 永不自动执行的操作
 

@@ -160,6 +160,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   tasks: 'M5 4h14v16H5z M8 9h8 M8 13h8 M8 17h5',
   medialib: 'M4 5h16v14H4z M9 9l5 3-5 3z',
   files: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8 M8 16h5',
+  downloads: 'M12 3v12 M7 10l5 5 5-5 M5 21h14',
   storage: 'M4 5h16v5H4z M4 14h16v5H4z M7 7.5h.01 M7 16.5h.01',
   shares: 'M8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M16 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M8 12l8-3 M8 12l8 3',
   network: 'M4 12a8 8 0 0 1 16 0 M7 12a5 5 0 0 1 10 0 M10 12a2 2 0 0 1 4 0 M12 14v6 M9 20h6',
@@ -185,6 +186,7 @@ export const DYNAMIC_PAGES: DynamicNavPage[] = [
   { id: 'openapi', title: '开放能力', group: '应用' },
   { id: 'native', title: '原生能力', group: '应用' },
   { id: 'media', title: '媒体中心', group: '媒体与文件' },
+  { id: 'downloads', title: '下载任务', group: '媒体与文件' },
   { id: 'shares', title: '共享与协议', group: '基础设施' },
   { id: 'users', title: '用户与权限', group: '安全' },
   { id: 'access', title: '接入与令牌', group: '安全' }
@@ -213,7 +215,7 @@ export const MIGRATED_PAGE_IDS = new Set<string>([
   'assistant', 'insight', 'reports', 'automate', 'governance',
   'appstore', 'apps', 'openapi', 'native',
   'docker', 'databases', 'sites', 'certs', 'tasks', 'backups',
-  'media', 'medialib', 'files',
+  'media', 'medialib', 'files', 'downloads',
   'storage', 'shares', 'network', 'monitor', 'map', 'logs',
   'users', 'security', 'guard', 'firewall', 'audit', 'access',
   'terminal', 'hardware', 'credentials', 'settings'
