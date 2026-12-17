@@ -86,17 +86,17 @@ export function fetchDockerResource<T = unknown>(kind: DockerResourceKind): Prom
   return api<T>(`/api/v1/docker/${kind}`);
 }
 
-export function createDockerVolume(name: string, driver = 'local'): Promise<Record<string, unknown>> {
+export function createDockerVolume(name: string, driver = 'local', confirm: 'YES' = 'YES'): Promise<Record<string, unknown>> {
   return api('/api/v1/docker/volumes', {
     method: 'POST',
-    body: JSON.stringify({ name, driver })
+    body: JSON.stringify({ name, driver, confirm })
   });
 }
 
-export function deleteDockerVolume(name: string, force = true): Promise<{ name: string; removed: boolean }> {
+export function deleteDockerVolume(name: string, force = true, confirm: 'APPLY' = 'APPLY'): Promise<{ name: string; removed: boolean }> {
   return api(`/api/v1/docker/volumes/${encodeURIComponent(name)}/delete`, {
     method: 'POST',
-    body: JSON.stringify({ force })
+    body: JSON.stringify({ force, confirm })
   });
 }
 

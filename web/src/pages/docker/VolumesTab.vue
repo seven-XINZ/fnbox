@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import Modal from '../../components/Modal.vue';
+import StateView from '../../components/StateView.vue';
 import { useDockerResourcesStore, type DockerVolumeRow } from '../../stores/dockerResources';
 import { useUiStore } from '../../stores/ui';
 import { createDockerVolume, deleteDockerVolume } from '../../api/docker';
@@ -34,9 +35,24 @@ async function submitCreate(): Promise<void> {
     ui.toast('卷名称不合法：字母、数字、点、下划线、短横线', 'bad');
     return;
   }
+  const confirmed = await ui.confirmAction({
+    title: `确认创建数据卷「${name}」？`,
+    detail: '将在 Docker 中创建 local 驱动数据卷；创建后可在容器挂载配置中选择。',
+    tone: 'warn',
+    confirmLabel: '确认创建',
+    impact: [
+      `卷名称：${name}；驱动：${driver}`,
+      '该操作只创建空卷，不会格式化或修改现有卷数据',
+      '后端独立校验管理员、CSRF、YES 确认词和 docker.volume.create 审计',
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'YES',
+    confirmWordLabel: 'YES',
+  });
+  if (!confirmed) return;
   createSaving.value = true;
   try {
-    await createDockerVolume(name, driver);
+    await createDockerVolume(name, driver, 'YES');
     ui.toast('数据卷已创建', 'ok');
     createOpen.value = false;
     createName.value = '';
@@ -50,16 +66,28 @@ async function submitCreate(): Promise<void> {
 
 async function removeVolume(row: DockerVolumeRow): Promise<void> {
   if (pending.value) return;
+  const mountedNames = row.containers.map((container) => container.name).filter(Boolean);
+  const impact = [
+    `数据卷「${row.name}」将被强制删除，挂载点：${row.mountpoint || '未知'}`,
+    mountedNames.length
+      ? `当前仍有容器挂载：${mountedNames.join('、')}；Docker 可能拒绝删除，需先停止并移除相关容器`
+      : '当前没有容器挂载该卷',
+    '卷内数据不可恢复；后端独立校验管理员、CSRF、APPLY 确认词和 docker.volume.delete 审计',
+  ];
   const ok = await ui.confirmAction({
     title: `确认删除数据卷「${row.name}」？`,
     detail: '将强制删除该卷；卷内数据不可恢复。若仍有容器挂载，Docker 可能拒绝删除，请先停止并移除相关容器。',
     tone: 'danger',
-    confirmLabel: '确认删除'
+    confirmLabel: '确认删除',
+    impact,
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY',
   });
   if (!ok) return;
   pending.value = row.name;
   try {
-    await deleteDockerVolume(row.name, true);
+    await deleteDockerVolume(row.name, true, 'APPLY');
     ui.toast('数据卷已删除', 'ok');
     await store.load('volumes', { soft: true });
   } catch (error) {
@@ -88,11 +116,14 @@ onMounted(() => void store.load('volumes'));
       </div>
     </div>
 
-    <div v-if="store.error.volumes" class="card error-card">
-      <b>数据卷不可用</b>
-      <p>{{ store.error.volumes }}</p>
-      <button class="btn primary" @click="store.load('volumes')">重新探测</button>
-    </div>
+    <StateView
+      v-if="store.error.volumes"
+      variant="error"
+      title="数据卷不可用"
+      :message="store.error.volumes"
+      retry-label="重新探测"
+      @retry="store.load('volumes')"
+    />
 
     <section v-else class="card resource-table-card">
       <div class="resource-table-scroll desktop-table">
@@ -155,7 +186,7 @@ onMounted(() => void store.load('volumes'));
           </div>
           <div class="resource-row-actions">
             <button class="btn mini" @click="openDetail(row)">详情</button>
-            <button class="btn mini danger" @click="removeVolume(row)">删除</button>
+            <button class="btn mini danger" :disabled="pending === row.name" @click="removeVolume(row)">删除</button>
           </div>
         </article>
       </div>

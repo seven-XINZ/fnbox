@@ -2117,14 +2117,22 @@ routeRegistry.add({
   handler: async ({ req, res, principal }) => {
     verifyCsrf(req, principal);
     requireAdmin(principal);
-    const caps = await probe();
-    if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
     const b = await readJsonBody(req);
     const name = String(b.name ?? '').trim();
     const driver = String(b.driver ?? 'local').trim() || 'local';
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(name)) throw new AppError('FNBOX_BAD_REQUEST', '卷名称不合法', '字母、数字、点、下划线、短横线，长度 1-128');
     if (!/^[a-zA-Z0-9_.-]{1,32}$/.test(driver)) throw new AppError('FNBOX_BAD_REQUEST', '卷驱动不合法', '通常使用 local');
-    ok(res, await docker.createVolume(name, driver));
+    if (String(b.confirm ?? '') !== 'YES') throw new AppError('FNBOX_PRECONDITION', '创建数据卷需要确认词 YES', '确认卷名称和驱动后传入 confirm=YES');
+    const caps = await probe();
+    if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
+    try {
+      const result = await docker.createVolume(name, driver);
+      audit(principal.username, 'docker.volume.create', name, { driver, ok: true });
+      ok(res, result);
+    } catch (error) {
+      audit(principal.username, 'docker.volume.create', name, { driver, ok: false, error: error instanceof Error ? error.message : String(error) });
+      throw error;
+    }
   },
 });
 routeRegistry.add({
@@ -2135,13 +2143,21 @@ routeRegistry.add({
   handler: async ({ req, res, params, principal }) => {
     verifyCsrf(req, principal);
     requireAdmin(principal);
-    const caps = await probe();
-    if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
     const name = String(params.name ?? '');
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(name)) throw new AppError('FNBOX_BAD_REQUEST', '卷名称不合法', '从卷列表选择要删除的卷');
     const b = await readJsonBody(req).catch(() => ({} as Record<string, unknown>));
+    if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '删除数据卷需要确认词 APPLY', '确认卷内数据不可恢复后传入 confirm=APPLY');
+    const caps = await probe();
+    if (!caps.t3.ok) throw new AppError('FNBOX_CAPABILITY', 'Docker 不可用', caps.t3.reason);
     const force = b.force !== false;
-    ok(res, { name, removed: true, force, result: await docker.removeVolume(name, force) });
+    try {
+      const result = await docker.removeVolume(name, force);
+      audit(principal.username, 'docker.volume.delete', name, { force, ok: true });
+      ok(res, { name, removed: true, force, result });
+    } catch (error) {
+      audit(principal.username, 'docker.volume.delete', name, { force, ok: false, error: error instanceof Error ? error.message : String(error) });
+      throw error;
+    }
   },
 });
 routeRegistry.add({

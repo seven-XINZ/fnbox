@@ -253,3 +253,12 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 错误处理：确认词缺失/错误返回 `FNBOX_PRECONDITION`，不调用 Docker CLI；前端执行失败保留 toast 错误并刷新列表；批量动作统计成功/失败数量，不把部分失败伪装成全部成功。
 - 测试证据：新增 D3.2-01 集成测试覆盖 start 缺 `YES`、stop 错用 `YES`、restart 缺 `APPLY`；契约测试 27/27；完整 `npm test` 336/336、UI 100/100、build 成功。
 - 未完成/不得宣称：镜像、卷、网络、Compose、仓库、设置、日志、exec/终端归属和 Docker 真机巡查尚未完成；真实容器启停、重启、删除和批量写操作仍需用户批准，自动模式不代填确认词。
+
+### 10.6 D3.2-02a Docker 数据卷创建/删除（2026-12-18）
+
+- 前端入口：`web/src/pages/docker/VolumesTab.vue` 的创建卷弹窗、卷列表、移动卡片和删除操作。
+- 已完成：创建数据卷必须在全局危险确认弹窗输入 `YES`；删除数据卷必须输入 `APPLY`。删除影响说明包含卷名、挂载点、当前挂载容器、卷内数据不可恢复、Docker 可能因仍被挂载而拒绝删除，以及后端管理员/CSRF/审计边界。
+- 后端边界：`POST /api/v1/docker/volumes` 与 `POST /api/v1/docker/volumes/:name/delete` 均保留注册器 `admin+csrf` 和处理器内重复守卫；确认词校验位于 Docker 能力探测和适配器调用之前。创建/删除成功与失败均写 `docker.volume.create`、`docker.volume.delete` 审计。
+- 错误处理：缺失/错误确认词返回 HTTP 412 `FNBOX_PRECONDITION`；前端提交中禁用按钮，失败保留 toast 并刷新列表，卷错误态迁移到 `StateView`。
+- 测试证据：新增集成测试覆盖创建/删除缺失与错误确认词；契约测试 28/28；完整 `npm test` 338/338、UI 100/100、build 成功。
+- 未完成/不得宣称：镜像/网络页面收敛、Compose/仓库/设置、卷挂载容器真机读回、Docker 卷创建/删除真机执行尚未完成；真实卷写操作必须单独 plan、影响说明、用户输入确认词、执行、读回和审计。

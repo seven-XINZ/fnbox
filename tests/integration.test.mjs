@@ -135,6 +135,30 @@ test('D3.2-01 Docker 容器原生动作确认词在调用执行器前校验', as
   assert.equal(missingRed.r.status, 412);
   assert.equal(missingRed.j.error.code, 'FNBOX_PRECONDITION');
 });
+test('D3.2-02 Docker 数据卷创建/删除在 Docker 调用前校验确认词', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const create = (body) => req('/api/v1/docker/volumes', { method: 'POST', body: JSON.stringify(body) }, csrf);
+  const remove = (name, body) => req(`/api/v1/docker/volumes/${encodeURIComponent(name)}/delete`, { method: 'POST', body: JSON.stringify(body) }, csrf);
+
+  const missingCreateConfirm = await create({ name: 'fixture-volume', driver: 'local' });
+  assert.equal(missingCreateConfirm.r.status, 412);
+  assert.equal(missingCreateConfirm.j.error.code, 'FNBOX_PRECONDITION');
+  assert.match(missingCreateConfirm.j.error.message, /YES/);
+
+  const wrongCreateConfirm = await create({ name: 'fixture-volume', driver: 'local', confirm: 'APPLY' });
+  assert.equal(wrongCreateConfirm.r.status, 412);
+  assert.equal(wrongCreateConfirm.j.error.code, 'FNBOX_PRECONDITION');
+
+  const missingDeleteConfirm = await remove('fixture-volume', { force: true });
+  assert.equal(missingDeleteConfirm.r.status, 412);
+  assert.equal(missingDeleteConfirm.j.error.code, 'FNBOX_PRECONDITION');
+  assert.match(missingDeleteConfirm.j.error.message, /APPLY/);
+
+  const wrongDeleteConfirm = await remove('fixture-volume', { force: true, confirm: 'YES' });
+  assert.equal(wrongDeleteConfirm.r.status, 412);
+  assert.equal(wrongDeleteConfirm.j.error.code, 'FNBOX_PRECONDITION');
+});
 test('P2-01 appstore sources POST/DELETE 经注册器保留管理员、CSRF 与本地 CRUD', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

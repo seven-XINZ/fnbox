@@ -578,3 +578,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 前端容器列表、移动卡片、批量操作栏和菜单入口必须使用全局危险确认内核：红色动作展示影响列表和 `APPLY`，黄色动作展示 `YES`；弹窗必须说明容器 ID、服务中断、数据/卷保留边界、审计和批量部分失败语义。
 - 批量动作由前端逐个调用原生动作接口；后端不提供跨容器事务，因此前端必须明确“单个失败不会回滚已成功动作”，并在结束后汇总成功/失败数量、清空选择并刷新容器列表。
 - 本切片不执行真实 Docker 写操作；NAS Docker 真机状态、容器读回、日志、统计、exec/WS 归属和终端审计在后续 Docker 切片与 NAS 恢复后验收。
+
+## 30. D3.2-02a Docker 数据卷创建/删除契约
+
+- `POST /api/v1/docker/volumes` 必须继续要求管理员、CSRF、卷名/驱动格式校验和 Docker 能力探测；在调用 Docker 创建卷前必须校验 `confirm=YES`，缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412），不得产生卷创建或成功审计。
+- `POST /api/v1/docker/volumes/:name/delete` 必须继续要求管理员、CSRF、卷名格式校验和 Docker 能力探测；在调用 Docker 删除卷前必须校验 `confirm=APPLY`，缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412），不得产生删除调用或成功审计。
+- 两条路由必须分别写 `docker.volume.create` 与 `docker.volume.delete` 审计；成功记录卷名、驱动/force 和 `ok:true`，失败记录 `ok:false` 与脱敏后的错误消息。审计失败不得掩盖原始 Docker 错误。
+- 前端 `VolumesTab.vue` 创建卷必须先通过全局危险确认内核输入 `YES`；删除卷必须输入 `APPLY`，弹窗展示卷名、挂载点、当前挂载容器、卷内数据不可恢复、Docker 可能因挂载拒绝删除、后端管理员/CSRF/审计边界。
+- 删除提交期间桌面和移动删除按钮必须禁用，防止重复提交；错误态使用统一 `StateView` 提供重试。本切片不执行真实卷创建/删除，真机挂载容器、卷内数据和 Docker 拒绝删除路径待 NAS 恢复并获批准后验收。

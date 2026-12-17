@@ -936,3 +936,31 @@ test('D3.2-01 Docker 容器动作：单/批量影响说明、确认词与后端�
   assert.ok(integration.includes("action: 'docker.container.start'"));
   assert.ok(integration.includes("action: 'docker.container.stop'"));
 });
+
+test('D3.2-02 Docker 数据卷：创建 YES、删除 APPLY、影响说明与审计', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const token of [
+    "if (String(b.confirm ?? '') !== 'YES') throw new AppError('FNBOX_PRECONDITION', '创建数据卷需要确认词 YES'",
+    "if (String(b.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '删除数据卷需要确认词 APPLY'",
+    "audit(principal.username, 'docker.volume.create', name, { driver, ok: true })",
+    "audit(principal.username, 'docker.volume.delete', name, { force, ok: true })",
+  ]) assert.ok(server.includes(token), `数据卷后端缺少：${token}`);
+
+  const page = fs.readFileSync('web/src/pages/docker/VolumesTab.vue', 'utf8');
+  for (const token of [
+    "import StateView from '../../components/StateView.vue'",
+    'retry-label="重新探测"',
+    "confirmWord: 'YES'",
+    "confirmWord: 'APPLY'",
+    '卷内数据不可恢复；后端独立校验管理员、CSRF、APPLY 确认词和 docker.volume.delete 审计',
+    'createDockerVolume(name, driver, \'YES\')',
+    "deleteDockerVolume(row.name, true, 'APPLY')",
+  ]) assert.ok(page.includes(token), `数据卷页面缺少：${token}`);
+
+  const api = fs.readFileSync('web/src/api/docker.ts', 'utf8');
+  assert.ok(api.includes("confirm: 'YES' = 'YES'"));
+  assert.ok(api.includes("confirm: 'APPLY' = 'APPLY'"));
+
+  const integration = fs.readFileSync('tests/integration.test.mjs', 'utf8');
+  assert.ok(integration.includes('D3.2-02 Docker 数据卷创建/删除在 Docker 调用前校验确认词'));
+});
