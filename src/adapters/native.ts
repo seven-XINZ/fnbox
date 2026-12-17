@@ -442,6 +442,9 @@ export async function execute(uid: string, id: string, params: Record<string, un
   if (id.startsWith('download.') && id !== 'download.list') {
     throw new AppError('FNBOX_FORBIDDEN', '下载任务写操作尚未获得官方能力证据', '当前版本仅提供下载任务只读探测；新增、暂停、继续或删除任务请使用飞牛下载中心或对应下载器自身控制台。');
   }
+  if (id.startsWith('photos.') && !['photos.folders', 'photos.search', 'photos.info'].includes(id)) {
+    throw new AppError('FNBOX_FORBIDDEN', '相册写操作尚未获得官方能力证据', '当前版本仅提供相册目录、搜索和详情只读探测；上传、删除、移动、分享或修改照片请使用飞牛相册原生入口。');
+  }
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) throw new AppError('FNBOX_BAD_REQUEST', `未知原生动作：${id}`, '从原生能力页选择动作');
   if (!a.implemented) throw new AppError('FNBOX_NOT_IMPLEMENTED', `${a.label} 尚未接通`, '等待后续版本');

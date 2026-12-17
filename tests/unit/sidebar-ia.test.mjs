@@ -28,14 +28,14 @@ const migratedIds = extractQuotedIds(navigationSource, 'export const MIGRATED_PA
 const hiddenIds = extractQuotedIds(navigationSource, 'export const SIDEBAR_HIDDEN_IDS', ']);');
 
 test('侧边栏收纳重复、占位和高级入口，但不删除路由与导航契约', () => {
-  assert.equal(navIds.length, 37);
+  assert.equal(navIds.length, 38);
   assert.equal(hiddenIds.length, 7);
   assert.equal(new Set(hiddenIds).size, hiddenIds.length);
   for (const id of hiddenIds) {
     assert.ok(navIds.includes(id), `${id} 必须仍是后端导航页面`);
     assert.ok(migratedIds.includes(id), `${id} 必须保留 Vue 外壳/路由迁移集合`);
   }
-  assert.equal(navIds.filter((id) => !hiddenIds.includes(id)).length, 30);
+  assert.equal(navIds.filter((id) => !hiddenIds.includes(id)).length, 31);
 });
 
 test('服务管理组承载网站、Docker、数据库和终端嵌套导航', () => {
@@ -80,7 +80,7 @@ test('普通导航分组统一图标、描述和卡片样式', () => {
   const iconBlock = navigationSource.slice(iconStart, iconEnd);
   const aiIds = new Set(['assistant', 'insight', 'reports', 'automate', 'governance']);
   const visibleNormalIds = navIds.filter((id) => !hiddenIds.includes(id) && !aiIds.has(id));
-  assert.equal(visibleNormalIds.length, 25);
+  assert.equal(visibleNormalIds.length, 26);
   for (const id of visibleNormalIds) {
     assert.match(iconBlock, new RegExp(`^\\s*${id}:\\s*'`, 'm'), `普通导航缺少图标：${id}`);
   }

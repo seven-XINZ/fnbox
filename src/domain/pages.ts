@@ -12,7 +12,7 @@ import { recent, summary } from '../core/metrics.js';
 import { runChecks } from './checks.js';
 import { openRestySnapshot } from './sites.js';
 import { managedCertificates, dnsAccounts, certAdoptStatus, type ManagedCert } from './certs.js';
-import { dataPath, readJson, readJsonl, listJsonlFiles } from '../core/store.js';
+import { audit, dataPath, readJson, readJsonl, listJsonlFiles } from '../core/store.js';
 import { publicSettings, getSettings, type Settings } from '../core/settings.js';
 import { AI_TOOLS } from '../ai/tools.js';
 import { PUBLIC_DIR, SYS_VERSION, SYS_ARCH, RUN_USER, APP_VERSION, DATA_DIR, APP_DEST } from '../config.js';
@@ -33,7 +33,7 @@ export const PAGE_GROUPS: Array<{ name: string; pages: string[] }> = [
   { name: 'AI', pages: ['assistant', 'insight', 'reports', 'automate', 'governance'] },
   { name: '应用', pages: ['appstore', 'apps', 'openapi', 'native'] },
   { name: '服务管理', pages: ['docker', 'databases', 'sites', 'terminal', 'tasks', 'backups'] },
-  { name: '媒体与文件', pages: ['media', 'medialib', 'files', 'downloads'] },
+  { name: '媒体与文件', pages: ['media', 'medialib', 'files', 'downloads', 'photos'] },
   { name: '基础设施', pages: ['storage', 'shares', 'network', 'monitor', 'map', 'logs'] },
   { name: '安全', pages: ['users', 'security', 'guard', 'firewall', 'audit', 'access'] },
   { name: '系统与设置', pages: ['hardware', 'credentials', 'settings'] },
@@ -42,14 +42,14 @@ const TITLE: Record<string, string> = {
   dashboard: '仪表盘', alerts: '告警中心', guide: '体检与闭环', assistant: '对话助手', insight: '诊断与洞察',
   reports: '报告中心', automate: '自动化编排', governance: 'AI 治理', appstore: '飞牛应用商店', apps: '应用部署',
   openapi: '开放能力', native: '原生能力', docker: 'Docker', sites: '站点管理', tasks: '计划任务', backups: '备份同步',
-  media: '媒体中心', medialib: '媒体库', files: '文件管理', downloads: '下载任务', storage: '存储与硬盘', shares: '共享与协议',
+  media: '媒体中心', medialib: '媒体库', files: '文件管理', downloads: '下载任务', photos: '相册', storage: '存储与硬盘', shares: '共享与协议',
   network: '网络', monitor: '系统监控', map: 'IP 访问地图', logs: '日志', users: '用户与权限', security: '安全态势',
   guard: '防护名单', firewall: '宿主防火墙', audit: '审计', access: '接入与令牌', terminal: '终端', hardware: '系统与硬件', credentials: '凭据中心', settings: '设置',
   databases: '数据库管理',
 };
 const CAP: Partial<Record<string, Array<keyof Capabilities>>> = {
   appstore: ['t5'], apps: ['t3'], openapi: ['t1'], native: ['t5'], docker: ['t3'], sites: ['t3'], media: ['t3'], medialib: ['t3'],
-  files: ['t1'], downloads: ['t5'], shares: ['t1'], users: ['t4'], terminal: ['t3'],
+  files: ['t1'], downloads: ['t5'], photos: ['t5'], shares: ['t1'], users: ['t4'], terminal: ['t3'],
 };
 export const PAGE_DEFS: PageDef[] = PAGE_GROUPS.flatMap((g) => g.pages.map((id) => ({ id, title: TITLE[id]!, group: g.name, tabs: [], cap: CAP[id] ?? [] })));
 
@@ -185,6 +185,40 @@ function downloadTaskRows(raw: unknown): Array<Record<string, unknown>> {
       进度: String(pick('progress', 'percent', 'downloadProgress', 'completedPercent')),
       大小: String(pick('size', 'totalSize', 'total', 'bytes')),
       保存目录: String(pick('saveDir', 'path', 'downloadDir', 'targetDir')),
+      原始数据: JSON.stringify(row),
+    };
+  });
+}
+
+function photoFolderRows(raw: unknown): Array<Record<string, unknown>> {
+  const candidate = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object'
+      ? ((raw as { folders?: unknown[]; items?: unknown[]; data?: unknown[]; list?: unknown[]; photos?: unknown[] }).folders
+        ?? (raw as { items?: unknown[] }).items
+        ?? (raw as { data?: unknown[] }).data
+        ?? (raw as { list?: unknown[] }).list
+        ?? (raw as { photos?: unknown[] }).photos
+        ?? [])
+      : [];
+  if (!Array.isArray(candidate)) return [];
+  return candidate.map((item, index) => {
+    if (typeof item !== 'object' || item === null) {
+      return { 序号: index + 1, 相册或目录: String(item), 照片数: '—', 更新时间: '—', 路径: '—', 原始数据: JSON.stringify({ value: item }) };
+    }
+    const row = item as Record<string, unknown>;
+    const pick = (...keys: string[]): unknown => {
+      for (const key of keys) {
+        if (row[key] !== undefined && row[key] !== null && row[key] !== '') return row[key];
+      }
+      return '—';
+    };
+    return {
+      序号: index + 1,
+      相册或目录: String(pick('name', 'title', 'folderName', 'path', 'dir')),
+      照片数: String(pick('photoCount', 'count', 'total', 'items', 'imageCount')),
+      更新时间: String(pick('updatedAt', 'modifiedAt', 'lastModified', 'updateTime')),
+      路径: String(pick('path', 'folderPath', 'dir', 'targetDir')),
       原始数据: JSON.stringify(row),
     };
   });
@@ -762,6 +796,36 @@ async function pageBody(id: string, caps: Capabilities, uid: string, query: URLS
       { type: 'table', title: '下载任务（只读探测）', columns: ['序号', '名称', '状态', '进度', '大小', '保存目录', '原始数据'], rows: downloadRows, empty: downloadError ? `当前不可用：${downloadError}` : '未读取到下载任务；完成 T5 授权并在 NAS 恢复后刷新。' },
       { type: 'actions', title: '下一步', items: [
         { label: '重新读取', detail: '重新执行 download ls 只读探测', page: 'downloads' },
+        { label: '查看原生能力', detail: '检查 T5 授权、scope 和原生动作目录', page: 'native' },
+      ] },
+    ];
+  }
+  if (id === 'photos') {
+    let photoRaw: unknown = null;
+    let photoError = '';
+    try {
+      photoRaw = await readDomain(uid, 'photos');
+    } catch (e) {
+      photoError = e instanceof Error ? e.message : String(e);
+    }
+    const photoRows = photoFolderRows(photoRaw);
+    audit(uid, 'photos.read', 'photos', {
+      ok: !photoError,
+      scope: 'trim.photo.all',
+      folderCount: photoRows.length,
+      source: 'photos.folders',
+      ...(photoError ? { error: photoError } : {}),
+    });
+    return [
+      { type: 'text', title: '只读边界', content: '相册页当前只做官方 `photos folders` 只读探测，不提供上传、删除、移动、分享或修改照片。照片管理、相册整理和分享请使用飞牛相册原生入口；取得官方 CLI/API 证据并补齐权限、确认、审计和写后读回后，才会开放受控写操作。' },
+      { type: 'text', title: '真机验证状态', content: '当前适配层只登记了 `photos folders` 读取命令；在 NAS 恢复前，返回字段结构、分页和 scope 仍属于 UNVERIFIED。页面不会使用 mock 相册填充，读取失败时显示能力或授权原因。' },
+      { type: 'stats', title: '相册只读快照', items: [
+        { label: '读取到的相册或目录', value: String(photoRows.length), state: photoError ? 'warn' : 'ok', hint: photoError || '来自 photos folders 的真实返回' },
+        { label: '照片写操作', value: '已禁用', state: 'warn', hint: '上传/删除/移动/分享均未开放' },
+      ] },
+      { type: 'table', title: '相册目录（只读探测）', columns: ['序号', '相册或目录', '照片数', '更新时间', '路径', '原始数据'], rows: photoRows, empty: photoError ? `当前不可用：${photoError}` : '未读取到相册目录；完成 T5 授权并在 NAS 恢复后刷新。' },
+      { type: 'actions', title: '下一步', items: [
+        { label: '重新读取', detail: '重新执行 photos folders 只读探测', page: 'photos' },
         { label: '查看原生能力', detail: '检查 T5 授权、scope 和原生动作目录', page: 'native' },
       ] },
     ];

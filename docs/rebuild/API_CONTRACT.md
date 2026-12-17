@@ -670,3 +670,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 下载页必须展示“只读边界”和 `UNVERIFIED` 状态：当前仅登记 `download ls` 只读命令，不提供新增、暂停、继续、删除或移动任务；表格优先展示已知字段，未知结构以原始 JSON 兜底，不得虚构进度、大小或保存目录。
 - 原生动作目录仅保留 `download.list`；`download.add`、`download.pause`、`download.resume`、`download.rm` 不得出现在 `GET /api/v1/native/domains`。`execute()` 对除 `download.list` 外的 `download.*` 返回 403 `FNBOX_FORBIDDEN`，路由动作目录缺失时先返回 400，形成双层拒绝。
 - 未来若实现下载任务写操作，必须先取得飞牛官方 CLI/API 证据，再补齐管理员/CSRF、计划确认词、审计、写后读回、错误处理和 NAS 真机验收；不得直接恢复历史动作字符串。
+
+## 42. D3.8-01 相册域只读契约
+
+- `GET /api/v1/pages/photos` 由 `PAGE_DEFS` 动态挂载，登录用户可访问页面壳；页面数据通过 `readDomain(uid, 'photos')` 走 T5 授权和 `trim.photo.all` scope，未授权或读取失败时返回页面内能力错误，不返回 mock 相册。
+- 相册页必须展示“只读边界”和 `UNVERIFIED` 状态：当前仅登记 `photos folders` 只读命令，不提供上传、删除、移动、分享或修改照片；表格优先展示已知目录/照片数/更新时间/路径字段，未知结构以原始 JSON 兜底，不得虚构照片数量或路径。
+- 相册只读探测成功或失败均写 `photos.read` 审计，详情只记录 scope、目录数量、来源和错误消息，不记录照片二进制或完整相册内容。
+- 原生动作目录保留 `photos.folders`、`photos.search`、`photos.info` 三个只读动作；`photos.upload`、`photos.delete`、`photos.move`、`photos.share` 不得出现在 `GET /api/v1/native/domains`。`execute()` 对除三个只读动作外的 `photos.*` 返回 403 `FNBOX_FORBIDDEN`，路由动作目录缺失时先返回 400，形成双层拒绝。
+- 未来若实现相册写操作，必须先取得飞牛官方 CLI/API 证据，再补齐管理员/CSRF、计划确认词、审计、写后读回、错误处理、照片隐私边界和 NAS 真机验收；不得直接恢复历史动作字符串。

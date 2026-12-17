@@ -842,9 +842,9 @@ test('P2-08 设置内核：主题/仪表盘审计、Webhook 掩码与掩码不�
     await new Promise((resolve) => mockServer.close(resolve));
   }
 });
-test('37 页导航与每页可渲染', async () => {
+test('38 页导航与每页可渲染', async () => {
   const { j } = await req('/api/v1/nav');
-  assert.equal(j.data.pages.length, 37);
+  assert.equal(j.data.pages.length, 38);
   for (const p of j.data.pages) {
     const { r, j: pg } = await req(`/api/v1/pages/${p.id}`);
     assert.equal(r.status, 200, p.id); assert.equal(pg.data.id, p.id); assert.ok(pg.data.sections.length >= 1, p.id);
@@ -3905,6 +3905,47 @@ test('D3.7-01 下载域只读：页面可访问、写动作不暴露且直调被
     const denied = await req('/api/v1/native/action', {
       method: 'POST',
       body: JSON.stringify({ action, params: { id: 'fixture', uri: 'https://example.invalid/file', saveDir: '/tmp' }, confirm: 'APPLY' })
+    }, csrf);
+    assert.equal(denied.r.status, 400);
+    assert.equal(denied.j.error.code, 'FNBOX_BAD_REQUEST');
+  }
+});
+
+test('D3.8-01 相册域只读：页面可访问、读取写审计、写动作不暴露且直调被拒', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+
+  const page = await req('/api/v1/pages/photos');
+  assert.equal(page.r.status, 200);
+  assert.equal(page.j.data.id, 'photos');
+  const pageJson = JSON.stringify(page.j.data);
+  assert.match(pageJson, /只读边界/);
+  assert.match(pageJson, /不提供上传、删除、移动、分享或修改照片/);
+  assert.match(pageJson, /UNVERIFIED/);
+  const photoWriteActions = page.j.data.sections
+    .flatMap((section) => Array.isArray(section.items) ? section.items : [])
+    .filter((item) => String(item.nativeAction ?? '').startsWith('photos.'));
+  assert.equal(photoWriteActions.length, 0, '相册页不得绑定相册写动作');
+
+  const auditExport = await req('/api/v1/audit/export');
+  assert.equal(auditExport.r.status, 200);
+  assert.ok(Array.isArray(auditExport.j.data));
+  assert.ok(auditExport.j.data.some((row) => row.action === 'photos.read' && row.target === 'photos'), '相册只读探测必须写审计');
+
+  const domains = await req('/api/v1/native/domains');
+  assert.equal(domains.r.status, 200);
+  const actions = domains.j.data.actions ?? [];
+  for (const actionId of ['photos.folders', 'photos.search', 'photos.info']) {
+    assert.ok(actions.some((action) => action.id === actionId), `必须保留只读相册动作 ${actionId}`);
+  }
+  for (const actionId of ['photos.upload', 'photos.delete', 'photos.move', 'photos.share']) {
+    assert.ok(!actions.some((action) => action.id === actionId), `原生动作目录不得暴露 ${actionId}`);
+  }
+
+  for (const action of ['photos.upload', 'photos.delete', 'photos.move', 'photos.share']) {
+    const denied = await req('/api/v1/native/action', {
+      method: 'POST',
+      body: JSON.stringify({ action, params: { id: 'fixture', path: '/vol1/photos/fixture' }, confirm: 'APPLY' })
     }, csrf);
     assert.equal(denied.r.status, 400);
     assert.equal(denied.j.error.code, 'FNBOX_BAD_REQUEST');

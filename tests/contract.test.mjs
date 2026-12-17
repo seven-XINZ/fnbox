@@ -5,11 +5,11 @@ import path from 'node:path';
 import { PAGE_DEFS, PAGE_GROUPS } from '../app/server/dist/domain/pages.js';
 import { CHECK_DEFS } from '../app/server/dist/domain/checks.js';
 
-test('37 页、8 组且 id 唯一', () => {
-  assert.equal(PAGE_DEFS.length, 37);
+test('38 页、8 组且 id 唯一', () => {
+  assert.equal(PAGE_DEFS.length, 38);
   assert.equal(PAGE_GROUPS.length, 8);
-  assert.equal(new Set(PAGE_DEFS.map((p) => p.id)).size, 37);
-  const expected = ['dashboard','alerts','guide','assistant','insight','reports','automate','governance','appstore','apps','openapi','native','docker','databases','sites','tasks','backups','media','medialib','files','downloads','storage','shares','network','monitor','map','logs','users','security','guard','firewall','audit','access','terminal','hardware','credentials','settings'];
+  assert.equal(new Set(PAGE_DEFS.map((p) => p.id)).size, 38);
+  const expected = ['dashboard','alerts','guide','assistant','insight','reports','automate','governance','appstore','apps','openapi','native','docker','databases','sites','tasks','backups','media','medialib','files','downloads','photos','storage','shares','network','monitor','map','logs','users','security','guard','firewall','audit','access','terminal','hardware','credentials','settings'];
   assert.deepEqual(PAGE_DEFS.map((p) => p.id).sort(), expected.sort());
 });
 test('10 域 46 项体检', () => {
@@ -1246,7 +1246,7 @@ test('D3.7-01 下载域只读收口：未验证写动作移除、只读页面登
   assert.ok(native.includes("id: 'download.list'"), '必须保留 download.list 只读探测');
 
   const pages = fs.readFileSync('src/domain/pages.ts', 'utf8');
-  assert.ok(pages.includes("pages: ['media', 'medialib', 'files', 'downloads']"), '下载页必须进入媒体与文件导航组');
+  assert.ok(pages.includes("pages: ['media', 'medialib', 'files', 'downloads', 'photos']"), '下载页必须进入媒体与文件导航组');
   assert.ok(pages.includes("downloads: '下载任务'"), '下载页必须登记标题');
   assert.ok(pages.includes("downloads: ['t5']"), '下载页必须标注 T5 能力要求');
   const start = pages.indexOf("if (id === 'downloads')");
@@ -1261,4 +1261,33 @@ test('D3.7-01 下载域只读收口：未验证写动作移除、只读页面登
 
   const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
   assert.ok(router.includes("path: `/${page.id}`") && router.includes("pageId: page.id"), '下载页必须由动态路由挂载');
+});
+
+test('D3.8-01 相册域只读收口：目录探测、审计、未验证写动作守卫和页面登记', () => {
+  const native = fs.readFileSync('src/adapters/native.ts', 'utf8');
+  assert.ok(native.includes("id.startsWith('photos.') && !['photos.folders', 'photos.search', 'photos.info'].includes(id)"), '相册写动作必须有执行器纵深守卫');
+  assert.ok(native.includes('相册写操作尚未获得官方能力证据'), '相册写动作拒绝原因必须明确');
+  assert.ok(native.includes("id: 'photos.folders'"), '必须保留 photos.folders 只读探测');
+  for (const actionId of ["id: 'photos.upload'", "id: 'photos.delete'", "id: 'photos.move'", "id: 'photos.share'"]) {
+    assert.ok(!native.includes(actionId), `不得暴露未验证相册写动作：${actionId}`);
+  }
+
+  const pages = fs.readFileSync('src/domain/pages.ts', 'utf8');
+  assert.ok(pages.includes("pages: ['media', 'medialib', 'files', 'downloads', 'photos']"), '相册页必须进入媒体与文件导航组');
+  assert.ok(pages.includes("photos: '相册'"), '相册页必须登记标题');
+  assert.ok(pages.includes("photos: ['t5']"), '相册页必须标注 T5 能力要求');
+  const start = pages.indexOf("if (id === 'photos')");
+  const end = pages.indexOf("if (id === 'files')", start);
+  assert.ok(start >= 0 && end > start, '缺少 photos 页面定义');
+  const photoBlock = pages.slice(start, end);
+  assert.ok(photoBlock.includes('只读边界'), '相册页必须展示只读边界');
+  assert.ok(photoBlock.includes('不提供上传、删除、移动、分享或修改照片'), '相册页必须明确禁止照片写操作');
+  assert.ok(photoBlock.includes('UNVERIFIED'), '相册页必须标明真机结构未验证');
+  assert.ok(photoBlock.includes("audit(uid, 'photos.read'"), '相册只读读取必须写审计');
+  assert.ok(!photoBlock.includes("nativeAction: 'photos."), '相册页不得绑定相册写动作');
+
+  const navigation = fs.readFileSync('web/src/config/navigation.ts', 'utf8');
+  assert.ok(navigation.includes("photos: 'M4 5h16v14H4z"), '相册导航必须有图标');
+  assert.ok(navigation.includes("{ id: 'photos', title: '相册', group: '媒体与文件' }"), '相册必须进入前端动态路由配置');
+  assert.ok(navigation.includes("'downloads', 'photos'"), '相册必须进入 Vue 外壳迁移集合');
 });
