@@ -98,7 +98,7 @@
 | 系统 | `DashboardPage.vue`、`MonitorPage.vue`、`DynamicPage.vue`、`/hardware` | T2、`metrics.ts`、`system-monitor.ts`、T5/native `system` | 本地只读监控已收敛；NAS 真机字段待验 | D3.10-01 已做逐来源降级、五态和竞态取消；电源/重启/关机永远只读；系统版本/硬件/SMART 待真机抽样 |
 | 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
 | 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 部分实现/受控 | D3.12-01 已补引擎感知写识别、参数引用、APPLY、超时截断和审计；D3.12-02 已补前端五态、查询反馈并移除页内容器写入口；真机抽样待 NAS |
-| 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`/firewall` | `fnos-firewall.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存 | 红级写必须 plan→影响→确认词→执行→读回→审计；SSH 仅受控回退 |
+| 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`/firewall` | `fnos-firewall.ts`、`firewall.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存 | D3.13-01 已加固 SSH 标准规则 APPLY/读回/审计；飞牛原生、IP 封禁、端口转发和统一 plan 迁移仍待 D3.13-02/03/04；SSH 仅受控回退 |
 | 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 已实现；站点、证书、DNS、模板、运行时、日志、备份 | 核验接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥和回滚 |
 | 告警 | `AlertsPage.vue`、`/alerts` | `alerts` 路由、规则/渠道/认领/关闭、`/api/v1/alerts/*` | 已实现 | 规则创建、测试渠道、认领/关闭、通知去重和审计 |
 | 通知中心 | `stores/notifications.ts`、`api/notifications.ts`、顶栏通知 | `notifications.ts`、WebSocket 广播、`/api/v1/notifications/*` | 已实现站内通知；外部渠道需扩展核验 | 现有代码明确有站内/WS/Webhook；ClawBot/Koishi 等渠道在阶段 1 搜索确认，不得凭需求假设已存在 |
@@ -406,3 +406,14 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 写入口收敛：页面删除 `nativeDockerAction` 和容器启动/重启/停止按钮，统一引导到 `/docker`，避免数据库域绕过 D3.2 统一计划链路。
 - 测试点：契约 45/45 固定五态、AbortSignal、查询反馈、APPLY、前端引擎提示、禁止直调 Docker 动作和 `/docker` 引导；单元 223/223、集成 106/106、UI 100/100、完整 `npm test` 374/374、typecheck 和 build 通过。
 - 验收说明：本地静态、构建、契约、单元和集成测试通过；NAS 真机数据库实例、查询输出、写后读回、审计和移动端布局仍为 UNVERIFIED。
+
+### 10.24 D3.13-01 SSH 标准防火墙写确认、读回与审计（2026-12-18）
+
+- 前端入口：`web/src/pages/FirewallPage.vue`、`web/src/api/firewall.ts`；后端入口：`src/domain/firewall.ts` 的 `addFirewallRule()`、`deleteFirewallRule()`、`detectFirewall()`，HTTP 路由为 `POST /api/v1/firewall/rules` 与 `POST /api/v1/firewall/rules/delete`。
+- 已完成：SSH 标准 UFW/iptables/nft/firewalld 规则新增/删除在 SSH 执行前强制 `confirm=APPLY`；前端弹窗展示目标主机、规则、断连风险、服务端审计和读回说明，并要求输入 `APPLY`。
+- 权限：两条写路由继续由注册器执行管理员和 CSRF 门禁，处理器内保留重复守卫；普通用户和缺失 CSRF 请求在业务执行前被拒绝。
+- 错误处理：确认词缺失返回 412 `FNBOX_PRECONDITION`；SSH 连接/命令异常和非零退出写失败审计后诚实抛出；成功执行后重新读取防火墙快照做 best-effort 读回，读回失败或未匹配时返回 `readbackOk=false` 和脱敏错误，不伪装成功。
+- 审计点：`firewall.rule.add` 与 `firewall.rule.delete` 记录后端、动作、端口、协议、来源、规则标识、`ok`、退出码、读回状态、读回规则 ID、读回错误和规则数量；不记录 SSH 凭据或完整敏感输出。
+- 测试点：新增 2 个单元测试覆盖缺 APPLY 时在 SSH 前拒绝；集成测试覆盖管理员+CSRF 下业务确认词 412；契约测试固定路由门禁、确认顺序、读回、审计、前端 APPLY/影响说明/读回提示和 API signal。
+- 验收说明：typecheck 0、契约 46/46、完整 `npm test` 378/378、build 成功，日志 `/tmp/fnbox-d3-13-01-test.log`。
+- 未完成/不得宣称：本切片不代表整个防火墙域 DONE；SSH Tab 五态/竞态、飞牛原生防火墙、IP 封禁、自动规则、端口转发、SSH 特权文件通道、统一 plan 执行器迁移、NAS 真机规则抽样和 390px 移动端巡检仍为 UNVERIFIED。真实防火墙写入、IP 封禁、端口转发或 SSH 特权写必须等待用户明确批准，自动模式不代填确认词。

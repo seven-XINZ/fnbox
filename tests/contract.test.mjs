@@ -1448,3 +1448,48 @@ test('D3.12-02 数据库页五态、请求取消与容器写入口收敛契约',
   assert.ok(util.includes("engine === 'mongodb'"), '前端 MongoDB 写识别必须覆盖 Mongo 方法');
   assert.ok(util.includes('服务端会再次校验'), '前端提示必须声明服务端权威校验');
 });
+
+test('D3.13-01 SSH 标准防火墙写确认、读回与审计契约', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const route of [
+    "path: '/api/v1/firewall/rules'",
+    "path: '/api/v1/firewall/rules/delete'",
+  ]) {
+    const start = server.indexOf(route);
+    assert.ok(start >= 0, `服务端缺少路由 ${route}`);
+    const block = server.slice(start, server.indexOf('});', start));
+    assert.ok(block.includes('admin: true'), `${route} 必须要求管理员`);
+    assert.ok(block.includes('csrf: true'), `${route} 必须校验 CSRF`);
+    assert.ok(block.includes('verifyCsrf(req, principal)'), `${route} 必须显式校验 CSRF`);
+    assert.ok(block.includes('requireAdmin(principal)'), `${route} 必须显式校验管理员`);
+  }
+
+  const domain = fs.readFileSync('src/domain/firewall.ts', 'utf8');
+  assert.ok(domain.includes("input.confirm !== 'APPLY'"), 'SSH 防火墙写必须在服务端校验 APPLY');
+  assert.ok(domain.includes('readbackFirewallWrite'), 'SSH 防火墙写后必须执行读回');
+  assert.ok(domain.includes('ruleRawMatches'), '删除读回必须优先匹配规则原文，避免同端口其他规则造成误判');
+  assert.ok(domain.includes("audit(actor, 'firewall.rule.add'"), '新增防火墙规则必须写审计');
+  assert.ok(domain.includes("audit(actor, 'firewall.rule.delete'"), '删除防火墙规则必须写审计');
+  assert.ok(domain.includes('readbackOk: readback.ok'), '审计必须记录读回结果');
+  assert.ok(domain.includes('ok: false'), 'SSH 执行失败必须写失败审计');
+  const addConfirm = domain.indexOf("input.confirm !== 'APPLY'");
+  const addExec = domain.indexOf('await runSshCommand(input.hostId, command, 25_000)', addConfirm);
+  assert.ok(addConfirm >= 0 && addExec > addConfirm, '新增确认必须在 SSH 执行前');
+  const deleteConfirm = domain.indexOf("input.confirm !== 'APPLY'", addConfirm + 1);
+  const deleteExec = domain.indexOf('await runSshCommand(input.hostId, command, 25_000)', deleteConfirm);
+  assert.ok(deleteConfirm > addConfirm && deleteExec > deleteConfirm, '删除确认必须在 SSH 执行前');
+
+  const page = fs.readFileSync('web/src/pages/FirewallPage.vue', 'utf8');
+  assert.ok(page.includes("confirmWord: 'APPLY'"), 'SSH 防火墙前端必须要求 APPLY 确认词');
+  assert.ok(page.includes("confirm: 'APPLY'"), 'SSH 防火墙请求必须携带 APPLY');
+  assert.ok(page.includes('readbackOk'), '前端必须展示写后读回结果');
+  assert.ok(page.includes('raw: rule.raw'), '删除请求必须携带规则原文供服务端读回匹配');
+  assert.ok(page.includes('writeNotice'), '前端必须保留读回/失败内联提示');
+  assert.ok(page.includes('impact:'), '前端确认弹窗必须展示影响说明');
+  assert.ok(page.includes('requireConfirmWord: true'), '前端必须启用确认词输入');
+
+  const api = fs.readFileSync('web/src/api/firewall.ts', 'utf8');
+  assert.ok(api.includes('export interface FirewallWriteResult'), '防火墙写响应必须包含读回类型');
+  assert.ok(api.includes('readbackOk?: boolean'), '防火墙写响应必须声明读回状态');
+  assert.ok(api.includes('fetchFirewall(hostId: string, signal?: AbortSignal)'), '防火墙读取 API 必须支持取消信号');
+});

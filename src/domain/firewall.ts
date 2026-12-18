@@ -35,6 +35,8 @@ export interface FirewallRuleInput {
   source?: string;
   ruleId?: string;
   spec?: string;
+  raw?: string;
+  confirm?: 'APPLY' | string;
 }
 
 function bad(message: string, hint = ''): never {
@@ -264,16 +266,121 @@ export function buildAddCommand(input: FirewallRuleInput): string {
   return bad('不支持的防火墙后端');
 }
 
-export async function addFirewallRule(rawInput: unknown, actor: string): Promise<{ command: string; output: string }> {
+function sanitizeFirewallError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message
+    .replace(/(password|token|api[_-]?key|secret)\s*[=:]\s*[^\s&]+/gi, '$1=[redacted]')
+    .slice(0, 160);
+}
+
+function ruleMatchesInput(rule: FirewallRule, input: FirewallRuleInput): boolean {
+  if (rule.backend !== input.backend) return false;
+  if (input.action && rule.action !== 'unknown' && rule.action !== input.action) return false;
+  if (input.port !== undefined && input.port !== '' && rule.port && String(rule.port) !== String(input.port)) return false;
+  if (input.protocol && rule.protocol && rule.protocol !== input.protocol) return false;
+  if (input.source && rule.source) {
+    const source = validateSource(input.source);
+    if (source && rule.source !== source) return false;
+  }
+  return true;
+}
+
+function normalizeRuleText(value: string): string {
+  return value.toLowerCase().replace(/^-a input\s+/, '').replace(/\s+/g, ' ').trim();
+}
+
+function ruleRawMatches(rule: FirewallRule, input: FirewallRuleInput): boolean {
+  if (!input.raw) return false;
+  const expected = normalizeRuleText(input.raw);
+  const actual = normalizeRuleText(rule.raw);
+  return actual === expected || actual.endsWith(expected) || expected.endsWith(actual);
+}
+
+async function readbackFirewallWrite(
+  hostId: string,
+  input: FirewallRuleInput,
+  mode: 'add' | 'delete',
+): Promise<{ ok: boolean; ruleId?: string | undefined; ruleCount: number; error?: string | undefined }> {
+  try {
+    const snapshot = await detectFirewall(hostId);
+    if (mode === 'delete' && input.backend === 'nft' && input.ruleId) {
+      const handle = Number(input.ruleId.replace(/^nft-/, ''));
+      const ruleId = `nft-${handle}`;
+      const stillPresent = Number.isInteger(handle) && snapshot.rules.some((rule) => rule.id === ruleId);
+      return { ok: !stillPresent, ruleId, ruleCount: snapshot.rules.length };
+    }
+    const match = snapshot.rules.find((rule) => ruleRawMatches(rule, input) || ruleMatchesInput(rule, input));
+    const ok = mode === 'add' ? Boolean(match) : !match;
+    return { ok, ruleId: match?.id, ruleCount: snapshot.rules.length };
+  } catch (error) {
+    return { ok: false, ruleCount: 0, error: sanitizeFirewallError(error) };
+  }
+}
+
+export async function addFirewallRule(rawInput: unknown, actor: string): Promise<{
+  command: string;
+  output: string;
+  readbackOk: boolean;
+  readbackRuleId?: string | undefined;
+  readbackError?: string | undefined;
+  ruleCount: number;
+}> {
   const input = rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) ? rawInput as FirewallRuleInput : bad('请求体不合法');
   if (!input.hostId) bad('缺少 SSH 主机', '先在终端页添加 root SSH 主机');
   if (!['ufw', 'iptables', 'nft', 'firewalld'].includes(input.backend)) bad('防火墙后端不合法');
   if (!['allow', 'deny'].includes(input.action)) bad('动作不合法');
+  if (input.confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '防火墙写操作需要 APPLY 确认', '前端必须要求输入 APPLY，服务端在 SSH 执行前校验');
+  }
   const command = buildAddCommand(input);
-  const result = await runSshCommand(input.hostId, command, 25_000);
-  if (result.exitCode !== 0) throw new AppError('FNBOX_SSH_FAILED', '防火墙规则写入失败', (result.stderr || result.stdout).slice(-1000));
-  audit(actor, 'firewall.rule.add', input.hostId, { backend: input.backend, action: input.action, port: input.port, protocol: input.protocol, source: input.source ?? '' });
-  return { command, output: result.stdout || result.stderr };
+  let result: { stdout: string; stderr: string; exitCode: number };
+  try {
+    result = await runSshCommand(input.hostId, command, 25_000);
+  } catch (error) {
+    audit(actor, 'firewall.rule.add', input.hostId, {
+      backend: input.backend,
+      action: input.action,
+      port: input.port,
+      protocol: input.protocol,
+      source: input.source ?? '',
+      ok: false,
+      error: sanitizeFirewallError(error),
+    });
+    throw error;
+  }
+  if (result.exitCode !== 0) {
+    audit(actor, 'firewall.rule.add', input.hostId, {
+      backend: input.backend,
+      action: input.action,
+      port: input.port,
+      protocol: input.protocol,
+      source: input.source ?? '',
+      ok: false,
+      exitCode: result.exitCode,
+    });
+    throw new AppError('FNBOX_SSH_FAILED', '防火墙规则写入失败', (result.stderr || result.stdout).slice(-1000));
+  }
+  const readback = await readbackFirewallWrite(input.hostId, input, 'add');
+  audit(actor, 'firewall.rule.add', input.hostId, {
+    backend: input.backend,
+    action: input.action,
+    port: input.port,
+    protocol: input.protocol,
+    source: input.source ?? '',
+    ok: true,
+    readbackOk: readback.ok,
+    readbackRuleId: readback.ruleId,
+    readbackError: readback.error,
+    ruleCount: readback.ruleCount,
+  });
+  return {
+    command,
+    output: result.stdout || result.stderr,
+    readbackOk: readback.ok,
+    readbackRuleId: readback.ruleId,
+    readbackError: readback.error,
+    ruleCount: readback.ruleCount,
+  };
 }
 
 export function buildDeleteCommand(input: FirewallRuleInput): string {
@@ -309,13 +416,67 @@ export function buildDeleteCommand(input: FirewallRuleInput): string {
   return bad('不支持的防火墙后端');
 }
 
-export async function deleteFirewallRule(rawInput: unknown, actor: string): Promise<{ command: string; output: string }> {
+export async function deleteFirewallRule(rawInput: unknown, actor: string): Promise<{
+  command: string;
+  output: string;
+  readbackOk: boolean;
+  readbackRuleId?: string | undefined;
+  readbackError?: string | undefined;
+  ruleCount: number;
+}> {
   const input = rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) ? rawInput as FirewallRuleInput : bad('请求体不合法');
   if (!input.hostId) bad('缺少 SSH 主机', '先选择 SSH 主机');
   if (!['ufw', 'iptables', 'nft', 'firewalld'].includes(input.backend)) bad('防火墙后端不合法');
+  if (input.confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '防火墙删除操作需要 APPLY 确认', '前端必须要求输入 APPLY，服务端在 SSH 执行前校验');
+  }
   const command = buildDeleteCommand(input);
-  const result = await runSshCommand(input.hostId, command, 25_000);
-  if (result.exitCode !== 0) throw new AppError('FNBOX_SSH_FAILED', '防火墙规则删除失败', (result.stderr || result.stdout).slice(-1000));
-  audit(actor, 'firewall.rule.delete', input.hostId, { backend: input.backend, ruleId: input.ruleId ?? '', port: input.port, protocol: input.protocol, source: input.source ?? '' });
-  return { command, output: result.stdout || result.stderr };
+  let result: { stdout: string; stderr: string; exitCode: number };
+  try {
+    result = await runSshCommand(input.hostId, command, 25_000);
+  } catch (error) {
+    audit(actor, 'firewall.rule.delete', input.hostId, {
+      backend: input.backend,
+      ruleId: input.ruleId ?? '',
+      port: input.port,
+      protocol: input.protocol,
+      source: input.source ?? '',
+      ok: false,
+      error: sanitizeFirewallError(error),
+    });
+    throw error;
+  }
+  if (result.exitCode !== 0) {
+    audit(actor, 'firewall.rule.delete', input.hostId, {
+      backend: input.backend,
+      ruleId: input.ruleId ?? '',
+      port: input.port,
+      protocol: input.protocol,
+      source: input.source ?? '',
+      ok: false,
+      exitCode: result.exitCode,
+    });
+    throw new AppError('FNBOX_SSH_FAILED', '防火墙规则删除失败', (result.stderr || result.stdout).slice(-1000));
+  }
+  const readback = await readbackFirewallWrite(input.hostId, input, 'delete');
+  audit(actor, 'firewall.rule.delete', input.hostId, {
+    backend: input.backend,
+    ruleId: input.ruleId ?? '',
+    port: input.port,
+    protocol: input.protocol,
+    source: input.source ?? '',
+    ok: true,
+    readbackOk: readback.ok,
+    readbackRuleId: readback.ruleId,
+    readbackError: readback.error,
+    ruleCount: readback.ruleCount,
+  });
+  return {
+    command,
+    output: result.stdout || result.stderr,
+    readbackOk: readback.ok,
+    readbackRuleId: readback.ruleId,
+    readbackError: readback.error,
+    ruleCount: readback.ruleCount,
+  };
 }

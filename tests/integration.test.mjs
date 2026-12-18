@@ -457,6 +457,25 @@ test('P2-01 firewall 写路由经注册器保留 CSRF 与管理员门禁', async
     assert.equal(nonAdmin.r.status, 403, path);
   }
 });
+test('D3.13-01 SSH 防火墙写缺少 APPLY 时返回 412 且不触达 SSH', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const add = await req('/api/v1/firewall/rules', {
+    method: 'POST',
+    body: JSON.stringify({ hostId: 'missing-host', backend: 'ufw', action: 'allow', port: 80, protocol: 'tcp' }),
+  }, csrf);
+  assert.equal(add.r.status, 412);
+  assert.equal(add.j.ok, false);
+  assert.equal(add.j.error.code, 'FNBOX_PRECONDITION');
+
+  const remove = await req('/api/v1/firewall/rules/delete', {
+    method: 'POST',
+    body: JSON.stringify({ hostId: 'missing-host', backend: 'ufw', ruleId: '1' }),
+  }, csrf);
+  assert.equal(remove.r.status, 412);
+  assert.equal(remove.j.ok, false);
+  assert.equal(remove.j.error.code, 'FNBOX_PRECONDITION');
+});
 test('P2-01 access-map IPDB 写路由经注册器保留 CSRF 与管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

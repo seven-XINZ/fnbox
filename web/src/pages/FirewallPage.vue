@@ -31,6 +31,7 @@ const saving = ref(false);
 const deletingId = ref('');
 const rawModalOpen = ref(false);
 const rawBackend = ref<FirewallBackend>('ufw');
+const writeNotice = ref<{ tone: 'ok' | 'warn' | 'bad'; text: string } | null>(null);
 
 const backendLabels: Record<FirewallBackend, string> = {
   ufw: 'UFW',
@@ -65,7 +66,7 @@ async function loadSnapshot(silent = false): Promise<void> {
     const preferred = snapshot.value.backends.find((item) => item.active) ?? snapshot.value.backends.find((item) => item.available);
     if (preferred) backend.value = preferred.id;
   } catch (e) {
-    snapshot.value = null;
+    if (!silent) snapshot.value = null;
     error.value = e instanceof Error ? e.message : '防火墙状态读取失败';
   } finally {
     loading.value = false;
@@ -94,39 +95,59 @@ async function submitRule(): Promise<void> {
   if (action.value === 'deny' && portNumber === 22 && !sourceValue) {
     return ui.toast('拒绝 22 端口且不限制来源会断开 SSH，请先填写来源 IP', 'bad');
   }
+  const target = `${action.value === 'allow' ? '放行' : '拒绝'} ${portNumber}/${protocol.value}`;
   const confirmed = await ui.confirmAction({
-    title: `确认${action.value === 'allow' ? '放行' : '拒绝'} ${portNumber}/${protocol.value}？`,
+    title: `确认${target}？`,
     detail: `将通过 SSH 在主机「${selectedHost.value?.name ?? hostId.value}」的 ${backendLabel(backend.value)} 中写入规则。${action.value === 'deny' ? '拒绝规则可能立即中断现有连接。' : ''}`,
     tone: action.value === 'deny' ? 'danger' : 'warn',
-    confirmLabel: '确认写入'
+    confirmLabel: '确认写入',
+    impact: [
+      `目标主机：${selectedHost.value?.name ?? hostId.value}（${selectedHost.value?.username ?? 'SSH'}@${selectedHost.value?.host ?? ''}）`,
+      `规则：${backendLabel(backend.value)} ${target}${sourceValue ? `，来源 ${sourceValue}` : '，来源为所有地址'}`,
+      '服务端会在 SSH 执行前校验 APPLY；写入后重新读取防火墙快照做读回校验并记录审计。',
+      action.value === 'deny' ? '拒绝规则可能立即中断当前 SSH 或管理连接，请确认已保留安全来源。' : '放行规则会开放对应端口，请确认来源范围和协议。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
   });
   if (!confirmed) return;
   saving.value = true;
+  writeNotice.value = null;
   try {
-    await addFirewallRule({
+    const result = await addFirewallRule({
       hostId: hostId.value,
       backend: backend.value,
       action: action.value,
       port: portNumber,
       protocol: protocol.value,
-      source: sourceValue || undefined
+      source: sourceValue || undefined,
+      confirm: 'APPLY'
     });
-    ui.toast('防火墙规则已写入', 'ok');
     port.value = '';
     source.value = '';
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: `写入命令已执行，但读回未匹配到规则：${result.readbackError || '请重新读取防火墙快照核对。'}` };
+      ui.toast('规则已执行，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: `规则写入成功并已读回校验，当前解析规则 ${result.ruleCount ?? 0} 条。` };
+      ui.toast('防火墙规则已写入并读回', 'ok');
+    }
     await loadSnapshot();
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '规则写入失败', 'bad');
+    const message = e instanceof Error ? e.message : '规则写入失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     saving.value = false;
   }
 }
 
 function deletePayload(rule: FirewallRule): Record<string, unknown> {
-  if (rule.backend === 'ufw') return { ruleId: rule.id.replace('ufw-', '') };
-  if (rule.backend === 'nft') return { ruleId: rule.id.replace('nft-', '') };
-  if (rule.backend === 'iptables') return { spec: rule.raw.replace(/^-A INPUT\s+/, '') };
-  return { port: rule.port, protocol: rule.protocol, source: rule.source, action: rule.action === 'allow' ? 'allow' : 'deny' };
+  if (rule.backend === 'ufw') return { ruleId: rule.id.replace('ufw-', ''), raw: rule.raw };
+  if (rule.backend === 'nft') return { ruleId: rule.id.replace('nft-', ''), raw: rule.raw };
+  if (rule.backend === 'iptables') return { spec: rule.raw.replace(/^-A INPUT\s+/, ''), raw: rule.raw };
+  return { port: rule.port, protocol: rule.protocol, source: rule.source, action: rule.action === 'allow' ? 'allow' : 'deny', raw: rule.raw };
 }
 
 async function removeRule(rule: FirewallRule): Promise<void> {
@@ -134,16 +155,33 @@ async function removeRule(rule: FirewallRule): Promise<void> {
     title: '确认删除防火墙规则？',
     detail: rule.raw,
     tone: 'danger',
-    confirmLabel: '确认删除'
+    confirmLabel: '确认删除',
+    impact: [
+      `目标主机：${selectedHost.value?.name ?? hostId.value}`,
+      `规则：${rule.raw}`,
+      '删除后可能立即关闭对应访问路径；服务端会在 SSH 执行前校验 APPLY，执行后重新读取快照并记录审计。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
   });
   if (!confirmed) return;
   deletingId.value = rule.id;
+  writeNotice.value = null;
   try {
-    await deleteFirewallRule({ hostId: hostId.value, backend: rule.backend, ...deletePayload(rule) });
-    ui.toast('规则已删除', 'ok');
+    const result = await deleteFirewallRule({ hostId: hostId.value, backend: rule.backend, ...deletePayload(rule), confirm: 'APPLY' });
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: `删除命令已执行，但读回仍匹配到规则：${result.readbackError || '请重新读取防火墙快照核对。'}` };
+      ui.toast('删除命令已执行，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: `规则删除成功并已读回校验，当前解析规则 ${result.ruleCount ?? 0} 条。` };
+      ui.toast('防火墙规则已删除并读回', 'ok');
+    }
     await loadSnapshot();
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '规则删除失败', 'bad');
+    const message = e instanceof Error ? e.message : '规则删除失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     deletingId.value = '';
   }
@@ -188,6 +226,12 @@ onMounted(async () => {
         </select>
         <button class="btn ghost" @click="goTerminal">管理 SSH 主机</button>
       </div>
+    </div>
+
+    <div v-if="writeNotice" class="card write-notice" :class="writeNotice.tone" role="status">
+      <b>{{ writeNotice.tone === 'ok' ? '读回校验通过' : writeNotice.tone === 'warn' ? '读回校验需人工核对' : '写操作失败' }}</b>
+      <p>{{ writeNotice.text }}</p>
+      <button class="btn mini" type="button" @click="writeNotice = null">关闭提示</button>
     </div>
 
     <div v-if="!hosts.length" class="card empty-card">
@@ -317,6 +361,12 @@ onMounted(async () => {
 .form-field { gap: 6px; font-weight: 750; }
 .form-field input, .form-field select { width: 100%; min-height: 38px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); color: var(--text); padding: 0 12px; box-sizing: border-box; }
 .safety-note { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: rgba(245, 158, 11, .1); color: #b45309; font-size: 12px; line-height: 1.55; }
+.write-notice { display: grid; gap: 6px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+.write-notice.ok { border-left-color: #16a34a; background: rgba(22, 163, 74, .08); }
+.write-notice.warn { border-left-color: #d97706; background: rgba(217, 119, 6, .09); }
+.write-notice.bad { border-left-color: #dc2626; background: rgba(220, 38, 38, .08); }
+.write-notice p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.write-notice button { justify-self: start; }
 .full { width: 100%; }
 .rules-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
 .rules-head p { margin: 4px 0 0; }

@@ -30,18 +30,29 @@ export interface FirewallRuleInput {
   source?: string;
   ruleId?: string;
   spec?: string;
+  raw?: string;
+  confirm?: 'APPLY';
 }
 
-export function fetchFirewall(hostId: string): Promise<FirewallSnapshot> {
-  return api<FirewallSnapshot>(`/api/v1/firewall?hostId=${encodeURIComponent(hostId)}`);
+export interface FirewallWriteResult {
+  command: string;
+  output: string;
+  readbackOk?: boolean;
+  readbackRuleId?: string;
+  readbackError?: string;
+  ruleCount?: number;
 }
 
-export function addFirewallRule(input: FirewallRuleInput): Promise<{ command: string; output: string }> {
-  return api('/api/v1/firewall/rules', { method: 'POST', body: JSON.stringify(input) });
+export function fetchFirewall(hostId: string, signal?: AbortSignal): Promise<FirewallSnapshot> {
+  return api<FirewallSnapshot>(`/api/v1/firewall?hostId=${encodeURIComponent(hostId)}`, { signal });
 }
 
-export function deleteFirewallRule(input: FirewallRuleInput): Promise<{ command: string; output: string }> {
-  return api('/api/v1/firewall/rules/delete', { method: 'POST', body: JSON.stringify(input) });
+export function addFirewallRule(input: FirewallRuleInput): Promise<FirewallWriteResult> {
+  return api<FirewallWriteResult>('/api/v1/firewall/rules', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function deleteFirewallRule(input: FirewallRuleInput): Promise<FirewallWriteResult> {
+  return api<FirewallWriteResult>('/api/v1/firewall/rules/delete', { method: 'POST', body: JSON.stringify(input) });
 }
 
 export interface PortForwardRule {

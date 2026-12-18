@@ -732,3 +732,16 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 前端 `web/src/utils/database-query.ts` 只用于执行前提示，必须明确服务端 `detectDatabaseWrite()` 是权威判定；前端提示不得替代管理员、CSRF、`APPLY`、审计和服务端参数校验。
 - `DatabasesPage.vue` 不得导入 `nativeDockerAction`，不得直接暴露 `docker.container.start`、`docker.container.restart`、`docker.container.stop`；容器生命周期必须引导到 `/docker`，由 D3.2 Docker 统一计划、确认词、审计和写后读回链路承接。
 - 本切片不替代 NAS 真机验收：数据库实例版本、端口、凭据状态、查询输出、写操作审计和 390px 移动端布局仍需在 NAS 恢复或用户批准只读巡查后抽样确认。
+
+## 48. D3.13-01 SSH 标准防火墙写确认、读回与审计契约
+
+- `POST /api/v1/firewall/rules` 与 `POST /api/v1/firewall/rules/delete` 必须继续由路由注册器执行 `admin: true`、`csrf: true`，处理器内保留 `verifyCsrf()` 与 `requireAdmin()` 纵深校验；普通用户和缺失 CSRF 请求必须在业务执行前被拒绝。
+- 请求体必须包含 `confirm: 'APPLY'`。`addFirewallRule()` 与 `deleteFirewallRule()` 必须在 `buildAddCommand()`/`buildDeleteCommand()` 之后、任何 `runSshCommand()` 之前校验确认词；缺失或错误时返回 `FNBOX_PRECONDITION`（HTTP 412），不得连接 SSH 或执行防火墙命令。
+- 新增规则请求至少包含 `hostId/backend/action/port/protocol`，删除规则请求至少包含 `hostId/backend` 与 `ruleId/spec/port/source` 等后端标识；既有 UFW/iptables/nft/firewalld 命令构造、端口/来源校验、拒绝 22 端口且无来源的防锁死规则保持不变。
+- SSH 命令执行异常、非零退出和成功执行均必须写审计：新增动作 `firewall.rule.add`，删除动作 `firewall.rule.delete`；成功审计包含 `backend/action/port/protocol/source/ok=true/readbackOk/readbackRuleId/readbackError/ruleCount`，失败审计包含 `ok=false`、`exitCode` 或脱敏后的 `error`。审计不得记录 SSH 密码、私钥、完整命令输出或敏感连接信息。
+- 成功执行后必须调用 `detectFirewall(hostId)` 做 best-effort 读回：新增按后端、动作、端口、协议和来源匹配规则；删除优先使用前端回传的规则原文 `raw` 或 nft handle 精确匹配，避免同端口其他规则造成误判，再回退到后端、动作、端口、协议和来源维度。读回失败或未匹配时响应仍诚实返回 `readbackOk=false` 与 `readbackError`，不得把 SSH 退出码 0 伪装成规则已生效；读回异常不得覆盖已经成功的远端写结果。
+- 响应类型为 `{ command, output, readbackOk, readbackRuleId?, readbackError?, ruleCount }`；`command` 仅用于前端展示已执行的非密命令，不返回 SSH 主机凭据。
+- 前端 `FirewallPage.vue` 的新增和删除弹窗必须通过全局危险确认内核展示影响说明、目标主机、规则内容、断连风险、服务端 APPLY/审计/读回说明，并要求输入 `APPLY`；请求体必须携带 `confirm: 'APPLY'`。提交中必须禁用按钮，成功后展示读回状态，读回失败或异常时展示内联警告/错误，不得只弹成功 toast。
+- `fetchFirewall(hostId, signal?: AbortSignal)` 必须支持取消信号；本切片只完成 API 层支持，SSH Tab 页面状态/竞态迁移由 D3.13-02 承接。
+- 自动化测试覆盖：缺少 APPLY 的新增/删除在 SSH 前返回 412；集成测试验证管理员+CSRF 可通过门禁但业务确认词失败；契约测试固定路由管理员/CSRF、确认词顺序、读回函数、审计字段、前端 APPLY/影响说明/读回提示和 API signal。
+- 边界与未完成项：本切片只加固 SSH 标准 UFW/iptables/nft/firewalld 规则直写路径，尚未把该路径迁入统一 plan 执行器；飞牛原生防火墙、IP 封禁、自动规则、端口转发和 SSH 特权文件通道仍需 D3.13-03/04 逐项复核 plan、影响、确认、备份、执行、读回和审计。UFW/iptables/nft/firewalld 真机规则、SSH 主机指纹、特权通道、普通用户前端展示和 390px 移动端巡检均为 UNVERIFIED；自动模式不得代填 APPLY，不得执行真实防火墙写入、IP 封禁或端口转发。
