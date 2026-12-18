@@ -64,7 +64,6 @@
 | `logs` | 日志 | `trim.log.all` | `logger modules` | 日志读取与面板审计日志区分 |
 | `download` | 下载 | `trim.download.all` | `download ls` | 代码有读取域，前端专用页面待确认/补齐 |
 | `photos` | 相册 | `trim.photo.all` | `photos folders` | 代码有读取域，前端专用页面待确认/补齐 |
-| `baidu` | 百度网盘 | `trim.baidu_netdisk.all` | `baidu-netdisk status` | 代码有状态读取域，专用管理 UI 待确认 |
 | `system` | 系统管理 | `trim.system.all` | `system info` | 系统信息只读；重启/关机不开放 |
 | `network` | 网络 | `trim.system.all` | `monitor net` | 网络只读监控；防火墙写走独立受控通道 |
 
@@ -95,7 +94,7 @@
 | 日志 | `LogsPage.vue`、`/logs`、`/audit` | `logs/search`、`audit/export`、审计存储 | 已实现 | 区分系统日志、应用日志、审计日志；导出权限和脱敏 |
 | 下载 | 未发现专用 Vue 页面 | native `download` 读取域、`/api/v1/native/read/download` | 部分实现/待核验 | 阶段 1 确认是否有下载管理 API；若无官方写能力，只做只读状态或明确引导 |
 | 相册 | 未发现专用 Vue 页面 | native `photos` 读取域 | 部分实现/待核验 | 确认官方 CLI 返回结构和 scope；不抓取/删除相册文件 |
-| 百度网盘 | 未发现专用 Vue 页面 | native `baidu` 状态域 | 部分实现/待核验 | 仅状态/授权展示；不保存额外长期令牌，除非有加密凭据和审计 |
+| 115 网盘 | FnBox 暂无专用页面 | NAS 独立应用 `/vol1/@appcenter/pan115`，本地 API 端口 19006；未接入 FnBox | 缺口/待评估 | 已只读确认第三方应用存在；若接入必须另立凭据、权限、CSRF、审计、计划确认和真机验收切片，不得把应用目录代码视为 FnBox 原生能力 |
 | 系统 | `DashboardPage.vue`、`MonitorPage.vue`、`DynamicPage.vue`、`/hardware` | T2、`metrics.ts`、T5/native `system` | 已实现只读监控 | 电源/重启/关机永远只读；系统信息脱敏 |
 | 网络 | `DynamicPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | 网络监控、离线 IP 地图、端口转发和防火墙边界分开验收 |
 | 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 已实现容器发现/查询；写 SQL 保护待逐项核验 | 明确只读查询与写 SQL 风险；写操作必须审计、确认和结果截断 |
@@ -178,7 +177,7 @@ src/
   core/                      认证、CSRF、错误、信封、审计、计划、确认、配置、WS、存储
   adapters/                  外部系统适配，不承载业务编排
   domains/
-    appcenter/ docker/ files/ storage/ users/ logs/ download/ photos/ baidu/
+    appcenter/ docker/ files/ storage/ users/ logs/ download/ photos/
     system/ network/ databases/ firewall/ sites/ alerts/ notifications/
     medialib/ ai/
 web/src/
@@ -195,7 +194,7 @@ web/src/
 
 ## 9. 阶段 0 能力结论
 
-- 现有 FnBox 已覆盖用户要求中的大部分高频域，但完成度不均：Docker、站点、文件、防火墙、媒体库、告警、通知、AI 已有较完整代码；下载、相册、百度网盘主要停留在原生读取域；用户、存储、系统以只读监控为主。
+- 现有 FnBox 已覆盖用户要求中的大部分高频域，但完成度不均：Docker、站点、文件、防火墙、媒体库、告警、通知、AI 已有较完整代码；下载、相册主要停留在原生读取域；百度网盘已按用户要求移除；NAS 上的 115 网盘是独立第三方应用，尚未接入 FnBox；用户、存储、系统以只读监控为主。
 - 最大工程风险不是“从零开发”，而是：服务端路由集中在 `server.ts`、OpenAPI 漂移、动态页面与前端专用页面并存、敏感配置揭示/复制/审计契约需要统一、真机能力未在重构分支重新验证。
 - 阶段 1 必须把“代码存在”推进为“路由—权限—审计—测试—前端入口—验收状态”六列矩阵；没有测试或读回证据的能力保持 UNVERIFIED。
 
@@ -359,3 +358,12 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 后端边界：保留 `photos.folders/search/info` 只读动作；执行器对其他 `photos.*` 纵深拒绝；相册页面读取写 `photos.read` 审计，失败也记录 scope 和错误消息。
 - 测试证据：契约测试 40/40；集成测试 105/105；相册守卫单测 1/1；完整 `npm test` 363/363、UI 100/100、build 成功。
 - 未完成/不得宣称：`photos folders` 的真实字段、分页、scope、错误码和照片元数据敏感性尚未在 NAS 恢复后验证；上传、删除、移动、分享或修改照片必须另立写操作切片并等待批准。
+
+### 10.19 D3.9-01 百度网盘移除与 NAS 115 只读核查（2026-12-18）
+
+- 产品决策：按用户要求从 FnBox 移除百度网盘，不再保留 `baidu` 原生域、`baidu.status/ls/mkdir/rm` 动作、`trim.baidu_netdisk.all` T5 scope 或动态页面入口；直调 `baidu.*` 由执行器返回 403 `FNBOX_FORBIDDEN`。
+- NAS 只读证据：`/vol1/@appcenter/pan115` 存在已安装的 115 网盘应用，包含 `pan115/server.mjs`（约 3.96MB）、`pan115/pan115ctl.mjs`、构建后的 `www/public` Vue 资源和 `.apihub.json`；应用目录未发现 `.git`，因此它是安装产物/应用代码，不是可直接提交的 Git 项目仓库。
+- 应用接口线索：`.apihub.json` 声明 `host=127.0.0.1`、`port=19006`、`apiPrefix=/api`、`wsPath=/ws`、26 个端点；已见 `/health`、`/me`、`/account/login/start`、`/account/login/complete`、`/account/revoke`、`/account/info`、`/files`、`/files/search`。外部域名包括 `115.com`、`115cdn.com`、`passportapi.115.com`、`proapi.115.com`、`webapi.115.com`、`qrcodeapi.115.com`、`uplb.115.com`、`aps.115.com`、`my.115.com`。
+- 数据与运行线索：`/vol1/@appdata/pan115` 含 `device.key`、`pan115d.pid`、`users/1000/account.json`、任务和备份计划；`/vol1/@appconf/pan115/config.json` 与 `/vol1/@appdata/115drive`、`/vol1/@appconf/115drive` 也存在。`app.sock` 健康请求返回 `{"code":-401,"msg":"缺少网关身份头（X-Trim-Userid）"}`，说明业务接口受飞牛网关身份约束；本次未绕过鉴权、未读取账号令牌、未调用写接口。
+- 测试证据：契约测试 41/41、集成测试 106/106、百度移除守卫单测 1/1、完整 `npm test` 366/366、UI 100/100、build 成功。
+- 未完成/不得宣称：FnBox 尚未集成 115 网盘；若后续接入，必须先完成官方/应用 API 契约、网关身份与凭据存储、管理员/CSRF、审计、计划确认词、写后读回、错误脱敏、前端页面和 NAS 真机只读验收，不能直接把第三方应用的 `server.mjs` 当作 FnBox 原生适配器。

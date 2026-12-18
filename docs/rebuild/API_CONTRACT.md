@@ -678,3 +678,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 相册只读探测成功或失败均写 `photos.read` 审计，详情只记录 scope、目录数量、来源和错误消息，不记录照片二进制或完整相册内容。
 - 原生动作目录保留 `photos.folders`、`photos.search`、`photos.info` 三个只读动作；`photos.upload`、`photos.delete`、`photos.move`、`photos.share` 不得出现在 `GET /api/v1/native/domains`。`execute()` 对除三个只读动作外的 `photos.*` 返回 403 `FNBOX_FORBIDDEN`，路由动作目录缺失时先返回 400，形成双层拒绝。
 - 未来若实现相册写操作，必须先取得飞牛官方 CLI/API 证据，再补齐管理员/CSRF、计划确认词、审计、写后读回、错误处理、照片隐私边界和 NAS 真机验收；不得直接恢复历史动作字符串。
+
+## 43. D3.9-01 百度网盘移除与 NAS 115 核查契约
+
+- `GET /api/v1/native/domains` 不得返回 `baidu` 域；`GET /api/v1/native/domains` 的动作目录不得包含 `baidu.status`、`baidu.ls`、`baidu.mkdir`、`baidu.rm` 或任何 `baidu.*` 动作。
+- T5 三级授权 scope 不再申请 `trim.baidu_netdisk.all`；`src/adapters/t5.ts` 与 `src/adapters/native.ts` 均不得保留百度网盘 scope 或命令映射。
+- `POST /api/v1/native/action` 对 `baidu.*` 动作在动作目录缺失时返回 400 `FNBOX_BAD_REQUEST`；直接调用 `execute(uid, 'baidu.*', ...)` 时由执行器纵深返回 403 `FNBOX_FORBIDDEN`，错误消息明确“百度网盘能力已移除”，不得调用 `baidu-netdisk` CLI。
+- FnBox 动态页面和前端导航不得继续展示百度网盘入口；本切片不新增 `/baidu` 页面，也不保留隐藏的百度网盘写动作。
+- NAS 只读核查确认独立应用 `/vol1/@appcenter/pan115` 存在，其 `.apihub.json` 声明本地 `127.0.0.1:19006`、`/api` 前缀、`/ws` 路径和 26 个端点；`app.sock` 业务请求必须携带飞牛网关身份头，未携带时返回 401。该应用是第三方安装产物，不是 FnBox 已集成能力。
+- 未来若接入 115 网盘，必须新增独立领域契约：管理员/CSRF、网关身份或密封凭据、账号绑定/撤销、只读状态、审计、写操作计划确认词、写后读回、错误脱敏、前端页面和 NAS 真机验收；不得复用已移除的百度网盘动作 ID、scope 或 `baidu-netdisk` CLI 字符串。

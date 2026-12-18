@@ -10,7 +10,7 @@ const DIR = dataPath('t5');
 const TIER_SCOPES: Record<number, string[]> = {
   1: ['trim.user.all', 'trim.file.read', 'trim.system.all', 'trim.log.all'],
   2: ['trim.user.all', 'trim.file.read', 'trim.file.write', 'trim.system.all', 'trim.log.all', 'trim.storage.all', 'trim.docker.all', 'trim.download.all'],
-  3: ['trim.user.all', 'trim.file.read', 'trim.file.write', 'trim.system.all', 'trim.log.all', 'trim.storage.all', 'trim.docker.all', 'trim.download.all', 'trim.appcenter.all', 'trim.photo.all', 'trim.baidu_netdisk.all'],
+  3: ['trim.user.all', 'trim.file.read', 'trim.file.write', 'trim.system.all', 'trim.log.all', 'trim.storage.all', 'trim.docker.all', 'trim.download.all', 'trim.appcenter.all', 'trim.photo.all'],
 };
 
 export interface T5Session {

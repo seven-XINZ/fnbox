@@ -1639,14 +1639,14 @@ test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => 
   const nativeDomains = await req('/api/v1/native/domains');
   assert.equal(nativeDomains.r.status, 200);
   assert.equal(nativeDomains.j.ok, true);
-  assert.equal(nativeDomains.j.data.domains.length, 11);
+  assert.equal(nativeDomains.j.data.domains.length, 10);
   assert.ok(Array.isArray(nativeDomains.j.data.actions));
   assert.ok(nativeDomains.j.data.actions.length > 0);
 
   const nativeDomainsNonAdmin = await req('/api/v1/native/domains', { headers: { 'x-trim-isadmin': '0' } });
   assert.equal(nativeDomainsNonAdmin.r.status, 200);
   assert.equal(nativeDomainsNonAdmin.j.ok, true);
-  assert.equal(nativeDomainsNonAdmin.j.data.domains.length, 11);
+  assert.equal(nativeDomainsNonAdmin.j.data.domains.length, 10);
 
   const nativeStatus = await req('/api/v1/native/status');
   assert.ok([200, 401].includes(nativeStatus.r.status));
@@ -1655,7 +1655,7 @@ test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => 
     assert.equal(typeof nativeStatus.j.data.at, 'string');
     assert.equal(typeof nativeStatus.j.data.source, 'string');
     assert.ok(Array.isArray(nativeStatus.j.data.domains));
-    assert.equal(nativeStatus.j.data.domains.length, 11);
+    assert.equal(nativeStatus.j.data.domains.length, 10);
   } else {
     assert.equal(nativeStatus.j.error.code, 'FNBOX_UNAUTHORIZED');
   }
@@ -1664,7 +1664,7 @@ test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => 
   assert.ok([200, 401].includes(nativeStatusNonAdmin.r.status));
   if (nativeStatusNonAdmin.r.status === 200) {
     assert.equal(nativeStatusNonAdmin.j.ok, true);
-    assert.equal(nativeStatusNonAdmin.j.data.domains.length, 11);
+    assert.equal(nativeStatusNonAdmin.j.data.domains.length, 10);
   } else {
     assert.equal(nativeStatusNonAdmin.j.error.code, 'FNBOX_UNAUTHORIZED');
   }
@@ -3946,6 +3946,27 @@ test('D3.8-01 相册域只读：页面可访问、读取写审计、写动作不
     const denied = await req('/api/v1/native/action', {
       method: 'POST',
       body: JSON.stringify({ action, params: { id: 'fixture', path: '/vol1/photos/fixture' }, confirm: 'APPLY' })
+    }, csrf);
+    assert.equal(denied.r.status, 400);
+    assert.equal(denied.j.error.code, 'FNBOX_BAD_REQUEST');
+  }
+});
+
+test('D3.9-01 百度网盘移除：目录无百度域/动作，HTTP 动作入口不暴露', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+
+  const domains = await req('/api/v1/native/domains');
+  assert.equal(domains.r.status, 200);
+  assert.equal(domains.j.data.domains.length, 10);
+  assert.ok(!domains.j.data.domains.some((domain) => domain.id === 'baidu'), '原生域目录不得返回 baidu');
+  const actions = domains.j.data.actions ?? [];
+  assert.ok(!actions.some((action) => String(action.id).startsWith('baidu.')), '原生动作目录不得返回 baidu.*');
+
+  for (const action of ['baidu.status', 'baidu.ls', 'baidu.mkdir', 'baidu.rm']) {
+    const denied = await req('/api/v1/native/action', {
+      method: 'POST',
+      body: JSON.stringify({ action, params: { path: '/vol1/baidu/fixture' }, confirm: 'APPLY' })
     }, csrf);
     assert.equal(denied.r.status, 400);
     assert.equal(denied.j.error.code, 'FNBOX_BAD_REQUEST');

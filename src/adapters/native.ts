@@ -17,7 +17,7 @@ import { getSettings } from '../core/settings.js';
 
 export const NATIVE_VERSION = '0.5.1';
 
-export type NativeDomain = 'app' | 'docker' | 'files' | 'storage' | 'users' | 'logs' | 'download' | 'photos' | 'baidu' | 'system' | 'network';
+export type NativeDomain = 'app' | 'docker' | 'files' | 'storage' | 'users' | 'logs' | 'download' | 'photos' | 'system' | 'network';
 export interface DomainDef {
   id: NativeDomain; label: string; scope: string; read: string[];
 }
@@ -31,7 +31,6 @@ export const DOMAINS: DomainDef[] = [
   { id: 'logs', label: '日志', scope: 'trim.log.all', read: ['logger', 'modules'] },
   { id: 'download', label: '下载', scope: 'trim.download.all', read: ['download', 'ls'] },
   { id: 'photos', label: '相册', scope: 'trim.photo.all', read: ['photos', 'folders'] },
-  { id: 'baidu', label: '百度网盘', scope: 'trim.baidu_netdisk.all', read: ['baidu-netdisk', 'status'] },
   { id: 'system', label: '系统管理', scope: 'trim.system.all', read: ['system', 'info'] },
   { id: 'network', label: '网络', scope: 'trim.system.all', read: ['monitor', 'net'] },
 ];
@@ -164,7 +163,6 @@ function summarize(id: NativeDomain, data: unknown): string {
   const n = count(data);
   if (n !== null) return `${n} 项`;
   if (id === 'system' && data && typeof data === 'object') return `已读取 ${Object.keys(data).length} 项系统信息`;
-  if (id === 'baidu' && data && typeof data === 'object') return '已连接';
   return '已读取';
 }
 
@@ -250,7 +248,7 @@ const DOCKER_ENDPOINT = (p: Record<string, unknown>): string => {
 };
 
 export const ACTIONS: NativeAction[] = [
-  // 十一域的只读执行器（全部走官方 CLI，页面可逐项触发）
+  // 十域的只读执行器（全部走官方 CLI，页面可逐项触发）
   { id: 'app.list', domain: 'app', label: '应用列表', risk: 'read', implemented: true, args: () => ['app', 'list'] },
   { id: 'docker.containers', domain: 'docker', label: '容器列表（含已停止）', risk: 'read', implemented: true, args: () => ['docker', 'container', 'ls', '--all'] },
   { id: 'docker.images', domain: 'docker', label: '镜像列表', risk: 'read', implemented: true, args: () => ['docker', 'image', 'ls'] },
@@ -281,8 +279,6 @@ export const ACTIONS: NativeAction[] = [
   { id: 'photos.folders', domain: 'photos', label: '相册目录', risk: 'read', implemented: true, args: () => ['photos', 'folders'] },
   { id: 'photos.search', domain: 'photos', label: '相册搜索', risk: 'read', implemented: true, args: (p) => ['photos', 'search', S(p, 'keyword'), '--limit', String(Math.min(100, Math.max(1, Number(p.limit) || 20)))] },
   { id: 'photos.info', domain: 'photos', label: '相册详情', risk: 'read', implemented: true, args: (p) => ['photos', 'info', S(p, 'id')] },
-  { id: 'baidu.status', domain: 'baidu', label: '网盘状态', risk: 'read', implemented: true, args: () => ['baidu-netdisk', 'status'] },
-  { id: 'baidu.ls', domain: 'baidu', label: '网盘目录', risk: 'read', implemented: true, args: (p) => ['baidu-netdisk', 'ls', String(p.path ?? '/')] },
   { id: 'system.info', domain: 'system', label: '系统信息', risk: 'read', implemented: true, args: () => ['system', 'info'] },
   { id: 'system.vols', domain: 'system', label: '卷信息', risk: 'read', implemented: true, args: () => ['system', 'vols'] },
   { id: 'network.net', domain: 'network', label: '网络流量', risk: 'read', implemented: true, args: () => ['monitor', 'net'] },
@@ -387,8 +383,6 @@ export const ACTIONS: NativeAction[] = [
   { id: 'files.rm', domain: 'files', label: '删除', risk: 'red', implemented: true, args: (p) => ['file', 'rm', S(p, 'path'), '--yes'] },
   { id: 'logs.export', domain: 'logs', label: '导出日志', risk: 'yellow', implemented: true, args: (p) => ['logger', 'export', '--level', S(p, 'level'), '--module', S(p, 'module'), '--yes'] },
   { id: 'logs.clear', domain: 'logs', label: '清空日志', risk: 'red', implemented: true, args: (p) => ['logger', 'clear', '--level', S(p, 'level'), '--module', S(p, 'module'), '--yes'] },
-  { id: 'baidu.mkdir', domain: 'baidu', label: '网盘新建目录', risk: 'yellow', implemented: true, args: (p) => ['baidu-netdisk', 'mkdir', S(p, 'path'), '--yes'] },
-  { id: 'baidu.rm', domain: 'baidu', label: '网盘删除', risk: 'red', implemented: true, args: (p) => ['baidu-netdisk', 'rm', S(p, 'path'), '--yes'] },
   { id: 'network.ssh', domain: 'network', label: 'SSH 开关', risk: 'red', implemented: true, args: (p) => ['network', 'ssh', 'switch', B(p, 'enabled') ? '--enable' : '--disable', '--yes'] },
 ];
 
@@ -423,9 +417,7 @@ export function listActions(): Array<Omit<NativeAction, 'args'> & { params: stri
     if (id === 'users.info') return ['user'];
     if (id === 'photos.search') return ['keyword', 'limit'];
     if (id === 'photos.info') return ['id'];
-    if (id === 'baidu.ls') return ['path'];
     if (id === 'logs.export' || id === 'logs.clear') return ['level', 'module'];
-    if (id.startsWith('baidu.')) return ['path'];
     if (id === 'network.ssh') return ['enabled'];
     return [];
   };
@@ -444,6 +436,9 @@ export async function execute(uid: string, id: string, params: Record<string, un
   }
   if (id.startsWith('photos.') && !['photos.folders', 'photos.search', 'photos.info'].includes(id)) {
     throw new AppError('FNBOX_FORBIDDEN', '相册写操作尚未获得官方能力证据', '当前版本仅提供相册目录、搜索和详情只读探测；上传、删除、移动、分享或修改照片请使用飞牛相册原生入口。');
+  }
+  if (id.startsWith('baidu.')) {
+    throw new AppError('FNBOX_FORBIDDEN', '百度网盘能力已移除', '当前版本不再提供百度网盘原生动作；NAS 上的 115 网盘是独立应用，需另行完成受控接入评估。');
   }
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) throw new AppError('FNBOX_BAD_REQUEST', `未知原生动作：${id}`, '从原生能力页选择动作');

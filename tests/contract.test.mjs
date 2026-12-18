@@ -1291,3 +1291,21 @@ test('D3.8-01 相册域只读收口：目录探测、审计、未验证写动作
   assert.ok(navigation.includes("{ id: 'photos', title: '相册', group: '媒体与文件' }"), '相册必须进入前端动态路由配置');
   assert.ok(navigation.includes("'downloads', 'photos'"), '相册必须进入 Vue 外壳迁移集合');
 });
+
+test('D3.9-01 百度网盘移除：原生域、动作和 T5 scope 不得残留', () => {
+  const native = fs.readFileSync('src/adapters/native.ts', 'utf8');
+  assert.ok(!native.includes("id: 'baidu'"), '原生域目录不得保留 baidu');
+  assert.ok(!native.includes("id: 'baidu.status'"), '不得保留 baidu.status 动作');
+  assert.ok(!native.includes("id: 'baidu.ls'"), '不得保留 baidu.ls 动作');
+  assert.ok(!native.includes("id: 'baidu.mkdir'"), '不得保留 baidu.mkdir 动作');
+  assert.ok(!native.includes("id: 'baidu.rm'"), '不得保留 baidu.rm 动作');
+  assert.ok(!native.includes('trim.baidu_netdisk.all'), '原生适配器不得保留百度网盘 scope');
+  assert.ok(native.includes("id.startsWith('baidu.')"), '百度网盘直调必须有执行器纵深守卫');
+  assert.ok(native.includes('百度网盘能力已移除'), '百度网盘拒绝原因必须明确');
+
+  const t5 = fs.readFileSync('src/adapters/t5.ts', 'utf8');
+  assert.ok(!t5.includes('trim.baidu_netdisk.all'), 'T5 三级授权不得继续申请百度网盘 scope');
+
+  const pages = fs.readFileSync('src/domain/pages.ts', 'utf8');
+  assert.ok(!pages.includes('百度网盘'), '动态页面不得继续展示百度网盘入口');
+});
