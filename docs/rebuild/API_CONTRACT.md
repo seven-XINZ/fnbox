@@ -723,3 +723,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 每次查询尝试必须写 `database.query` 审计：成功包含 `engine/write/database/exitCode/durationMs/queryLength/ok=true`；非零退出包含 `ok=false/exitCode`；执行异常包含 `ok=false/durationMs/error`。审计不得记录完整 `query` 文本，避免 SQL、Redis 命令或 MongoDB JS 中的敏感数据落盘；审计核心仍需递归脱敏。
 - 命令退出码非零时返回 `FNBOX_EXEC_FAILED`，错误详情只保留截断后的容器输出摘要；执行异常必须诚实抛出并记录失败审计，不得把异常伪装成查询成功。
 - 本切片不宣称数据库前端五态、查询弹窗反馈、页内容器生命周期按钮收敛或 NAS 真机数据库查询已完成；这些项目由 D3.12-02 和 NAS 只读/批准后的真机验收承接。任何数据库写操作的真机执行仍需管理员、CSRF、`APPLY` 确认、审计、写后读回和用户明确批准。
+
+## 47. D3.12-02 数据库页前端契约
+
+- `GET /api/v1/databases` 的前端调用必须通过 `fetchDatabases(signal?: AbortSignal)` 支持取消；页面使用 `useAsyncState<DatabaseInstance[]>([])` 管理序号竞态、加载、错误和旧快照，不得继续使用手工 `loading/error` 与无取消请求。
+- 页面必须覆盖初始加载、403、`FNBOX_CAPABILITY`/503、初始错误、空实例和成功数据六类状态；静默刷新失败时保留上一次成功数组，并在页面内显示可重试错误，不得清空旧快照。
+- 数据库查询弹窗必须提供提交中禁用、查询内联错误、8000 字符上限与计数、引擎感知写操作提示、写操作二次确认、`confirm: 'APPLY'`、结果退出码/耗时/截断提示；查询 POST 必须支持 `AbortSignal`，组件卸载时取消未完成请求。
+- 前端 `web/src/utils/database-query.ts` 只用于执行前提示，必须明确服务端 `detectDatabaseWrite()` 是权威判定；前端提示不得替代管理员、CSRF、`APPLY`、审计和服务端参数校验。
+- `DatabasesPage.vue` 不得导入 `nativeDockerAction`，不得直接暴露 `docker.container.start`、`docker.container.restart`、`docker.container.stop`；容器生命周期必须引导到 `/docker`，由 D3.2 Docker 统一计划、确认词、审计和写后读回链路承接。
+- 本切片不替代 NAS 真机验收：数据库实例版本、端口、凭据状态、查询输出、写操作审计和 390px 移动端布局仍需在 NAS 恢复或用户批准只读巡查后抽样确认。

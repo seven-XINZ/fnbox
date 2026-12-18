@@ -1416,3 +1416,35 @@ test('D3.12-01 数据库查询引擎识别、确认词、参数化与审计契�
   const execIndex = domain.indexOf('await execContainer(', confirmIndex);
   assert.ok(confirmIndex >= 0 && execIndex > confirmIndex, '写操作必须在容器执行前校验 APPLY');
 });
+
+test('D3.12-02 数据库页五态、请求取消与容器写入口收敛契约', () => {
+  const page = fs.readFileSync('web/src/pages/DatabasesPage.vue', 'utf8');
+  assert.ok(page.includes('StateView'), '数据库页必须使用统一状态视图');
+  assert.ok(page.includes('useAsyncState'), '数据库页必须使用统一异步状态');
+  assert.ok(page.includes('ApiError'), '数据库页必须识别 API 错误类型');
+  assert.ok(page.includes('fetchDatabases(signal)'), '数据库列表请求必须支持 AbortSignal');
+  assert.ok(page.includes('useAutoRefresh'), '数据库页必须保留静默自动刷新');
+  assert.ok(page.includes('variant="forbidden"'), '数据库页必须覆盖 403 状态');
+  assert.ok(page.includes('variant="capability"'), '数据库页必须覆盖 Docker 能力缺失状态');
+  assert.ok(page.includes('variant="loading"'), '数据库页必须覆盖初始加载状态');
+  assert.ok(page.includes('variant="error"'), '数据库页必须覆盖初始错误状态');
+  assert.ok(page.includes('variant="empty"'), '数据库页必须覆盖空实例状态');
+  assert.ok(page.includes('queryError'), '查询弹窗必须展示内联错误');
+  assert.ok(page.includes('result.truncated'), '查询结果必须提示输出截断');
+  assert.ok(page.includes('maxlength="8000"'), '查询输入必须在前端限制 8000 字符');
+  assert.ok(page.includes("confirm: write ? 'APPLY' : undefined"), '前端写查询必须传递 APPLY 确认词');
+  assert.ok(page.includes('detectDatabaseWrite'), '前端必须按引擎提示写操作');
+  assert.ok(page.includes('databaseWriteWarning'), '前端必须展示引擎级写风险提示');
+  assert.ok(!page.includes('nativeDockerAction'), '数据库页不得直接调用 Docker 原生动作');
+  assert.ok(!/docker\.container\.(start|restart|stop)/.test(page), '数据库页不得暴露容器启动/重启/停止动作');
+  assert.ok(page.includes('to="/docker"'), '容器生命周期必须引导到 Docker 统一页面');
+
+  const api = fs.readFileSync('web/src/api/databases.ts', 'utf8');
+  assert.ok(api.includes('export function fetchDatabases(signal?: AbortSignal)'), '数据库列表 API 必须支持取消信号');
+  assert.ok(api.includes('signal?: AbortSignal'), '数据库查询 API 必须支持取消信号');
+
+  const util = fs.readFileSync('web/src/utils/database-query.ts', 'utf8');
+  assert.ok(util.includes("engine === 'redis'"), '前端 Redis 写识别必须覆盖 Redis 命令');
+  assert.ok(util.includes("engine === 'mongodb'"), '前端 MongoDB 写识别必须覆盖 Mongo 方法');
+  assert.ok(util.includes('服务端会再次校验'), '前端提示必须声明服务端权威校验');
+});

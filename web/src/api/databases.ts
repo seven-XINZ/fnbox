@@ -33,13 +33,18 @@ export interface DatabaseQueryResult {
   write: boolean;
 }
 
-export function fetchDatabases(): Promise<DatabaseInstance[]> {
-  return api<DatabaseInstance[]>('/api/v1/databases');
+export function fetchDatabases(signal?: AbortSignal): Promise<DatabaseInstance[]> {
+  return api<DatabaseInstance[]>('/api/v1/databases', { signal });
 }
 
-export function runDatabaseQuery(id: string, input: { query: string; database?: string; confirm?: 'APPLY'; timeout?: number }): Promise<DatabaseQueryResult> {
+export function runDatabaseQuery(
+  id: string,
+  input: { query: string; database?: string; confirm?: 'APPLY'; timeout?: number },
+  signal?: AbortSignal,
+): Promise<DatabaseQueryResult> {
   return api<DatabaseQueryResult>(`/api/v1/databases/${encodeURIComponent(id)}/query`, {
     method: 'POST',
-    body: JSON.stringify(input)
+    body: JSON.stringify(input),
+    signal,
   });
 }

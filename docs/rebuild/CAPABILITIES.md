@@ -97,7 +97,7 @@
 | 115 网盘 | FnBox 暂无专用页面 | NAS 独立应用 `/vol1/@appcenter/pan115`，本地 API 端口 19006；未接入 FnBox | 缺口/待评估 | 已只读确认第三方应用存在；若接入必须另立凭据、权限、CSRF、审计、计划确认和真机验收切片，不得把应用目录代码视为 FnBox 原生能力 |
 | 系统 | `DashboardPage.vue`、`MonitorPage.vue`、`DynamicPage.vue`、`/hardware` | T2、`metrics.ts`、`system-monitor.ts`、T5/native `system` | 本地只读监控已收敛；NAS 真机字段待验 | D3.10-01 已做逐来源降级、五态和竞态取消；电源/重启/关机永远只读；系统版本/硬件/SMART 待真机抽样 |
 | 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
-| 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 部分实现/受控 | D3.12-01 已补引擎感知写识别、参数引用、APPLY、超时截断和审计；前端五态与页内容器写入口收敛待 D3.12-02 |
+| 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 部分实现/受控 | D3.12-01 已补引擎感知写识别、参数引用、APPLY、超时截断和审计；D3.12-02 已补前端五态、查询反馈并移除页内容器写入口；真机抽样待 NAS |
 | 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`/firewall` | `fnos-firewall.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存 | 红级写必须 plan→影响→确认词→执行→读回→审计；SSH 仅受控回退 |
 | 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 已实现；站点、证书、DNS、模板、运行时、日志、备份 | 核验接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥和回滚 |
 | 告警 | `AlertsPage.vue`、`/alerts` | `alerts` 路由、规则/渠道/认领/关闭、`/api/v1/alerts/*` | 已实现 | 规则创建、测试渠道、认领/关闭、通知去重和审计 |
@@ -395,4 +395,14 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 审计点：`database.query` 记录引擎、写标记、库名、退出码、耗时、查询长度、`ok` 和错误摘要；不记录完整查询文本，审计核心继续递归脱敏。
 - 测试点：单元测试覆盖 MySQL 读写、Redis 读/写和带空格参数、MongoDB 读/写和参数引用；契约测试固定 POST 管理员/CSRF、引擎识别、`"$1"` 引用、长度/超时/截断、审计字段和执行前确认顺序；集成测试覆盖非管理员查询 POST 403。
 - 验收说明：typecheck 0、契约 44/44、单元 223/223、集成 106/106、UI 100/100、完整 `npm test` 373/373、build 成功，日志 `/tmp/fnbox-d3-12-01-test.log`。
-- 未完成/不得宣称：`DatabasesPage.vue` 尚未迁移到统一五态/AbortSignal，查询弹窗提交态和截断提示待 D3.12-02；页内启动/重启/停止按钮仍需收敛到 D3.2 统一计划链路；MySQL/PostgreSQL/Redis/MongoDB 真机版本、端口、凭据状态、查询读回和写操作审计仍待 NAS 恢复或用户批准后验收。
+- 未完成/不得宣称：MySQL/PostgreSQL/Redis/MongoDB 真机版本、端口、凭据状态、查询读回和写操作审计仍待 NAS 恢复或用户批准后验收；390px 移动端巡检尚未完成。
+
+### 10.23 D3.12-02 数据库页前端收敛（2026-12-18）
+
+- 前端入口：`web/src/pages/DatabasesPage.vue`、`web/src/api/databases.ts`、`web/src/utils/database-query.ts`。
+- 已完成：列表接入 `useAsyncState`、`StateView`、`ApiError` 和 `AbortSignal`；覆盖初始加载、403、Docker 能力缺失、初始错误、空态和静默刷新失败保留旧快照；15 秒静默刷新继续由 `useAutoRefresh` 承载。
+- 权限与错误处理：列表保持登录可读，403/503 分别展示权限和能力缺失状态；查询弹窗展示内联错误、提交态、8000 字符计数、结果退出码/耗时/截断提示，查询 POST 支持取消。
+- 审计与确认：前端按引擎提示 SQL/Redis/MongoDB 写操作，写查询必须二次确认并传 `APPLY`；最终权威判定、CSRF、管理员、超时、输出截断和 `database.query` 审计仍由服务端负责。
+- 写入口收敛：页面删除 `nativeDockerAction` 和容器启动/重启/停止按钮，统一引导到 `/docker`，避免数据库域绕过 D3.2 统一计划链路。
+- 测试点：契约 45/45 固定五态、AbortSignal、查询反馈、APPLY、前端引擎提示、禁止直调 Docker 动作和 `/docker` 引导；单元 223/223、集成 106/106、UI 100/100、完整 `npm test` 374/374、typecheck 和 build 通过。
+- 验收说明：本地静态、构建、契约、单元和集成测试通过；NAS 真机数据库实例、查询输出、写后读回、审计和移动端布局仍为 UNVERIFIED。
