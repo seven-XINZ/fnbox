@@ -172,7 +172,7 @@ P2-03 起由 `sendErrorResponse(res, error, requestId, context)` 统一输出：
 - 应用商店：`/api/v1/appstore/data|detail|action|icon|sources|upload|github-install`
 - 文件：`/api/v1/files/content|download|trash|upload`
 - Docker：`/api/v1/docker/overview|registry`
-- 数据库：`/api/v1/databases`
+- 数据库：`/api/v1/databases`、`/api/v1/databases/:id/query`（D3.12-01 起写操作按引擎识别并强制 `APPLY`，审计不记录完整查询文本）
 - 防火墙：`/api/v1/firewall`、`/api/v1/firewall/fnos/*`、`/api/v1/firewall/ipblocker/*`、`/api/v1/firewall/port-forwards`、`/api/v1/firewall/rules*`
 - 防护名单：`/api/v1/guard`、`/api/v1/guard/remove`
 - 监控：`/api/v1/monitor/system`（D3.10-01 起返回 `degraded: string[]`，逐来源采集失败时安全降级）
@@ -711,3 +711,15 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 自动化测试覆盖：完整快照与默认 `degraded=[]`；接口/流量/端口/路由/DNS 失败或返回非法结构时安全降级且错误脱敏；集成测试断言普通用户 200、`degraded` 为数组；契约测试固定前端五态、只读文案、API signal/degraded、后端统一采集器、路由使用采集器、T2 接口采集器和 `/network` 专用路由。
 - 已有的 `/api/v1/access-map`、`/api/v1/access-map/ipdb/*`、`/api/v1/access-map/aggregates` 和 `/api/v1/firewall/port-forwards` 继续按管理员/CSRF/审计契约执行；IPDB 导入、设置、更新和防火墙/端口转发写操作不得被本只读概览替代。
 - 本切片不宣称活动连接明细、NAT 端口转发、网络接口/路由/DNS 真机字段、IPDB 写路径或 390px 移动端巡检已在 NAS 验收；这些项目必须在 NAS 恢复或用户批准只读巡查后抽样读回。任何网络配置、防火墙、端口转发、IPDB 更新或服务控制写操作仍需独立写操作切片、plan、影响说明、用户确认词、执行、读回和审计。
+
+## 46. D3.12-01 数据库查询安全与审计契约
+
+- `GET /api/v1/databases` 保持已认证用户可读；Docker 能力不可用时返回 `FNBOX_CAPABILITY`，不得伪造数据库实例。响应只包含实例元数据、端口、环境变量名、用户名/库名和 `hasPassword` 布尔状态，不返回密码明文。
+- `POST /api/v1/databases/:id/query` 必须保持 `admin: true` 与 `csrf: true`；路由处理器必须先 `verifyCsrf()`、`requireAdmin()`，再探测 Docker 能力并调用 `executeDatabaseQuery()`。
+- 后端必须通过 `detectDatabaseWrite(engine, query)` 识别写操作：MySQL/MariaDB/PostgreSQL 使用 SQL 写关键字；Redis 覆盖 `SET/DEL/HSET/LPUSH/ZADD/XADD/CONFIG SET/FLUSHALL/EVAL` 等变更命令；MongoDB 覆盖 `insertOne/insertMany/updateOne/updateMany/deleteOne/deleteMany/dropDatabase/createIndex/bulkWrite` 等方法。识别结果只用于确认门禁，不替代管理员和 CSRF 校验。
+- 写查询在容器执行前必须满足 `confirm === 'APPLY'`；缺失或错误确认词返回 `FNBOX_PRECONDITION`，不得调用 `execContainer()`。只读查询不要求确认词，但仍受管理员、CSRF、容器 ID、查询长度、超时和输出上限约束。
+- 查询输入必须限制为非空字符串、最长 8000 字符；超时归一化到 1–60 秒；容器输出按 256KiB 截断并返回 `truncated`。容器 ID 必须通过 `^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$` 校验，且必须是受支持的数据库镜像和运行中容器。
+- Redis 与 MongoDB 命令必须使用 `"/bin/sh", "-c", script, "fnbox-db", query` 形式，并在脚本中以 `"$1"` 引用查询参数，避免带空格、引号或 shell 元字符的查询被拆分或解释。MySQL/MariaDB/PostgreSQL 继续使用 `shellQuote()` 转义查询和库名。
+- 每次查询尝试必须写 `database.query` 审计：成功包含 `engine/write/database/exitCode/durationMs/queryLength/ok=true`；非零退出包含 `ok=false/exitCode`；执行异常包含 `ok=false/durationMs/error`。审计不得记录完整 `query` 文本，避免 SQL、Redis 命令或 MongoDB JS 中的敏感数据落盘；审计核心仍需递归脱敏。
+- 命令退出码非零时返回 `FNBOX_EXEC_FAILED`，错误详情只保留截断后的容器输出摘要；执行异常必须诚实抛出并记录失败审计，不得把异常伪装成查询成功。
+- 本切片不宣称数据库前端五态、查询弹窗反馈、页内容器生命周期按钮收敛或 NAS 真机数据库查询已完成；这些项目由 D3.12-02 和 NAS 只读/批准后的真机验收承接。任何数据库写操作的真机执行仍需管理员、CSRF、`APPLY` 确认、审计、写后读回和用户明确批准。

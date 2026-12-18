@@ -57,6 +57,7 @@
 | R-049 | 高频系统监控轮询被误记为业务审计或被扩展为电源/服务控制 | 监控页 5 秒自动刷新；系统域天然接近电源、重启和 Docker 服务控制，若在只读页加入写动作会突破永久只读边界 | P1 | CONTROLLED | D3.10-01 明确高频 GET 不写业务审计，仅访问日志记录；契约禁止监控页绑定 `power.*`、`system.reboot/poweroff` 和 Docker 服务写动作；D3.4-01 计划层和原生执行器继续拒绝电源/存储写 | 后续若新增系统写能力，必须先取得官方证据并另立 plan、确认词、审计、读回和真机验收；自动模式不得执行 |
 | R-050 | 网络概览单来源失败导致整接口 500、错误被吞或旧响应覆盖新快照 | 原 `/network` 由通用动态页组合 `os.networkInterfaces()`、端口、路由和 DNS；快速轮询时存在请求竞态，单来源异常可能使整页失败 | P2 | CONTROLLED | D3.11-01 新增 `collectNetworkOverview()` 逐来源 `safeCollect()`，失败返回安全 fallback、脱敏原因和 `degraded`；前端接入 `StateView`、`AbortSignal`、`useAsyncState` 序号保护，静默刷新失败保留旧快照；单测/集成/契约覆盖降级、普通用户 200 和写动作禁绑 | NAS 恢复后只读抽样真机接口、流量、端口、路由、DNS 字段和权限错误；不得把本地 T2 mock/临时环境测试等同于 fnOS 真机验收 |
 | R-051 | 只读网络页被扩展为网卡、路由、DNS、端口转发或防火墙写入口 | 网络域天然接近防火墙、NAT、DNS 和服务重启；误把只读概览做成写操作会改变网络连通性，可能导致远程访问中断 | P0 | CONTROLLED | D3.11-01 页面固定只读横幅，契约禁止绑定 `network.interface.up/down`、`network.route.add`、`network.dns.set`、`firewall.rule.add`、`port-forward.create`、`docker.system.restart`、`power.reboot/poweroff`；IPDB、防火墙和端口转发写路由继续保留管理员、CSRF、计划确认、审计和写后读回 | 后续网络配置、防火墙、端口转发、IPDB 更新或服务控制必须另立写切片，先做影响说明、备份/回滚、确认词、执行、读回和审计；自动模式不得执行 |
+| R-052 | 数据库查询被误判为只读、shell 分词或查询文本泄露到审计 | 数据库查询可执行 SQL、Redis 命令和 MongoDB JS；旧实现仅用 SQL 正则识别写操作，Redis/Mongo 参数未加引号，审计若记录完整查询可能包含敏感数据 | P0 | CONTROLLED | D3.12-01 新增引擎感知 `detectDatabaseWrite()`，Redis/Mongo 写命令和 Mongo 写方法纳入确认门禁；Redis/Mongo 使用 `"$1"` 参数引用；写操作执行前强制 `APPLY`；查询长度、超时、输出截断、管理员/CSRF 和 `database.query` 审计保持；审计只记录长度和摘要，不记录完整查询文本 | D3.12-02 补前端引擎级确认词、提交态和截断提示；NAS 真机数据库查询、写后读回和凭据状态必须在恢复或用户批准后验收；自动模式不代填 `APPLY` |
 
 ## 2. 永不自动执行的操作
 

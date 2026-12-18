@@ -97,7 +97,7 @@
 | 115 网盘 | FnBox 暂无专用页面 | NAS 独立应用 `/vol1/@appcenter/pan115`，本地 API 端口 19006；未接入 FnBox | 缺口/待评估 | 已只读确认第三方应用存在；若接入必须另立凭据、权限、CSRF、审计、计划确认和真机验收切片，不得把应用目录代码视为 FnBox 原生能力 |
 | 系统 | `DashboardPage.vue`、`MonitorPage.vue`、`DynamicPage.vue`、`/hardware` | T2、`metrics.ts`、`system-monitor.ts`、T5/native `system` | 本地只读监控已收敛；NAS 真机字段待验 | D3.10-01 已做逐来源降级、五态和竞态取消；电源/重启/关机永远只读；系统版本/硬件/SMART 待真机抽样 |
 | 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
-| 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 已实现容器发现/查询；写 SQL 保护待逐项核验 | 明确只读查询与写 SQL 风险；写操作必须审计、确认和结果截断 |
+| 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 部分实现/受控 | D3.12-01 已补引擎感知写识别、参数引用、APPLY、超时截断和审计；前端五态与页内容器写入口收敛待 D3.12-02 |
 | 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`/firewall` | `fnos-firewall.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存 | 红级写必须 plan→影响→确认词→执行→读回→审计；SSH 仅受控回退 |
 | 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 已实现；站点、证书、DNS、模板、运行时、日志、备份 | 核验接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥和回滚 |
 | 告警 | `AlertsPage.vue`、`/alerts` | `alerts` 路由、规则/渠道/认领/关闭、`/api/v1/alerts/*` | 已实现 | 规则创建、测试渠道、认领/关闭、通知去重和审计 |
@@ -385,3 +385,14 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 安全边界：页面固定只读横幅，明确不提供网卡启停、IP/DNS/路由修改、端口转发新增、防火墙规则写入或服务重启；契约测试禁止页面绑定 `network.interface.up/down`、`network.route.add`、`network.dns.set`、`firewall.rule.add`、`port-forward.create`、`docker.system.restart`、`power.reboot`、`power.poweroff`。IPDB、防火墙和端口转发写操作继续走各自管理员、CSRF、计划确认、审计和写后读回契约。
 - 测试证据：新增 `tests/unit/network-overview.test.mjs` 2 个用例；契约测试 43/43、单元 223/223、集成 106/106、UI 100/100、完整 `npm test` 372/372、build 成功，日志 `/tmp/fnbox-d3-11-01-test.log`。
 - 未完成/不得宣称：活动连接明细、NAT 端口转发、网络接口/路由/DNS 真机字段、IPDB 写路径和 390px 移动端巡检尚未验收；真实 fnOS 上的采集器权限、降级原因和普通用户展示仍需 NAS 恢复或用户批准只读巡查。任何网络配置、防火墙、端口转发、IPDB 更新或服务控制写操作均不得在自动模式执行。
+
+### 10.22 D3.12-01 数据库查询安全与审计（2026-12-18）
+
+- 后端入口：`src/domain/databases.ts` 的 `listDatabaseInstances()`、`buildDatabaseCommand()`、`detectDatabaseWrite()`、`executeDatabaseQuery()`；HTTP 路由为 `GET /api/v1/databases` 与 `POST /api/v1/databases/:id/query`。
+- 已完成：Docker 容器发现 MySQL/MariaDB/PostgreSQL/Redis/MongoDB，归一化镜像版本、运行状态、端口、环境变量名、用户名/库名和 `hasPassword`；查询通过容器内官方客户端执行，不经过宿主 shell。
+- 权限：列表保持已认证可读，Docker 能力缺失返回 `FNBOX_CAPABILITY`；查询 POST 保持管理员和 CSRF 门禁，路由处理器内重复执行 `verifyCsrf()` 与 `requireAdmin()`。
+- 错误处理：容器 ID 校验、查询非空和 8000 字符上限、超时 1–60 秒、容器未运行冲突、写操作缺 `APPLY` 前置拒绝、输出 256KiB 截断、非零退出返回脱敏输出摘要；执行异常写失败审计后诚实抛出。
+- 审计点：`database.query` 记录引擎、写标记、库名、退出码、耗时、查询长度、`ok` 和错误摘要；不记录完整查询文本，审计核心继续递归脱敏。
+- 测试点：单元测试覆盖 MySQL 读写、Redis 读/写和带空格参数、MongoDB 读/写和参数引用；契约测试固定 POST 管理员/CSRF、引擎识别、`"$1"` 引用、长度/超时/截断、审计字段和执行前确认顺序；集成测试覆盖非管理员查询 POST 403。
+- 验收说明：typecheck 0、契约 44/44、单元 223/223、集成 106/106、UI 100/100、完整 `npm test` 373/373、build 成功，日志 `/tmp/fnbox-d3-12-01-test.log`。
+- 未完成/不得宣称：`DatabasesPage.vue` 尚未迁移到统一五态/AbortSignal，查询弹窗提交态和截断提示待 D3.12-02；页内启动/重启/停止按钮仍需收敛到 D3.2 统一计划链路；MySQL/PostgreSQL/Redis/MongoDB 真机版本、端口、凭据状态、查询读回和写操作审计仍待 NAS 恢复或用户批准后验收。

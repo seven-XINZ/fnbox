@@ -1387,3 +1387,32 @@ test('D3.11-01 网络只读概览、采集降级与前端五态契约', () => {
   assert.ok(networkRoute.includes('NetworkPage.vue'), '/network 必须使用专用网络页');
   assert.ok(!networkRoute.includes("pageId: 'network'"), '/network 不得继续使用旧动态页占位');
 });
+
+test('D3.12-01 数据库查询引擎识别、确认词、参数化与审计契约', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const routeStart = server.indexOf("path: '/api/v1/databases/:id/query'");
+  const routeEnd = server.indexOf("path: '/api/v1/docker/volumes'", routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart, '缺少数据库查询路由');
+  const route = server.slice(routeStart, routeEnd);
+  assert.ok(route.includes("method: 'POST'"), '数据库查询必须为 POST');
+  assert.ok(route.includes('admin: true'), '数据库查询必须管理员门禁');
+  assert.ok(route.includes('csrf: true'), '数据库查询必须校验 CSRF');
+  assert.ok(route.includes('executeDatabaseQuery'), '路由必须调用数据库查询域');
+
+  const domain = fs.readFileSync('src/domain/databases.ts', 'utf8');
+  assert.ok(domain.includes('export function detectDatabaseWrite'), '必须提供引擎感知写操作识别');
+  assert.ok(domain.includes("engine === 'redis'"), 'Redis 写命令必须单独识别');
+  assert.ok(domain.includes("engine === 'mongodb'"), 'MongoDB 写方法必须单独识别');
+  assert.ok(domain.includes('"$1"'), 'Redis/Mongo 查询参数必须加引号，避免空格拆分和 shell 分词');
+  assert.ok(domain.includes('query.length > 8000'), '查询长度必须限制');
+  assert.ok(domain.includes('Math.min(60, Math.max(1'), '查询超时必须限制在 1-60 秒');
+  assert.ok(domain.includes('maxOutput = 256 * 1024'), '查询输出必须截断');
+  assert.ok(domain.includes("audit(actor, 'database.query'"), '数据库查询必须写审计');
+  assert.ok(domain.includes('ok: false'), '执行异常必须记录失败审计');
+  assert.ok(domain.includes('ok,'), '成功/失败审计必须包含结果状态');
+  assert.ok(!domain.includes('query: query'), '审计不得记录完整查询文本，避免 SQL/命令中的敏感数据落盘');
+
+  const confirmIndex = domain.indexOf("if (write && record.confirm !== 'APPLY')");
+  const execIndex = domain.indexOf('await execContainer(', confirmIndex);
+  assert.ok(confirmIndex >= 0 && execIndex > confirmIndex, '写操作必须在容器执行前校验 APPLY');
+});

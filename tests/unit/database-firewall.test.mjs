@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDatabaseCommand } from '../../app/server/dist/domain/databases.js';
+import { buildDatabaseCommand, detectDatabaseWrite } from '../../app/server/dist/domain/databases.js';
 import {
   buildAddCommand,
   buildDeleteCommand,
@@ -26,13 +26,35 @@ test('数据库查询命令按引擎构造并识别写操作', () => {
   assert.equal(write.write, true);
   assert.match(write.cmd[2], /UPDATE users/);
 
-  const redis = buildDatabaseCommand({ ...mysql, engine: 'redis', credentials: { hasPassword: false } }, 'INFO keyspace');
+  const redisInstance = { ...mysql, engine: 'redis', credentials: { hasPassword: false } };
+  const redis = buildDatabaseCommand(redisInstance, 'INFO keyspace');
   assert.equal(redis.write, false);
   assert.equal(redis.cmd[0], '/bin/sh');
   assert.equal(redis.cmd[1], '-c');
   assert.match(redis.cmd[2], /redis-cli/);
+  assert.match(redis.cmd[2], /"\$1"/);
   assert.equal(redis.cmd[3], 'fnbox-db');
   assert.equal(redis.cmd[4], 'INFO keyspace');
+
+  const redisWrite = buildDatabaseCommand(redisInstance, 'SET cache:demo "value with spaces"');
+  assert.equal(redisWrite.write, true);
+  assert.equal(redisWrite.cmd[4], 'SET cache:demo "value with spaces"');
+  assert.match(redisWrite.cmd[2], /"\$1"/);
+  assert.equal(detectDatabaseWrite('redis', 'CONFIG SET maxmemory 1gb'), true);
+  assert.equal(detectDatabaseWrite('redis', 'INFO keyspace'), false);
+
+  const mongoInstance = { ...mysql, engine: 'mongodb', credentials: { user: 'root', database: 'admin', hasPassword: true } };
+  const mongo = buildDatabaseCommand(mongoInstance, 'db.adminCommand({ listDatabases: 1 })');
+  assert.equal(mongo.write, false);
+  assert.match(mongo.cmd[2], /mongosh/);
+  assert.match(mongo.cmd[2], /"\$1"/);
+  assert.equal(mongo.cmd[4], 'db.adminCommand({ listDatabases: 1 })');
+
+  const mongoWrite = buildDatabaseCommand(mongoInstance, 'db.users.insertOne({ name: "demo" })');
+  assert.equal(mongoWrite.write, true);
+  assert.equal(mongoWrite.cmd[4], 'db.users.insertOne({ name: "demo" })');
+  assert.equal(detectDatabaseWrite('mongodb', 'db.users.deleteMany({})'), true);
+  assert.equal(detectDatabaseWrite('mongodb', 'db.adminCommand({ listDatabases: 1 })'), false);
 });
 
 test('防火墙规则解析覆盖 UFW、iptables、nftables 与 firewalld', () => {

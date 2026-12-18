@@ -37,7 +37,19 @@ const ENGINE_PATTERNS: Array<{ engine: DatabaseEngine; pattern: RegExp; defaultP
   { engine: 'mongodb', pattern: /(^|\/)(mongo|mongodb)(?::|$)/i, defaultPort: '27017/tcp' }
 ];
 
-const WRITE_PATTERN = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|GRANT|REVOKE|REPLACE|RENAME)\b/i;
+const SQL_WRITE_PATTERN = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|GRANT|REVOKE|REPLACE|RENAME)\b/i;
+
+const REDIS_WRITE_PATTERN = /(?:^|[\s;])(?:CONFIG\s+SET|XGROUP\s+(?:CREATE|DESTROY|SETID)|FUNCTION\s+(?:LOAD|DELETE|FLUSH|RESTORE)|SET|DEL|UNLINK|HSET|HSETNX|HMSET|HDEL|LPUSH|LPUSHX|RPUSH|RPUSHX|LINSERT|LREM|LSET|LTRIM|SADD|SREM|SMOVE|SPOP|ZADD|ZINCRBY|ZREM|ZREMRANGEBYRANK|ZREMRANGEBYSCORE|ZUNIONSTORE|ZINTERSTORE|PFADD|PFMERGE|XADD|XDEL|XTRIM|XACK|XCLAIM|XAUTOCLAIM|COPY|MOVE|RENAME|RENAMENX|RESTORE|MIGRATE|FLUSHDB|FLUSHALL|SAVE|BGSAVE|BGREWRITEAOF|SHUTDOWN|EVAL|EVALSHA|SCRIPT\s+LOAD|SCRIPT\s+FLUSH|SCRIPT\s+KILL|PUBLISH)(?=\s|$)/i;
+
+const MONGO_WRITE_PATTERN = /\b(insertOne|insertMany|updateOne|updateMany|replaceOne|deleteOne|deleteMany|findOneAndUpdate|findOneAndReplace|findOneAndDelete|findAndModify|bulkWrite|dropDatabase|dropCollection|createCollection|createIndex|dropIndex|renameCollection|copyDatabase|cloneDatabase|createUser|dropUser|updateUser|grantRolesToUser|revokeRolesFromUser|save|remove)\b/i;
+
+export function detectDatabaseWrite(engine: DatabaseEngine, query: string): boolean {
+  const normalized = query.trim();
+  if (!normalized) return false;
+  if (engine === 'redis') return REDIS_WRITE_PATTERN.test(normalized);
+  if (engine === 'mongodb') return MONGO_WRITE_PATTERN.test(normalized);
+  return SQL_WRITE_PATTERN.test(normalized);
+}
 
 function classifyImage(image: string): { engine: DatabaseEngine; version: string } {
   const match = ENGINE_PATTERNS.find((item) => item.pattern.test(image));
@@ -174,7 +186,7 @@ async function inspectDatabase(id: string): Promise<{ inspect: Record<string, un
 }
 
 export function buildDatabaseCommand(instance: DatabaseInstance, query: string, database?: string): { cmd: string[]; write: boolean } {
-  const write = WRITE_PATTERN.test(query);
+  const write = detectDatabaseWrite(instance.engine, query);
   const db = database?.trim() || instance.credentials.database || '';
   if (instance.engine === 'mysql' || instance.engine === 'mariadb') {
     const target = db ? ` ${shellQuote(db)}` : '';
@@ -187,11 +199,11 @@ export function buildDatabaseCommand(instance: DatabaseInstance, query: string, 
     return { cmd: ['/bin/sh', '-c', script], write };
   }
   if (instance.engine === 'redis') {
-    const script = 'redis-cli ${REDIS_PASSWORD:+-a "$REDIS_PASSWORD"} --no-auth-warning $1';
+    const script = 'redis-cli ${REDIS_PASSWORD:+-a "$REDIS_PASSWORD"} --no-auth-warning "$1"';
     return { cmd: ['/bin/sh', '-c', script, 'fnbox-db', query], write };
   }
   if (instance.engine === 'mongodb') {
-    const script = 'mongosh -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --quiet --eval $1';
+    const script = 'mongosh -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --quiet --eval "$1"';
     return { cmd: ['/bin/sh', '-c', script, 'fnbox-db', query], write };
   }
   throw new AppError('FNBOX_BAD_REQUEST', '不支持的数据库引擎', '请使用 MySQL、MariaDB、PostgreSQL、Redis 或 MongoDB');
@@ -210,14 +222,39 @@ export async function executeDatabaseQuery(id: string, input: unknown, actor: st
     throw new AppError('FNBOX_PRECONDITION', '写操作需要二次确认', '确认 SQL/命令会修改数据后传入 confirm=APPLY');
   }
   const timeoutSeconds = Math.min(60, Math.max(1, Number(record.timeout ?? 30) || 30));
+  const databaseName = String(record.database ?? instance.credentials.database ?? '');
   const started = Date.now();
-  const result = await execContainer(containerId, cmd, timeoutSeconds * 1000);
+  let result: { exitCode: number; output: string };
+  try {
+    result = await execContainer(containerId, cmd, timeoutSeconds * 1000);
+  } catch (error) {
+    const durationMs = Date.now() - started;
+    audit(actor, 'database.query', containerId, {
+      engine: instance.engine,
+      write,
+      database: databaseName,
+      durationMs,
+      queryLength: query.length,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    throw error;
+  }
   const durationMs = Date.now() - started;
   const maxOutput = 256 * 1024;
   const truncated = result.output.length > maxOutput;
   const output = truncated ? result.output.slice(-maxOutput) : result.output;
-  audit(actor, 'database.query', containerId, { engine: instance.engine, write, database: String(record.database ?? instance.credentials.database ?? ''), exitCode: result.exitCode, durationMs, queryLength: query.length });
-  if (result.exitCode !== 0) {
+  const ok = result.exitCode === 0;
+  audit(actor, 'database.query', containerId, {
+    engine: instance.engine,
+    write,
+    database: databaseName,
+    exitCode: result.exitCode,
+    durationMs,
+    queryLength: query.length,
+    ok,
+  });
+  if (!ok) {
     throw new AppError('FNBOX_EXEC_FAILED', `数据库命令退出码 ${result.exitCode}`, output.slice(-1200) || '检查数据库凭据、语法与容器日志');
   }
   return { engine: instance.engine, exitCode: result.exitCode, output, truncated, durationMs, write };
