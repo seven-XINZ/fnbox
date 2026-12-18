@@ -156,9 +156,10 @@
 
 ### 3.10 系统
 
-- [ ] CPU、内存、负载、网络、温度、进程、运行时间、系统版本和硬件信息。
-- [ ] 电源、重启、关机保持只读/禁用；不提供宿主级控制。
-- [ ] 验收：监控数据真实；能力缺失有降级；无危险电源按钮。
+- [x] **D3.10-01 系统监控只读边界、五态和采集降级**：新增 `src/domain/system-monitor.ts` 统一采集器，CPU、内存、负载、运行时长、温度、磁盘、块设备、网络、进程、端口、路由、DNS 逐来源 `safeCollect()`；单来源失败返回安全 fallback、脱敏错误并写入 `degraded`。`GET /api/v1/monitor/system` 保持登录可读，前端 `MonitorPage.vue` 接入 `StateView`、403/错误/空态、AbortSignal 竞态取消、静默刷新保留旧快照和降级提示；页面固定不绑定电源、重启或 Docker 服务写动作。契约 42/42、单元 221/221、集成 106/106、UI 100/100、完整 `npm test` 369/369、build 通过。
+- [ ] CPU、内存、负载、网络、温度、进程、运行时间、系统版本和硬件信息。D3.10-01 已覆盖本地 T2 快照与降级；系统版本、硬件型号、SMART/温度真机字段和 NAS 抽样仍待恢复后只读验收。
+- [x] 电源、重启、关机保持只读/禁用；不提供宿主级控制。D3.4-01 已在计划、原生执行器和存储页固定拒绝；D3.10-01 契约继续禁止监控页绑定 `power.*`、`system.reboot/poweroff` 和 Docker 服务写动作。
+- [ ] 验收：监控数据真实；能力缺失有降级；无危险电源按钮。本地契约/单测/集成已覆盖降级和无写入口；NAS 真机数据真实性、权限展示和 390px 页面巡检仍待 NAS 恢复或用户批准只读巡查。
 
 ### 3.11 网络
 
@@ -225,12 +226,12 @@
 
 ### 5.1 本地自动化
 
-- [ ] `npm run typecheck`
-- [ ] `npm run test:unit`
-- [ ] `npm run test:contract`
-- [ ] `npm run test:integration`
-- [ ] `npm run test:ui`
-- [ ] `npm run build`
+- [x] `npm run typecheck`（D3.10-01 退出码 0）
+- [x] `npm run test:unit`（D3.10-01 221/221）
+- [x] `npm run test:contract`（D3.10-01 42/42）
+- [x] `npm run test:integration`（D3.10-01 106/106）
+- [x] `npm run test:ui`（D3.10-01 100/100）
+- [x] `npm run build`（D3.10-01 成功；完整 `npm test` 369/369）
 - [ ] 必要时 `npm run build:fpk -- --platform x86` 与 ARM 构建（不自动安装）。
 
 ### 5.2 Playwright 全功能巡检
@@ -281,4 +282,4 @@
 
 ## 8. 当前下一步
 
-阶段 0 基线检查回收后，立即执行 **P1-01 服务端路由提取脚本**，生成 `docs/rebuild/route-matrix.generated.json`，随后做 P1-02 OpenAPI 差异表。
+D3.10-01 已完成并通过完整 `npm test` 369/369；下一步进入 **D3.11 网络只读与受控展示域**：先盘点网络接口、路由、DNS、监听端口、连接、端口转发、离线 IP 地图、IPDB 导入/更新和现有防火墙写动作边界，再按“一个可验证小切片”推进。D3.10 剩余系统版本/硬件信息与 NAS 真机抽样保持 UNVERIFIED，不得因本地测试通过而标记整个系统域 DONE。

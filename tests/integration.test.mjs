@@ -1180,9 +1180,11 @@ test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => 
   assert.equal(typeof monitorSystem.j.data.at, 'string');
   assert.equal(typeof monitorSystem.j.data.cpu, 'object');
   assert.equal(typeof monitorSystem.j.data.memory, 'object');
-  for (const key of ['disks', 'blockDevices', 'nets', 'processes', 'ports', 'routes', 'dns']) {
+  for (const key of ['disks', 'blockDevices', 'nets', 'processes', 'ports', 'routes', 'dns', 'degraded']) {
     assert.ok(Array.isArray(monitorSystem.j.data[key]), `monitor/system.${key} 应为数组`);
   }
+  assert.equal(typeof monitorSystem.j.data.cpu, 'object');
+  assert.equal(typeof monitorSystem.j.data.memory, 'object');
 
   const monitorSystemNonAdmin = await req('/api/v1/monitor/system', { headers: { 'x-trim-isadmin': '0' } });
   assert.equal(monitorSystemNonAdmin.r.status, 200);

@@ -1309,3 +1309,41 @@ test('D3.9-01 百度网盘移除：原生域、动作和 T5 scope 不得残留',
   const pages = fs.readFileSync('src/domain/pages.ts', 'utf8');
   assert.ok(!pages.includes('百度网盘'), '动态页面不得继续展示百度网盘入口');
 });
+
+test('D3.10-01 系统监控只读边界、五态和采集降级', () => {
+  const page = fs.readFileSync('web/src/pages/MonitorPage.vue', 'utf8');
+  assert.ok(page.includes("import StateView from '../components/StateView.vue'"), '系统监控页必须使用统一状态视图');
+  assert.ok(page.includes("import { ApiError } from '../api/client'"), '系统监控页必须识别 403 错误');
+  assert.ok(page.includes("import { useAsyncState } from '../composables/useAsyncState'"), '系统监控页必须使用竞态安全异步状态');
+  assert.ok(page.includes('不提供关机、重启、挂载、格式化或 Docker 服务控制'), '系统监控页必须明确只读边界');
+  assert.ok(page.includes('variant="forbidden"') && page.includes('variant="error"') && page.includes('variant="loading"'), '系统监控页必须覆盖权限、错误和加载态');
+  assert.ok(page.includes('degradedRows'), '系统监控页必须展示后端降级项');
+  for (const forbidden of ['power.reboot', 'power.poweroff', 'system.reboot', 'system.poweroff', 'docker.system.restart', 'docker.system.stop']) {
+    assert.ok(!page.includes(forbidden), `系统监控页不得绑定写动作：${forbidden}`);
+  }
+
+  const monitorApi = fs.readFileSync('web/src/api/monitor.ts', 'utf8');
+  assert.ok(monitorApi.includes('signal?: AbortSignal'), '监控 API 必须支持请求取消');
+  assert.ok(monitorApi.includes('degraded?: string[]'), '监控 API 必须声明降级字段');
+
+  const domain = fs.readFileSync('src/domain/system-monitor.ts', 'utf8');
+  assert.ok(domain.includes('export async function collectSystemMonitor'), '系统监控必须有统一采集器');
+  assert.ok(domain.includes('safeCollect'), '系统监控采集器必须逐来源安全降级');
+  assert.ok(domain.includes('degraded.push'), '采集失败必须记录降级原因');
+  assert.ok(domain.includes('sanitizeError'), '降级错误必须脱敏');
+
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const routeStart = server.indexOf("path: '/api/v1/monitor/system'");
+  const routeEnd = server.indexOf("path: '/api/v1/databases'", routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart, '缺少系统监控路由');
+  const route = server.slice(routeStart, routeEnd);
+  assert.ok(route.includes('collectSystemMonitor'), '系统监控路由必须使用统一采集器');
+  assert.ok(!route.includes('Promise.all(['), '系统监控路由不得因单个来源失败而整体 500');
+
+  const native = fs.readFileSync('src/adapters/native.ts', 'utf8');
+  assert.ok(native.includes("id: 'system.info'"), '必须保留 system.info 只读动作');
+  assert.ok(native.includes("id: 'system.vols'"), '必须保留 system.vols 只读动作');
+  for (const actionId of ["id: 'system.reboot'", "id: 'system.poweroff'", "id: 'power.reboot'", "id: 'power.poweroff'"]) {
+    assert.ok(!native.includes(actionId), `不得暴露电源写动作：${actionId}`);
+  }
+});

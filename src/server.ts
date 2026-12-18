@@ -16,6 +16,7 @@ import { createPlan, applyPlan, cancelPlan, getPlan, listPlans, planKinds } from
 import { verifyAppliedPlan } from './domain/plan-verification.js';
 import { t1 } from './adapters/t1.js';
 import { disk as t2Disk, memory as t2Memory, load as t2Load, uptime as t2Uptime, temp as t2Temp, net as t2Net, processes as t2Processes, blockDevices as t2BlockDevices, listeningPorts as t2ListeningPorts, routes as t2Routes, dns as t2Dns, cpu as t2Cpu } from './adapters/t2.js';
+import { collectSystemMonitor } from './domain/system-monitor.js';
 import { docker, execContainer } from './adapters/t3.js';
 import { dataPath, readJson, writeJson, readJsonl, listJsonlFiles, audit, verifyAuditChain } from './core/store.js';
 import { getSettings, publicSettings, saveSettings, saveAiSettings } from './core/settings.js';
@@ -2112,24 +2113,22 @@ routeRegistry.add({
   method: 'GET',
   path: '/api/v1/monitor/system',
   handler: async ({ res }) => {
-    const [disks, blockDevices, nets, processes, ports, routes, dns, memory, cpu] = await Promise.all([
-      t2Disk(), t2BlockDevices(), t2Net(), t2Processes(15), t2ListeningPorts(), t2Routes(), t2Dns(), Promise.resolve(t2Memory()), Promise.resolve(t2Cpu())
-    ]);
-    ok(res, {
-      at: new Date().toISOString(),
-      cpu,
-      memory,
-      load: t2Load(),
-      uptime: t2Uptime(),
-      temp: t2Temp(),
-      disks,
-      blockDevices,
-      nets,
-      processes,
-      ports,
-      routes,
-      dns,
+    // 高频只读轮询不写业务审计；访问日志已记录请求，电源/重启/关机不在本路由暴露。
+    const snapshot = await collectSystemMonitor({
+      cpu: t2Cpu,
+      memory: t2Memory,
+      load: t2Load,
+      uptime: t2Uptime,
+      temp: t2Temp,
+      disks: t2Disk,
+      blockDevices: t2BlockDevices,
+      nets: t2Net,
+      processes: () => t2Processes(15),
+      ports: t2ListeningPorts,
+      routes: t2Routes,
+      dns: t2Dns,
     });
+    ok(res, snapshot);
   },
 });
 routeRegistry.add({

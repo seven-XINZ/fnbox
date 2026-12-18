@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import LineChart from '../components/LineChart.vue';
+import StateView from '../components/StateView.vue';
+import { ApiError } from '../api/client';
 import { fetchMetrics, fetchMonitorSystem, type MetricSample, type MonitorSystem } from '../api/monitor';
+import { useAsyncState } from '../composables/useAsyncState';
 
 type Range = '1h' | '24h' | '7d';
+interface MonitorData {
+  samples: MetricSample[];
+  system: MonitorSystem;
+}
+
 const ranges: Array<{ id: Range; label: string }> = [
   { id: '1h', label: '1 小时' },
   { id: '24h', label: '24 小时' },
@@ -11,12 +19,13 @@ const ranges: Array<{ id: Range; label: string }> = [
 ];
 
 const range = ref<Range>('1h');
-const samples = ref<MetricSample[]>([]);
-const system = ref<MonitorSystem | null>(null);
-const loading = ref(false);
-const error = ref('');
+const monitorState = useAsyncState<MonitorData>(null);
+const { data, loading, error, run } = monitorState;
+const forbidden = ref(false);
 let timer: ReturnType<typeof setInterval> | undefined;
 
+const samples = computed<MetricSample[]>(() => data.value?.samples ?? []);
+const system = computed<MonitorSystem | null>(() => data.value?.system ?? null);
 const latest = computed(() => samples.value.at(-1) ?? null);
 const cores = computed(() => system.value?.cpu?.cores ?? 1);
 const cpuSeries = computed(() => samples.value.map((s) => Number(s.cpu.toFixed(2))));
@@ -30,6 +39,11 @@ const diskRows = computed(() => (system.value?.disks ?? []).filter((d) => d.size
 const processRows = computed(() => system.value?.processes ?? []);
 const portRows = computed(() => (system.value?.ports ?? []).slice(0, 24));
 const netRows = computed(() => (system.value?.nets ?? []).filter((n) => n.name !== 'lo'));
+const degradedRows = computed(() => system.value?.degraded ?? []);
+const showInitialLoading = computed(() => loading.value && !system.value);
+const showInitialError = computed(() => Boolean(error.value) && !system.value);
+const showForbidden = computed(() => forbidden.value && !system.value);
+const showEmptySamples = computed(() => !loading.value && !error.value && Boolean(system.value) && samples.value.length === 0);
 
 function rateSeries(key: 'rx' | 'tx'): number[] {
   return samples.value.map((sample, index) => {
@@ -73,17 +87,22 @@ function diskPercent(used: number, size: number): number {
 }
 
 async function load(silent = false): Promise<void> {
-  if (!silent) loading.value = true;
-  error.value = '';
-  try {
-    const [metrics, snapshot] = await Promise.all([fetchMetrics(range.value), fetchMonitorSystem()]);
-    samples.value = metrics.samples ?? [];
-    system.value = snapshot;
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : '监控数据加载失败';
-  } finally {
-    loading.value = false;
-  }
+  forbidden.value = false;
+  await run(async (signal) => {
+    try {
+      const [metrics, snapshot] = await Promise.all([
+        fetchMetrics(range.value, signal),
+        fetchMonitorSystem(signal),
+      ]);
+      return {
+        samples: metrics.samples ?? [],
+        system: snapshot,
+      };
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 403) forbidden.value = true;
+      throw caught;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
 }
 
 function startTimer(): void {
@@ -121,9 +140,46 @@ onBeforeUnmount(stopTimer);
       </div>
     </div>
 
-    <div v-if="error" class="card error-card"><b>监控数据加载失败</b><p>{{ error }}</p><button class="btn primary" @click="load()">重新加载</button></div>
+    <div class="card readonly-banner" role="note">
+      <b>只读监控边界</b>
+      <span>本页仅提供 CPU、内存、网络、进程、端口和系统摘要；不提供关机、重启、挂载、格式化或 Docker 服务控制。电源与重启操作永久禁用，监控采集失败时显示降级项，不伪造数据。</span>
+    </div>
 
-    <template v-else>
+    <StateView
+      v-if="showForbidden"
+      variant="forbidden"
+      title="没有访问系统监控的权限"
+      message="当前会话未获得系统监控读取权限，请联系管理员确认飞牛网关身份与 T5 授权。"
+      @retry="load()"
+    />
+    <StateView
+      v-else-if="showInitialError"
+      variant="error"
+      title="监控数据加载失败"
+      :message="error"
+      @retry="load()"
+    />
+    <StateView v-else-if="showInitialLoading" variant="loading" title="正在读取系统监控…" message="正在采集 CPU、内存、网络、进程和端口快照。" />
+
+    <template v-else-if="system">
+      <div v-if="forbidden" class="card inline-error">
+        <b>监控刷新被拒绝</b>
+        <p>当前会话没有系统监控读取权限，已保留上一次成功快照。</p>
+        <button class="btn primary" @click="load()">重新加载</button>
+      </div>
+      <div v-else-if="error" class="card inline-error">
+        <b>监控刷新失败</b>
+        <p>{{ error }}</p>
+        <button class="btn primary" :disabled="loading" @click="load()">重新加载</button>
+      </div>
+
+      <div v-if="degradedRows.length" class="card degraded-card" role="status">
+        <b>部分监控项降级</b>
+        <ul>
+          <li v-for="(item, index) in degradedRows" :key="index">{{ item }}</li>
+        </ul>
+      </div>
+
       <div class="stat-grid">
         <div class="card stat-card">
           <span>CPU</span><b>{{ latest ? latest.cpu.toFixed(1) : '—' }}<small>%</small></b>
@@ -173,6 +229,14 @@ onBeforeUnmount(stopTimer);
           <LineChart :series="[{ name: '温度', color: '#fb7185', points: tempSeries }]" unit="℃" />
         </section>
       </div>
+
+      <StateView
+        v-if="showEmptySamples"
+        compact
+        variant="empty"
+        title="当前时间范围暂无趋势采样"
+        message="系统快照仍可查看；可切换时间范围，或等待下一次 5 秒采样。"
+      />
 
       <div class="detail-grid">
         <section class="card table-card">
@@ -253,7 +317,7 @@ onBeforeUnmount(stopTimer);
         </section>
       </div>
 
-      <section v-if="system" class="card meta-card">
+      <section class="card meta-card">
         <h2>网络与系统摘要</h2>
         <div class="meta-grid">
           <div><span>DNS</span><b>{{ system.dns.join('、') || '—' }}</b></div>
@@ -262,6 +326,14 @@ onBeforeUnmount(stopTimer);
         </div>
       </section>
     </template>
+
+    <StateView
+      v-else
+      variant="empty"
+      title="暂无系统监控数据"
+      message="当前会话未取得系统快照；请确认服务正在运行，或稍后点击重新加载。"
+      @retry="load()"
+    />
   </section>
 </template>
 
@@ -274,6 +346,15 @@ onBeforeUnmount(stopTimer);
 .range-group { display: flex; gap: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); }
 .auto-check, .auto-hint { display: inline-flex; gap: 7px; align-items: center; color: var(--muted); font-size: 12px; font-weight: 700; }
 .auto-hint::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 14%, transparent); }
+.readonly-banner { display: grid; gap: 6px; padding: 14px 16px; border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+.readonly-banner b { font-size: 13px; }
+.readonly-banner span { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.inline-error, .degraded-card { display: grid; gap: 8px; padding: 14px 16px; }
+.inline-error { border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); }
+.inline-error p { margin: 0; color: var(--muted); font-size: 13px; }
+.inline-error .btn { justify-self: start; }
+.degraded-card { border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--panel)); }
+.degraded-card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .stat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .stat-card { display: grid; gap: 8px; padding: 15px; min-height: 112px; }
 .stat-card span { color: var(--muted); font-size: 12px; font-weight: 800; }

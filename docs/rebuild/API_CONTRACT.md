@@ -175,7 +175,7 @@ P2-03 起由 `sendErrorResponse(res, error, requestId, context)` 统一输出：
 - 数据库：`/api/v1/databases`
 - 防火墙：`/api/v1/firewall`、`/api/v1/firewall/fnos/*`、`/api/v1/firewall/ipblocker/*`、`/api/v1/firewall/port-forwards`、`/api/v1/firewall/rules*`
 - 防护名单：`/api/v1/guard`、`/api/v1/guard/remove`
-- 监控：`/api/v1/monitor/system`
+- 监控：`/api/v1/monitor/system`（D3.10-01 起返回 `degraded: string[]`，逐来源采集失败时安全降级）
 - 站点：`/api/v1/sites/acme-account|backups|batch|batch-cert|cert/download|changes|install|inventory|inventory/import|logs|runtime|runtimes|templates`；其中 `cert/download` 返回证书与私钥 PEM，已收紧为管理员接口，成功下载写 `cert.download` 审计并使用 `no-store`。
 - 任务备份：`/api/v1/tasks`、`/api/v1/backups`
 - SSH：`/api/v1/ssh/hosts` 及其测试/更新/删除
@@ -687,3 +687,14 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - FnBox 动态页面和前端导航不得继续展示百度网盘入口；本切片不新增 `/baidu` 页面，也不保留隐藏的百度网盘写动作。
 - NAS 只读核查确认独立应用 `/vol1/@appcenter/pan115` 存在，其 `.apihub.json` 声明本地 `127.0.0.1:19006`、`/api` 前缀、`/ws` 路径和 26 个端点；`app.sock` 业务请求必须携带飞牛网关身份头，未携带时返回 401。该应用是第三方安装产物，不是 FnBox 已集成能力。
 - 未来若接入 115 网盘，必须新增独立领域契约：管理员/CSRF、网关身份或密封凭据、账号绑定/撤销、只读状态、审计、写操作计划确认词、写后读回、错误脱敏、前端页面和 NAS 真机验收；不得复用已移除的百度网盘动作 ID、scope 或 `baidu-netdisk` CLI 字符串。
+
+## 44. D3.10-01 系统监控只读与采集降级契约
+
+- `GET /api/v1/monitor/system` 保持已认证用户可读，不新增管理员门禁；响应信封 `data` 必须包含 `at/cpu/memory/load/uptime/temp/disks/blockDevices/nets/processes/ports/routes/dns/degraded`。`degraded` 必须始终为数组，成功时为 `[]`，单来源失败时写入脱敏后的中文原因。
+- 后端必须通过 `collectSystemMonitor()` 逐来源采集 CPU、内存、负载、运行时长、温度、磁盘、块设备、网络、进程、端口、路由和 DNS；任一采集器抛错或返回非法结构时，该来源使用安全 fallback（标量为 `0/null`，数组为 `[]`），不得让整个接口 500，也不得伪造 CPU、内存、磁盘、网络、进程、端口、路由或 DNS 数据。
+- 降级错误信息必须经过 `sanitizeError()`，对 `password/token/api_key/secret` 等键值脱敏并截断到 160 字符；响应不得回显采集器异常中的密钥、令牌或完整堆栈。
+- 该接口是高频只读轮询，不写业务审计；访问日志继续记录请求方法、路径、状态和 requestId。电源、重启、关机、挂载、格式化、Docker 服务停止/重启不得通过该路由暴露，`power.*`、`system.reboot/poweroff` 和 `docker.system.restart/stop` 仍由 D3.4-01 计划/原生执行器守卫拒绝。
+- 前端 `MonitorPage.vue` 必须使用 `StateView` 覆盖初始加载、403、错误和空采样；`fetchMetrics()` 与 `fetchMonitorSystem()` 支持 `AbortSignal`，`useAsyncState` 用请求序号和 AbortController 防止快速切换/自动刷新时旧响应覆盖新数据。静默刷新失败时保留上一次成功快照并显示内联错误，不把旧快照误报为最新采样。
+- 页面必须展示“只读监控边界”，明确不提供关机、重启、挂载、格式化或 Docker 服务控制；页面源码不得绑定 `power.reboot`、`power.poweroff`、`system.reboot`、`system.poweroff`、`docker.system.restart`、`docker.system.stop` 等写动作。
+- 自动化测试覆盖：完整快照与默认 `degraded=[]`；CPU/磁盘/负载/网络来源失败或返回非法结构时安全降级且错误脱敏；集成测试断言普通用户 200、`degraded` 为数组；契约测试固定前端五态、只读文案、API signal/degraded、后端统一采集器、路由使用采集器且原生适配器不暴露电源写动作。
+- 本切片不宣称系统版本、硬件型号、SMART、温度、进程、端口、块设备和路由字段已在 NAS 真机验证；这些字段必须在 NAS 恢复或用户批准只读巡查后抽样读回。任何电源、重启、关机、存储写或 Docker 服务控制仍需独立写操作切片、plan、影响说明、用户确认词、执行、读回和审计。

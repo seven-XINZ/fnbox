@@ -25,12 +25,13 @@ export interface MonitorSystem {
   ports: Array<{ address: string; port: number; proto: string; process: string }>;
   routes: Array<{ iface: string; destination: string; gateway: string; flags: string }>;
   dns: string[];
+  degraded?: string[];
 }
 
-export function fetchMetrics(range: '1h' | '24h' | '7d'): Promise<{ range: string; samples: MetricSample[] }> {
-  return api(`/api/v1/metrics?range=${encodeURIComponent(range)}`);
+export function fetchMetrics(range: '1h' | '24h' | '7d', signal?: AbortSignal): Promise<{ range: string; samples: MetricSample[] }> {
+  return api(`/api/v1/metrics?range=${encodeURIComponent(range)}`, { signal });
 }
 
-export function fetchMonitorSystem(): Promise<MonitorSystem> {
-  return api<MonitorSystem>('/api/v1/monitor/system');
+export function fetchMonitorSystem(signal?: AbortSignal): Promise<MonitorSystem> {
+  return api<MonitorSystem>('/api/v1/monitor/system', { signal });
 }
