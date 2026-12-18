@@ -745,3 +745,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - `fetchFirewall(hostId, signal?: AbortSignal)` 必须支持取消信号；本切片只完成 API 层支持，SSH Tab 页面状态/竞态迁移由 D3.13-02 承接。
 - 自动化测试覆盖：缺少 APPLY 的新增/删除在 SSH 前返回 412；集成测试验证管理员+CSRF 可通过门禁但业务确认词失败；契约测试固定路由管理员/CSRF、确认词顺序、读回函数、审计字段、前端 APPLY/影响说明/读回提示和 API signal。
 - 边界与未完成项：本切片只加固 SSH 标准 UFW/iptables/nft/firewalld 规则直写路径，尚未把该路径迁入统一 plan 执行器；飞牛原生防火墙、IP 封禁、自动规则、端口转发和 SSH 特权文件通道仍需 D3.13-03/04 逐项复核 plan、影响、确认、备份、执行、读回和审计。UFW/iptables/nft/firewalld 真机规则、SSH 主机指纹、特权通道、普通用户前端展示和 390px 移动端巡检均为 UNVERIFIED；自动模式不得代填 APPLY，不得执行真实防火墙写入、IP 封禁或端口转发。
+
+## 49. D3.13-02 防火墙 SSH Tab 前端状态契约
+
+- `FirewallPage.vue` 的 SSH 标准防火墙 Tab 必须使用 `useAsyncState<FirewallSnapshot>(null)` 管理快照，不得继续使用手工 `snapshot/loading/error` ref；`fetchFirewall(hostId.value, signal)` 必须把 `AbortSignal` 传入 API，由异步状态内核处理序号竞态和组件卸载取消。
+- 页面必须覆盖初始加载、403 无权限、初始错误、空快照和成功快照五类状态；403 通过 `ApiError.status === 403` 识别并渲染 `StateView variant="forbidden"`，初始错误渲染 `variant="error"`，初始加载渲染 `variant="loading"`，无快照且无错误时渲染 `variant="empty"`。
+- 静默刷新（15 秒自动刷新、写后刷新）必须使用 `resetDataOnRun: false` 保留上一次成功快照；刷新失败且已有快照时显示内联错误和重试按钮，不得清空规则表、表单或当前后端选择。
+- 写操作成功后必须调用 `loadSnapshot(true)` 静默刷新；新增/删除的 `APPLY`、影响说明、提交态、读回提示和审计契约继续由 D3.13-01 与服务端负责，前端状态收敛不得绕过这些门禁。
+- 契约测试固定 `StateView`、`ApiError`、`useAsyncState`、`AbortSignal`、`resetDataOnRun: !silent`、四类状态模板、旧快照内联错误、写后静默刷新，并禁止恢复手工 `snapshot ref` 或 `loading.value = true`。
+- 本切片只覆盖 SSH 标准防火墙 Tab；飞牛原生防火墙、IP 防护、Docker 防护和端口转发子 Tab 的页面状态与写路径仍由 D3.13-03/04 承接，390px 移动端和真实 SSH 主机仍需后续巡检。

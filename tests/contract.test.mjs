@@ -1493,3 +1493,25 @@ test('D3.13-01 SSH 标准防火墙写确认、读回与审计契约', () => {
   assert.ok(api.includes('readbackOk?: boolean'), '防火墙写响应必须声明读回状态');
   assert.ok(api.includes('fetchFirewall(hostId: string, signal?: AbortSignal)'), '防火墙读取 API 必须支持取消信号');
 });
+
+test('D3.13-02 防火墙 SSH Tab 五态、取消与静默刷新契约', () => {
+  const page = fs.readFileSync('web/src/pages/FirewallPage.vue', 'utf8');
+  assert.ok(page.includes("import StateView from '../components/StateView.vue'"), 'SSH 防火墙页必须使用统一状态视图');
+  assert.ok(page.includes("import { ApiError } from '../api/client'"), 'SSH 防火墙页必须识别 ApiError 403');
+  assert.ok(page.includes("import { useAsyncState } from '../composables/useAsyncState'"), 'SSH 防火墙页必须使用异步状态内核');
+  assert.ok(page.includes('useAsyncState<FirewallSnapshot>(null)'), '防火墙快照必须由 useAsyncState 管理');
+  assert.ok(page.includes('fetchFirewall(hostId.value, signal)'), '防火墙读取必须把 AbortSignal 传入 API');
+  assert.ok(page.includes('resetDataOnRun: !silent'), '非静默加载重置旧快照，静默刷新必须保留旧快照');
+  assert.ok(page.includes('showInitialLoading'), '必须覆盖初始加载态');
+  assert.ok(page.includes('showInitialError'), '必须覆盖初始错误态');
+  assert.ok(page.includes('showForbidden'), '必须覆盖 403 无权限态');
+  assert.ok(page.includes('variant="forbidden"'), '模板必须渲染无权限状态');
+  assert.ok(page.includes('variant="error"'), '模板必须渲染错误状态');
+  assert.ok(page.includes('variant="loading"'), '模板必须渲染加载状态');
+  assert.ok(page.includes('variant="empty"'), '模板必须渲染空状态');
+  assert.ok(page.includes('v-else-if="snapshot"'), '成功快照必须在状态视图之后渲染');
+  assert.ok(page.includes('v-else-if="error"'), '静默刷新失败且有旧快照时必须显示内联错误');
+  assert.ok(page.includes('await loadSnapshot(true)'), '写操作完成后必须静默刷新并保留当前页面上下文');
+  assert.ok(!page.includes('const snapshot = ref<FirewallSnapshot'), '不得继续使用手工 snapshot ref');
+  assert.ok(!page.includes('loading.value = true'), '不得继续手工维护 loading 状态');
+});

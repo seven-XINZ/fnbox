@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import StateView from '../components/StateView.vue';
 import Modal from '../components/Modal.vue';
+import { ApiError } from '../api/client';
 import { useUiStore } from '../stores/ui';
 import { listSshHosts, type SshHost } from '../api/ssh';
 import { addFirewallRule, deleteFirewallRule, fetchFirewall, type FirewallBackend, type FirewallRule, type FirewallSnapshot } from '../api/firewall';
+import { useAsyncState } from '../composables/useAsyncState';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
 import FnosFirewallTab from './firewall/FnosFirewallTab.vue';
 import IpBlockerTab from './firewall/IpBlockerTab.vue';
@@ -19,9 +22,13 @@ const router = useRouter();
 
 const hosts = ref<SshHost[]>([]);
 const hostId = ref('');
-const snapshot = ref<FirewallSnapshot | null>(null);
-const loading = ref(false);
-const error = ref('');
+const firewallState = useAsyncState<FirewallSnapshot>(null);
+const { data: snapshotData, loading, error, run } = firewallState;
+const snapshot = computed(() => snapshotData.value);
+const forbidden = ref(false);
+const showInitialLoading = computed(() => loading.value && !snapshot.value);
+const showInitialError = computed(() => Boolean(error.value) && !snapshot.value);
+const showForbidden = computed(() => forbidden.value && !snapshot.value);
 const backend = ref<FirewallBackend>('ufw');
 const action = ref<'allow' | 'deny'>('allow');
 const port = ref<number | string>('');
@@ -59,22 +66,22 @@ async function loadHosts(): Promise<void> {
 
 async function loadSnapshot(silent = false): Promise<void> {
   if (!hostId.value) return;
-  if (!silent) loading.value = true;
-  error.value = '';
-  try {
-    snapshot.value = await fetchFirewall(hostId.value);
+  forbidden.value = false;
+  await run(async (signal) => {
+    try {
+      return await fetchFirewall(hostId.value, signal);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 403) forbidden.value = true;
+      throw caught;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
+  if (snapshot.value) {
     const preferred = snapshot.value.backends.find((item) => item.active) ?? snapshot.value.backends.find((item) => item.available);
     if (preferred) backend.value = preferred.id;
-  } catch (e) {
-    if (!silent) snapshot.value = null;
-    error.value = e instanceof Error ? e.message : '防火墙状态读取失败';
-  } finally {
-    loading.value = false;
   }
 }
 
 function selectHost(): void {
-  snapshot.value = null;
   void loadSnapshot();
 }
 
@@ -133,7 +140,7 @@ async function submitRule(): Promise<void> {
       writeNotice.value = { tone: 'ok', text: `规则写入成功并已读回校验，当前解析规则 ${result.ruleCount ?? 0} 条。` };
       ui.toast('防火墙规则已写入并读回', 'ok');
     }
-    await loadSnapshot();
+    await loadSnapshot(true);
   } catch (e) {
     const message = e instanceof Error ? e.message : '规则写入失败';
     writeNotice.value = { tone: 'bad', text: message };
@@ -177,7 +184,7 @@ async function removeRule(rule: FirewallRule): Promise<void> {
       writeNotice.value = { tone: 'ok', text: `规则删除成功并已读回校验，当前解析规则 ${result.ruleCount ?? 0} 条。` };
       ui.toast('防火墙规则已删除并读回', 'ok');
     }
-    await loadSnapshot();
+    await loadSnapshot(true);
   } catch (e) {
     const message = e instanceof Error ? e.message : '规则删除失败';
     writeNotice.value = { tone: 'bad', text: message };
@@ -191,7 +198,7 @@ function goTerminal(): void {
   void router.push('/terminal');
 }
 
-useAutoRefresh(() => loadSnapshot(true), 15_000, { immediate: false, enabled: () => Boolean(hostId.value) });
+useAutoRefresh(() => void loadSnapshot(true), 15_000, { immediate: false, enabled: () => Boolean(hostId.value) });
 onMounted(async () => {
   await loadHosts();
   if (hostId.value) await loadSnapshot();
@@ -241,14 +248,42 @@ onMounted(async () => {
     </div>
 
     <template v-else>
-      <div v-if="error" class="card error-card">
-        <b>防火墙状态读取失败</b>
-        <p>{{ error }}</p>
-        <p class="muted small">若提示指纹未确认，请先在终端页连接一次该主机并保存指纹；若提示权限不足，请使用 root SSH 或具备防火墙管理权限的账号。</p>
-        <button class="btn primary" @click="loadSnapshot">重试</button>
-      </div>
+      <StateView
+        v-if="showForbidden"
+        variant="forbidden"
+        title="没有访问 SSH 防火墙的权限"
+        message="当前会话未获得防火墙读取权限，请联系管理员确认 SSH 主机授权与飞牛网关身份。"
+        @retry="loadSnapshot()"
+      />
+      <StateView
+        v-else-if="showInitialError"
+        variant="error"
+        title="防火墙状态读取失败"
+        :message="error"
+        @retry="loadSnapshot()"
+      >
+        <template #detail>
+          <p class="muted small">若提示指纹未确认，请先在终端页连接一次该主机并保存指纹；若提示权限不足，请使用 root SSH 或具备防火墙管理权限的账号。</p>
+        </template>
+      </StateView>
+      <StateView
+        v-else-if="showInitialLoading"
+        variant="loading"
+        title="正在读取防火墙快照…"
+        message="正在通过已配置的 SSH 主机解析 UFW、iptables、nftables 或 firewalld 规则。"
+      />
+      <template v-else-if="snapshot">
+        <div v-if="forbidden" class="card inline-error">
+          <b>防火墙刷新被拒绝</b>
+          <p>当前会话没有 SSH 防火墙读取权限，已保留上一次成功快照。</p>
+          <button class="btn primary" :disabled="loading" @click="loadSnapshot()">重新加载</button>
+        </div>
+        <div v-else-if="error" class="card inline-error">
+          <b>防火墙刷新失败</b>
+          <p>{{ error }}</p>
+          <button class="btn primary" :disabled="loading" @click="loadSnapshot()">重新加载</button>
+        </div>
 
-      <template v-else>
         <div class="stat-grid">
           <div class="card stat-card"><span>当前主机</span><b class="host-name">{{ snapshot?.host.name ?? selectedHost?.name ?? '—' }}</b></div>
           <div class="card stat-card"><span>SSH 身份</span><b>{{ snapshot?.isRoot ? 'root' : selectedHost?.username ?? '—' }}</b></div>
@@ -320,6 +355,13 @@ onMounted(async () => {
           </section>
         </div>
       </template>
+      <StateView
+        v-else
+        variant="empty"
+        title="暂无 SSH 防火墙快照"
+        message="请选择已配置的 SSH 主机；若主机已配置但仍无数据，请重新读取快照或检查 SSH 指纹与权限。"
+        @retry="loadSnapshot()"
+      />
     </template>
 
     <Modal :open="rawModalOpen" :title="`${backendLabel(rawBackend)} 原始规则`" width="820px" @close="rawModalOpen = false">
@@ -379,6 +421,10 @@ onMounted(async () => {
 
 .empty-card, .error-card { padding: 24px; display: grid; gap: 10px; justify-items: start; }
 .error-card p { margin: 0; color: var(--muted); }
+.inline-error { display: grid; gap: 8px; padding: 14px 16px; border-left: 4px solid var(--bad); background: var(--bad-soft); }
+.inline-error b { color: var(--bad); }
+.inline-error p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.inline-error button { justify-self: start; }
 
 .raw-output { max-height: 520px; overflow: auto; margin: 0; padding: 14px; border-radius: 12px; background: #0b1220; color: #dbeafe; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 @media (max-width: 980px) {

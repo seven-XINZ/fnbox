@@ -417,3 +417,12 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 测试点：新增 2 个单元测试覆盖缺 APPLY 时在 SSH 前拒绝；集成测试覆盖管理员+CSRF 下业务确认词 412；契约测试固定路由门禁、确认顺序、读回、审计、前端 APPLY/影响说明/读回提示和 API signal。
 - 验收说明：typecheck 0、契约 46/46、完整 `npm test` 378/378、build 成功，日志 `/tmp/fnbox-d3-13-01-test.log`。
 - 未完成/不得宣称：本切片不代表整个防火墙域 DONE；SSH Tab 五态/竞态、飞牛原生防火墙、IP 封禁、自动规则、端口转发、SSH 特权文件通道、统一 plan 执行器迁移、NAS 真机规则抽样和 390px 移动端巡检仍为 UNVERIFIED。真实防火墙写入、IP 封禁、端口转发或 SSH 特权写必须等待用户明确批准，自动模式不代填确认词。
+
+### 10.25 D3.13-02 防火墙 SSH Tab 状态收敛（2026-12-18）
+
+- 前端入口：`web/src/pages/FirewallPage.vue`；复用 `web/src/composables/useAsyncState.ts`、`web/src/components/StateView.vue`、`web/src/api/client.ts` 和 `web/src/api/firewall.ts`。
+- 已完成：SSH 标准防火墙快照迁移到 `useAsyncState<FirewallSnapshot>`，请求通过 `AbortSignal` 取消，序号状态避免旧响应覆盖；页面覆盖初始加载、403、初始错误、空态、成功快照和静默刷新失败保留旧快照。
+- 权限与错误处理：`GET /api/v1/firewall` 保持管理员门禁，前端把 403 渲染为无权限状态；SSH 指纹、权限、连接失败等错误在初始加载时进入错误态，在静默刷新时保留旧快照并显示内联重试。
+- 审计与确认：本切片不改变 D3.13-01 的服务端 `APPLY`、管理员/CSRF、写后读回和审计；写后使用静默刷新，避免清空表单和规则列表。
+- 测试点：契约 47/47 固定 `StateView`、`ApiError`、`useAsyncState`、signal、`resetDataOnRun`、状态模板、旧快照内联错误和写后静默刷新；UI 审计 100/100，完整 `npm test` 379/379，typecheck 和 build 通过。
+- 验收说明：本地静态、构建、契约、UI 审计和完整测试通过；飞牛原生/IP 封禁/端口转发子 Tab、统一 plan 迁移、NAS 真机 SSH 防火墙和 390px 移动端布局仍为 UNVERIFIED。
