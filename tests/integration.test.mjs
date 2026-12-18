@@ -1190,6 +1190,18 @@ test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => 
   assert.equal(monitorSystemNonAdmin.r.status, 200);
   assert.equal(monitorSystemNonAdmin.j.ok, true);
 
+  const networkOverview = await req('/api/v1/network/overview');
+  assert.equal(networkOverview.r.status, 200);
+  assert.equal(networkOverview.j.ok, true);
+  assert.equal(typeof networkOverview.j.data.at, 'string');
+  for (const key of ['interfaces', 'traffic', 'ports', 'routes', 'dns', 'degraded']) {
+    assert.ok(Array.isArray(networkOverview.j.data[key]), `network/overview.${key} 应为数组`);
+  }
+
+  const networkOverviewNonAdmin = await req('/api/v1/network/overview', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(networkOverviewNonAdmin.r.status, 200);
+  assert.equal(networkOverviewNonAdmin.j.ok, true);
+
   const databases = await req('/api/v1/databases');
   assert.ok([200, 503].includes(databases.r.status));
   if (databases.r.status === 200) {

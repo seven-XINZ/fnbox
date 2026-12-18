@@ -176,6 +176,7 @@ P2-03 起由 `sendErrorResponse(res, error, requestId, context)` 统一输出：
 - 防火墙：`/api/v1/firewall`、`/api/v1/firewall/fnos/*`、`/api/v1/firewall/ipblocker/*`、`/api/v1/firewall/port-forwards`、`/api/v1/firewall/rules*`
 - 防护名单：`/api/v1/guard`、`/api/v1/guard/remove`
 - 监控：`/api/v1/monitor/system`（D3.10-01 起返回 `degraded: string[]`，逐来源采集失败时安全降级）
+- 网络：`/api/v1/network/overview`（D3.11-01 起返回 `interfaces/traffic/ports/routes/dns/degraded`，逐来源采集失败时安全降级）
 - 站点：`/api/v1/sites/acme-account|backups|batch|batch-cert|cert/download|changes|install|inventory|inventory/import|logs|runtime|runtimes|templates`；其中 `cert/download` 返回证书与私钥 PEM，已收紧为管理员接口，成功下载写 `cert.download` 审计并使用 `no-store`。
 - 任务备份：`/api/v1/tasks`、`/api/v1/backups`
 - SSH：`/api/v1/ssh/hosts` 及其测试/更新/删除
@@ -698,3 +699,15 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 页面必须展示“只读监控边界”，明确不提供关机、重启、挂载、格式化或 Docker 服务控制；页面源码不得绑定 `power.reboot`、`power.poweroff`、`system.reboot`、`system.poweroff`、`docker.system.restart`、`docker.system.stop` 等写动作。
 - 自动化测试覆盖：完整快照与默认 `degraded=[]`；CPU/磁盘/负载/网络来源失败或返回非法结构时安全降级且错误脱敏；集成测试断言普通用户 200、`degraded` 为数组；契约测试固定前端五态、只读文案、API signal/degraded、后端统一采集器、路由使用采集器且原生适配器不暴露电源写动作。
 - 本切片不宣称系统版本、硬件型号、SMART、温度、进程、端口、块设备和路由字段已在 NAS 真机验证；这些字段必须在 NAS 恢复或用户批准只读巡查后抽样读回。任何电源、重启、关机、存储写或 Docker 服务控制仍需独立写操作切片、plan、影响说明、用户确认词、执行、读回和审计。
+
+## 45. D3.11-01 网络只读概览与采集降级契约
+
+- `GET /api/v1/network/overview` 保持已认证用户可读，不新增管理员门禁；响应信封 `data` 必须包含 `at/interfaces/traffic/ports/routes/dns/degraded`。`degraded` 必须始终为数组，成功时为 `[]`，单来源失败时写入脱敏后的中文原因。
+- 后端必须通过 `collectNetworkOverview()` 逐来源采集网络接口、网卡流量、监听端口、路由和 DNS；任一采集器抛错或返回非法结构时，该来源使用安全 fallback（数组为 `[]`），不得让整个接口 500，也不得伪造接口、流量、端口、路由或 DNS 数据。
+- 降级错误必须复用 `sanitizeError()`，对 `password/token/api_key/secret` 等键值脱敏并截断到 160 字符；响应不得回显采集器异常中的密钥、令牌或完整堆栈。
+- 该接口是高频只读轮询，不写业务审计；访问日志继续记录请求方法、路径、状态和 requestId。网卡启停、IP/DNS/路由修改、端口转发新增、防火墙规则写入和 Docker 服务控制不得通过该路由暴露。
+- 前端 `/network` 必须使用专用 `NetworkPage.vue`，通过 `fetchNetworkOverview(signal)` 支持 `AbortSignal`，并使用 `useAsyncState` 序号和 AbortController 防止快速刷新时旧响应覆盖新数据；页面必须覆盖初始加载、403、错误、空态、静默刷新失败和降级提示，静默刷新失败时保留上一次成功快照。
+- 页面必须展示“只读网络边界”，明确不提供网卡启停、IP/DNS/路由修改、端口转发新增、防火墙规则写入或服务重启；页面源码不得绑定 `network.interface.up/down`、`network.route.add`、`network.dns.set`、`firewall.rule.add`、`port-forward.create`、`docker.system.restart`、`power.reboot`、`power.poweroff` 等写动作。
+- 自动化测试覆盖：完整快照与默认 `degraded=[]`；接口/流量/端口/路由/DNS 失败或返回非法结构时安全降级且错误脱敏；集成测试断言普通用户 200、`degraded` 为数组；契约测试固定前端五态、只读文案、API signal/degraded、后端统一采集器、路由使用采集器、T2 接口采集器和 `/network` 专用路由。
+- 已有的 `/api/v1/access-map`、`/api/v1/access-map/ipdb/*`、`/api/v1/access-map/aggregates` 和 `/api/v1/firewall/port-forwards` 继续按管理员/CSRF/审计契约执行；IPDB 导入、设置、更新和防火墙/端口转发写操作不得被本只读概览替代。
+- 本切片不宣称活动连接明细、NAT 端口转发、网络接口/路由/DNS 真机字段、IPDB 写路径或 390px 移动端巡检已在 NAS 验收；这些项目必须在 NAS 恢复或用户批准只读巡查后抽样读回。任何网络配置、防火墙、端口转发、IPDB 更新或服务控制写操作仍需独立写操作切片、plan、影响说明、用户确认词、执行、读回和审计。

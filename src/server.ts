@@ -15,8 +15,9 @@ import { runChecks } from './domain/checks.js';
 import { createPlan, applyPlan, cancelPlan, getPlan, listPlans, planKinds } from './domain/plans.js';
 import { verifyAppliedPlan } from './domain/plan-verification.js';
 import { t1 } from './adapters/t1.js';
-import { disk as t2Disk, memory as t2Memory, load as t2Load, uptime as t2Uptime, temp as t2Temp, net as t2Net, processes as t2Processes, blockDevices as t2BlockDevices, listeningPorts as t2ListeningPorts, routes as t2Routes, dns as t2Dns, cpu as t2Cpu } from './adapters/t2.js';
+import { disk as t2Disk, memory as t2Memory, load as t2Load, uptime as t2Uptime, temp as t2Temp, net as t2Net, networkInterfaces as t2NetworkInterfaces, processes as t2Processes, blockDevices as t2BlockDevices, listeningPorts as t2ListeningPorts, routes as t2Routes, dns as t2Dns, cpu as t2Cpu } from './adapters/t2.js';
 import { collectSystemMonitor } from './domain/system-monitor.js';
+import { collectNetworkOverview } from './domain/network-overview.js';
 import { docker, execContainer } from './adapters/t3.js';
 import { dataPath, readJson, writeJson, readJsonl, listJsonlFiles, audit, verifyAuditChain } from './core/store.js';
 import { getSettings, publicSettings, saveSettings, saveAiSettings } from './core/settings.js';
@@ -2124,6 +2125,21 @@ routeRegistry.add({
       blockDevices: t2BlockDevices,
       nets: t2Net,
       processes: () => t2Processes(15),
+      ports: t2ListeningPorts,
+      routes: t2Routes,
+      dns: t2Dns,
+    });
+    ok(res, snapshot);
+  },
+});
+routeRegistry.add({
+  method: 'GET',
+  path: '/api/v1/network/overview',
+  handler: async ({ res }) => {
+    // 高频只读网络概览不写业务审计；接口、端口、路由和 DNS 采集失败时逐来源降级。
+    const snapshot = await collectNetworkOverview({
+      interfaces: t2NetworkInterfaces,
+      traffic: t2Net,
       ports: t2ListeningPorts,
       routes: t2Routes,
       dns: t2Dns,

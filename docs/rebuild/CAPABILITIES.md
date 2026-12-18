@@ -65,7 +65,7 @@
 | `download` | 下载 | `trim.download.all` | `download ls` | 代码有读取域，前端专用页面待确认/补齐 |
 | `photos` | 相册 | `trim.photo.all` | `photos folders` | 代码有读取域，前端专用页面待确认/补齐 |
 | `system` | 系统管理 | `trim.system.all` | `system info` | 系统信息只读；重启/关机不开放 |
-| `network` | 网络 | `trim.system.all` | `monitor net` | 网络只读监控；防火墙写走独立受控通道 |
+| `network` | 网络 | `trim.system.all` | `monitor net` | D3.11-01 网络基础只读概览已收敛；防火墙/端口转发写走独立受控通道 |
 
 动作风险等级：
 
@@ -96,7 +96,7 @@
 | 相册 | 未发现专用 Vue 页面 | native `photos` 读取域 | 部分实现/待核验 | 确认官方 CLI 返回结构和 scope；不抓取/删除相册文件 |
 | 115 网盘 | FnBox 暂无专用页面 | NAS 独立应用 `/vol1/@appcenter/pan115`，本地 API 端口 19006；未接入 FnBox | 缺口/待评估 | 已只读确认第三方应用存在；若接入必须另立凭据、权限、CSRF、审计、计划确认和真机验收切片，不得把应用目录代码视为 FnBox 原生能力 |
 | 系统 | `DashboardPage.vue`、`MonitorPage.vue`、`DynamicPage.vue`、`/hardware` | T2、`metrics.ts`、`system-monitor.ts`、T5/native `system` | 本地只读监控已收敛；NAS 真机字段待验 | D3.10-01 已做逐来源降级、五态和竞态取消；电源/重启/关机永远只读；系统版本/硬件/SMART 待真机抽样 |
-| 网络 | `DynamicPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | 网络监控、离线 IP 地图、端口转发和防火墙边界分开验收 |
+| 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
 | 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 已实现容器发现/查询；写 SQL 保护待逐项核验 | 明确只读查询与写 SQL 风险；写操作必须审计、确认和结果截断 |
 | 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`/firewall` | `fnos-firewall.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存 | 红级写必须 plan→影响→确认词→执行→读回→审计；SSH 仅受控回退 |
 | 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 已实现；站点、证书、DNS、模板、运行时、日志、备份 | 核验接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥和回滚 |
@@ -376,3 +376,12 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 安全边界：页面固定只读横幅，明确不提供关机、重启、挂载、格式化或 Docker 服务控制；契约测试禁止页面绑定 `power.reboot`、`power.poweroff`、`system.reboot`、`system.poweroff`、`docker.system.restart`、`docker.system.stop`。电源和存储写动作继续由 D3.4-01 的计划层、原生执行器和契约测试拒绝。
 - 测试证据：新增 `tests/unit/system-monitor.test.mjs` 2 个用例；契约测试 42/42、单元 221/221、集成 106/106、UI 100/100、完整 `npm test` 369/369、build 成功，日志 `/tmp/fnbox-d3-10-01-test.log`。
 - 未完成/不得宣称：系统版本、硬件型号、SMART、温度、进程、端口、块设备、路由和 DNS 的 NAS 真机字段尚未抽样；真实 fnOS 上的采集器权限、降级原因、普通用户前端 403 展示和 390px 移动端巡检仍需 NAS 恢复或用户批准只读巡查。任何电源、重启、关机、存储写或 Docker 服务控制均不得在自动模式执行。
+
+### 10.21 D3.11-01 网络基础只读概览（2026-12-18）
+
+- 前端入口：`web/src/pages/NetworkPage.vue` 的 `/network` 页面；`web/src/api/network.ts` 提供网络快照 API。
+- 已完成：页面接入 `StateView`、`ApiError` 和 `useAsyncState`，覆盖初始加载、403、错误、空态、静默刷新失败和降级提示；请求支持 `AbortSignal` 与序号竞态保护，10 秒静默刷新失败时保留上一次成功快照。
+- 后端边界：新增 `src/domain/network-overview.ts`，统一采集网络接口、网卡流量、监听端口、路由和 DNS；`src/adapters/t2.ts` 新增 `networkInterfaces()`。单来源失败或结构非法时返回安全 fallback，错误脱敏后写入 `degraded`。`GET /api/v1/network/overview` 保持登录可读，不增加管理员门禁，高频只读轮询不写业务审计。
+- 安全边界：页面固定只读横幅，明确不提供网卡启停、IP/DNS/路由修改、端口转发新增、防火墙规则写入或服务重启；契约测试禁止页面绑定 `network.interface.up/down`、`network.route.add`、`network.dns.set`、`firewall.rule.add`、`port-forward.create`、`docker.system.restart`、`power.reboot`、`power.poweroff`。IPDB、防火墙和端口转发写操作继续走各自管理员、CSRF、计划确认、审计和写后读回契约。
+- 测试证据：新增 `tests/unit/network-overview.test.mjs` 2 个用例；契约测试 43/43、单元 223/223、集成 106/106、UI 100/100、完整 `npm test` 372/372、build 成功，日志 `/tmp/fnbox-d3-11-01-test.log`。
+- 未完成/不得宣称：活动连接明细、NAT 端口转发、网络接口/路由/DNS 真机字段、IPDB 写路径和 390px 移动端巡检尚未验收；真实 fnOS 上的采集器权限、降级原因和普通用户展示仍需 NAS 恢复或用户批准只读巡查。任何网络配置、防火墙、端口转发、IPDB 更新或服务控制写操作均不得在自动模式执行。

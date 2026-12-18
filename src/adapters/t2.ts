@@ -69,6 +69,24 @@ export function netErrors(): Array<{ name: string; errors: number; drops: number
   return rows;
 }
 
+export interface NetworkInterfaceRow {
+  name: string;
+  address: string;
+  family: string;
+  internal: boolean;
+  cidr: string;
+}
+
+export function networkInterfaces(): NetworkInterfaceRow[] {
+  return Object.entries(os.networkInterfaces()).flatMap(([name, list]) => (list ?? []).map((item) => ({
+    name,
+    address: item.address,
+    family: item.family,
+    internal: item.internal,
+    cidr: item.cidr ?? '',
+  })));
+}
+
 export async function disk(): Promise<Array<{ fs: string; size: number; used: number; avail: number; mount: string }>> {
   try {
     const out = await command('df', ['-kP']);

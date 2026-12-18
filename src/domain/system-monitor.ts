@@ -88,7 +88,7 @@ export interface SystemMonitorCollectors {
   dns: () => string[] | Promise<string[]>;
 }
 
-function sanitizeError(error: unknown): string {
+export function sanitizeError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   return message
     .replace(/(password|token|api[_-]?key|secret)\s*[=:]\s*[^\s&]+/gi, '$1=[redacted]')

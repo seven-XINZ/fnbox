@@ -1347,3 +1347,43 @@ test('D3.10-01 系统监控只读边界、五态和采集降级', () => {
     assert.ok(!native.includes(actionId), `不得暴露电源写动作：${actionId}`);
   }
 });
+
+test('D3.11-01 网络只读概览、采集降级与前端五态契约', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const routeStart = server.indexOf("path: '/api/v1/network/overview'");
+  const routeEnd = server.indexOf("path: '/api/v1/databases'", routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart, '缺少网络概览路由');
+  const route = server.slice(routeStart, routeEnd);
+  assert.ok(route.includes('collectNetworkOverview'), '网络概览路由必须使用统一采集器');
+  assert.ok(route.includes('t2NetworkInterfaces'), '网络概览必须采集本机接口');
+  assert.ok(!route.includes('Promise.all(['), '网络路由不得因单个来源失败而整体 500');
+
+  const domain = fs.readFileSync('src/domain/network-overview.ts', 'utf8');
+  assert.ok(domain.includes('export async function collectNetworkOverview'), '网络域必须有统一采集器');
+  assert.ok(domain.includes('safeCollect'), '网络采集器必须逐来源安全降级');
+  assert.ok(domain.includes('degraded.push'), '网络采集失败必须记录降级原因');
+  assert.ok(domain.includes('sanitizeError'), '网络降级错误必须脱敏');
+
+  const adapter = fs.readFileSync('src/adapters/t2.ts', 'utf8');
+  assert.ok(adapter.includes('export function networkInterfaces'), 'T2 适配器必须提供网络接口只读采集');
+
+  const page = fs.readFileSync('web/src/pages/NetworkPage.vue', 'utf8');
+  for (const token of ['StateView', 'useAsyncState', 'fetchNetworkOverview', '只读网络边界', 'degradedRows']) {
+    assert.ok(page.includes(token), `网络页缺少 ${token}`);
+  }
+  for (const forbidden of [
+    'network.interface.up', 'network.interface.down', 'network.route.add', 'network.dns.set',
+    'firewall.rule.add', 'port-forward.create', 'docker.system.restart', 'power.reboot', 'power.poweroff',
+  ]) {
+    assert.ok(!page.includes(forbidden), `网络只读页不得绑定写动作：${forbidden}`);
+  }
+
+  const api = fs.readFileSync('web/src/api/network.ts', 'utf8');
+  assert.ok(api.includes('signal?: AbortSignal'), '网络 API 必须支持请求取消');
+  assert.ok(api.includes('degraded: string[]'), '网络 API 必须声明降级字段');
+
+  const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
+  const networkRoute = router.slice(router.indexOf("path: '/network'"), router.indexOf("path: '/storage'"));
+  assert.ok(networkRoute.includes('NetworkPage.vue'), '/network 必须使用专用网络页');
+  assert.ok(!networkRoute.includes("pageId: 'network'"), '/network 不得继续使用旧动态页占位');
+});
