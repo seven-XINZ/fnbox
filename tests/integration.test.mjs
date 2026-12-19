@@ -996,6 +996,8 @@ test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => 
   assert.equal(portForwards.j.ok, true);
   assert.equal(typeof portForwards.j.data.available, 'boolean');
   assert.ok(Array.isArray(portForwards.j.data.rules));
+  assert.ok(Array.isArray(portForwards.j.data.errors));
+  assert.ok(['ssh-privileged-readonly', 'unavailable'].includes(portForwards.j.data.channel));
 
   const portForwardsNonAdmin = await req('/api/v1/firewall/port-forwards', { headers: { 'x-trim-isadmin': '0' } });
   assert.equal(portForwardsNonAdmin.r.status, 403);

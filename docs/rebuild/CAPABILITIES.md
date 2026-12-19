@@ -96,9 +96,9 @@
 | 相册 | 未发现专用 Vue 页面 | native `photos` 读取域 | 部分实现/待核验 | 确认官方 CLI 返回结构和 scope；不抓取/删除相册文件 |
 | 115 网盘 | FnBox 暂无专用页面 | NAS 独立应用 `/vol1/@appcenter/pan115`，本地 API 端口 19006；未接入 FnBox | 缺口/待评估 | 已只读确认第三方应用存在；若接入必须另立凭据、权限、CSRF、审计、计划确认和真机验收切片，不得把应用目录代码视为 FnBox 原生能力 |
 | 系统 | `DashboardPage.vue`、`MonitorPage.vue`、`DynamicPage.vue`、`/hardware` | T2、`metrics.ts`、`system-monitor.ts`、T5/native `system` | 本地只读监控已收敛；NAS 真机字段待验 | D3.10-01 已做逐来源降级、五态和竞态取消；电源/重启/关机永远只读；系统版本/硬件/SMART 待真机抽样 |
-| 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
+| 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；D3.13-04a 已收敛端口转发只读页，活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
 | 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 部分实现/受控 | D3.12-01 已补引擎感知写识别、参数引用、APPLY、超时截断和审计；D3.12-02 已补前端五态、查询反馈并移除页内容器写入口；真机抽样待 NAS |
-| 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`/firewall` | `fnos-firewall.ts`、`firewall.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存 | D3.13-01 已加固 SSH 标准规则 APPLY/读回/审计；D3.13-02 已收敛 SSH Tab 状态；D3.13-03 已加固飞牛原生防火墙与 IP 封禁/自动规则 APPLY/读回/审计；端口转发、SSH 特权文件通道和统一 plan 迁移仍待 D3.13-04；SSH 仅受控回退 |
+| 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`PortForwardTab.vue`、`/firewall` | `fnos-firewall.ts`、`firewall.ts`、`port-forwards.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存；端口转发当前只读 | D3.13-01 已加固 SSH 标准规则 APPLY/读回/审计；D3.13-02 已收敛 SSH Tab 状态；D3.13-03 已加固飞牛原生防火墙与 IP 封禁/自动规则 APPLY/读回/审计；D3.13-04a 已收敛端口转发只读五态，D3.13-04b 已加固 SSH 特权文件 active 校验和审计读回顺序；端口转发写/持久化、统一 plan 迁移和 NAS 真机抽样仍待 D3.13-04c；SSH 仅受控回退 |
 | 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 已实现；站点、证书、DNS、模板、运行时、日志、备份 | 核验接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥和回滚 |
 | 告警 | `AlertsPage.vue`、`/alerts` | `alerts` 路由、规则/渠道/认领/关闭、`/api/v1/alerts/*` | 已实现 | 规则创建、测试渠道、认领/关闭、通知去重和审计 |
 | 通知中心 | `stores/notifications.ts`、`api/notifications.ts`、顶栏通知 | `notifications.ts`、WebSocket 广播、`/api/v1/notifications/*` | 已实现站内通知；外部渠道需扩展核验 | 现有代码明确有站内/WS/Webhook；ClawBot/Koishi 等渠道在阶段 1 搜索确认，不得凭需求假设已存在 |
@@ -436,4 +436,14 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 审计点：成功/失败/异常写分别记录 `firewall.fnos.enable`、`firewall.fnos.rule.add`、`firewall.ipblocker.deny.add/delete`、`firewall.ipblocker.allow.add/delete`、`firewall.ipblocker.auto-rule`，详情包含目标、数量、通道、退出码、耗时、`readbackOk/readbackError` 和脱敏错误；不记录 SSH 凭据、令牌或完整敏感输出。
 - 测试点：新增七个领域写入口缺 `APPLY` 的单元测试；集成测试覆盖七个 HTTP 路由管理员+CSRF 下缺 `APPLY` 返回 412 且不触达写通道；契约测试增至 48/48，固定路由门禁、领域确认、读回、审计、前端确认词/影响说明/读回提示和 API 类型。
 - 验收说明：typecheck 0、契约 48/48、单元/集成/UI 与完整 `npm test` 382/382、build 成功，日志 `/tmp/fnbox-d3-13-03-test.log`。
-- 未完成/不得宣称：端口转发写、SSH 特权 `fw.conf`/ipblocker 文件通道、统一 plan 执行器迁移、NAS 真机规则/官方返回结构、SSH 主机指纹、误封恢复和 390px 移动端巡检仍为 UNVERIFIED；真实防火墙、IP 封禁或端口转发写操作必须等待用户明确批准，自动模式不代填确认词。
+- 未完成/不得宣称：端口转发写、统一 plan 执行器迁移、NAS 真机规则/官方返回结构、SSH 主机指纹、误封恢复和 390px 移动端巡检仍为 UNVERIFIED；SSH 特权 `fw.conf`/ipblocker 文件通道的 active 校验与审计读回顺序已由 D3.13-04b 本地加固，但真机回读仍待验收。真实防火墙、IP 封禁或端口转发写操作必须等待用户明确批准，自动模式不代填确认词。
+
+### 10.27 D3.13-04a/b 端口转发只读页与 SSH 特权通道复核（2026-12-19）
+
+- 前端入口：`web/src/pages/firewall/PortForwardTab.vue`、`web/src/api/firewall.ts`；后端入口：`src/domain/port-forwards.ts` 与 `GET /api/v1/firewall/port-forwards`；SSH 特权写复核入口：`src/domain/fnos-firewall.ts`。
+- 已完成：端口转发页迁移到 `useAsyncState<PortForwardSnapshot>(null)`、`StateView`、`ApiError` 和 `AbortSignal`，覆盖初始加载、403、初始错误、空规则、不可用快照、成功表格/移动卡片；非静默加载重置旧快照，20 秒静默刷新失败保留旧快照并显示内联错误。页面固定只读 NAT 边界，不提供新增、删除、持久化、服务重启或网络配置写入。
+- 权限与错误处理：端口转发 GET 路由保持管理员门禁和 `requireAdmin()` 纵深校验；无特权 SSH 主机或采集失败时返回 `available=false`、`channel='unavailable'`、`errors` 和脱敏原因，不伪造 NAT 规则。SSH 特权写回在 `ok=true` 后显式校验 `security_service`/`ipblocker` 为 `active`，未激活返回 `FNBOX_CAPABILITY`。
+- 审计点：飞牛防火墙 Profile 成功审计移到写后 best-effort 读回之后，记录 `readbackOk/readbackError`、`channel`、`backup`、`ruleCount`；启用/停用按 Profile.enable 精确校验，新增规则按 memo/方向/动作精确校验。读回失败不覆盖远端写结果，也不伪装成完整成功。
+- 测试点：契约测试增至 50/50，固定端口转发 GET 路由、固定只读命令、解析器、通道枚举、API signal、前端五态/取消/静默刷新/只读横幅/禁止写按钮，以及 SSH 固定路径、备份、原子替换、服务重启、active 断言、审计读回顺序和精确校验器；集成测试补充 `errors` 数组与 `channel` 枚举断言。
+- 验收说明：typecheck 0、契约 50/50、UI 审计 100/100、完整 `npm test` 384/384、build 成功，日志 `/tmp/fnbox-d3-13-04-test.log`。
+- 未完成/不得宣称：端口转发运行时规则、持久化、飞牛官方 NAT API、统一 plan 执行器迁移、NAS 真机 NAT/防火墙抽样、SSH 主机指纹和 390px 移动端巡检仍为 UNVERIFIED；D3.13-04c 必须先取得官方能力或 NAS 只读证据，再按 plan、影响说明、确认词、执行、读回、审计和回滚推进，自动模式不得执行真实写操作。

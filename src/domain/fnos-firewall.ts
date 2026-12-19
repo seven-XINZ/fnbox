@@ -659,6 +659,9 @@ export async function runFnosIpBlockerSshWrite(
   if (Array.isArray(parsed.errors) && parsed.errors.length) {
     throw new AppError('FNBOX_CAPABILITY', '特权 SSH 写入 IP 防护失败', String(parsed.errors[0]));
   }
+  if (parsed.active !== 'active') {
+    throw new AppError('FNBOX_CAPABILITY', '特权 SSH 写入后 ipblocker 服务未处于 active 状态', String(parsed.active ?? 'unknown'));
+  }
   if (action === 'autoRule') return parsed;
   const requested = Number(parsed.requested ?? payload.ips?.length ?? 0);
   const resolved = action.startsWith('delete')
@@ -929,10 +932,12 @@ export interface FnosFirewallRuleInput {
 export interface FnosFirewallWriteResult {
   backup: string;
   saved: Record<string, unknown>;
-  after: FnosFirewallSnapshot;
+  after?: FnosFirewallSnapshot | null;
   readbackOk?: boolean;
   readbackError?: string | undefined;
 }
+
+type FnosFirewallReadbackVerifier = (after: FnosFirewallSnapshot | null) => { ok: boolean; error: string | undefined };
 
 function backupFnosFirewall(snapshot: FnosFirewallSnapshot): string {
   const dir = dataPath('firewall-backups');
@@ -988,6 +993,9 @@ export async function runFnosFirewallSshWrite(hostId: string | undefined, profil
   const lines = result.stdout.trim().split(/\r?\n/).filter(Boolean);
   const parsed = JSON.parse(lines[lines.length - 1] ?? '{}') as Record<string, unknown>;
   if (parsed.ok !== true) throw new AppError('FNBOX_CAPABILITY', '特权 SSH 写入飞牛防火墙失败', String(parsed.error ?? result.stdout));
+  if (parsed.active !== 'active') {
+    throw new AppError('FNBOX_CAPABILITY', '特权 SSH 写入后 security_service 未处于 active 状态', String(parsed.active ?? 'unknown'));
+  }
   return parsed;
 }
 
@@ -997,25 +1005,59 @@ function selectFnosProfile(snapshot: FnosFirewallSnapshot, profileId?: string): 
   return snapshot.profiles.find((profile) => String(profile.profile ?? '') === wanted) ?? snapshot.profiles[0]!;
 }
 
-async function saveFnosFirewallProfile(uid: string, profile: Record<string, unknown>, actor: string, action: string, hostId?: string): Promise<FnosFirewallWriteResult> {
+async function saveFnosFirewallProfile(
+  uid: string,
+  profile: Record<string, unknown>,
+  actor: string,
+  action: string,
+  hostId?: string,
+  verifyReadback?: FnosFirewallReadbackVerifier
+): Promise<FnosFirewallWriteResult> {
   const before = await getFnosFirewallSnapshot(uid, hostId);
   const ruleCount = Array.isArray(profile.rules) ? profile.rules.length : 0;
   const profileId = String(profile.profile ?? 'default');
+  const channel = before.channel === 'ssh-file' ? 'ssh-privileged-file' : 'official';
+  let backup = '';
+  let saved: Record<string, unknown> = {};
   try {
     if (before.channel === 'ssh-file') {
       const profiles = before.profiles.map((item) => String(item.profile ?? '') === profileId ? profile : item);
       const remote = await runFnosFirewallSshWrite(before.writeHostId ?? hostId, profiles);
-      audit(actor, action, 'fnos-firewall', { profile: profileId, backup: String(remote.backup ?? ''), ruleCount, channel: 'ssh-privileged-file' });
-      const after = await getFnosFirewallSnapshot(uid, hostId);
-      return { backup: String(remote.backup ?? ''), saved: remote, after };
+      backup = String(remote.backup ?? '');
+      saved = remote;
+    } else {
+      backup = backupFnosFirewall(before);
+      saved = await callRaw(uid, 'appcgi.security.firewall.setting', { data: [profile] }) as Record<string, unknown>;
     }
-    const backup = backupFnosFirewall(before);
-    const saved = await callRaw(uid, 'appcgi.security.firewall.setting', { data: [profile] });
-    audit(actor, action, 'fnos-firewall', { profile: profileId, backup, ruleCount, channel: 'official' });
-    const after = await getFnosFirewallSnapshot(uid, hostId);
-    return { backup, saved: saved as Record<string, unknown>, after };
+
+    let after: FnosFirewallSnapshot | null = null;
+    let readbackOk = false;
+    let readbackError: string | undefined;
+    try {
+      after = await getFnosFirewallSnapshot(uid, hostId);
+      if (verifyReadback) {
+        const verified = verifyReadback(after);
+        readbackOk = verified.ok;
+        readbackError = verified.error;
+      } else {
+        readbackOk = Boolean(after.profiles.find((item) => String(item.profile ?? '') === profileId));
+        if (!readbackOk) readbackError = '写后快照未找到目标 Profile，请重新读取核对';
+      }
+    } catch (readbackCaught) {
+      readbackError = sanitizeFnosError(readbackCaught);
+    }
+
+    audit(actor, action, 'fnos-firewall', {
+      profile: profileId,
+      backup,
+      ruleCount,
+      channel,
+      readbackOk,
+      readbackError,
+    });
+    return { backup, saved, after, readbackOk, readbackError };
   } catch (error) {
-    audit(actor, action, 'fnos-firewall', { profile: profileId, ruleCount, ok: false, error: sanitizeFnosError(error) });
+    audit(actor, action, 'fnos-firewall', { profile: profileId, ruleCount, channel, ok: false, error: sanitizeFnosError(error) });
     throw error;
   }
 }
@@ -1026,10 +1068,11 @@ export async function setFnosFirewallEnabled(uid: string, enable: boolean, actor
   const profile = JSON.parse(JSON.stringify(selectFnosProfile(before))) as Record<string, unknown>;
   const profileId = String(profile.profile ?? 'default');
   profile.enable = enable;
-  const saved = await saveFnosFirewallProfile(uid, profile, actor, 'firewall.fnos.enable', hostId);
-  const afterProfile = saved.after.profiles.find((item) => String(item.profile ?? 'default') === profileId);
-  const readbackOk = Boolean(afterProfile && Boolean(afterProfile.enable) === enable);
-  return { ...saved, readbackOk, readbackError: readbackOk ? undefined : '写后快照未匹配防火墙启用状态，请重新读取核对' };
+  return saveFnosFirewallProfile(uid, profile, actor, 'firewall.fnos.enable', hostId, (after) => {
+    const afterProfile = after?.profiles.find((item) => String(item.profile ?? 'default') === profileId);
+    const readbackOk = Boolean(afterProfile && Boolean(afterProfile.enable) === enable);
+    return { ok: readbackOk, error: readbackOk ? undefined : '写后快照未匹配防火墙启用状态，请重新读取核对' };
+  });
 }
 
 function buildFnosRulePorts(input: FnosFirewallRuleInput): Record<string, unknown> {
@@ -1092,14 +1135,15 @@ export async function addFnosFirewallRule(uid: string, input: FnosFirewallRuleIn
     memo
   };
   profile.rules = [...rules, rule];
-  const saved = await saveFnosFirewallProfile(uid, profile, actor, 'firewall.fnos.rule.add', hostId);
   const expectedDirection = input.direction === 1 ? 'inbound' : 'outbound';
   const expectedAction = input.action ? 'allow' : 'deny';
-  const matched = saved.after.rules.find((item) => (
-    item.memo === memo
-    && item.direction === expectedDirection
-    && item.action === expectedAction
-  ));
-  const readbackOk = Boolean(matched);
-  return { ...saved, readbackOk, readbackError: readbackOk ? undefined : '写后快照未匹配新增规则，请重新读取核对' };
+  return saveFnosFirewallProfile(uid, profile, actor, 'firewall.fnos.rule.add', hostId, (after) => {
+    const matched = after?.rules.find((item) => (
+      item.memo === memo
+      && item.direction === expectedDirection
+      && item.action === expectedAction
+    ));
+    const readbackOk = Boolean(matched);
+    return { ok: readbackOk, error: readbackOk ? undefined : '写后快照未匹配新增规则，请重新读取核对' };
+  });
 }

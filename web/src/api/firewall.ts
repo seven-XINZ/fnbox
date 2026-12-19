@@ -78,6 +78,6 @@ export interface PortForwardSnapshot {
   errors: string[];
 }
 
-export function fetchPortForwards(): Promise<PortForwardSnapshot> {
-  return api<PortForwardSnapshot>('/api/v1/firewall/port-forwards');
+export function fetchPortForwards(signal?: AbortSignal): Promise<PortForwardSnapshot> {
+  return api<PortForwardSnapshot>('/api/v1/firewall/port-forwards', { signal });
 }

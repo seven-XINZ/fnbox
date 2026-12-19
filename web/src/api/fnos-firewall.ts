@@ -85,7 +85,7 @@ export interface FnosFirewallRuleInput {
 export interface FnosFirewallWriteResult {
   backup: string;
   saved: Record<string, unknown>;
-  after: FnosFirewallSnapshot;
+  after?: FnosFirewallSnapshot | null;
   readbackOk?: boolean;
   readbackError?: string | undefined;
 }

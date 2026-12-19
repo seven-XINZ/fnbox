@@ -166,7 +166,7 @@
 - [x] **D3.11-01 网络基础只读概览**：新增 `src/domain/network-overview.ts` 与 `GET /api/v1/network/overview`，接口、网卡流量、监听端口、路由、DNS 逐来源安全采集和脱敏降级；`/network` 切换到专用 `NetworkPage.vue`，接入五态、AbortSignal、10 秒静默刷新、降级提示和只读边界。契约 43/43、单元 223/223、集成 106/106、UI 100/100、完整 `npm test` 372/372、build 通过。
 - [ ] 网络接口、路由、DNS、监听端口、连接和端口转发只读/受控展示。D3.11-01 已覆盖接口、流量、端口、路由和 DNS；活动连接明细、NAT 端口转发真机抽样和字段权限仍待 NAS 恢复后验收。
 - [x] IP 访问地图、离线 IPDB、城市聚合和下钻已有本地实现：`/api/v1/access-map`、`/api/v1/access-map/ipdb/*`、`/api/v1/access-map/aggregates`、`AccessMapTab.vue`、`AccessCityAggregation.vue`、`IpdbManager.vue` 和离线地图组件均有测试；NAS 真机来源、IPDB 更新和移动端巡检仍待验收。
-- [ ] 端口转发写操作必须另立切片：当前仅有管理员只读快照 `GET /api/v1/firewall/port-forwards`；新增/删除 DNAT/REDIRECT 必须走 plan、影响说明、确认词、执行、读回、审计和 SSH 写桥受控回退。
+- [ ] 端口转发写操作必须另立 D3.13-04c 切片：D3.13-04a 已完成管理员只读快照 `GET /api/v1/firewall/port-forwards` 的前端五态、取消和只读边界；新增/删除 DNAT/REDIRECT、运行时规则与持久化必须先确认飞牛官方能力或 NAS 只读证据，再走 plan、影响说明、确认词、执行、读回、审计和 SSH 写桥受控回退。
 - [ ] 验收：地图数据来源和更新校验明确；IPDB 导入/更新有校验和审计；端口转发写操作走确认。本地契约/集成已覆盖 IPDB 写路由 CSRF/管理员、校验和审计；真机写路径与端口转发写操作尚未实现/批准。
 
 ### 3.12 数据库
@@ -183,8 +183,10 @@
 - [x] D3.13-01 SSH 标准防火墙写加固：`/api/v1/firewall/rules` 与 `/rules/delete` 执行前强制 `APPLY`，成功/失败/异常审计，写后 best-effort 读回；前端影响说明、确认词、提交态和读回提示已落地。
 - [x] D3.13-02 防火墙页 SSH Tab 状态收敛：迁移 `StateView`/`useAsyncState`/AbortSignal/序号竞态，静默刷新保留旧快照，补齐 403/初始错误/加载/空态/内联刷新错误。
 - [x] D3.13-03 飞牛原生防火墙与 IP 封禁写路径复核：启用/停用、原生规则新增、黑名单/白名单增删、自动封禁规则保存均在写通道前强制 `APPLY`，写后 best-effort 读回并记录 `readbackOk/readbackError`，成功/失败/异常写审计；`FnosFirewallTab.vue` 与 `IpBlockerTab.vue` 补齐影响说明、确认词、提交态和读回提示。契约 48/48、完整 `npm test` 382/382、typecheck/build 通过。
-- [ ] D3.13-04 端口转发与 SSH 特权文件通道复核：NAT 只读快照、端口转发写、`fw.conf`/ipblocker SSH 回退的白名单、备份、原子替换、服务重启、回读和失败诚实性。
-- [ ] 飞牛防火墙快照、规则、接口、服务、IP 封禁、自动规则和 SSH 探测的 NAS 真机只读抽样。
+- [x] D3.13-04a 端口转发只读页收敛：`PortForwardTab.vue` 接入 `useAsyncState`/`StateView`/`ApiError`/AbortSignal，覆盖初始加载、403、初始错误、空规则、不可用快照、成功表格/移动卡片和静默刷新保留旧快照；固定 `iptables -t nat -S` 只读边界，不提供新增/删除/持久化/服务重启按钮。契约 50/50、完整 `npm test` 384/384、UI 100/100、build 通过。
+- [x] D3.13-04b SSH 特权文件通道复核：`fw.conf` 与 ipblocker SSH 写回在 `ok=true` 后显式校验 `active === 'active'`；`saveFnosFirewallProfile()` 改为写后读回再写成功审计，启用/新增规则使用精确读回校验器，审计记录 `readbackOk/readbackError`。契约 50/50、完整 `npm test` 384/384、typecheck/build 通过。
+- [ ] D3.13-04c 端口转发写与统一 plan 迁移：端口转发运行时规则、`iptables-save`/netfilter-persistent/nftables 持久化或飞牛官方能力必须先取得 NAS 只读证据；任何写路径必须另立 plan、影响说明、确认词、执行、读回、审计和回滚。SSH 标准防火墙、飞牛原生防火墙、IP 封禁和特权文件通道尚未迁入统一 plan 执行器。
+- [ ] 飞牛防火墙快照、规则、接口、服务、IP 封禁、自动规则、SSH 探测和 NAT 端口转发的 NAS 真机只读抽样。
 - [ ] 官方 T5/native/T1 通道优先；SSH 写桥仅受控回退。
 - [ ] 验收：规则新增/删除/启用/封禁均有 plan、影响、确认、读回和审计；普通用户拒绝；SSH 失败不假装成功。D3.13-01 已覆盖 SSH 标准规则直写路径，D3.13-03 已覆盖飞牛原生防火墙与 IP 封禁/自动规则的 `APPLY`、审计和 best-effort 读回；统一 plan 执行器迁移、端口转发、SSH 特权文件通道和 NAS 真机抽样仍未完成，不代表整个防火墙域 DONE。
 
@@ -235,12 +237,12 @@
 
 ### 5.1 本地自动化
 
-- [x] `npm run typecheck`（D3.13-03 退出码 0）
-- [x] `npm run test:unit`（D3.13-03 完整 `npm test` 382/382 中通过）
-- [x] `npm run test:contract`（D3.13-03 48/48）
-- [x] `npm run test:integration`（D3.13-03 108/108）
-- [x] `npm run test:ui`（D3.13-03 100/100）
-- [x] `npm run build`（D3.13-03 成功；完整 `npm test` 382/382）
+- [x] `npm run typecheck`（D3.13-04 退出码 0）
+- [x] `npm run test:unit`（D3.13-04 完整 `npm test` 384/384 中通过）
+- [x] `npm run test:contract`（D3.13-04 50/50）
+- [x] `npm run test:integration`（D3.13-04 完整 `npm test` 384/384 中通过）
+- [x] `npm run test:ui`（D3.13-04 100/100）
+- [x] `npm run build`（D3.13-04 成功；完整 `npm test` 384/384）
 - [ ] 必要时 `npm run build:fpk -- --platform x86` 与 ARM 构建（不自动安装）。
 
 ### 5.2 Playwright 全功能巡检
@@ -291,4 +293,4 @@
 
 ## 8. 当前下一步
 
-D3.13-01/02 已完成 SSH 标准防火墙规则新增/删除的 `APPLY` 前置校验、写后读回、失败审计、前端确认反馈和 SSH Tab 五态收敛；D3.13-03 已完成飞牛原生防火墙与 IP 封禁/自动规则七个写入口的 `APPLY` 前置校验、写后读回、失败审计和前端确认反馈。下一步进入 **D3.13-04 端口转发与 SSH 特权文件通道复核**，随后再评估统一 plan 执行器迁移。D3.10 剩余系统版本/硬件信息、D3.11 剩余活动连接/NAT 真机抽样与 IPDB/端口转发写路径、D3.12 真机数据库抽样、D3.13 真机防火墙抽样均保持 UNVERIFIED，不得因本地测试通过而标记整个域 DONE。
+D3.13-01/02 已完成 SSH 标准防火墙规则新增/删除的 `APPLY` 前置校验、写后读回、失败审计、前端确认反馈和 SSH Tab 五态收敛；D3.13-03 已完成飞牛原生防火墙与 IP 封禁/自动规则七个写入口的 `APPLY` 前置校验、写后读回、失败审计和前端确认反馈；D3.13-04a/b 已完成端口转发只读页五态/取消/静默刷新收敛，以及 SSH 特权文件通道 active 校验和防火墙 Profile 审计读回顺序加固。D3.13-04c 仍需先确认端口转发写/持久化官方能力或 NAS 只读证据，再评估统一 plan 执行器迁移；当前下一步进入 **D3.14 站点接管剩余验收**，D3.13 域保持 IN_PROGRESS。D3.10 剩余系统版本/硬件信息、D3.11 剩余活动连接/NAT 真机抽样与 IPDB/端口转发写路径、D3.12 真机数据库抽样、D3.13 真机防火墙抽样均保持 UNVERIFIED，不得因本地测试通过而标记整个域 DONE。

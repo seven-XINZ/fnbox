@@ -1575,3 +1575,87 @@ test('D3.13-03 飞牛原生防火墙与 IP 封禁写确认、读回和审计契�
   assert.ok(api.includes('readbackError?: string | undefined'), '飞牛防火墙 API 必须声明读回错误');
   assert.ok(api.includes("confirm: 'APPLY'"), '飞牛防火墙 API 写函数必须携带 APPLY');
 });
+
+test('D3.13-04 端口转发只读快照、五态与取消契约', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const routeStart = server.indexOf("path: '/api/v1/firewall/port-forwards'");
+  assert.ok(routeStart >= 0, '服务端必须注册端口转发只读路由');
+  const routeObjectStart = server.lastIndexOf('routeRegistry.add({', routeStart);
+  const routeBlock = server.slice(routeObjectStart, server.indexOf('});', routeStart));
+  assert.ok(routeBlock.includes("method: 'GET'"), '端口转发路由必须是 GET 只读接口');
+  assert.ok(routeBlock.includes('admin: true'), '宿主 NAT 快照必须要求管理员');
+  assert.ok(routeBlock.includes('requireAdmin(principal)'), '端口转发路由必须显式执行管理员校验');
+  assert.ok(routeBlock.includes('getPortForwardSnapshot()'), '端口转发路由必须调用统一只读采集器');
+
+  const domain = fs.readFileSync('src/domain/port-forwards.ts', 'utf8');
+  assert.ok(domain.includes('iptables -t nat -S'), 'NAT 采集必须使用固定只读 iptables 命令');
+  assert.ok(domain.includes('parseNatForwardRules(raw)'), 'NAT 输出必须经过结构化解析');
+  assert.ok(domain.includes("channel: 'ssh-privileged-readonly'"), '成功快照必须标记受控 SSH 只读通道');
+  assert.ok(domain.includes("channel: 'unavailable'"), '无特权 SSH 主机时必须返回安全不可用快照');
+
+  const api = fs.readFileSync('web/src/api/firewall.ts', 'utf8');
+  assert.ok(api.includes('fetchPortForwards(signal?: AbortSignal)'), '端口转发读取 API 必须支持 AbortSignal');
+
+  const page = fs.readFileSync('web/src/pages/firewall/PortForwardTab.vue', 'utf8');
+  assert.ok(page.includes("import StateView from '../../components/StateView.vue'"), '端口转发页必须使用统一状态视图');
+  assert.ok(page.includes("import { ApiError } from '../../api/client'"), '端口转发页必须识别 ApiError 403');
+  assert.ok(page.includes("import { useAsyncState } from '../../composables/useAsyncState'"), '端口转发页必须使用异步状态内核');
+  assert.ok(page.includes('useAsyncState<PortForwardSnapshot>(null)'), '端口转发快照必须由 useAsyncState 管理');
+  assert.ok(page.includes('fetchPortForwards(signal)'), '端口转发读取必须把 AbortSignal 传入 API');
+  assert.ok(page.includes('resetDataOnRun: !silent'), '非静默加载重置旧快照，静默刷新必须保留旧快照');
+  assert.ok(page.includes('showInitialLoading'), '必须覆盖初始加载态');
+  assert.ok(page.includes('showInitialError'), '必须覆盖初始错误态');
+  assert.ok(page.includes('showForbidden'), '必须覆盖 403 无权限态');
+  assert.ok(page.includes('variant="forbidden"'), '模板必须渲染无权限状态');
+  assert.ok(page.includes('variant="error"'), '模板必须渲染错误状态');
+  assert.ok(page.includes('variant="loading"'), '模板必须渲染加载状态');
+  assert.ok(page.includes('variant="empty"'), '模板必须渲染空规则状态');
+  assert.ok(page.includes('readonly-banner'), '端口转发页必须固定只读边界');
+  assert.ok(!/method:\s*'POST'/.test(page), '端口转发只读页不得直接发起写请求');
+  assert.ok(!page.includes('新增转发'), '只读页不得提供未验收的端口转发新增按钮');
+  assert.ok(!page.includes('删除转发'), '只读页不得提供未验收的端口转发删除按钮');
+  assert.ok(!page.includes('loading.value = true'), '不得继续手工维护 loading 状态');
+});
+
+test('D3.13-04b SSH 特权文件通道、服务激活与防火墙审计读回契约', () => {
+  const domain = fs.readFileSync('src/domain/fnos-firewall.ts', 'utf8');
+  assert.ok(domain.includes("const file = '/usr/trim/etc/fw.conf'"), '飞牛防火墙 SSH 回退必须限定固定 fw.conf 路径');
+  assert.ok(domain.includes("const FNOS_IPBLOCKER_DIR = '/var/trim/ipblocker'"), 'IP 防护 SSH 回退必须限定固定 ipblocker 目录');
+  assert.ok(domain.includes('fs.writeFileSync(backup, beforeText, { mode: 0o600 })'), 'fw.conf 写前必须生成 0600 备份');
+  assert.ok(domain.includes('fs.renameSync(tmp, file)'), 'fw.conf 必须通过同目录临时文件原子替换');
+  assert.ok(domain.includes("systemctl', ['restart', 'security_service.service']"), 'fw.conf 写入后必须重启 security_service');
+  assert.ok(domain.includes("systemctl', ['is-active', 'security_service.service']"), 'fw.conf 写入后必须检查 security_service 激活状态');
+  assert.ok(domain.includes('fs.writeFileSync(backup, beforeText, { mode: 0o600 })'), 'IP 防护文件写前必须生成 0600 备份');
+  assert.ok(domain.includes('fs.renameSync(tmp, file)'), 'IP 防护配置必须通过同目录临时文件原子替换');
+  assert.ok(domain.includes("systemctl', ['restart', 'ipblocker.service']"), 'IP 防护写入后必须重启 ipblocker.service');
+  assert.ok(domain.includes("systemctl', ['is-active', 'ipblocker.service']"), 'IP 防护写入后必须检查 ipblocker 激活状态');
+
+  const activeCheckCount = domain.split("if (parsed.active !== 'active')").length - 1;
+  assert.ok(activeCheckCount >= 2, 'fw.conf 与 ipblocker SSH 写回必须都校验服务 active');
+  assert.ok(domain.includes('特权 SSH 写入后 security_service 未处于 active 状态'), 'security_service 未激活必须显式失败');
+  assert.ok(domain.includes('特权 SSH 写入后 ipblocker 服务未处于 active 状态'), 'ipblocker 未激活必须显式失败');
+
+  const saveStart = domain.indexOf('async function saveFnosFirewallProfile(');
+  const saveEnd = domain.indexOf('\nexport async function setFnosFirewallEnabled', saveStart);
+  const saveBody = domain.slice(saveStart, saveEnd);
+  const readbackIndex = saveBody.indexOf('after = await getFnosFirewallSnapshot');
+  const auditIndex = saveBody.indexOf("audit(actor, action, 'fnos-firewall', {");
+  assert.ok(readbackIndex >= 0 && auditIndex > readbackIndex, '防火墙 Profile 必须先写后读回，再写成功审计');
+  assert.ok(saveBody.includes('readbackOk,'), '防火墙成功审计必须记录 readbackOk');
+  assert.ok(saveBody.includes('readbackError,'), '防火墙成功审计必须记录 readbackError');
+  assert.ok(saveBody.includes('verifyReadback?'), '防火墙 Profile 保存必须支持调用方精确读回校验');
+
+  const enableStart = domain.indexOf('export async function setFnosFirewallEnabled');
+  const enableEnd = domain.indexOf('\nfunction buildFnosRulePorts', enableStart);
+  const enableBody = domain.slice(enableStart, enableEnd);
+  assert.ok(enableBody.includes('saveFnosFirewallProfile('), '启用/停用必须走统一 Profile 保存与审计');
+  assert.ok(enableBody.includes('after?.profiles.find'), '启用/停用必须精确回读 Profile.enable');
+
+  const ruleStart = domain.indexOf('export async function addFnosFirewallRule');
+  const ruleBody = domain.slice(ruleStart);
+  assert.ok(ruleBody.includes('saveFnosFirewallProfile('), '新增规则必须走统一 Profile 保存与审计');
+  assert.ok(ruleBody.includes('after?.rules.find'), '新增规则必须按 memo/方向/动作精确回读');
+
+  const api = fs.readFileSync('web/src/api/fnos-firewall.ts', 'utf8');
+  assert.ok(api.includes('after?: FnosFirewallSnapshot | null'), '读回快照失败时前端类型必须允许 after 为空');
+});
