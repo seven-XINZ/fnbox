@@ -139,9 +139,12 @@ const showAccessInitialLoading = computed(() => accessLoading.value && !accessSt
 const showAccessInitialError = computed(() => Boolean(accessError.value) && !accessStatus.value && !accessForbidden.value);
 const showAccessForbidden = computed(() => accessForbidden.value && !accessStatus.value);
 
-const logsLoading = ref(false);
-const logsError = ref('');
-const siteLogs = ref<SiteLogsResponse | null>(null);
+const logsState = useAsyncState<SiteLogsResponse>(null);
+const { data: siteLogs, loading: logsLoading, error: logsError, run: runLogs } = logsState;
+const logsForbidden = ref(false);
+const showLogsInitialLoading = computed(() => logsLoading.value && !siteLogs.value);
+const showLogsInitialError = computed(() => Boolean(logsError.value) && !siteLogs.value && !logsForbidden.value);
+const showLogsForbidden = computed(() => logsForbidden.value && !siteLogs.value);
 const logFilter = ref<'all' | 'access' | 'error'>('all');
 const logTail = ref(300);
 const logAuto = ref(true);
@@ -545,16 +548,20 @@ async function clearAccess(): Promise<void> {
 }
 
 async function loadLogs(silent = false): Promise<void> {
-  if (!file.value) return;
-  if (!silent) logsLoading.value = true;
-  logsError.value = '';
-  try {
-    siteLogs.value = await fetchSiteLogs(file.value, logTail.value);
-  } catch (error_) {
-    logsError.value = error_ instanceof Error ? error_.message : '站点日志读取失败';
-  } finally {
-    logsLoading.value = false;
+  if (!file.value) {
+    logsForbidden.value = false;
+    logsState.reset();
+    return;
   }
+  logsForbidden.value = false;
+  await runLogs(async (signal) => {
+    try {
+      return await fetchSiteLogs(file.value, logTail.value, undefined, signal);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) logsForbidden.value = true;
+      throw cause;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
 }
 
 function applyLogSwitch(): void {
@@ -668,7 +675,8 @@ useAutoRefresh(() => {
 watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , initialTab]) => {
   if (!open || !props.row) return;
   tab.value = (initialTab as SettingsTab) || 'basic';
-  siteLogs.value = null;
+  logsState.reset();
+  logsForbidden.value = false;
   backupState.reset();
   backupForbidden.value = false;
   accessState.reset();
@@ -913,15 +921,33 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
               <button class="btn" :disabled="logsLoading" @click="loadLogs()">{{ logsLoading ? '读取中…' : '刷新' }}</button>
             </div>
           </div>
-          <div v-if="logsLoading" class="muted">正在读取站点日志…</div>
-          <div v-else-if="logsError" class="card error-card"><b>站点日志读取失败</b><p>{{ logsError }}</p></div>
+          <StateView
+            v-if="showLogsForbidden"
+            variant="forbidden"
+            title="无权读取站点日志"
+            message="当前账号缺少站点日志读取权限，请联系管理员授权后重试。"
+          >
+            <template #actions>
+              <button class="btn primary" type="button" @click="loadLogs()">重新加载</button>
+            </template>
+          </StateView>
+          <StateView
+            v-else-if="showLogsInitialError"
+            variant="error"
+            title="站点日志读取失败"
+            :message="logsError"
+            retry-label="重试"
+            @retry="loadLogs()"
+          />
+          <StateView v-else-if="showLogsInitialLoading" variant="loading" title="正在读取站点日志…" />
+          <StateView v-else-if="!siteLogs" variant="empty" title="暂无站点日志" message="切换到日志页签后将读取当前站点的 access/error 日志。" />
           <template v-else>
             <div class="logs-meta">
-              <span class="muted">生成时间：{{ siteLogs?.generatedAt ? new Date(siteLogs.generatedAt).toLocaleString('zh-CN', { hour12: false }) : '—' }}</span>
+              <span class="muted">生成时间：{{ siteLogs.generatedAt ? new Date(siteLogs.generatedAt).toLocaleString('zh-CN', { hour12: false }) : '—' }}</span>
               <span class="muted">当前显示 {{ visibleLogs.length }} 个日志文件；清空操作会截断容器内文件且不可恢复。</span>
             </div>
-            <div v-if="!visibleLogs.length" class="empty-row">当前筛选下没有可读取的 access/error 日志文件。</div>
-            <section v-for="log in visibleLogs" :key="log.path" class="sp-log-block">
+            <StateView v-if="!visibleLogs.length" variant="empty" title="当前筛选下没有可读取的日志文件" message="可切换日志类型、增加行数或点击刷新后重试。" />
+            <section v-if="visibleLogs.length" v-for="log in visibleLogs" :key="log.path" class="sp-log-block">
               <header>
                 <div class="log-title"><b>{{ log.kind === 'access' ? '访问日志' : log.kind === 'error' ? '错误日志' : '日志' }}</b><span>{{ log.path }} · {{ log.bytes }} bytes</span></div>
                 <div class="log-actions">

@@ -1909,3 +1909,28 @@ test('D3.14-02c-2 站点设置备份恢复只读状态与写守卫契约', () =>
   assert.ok(backupPostBlock.includes('restoreSiteBackup(String(b.id ?? \'\'), principal.username)'), '恢复必须经领域层并审计');
   assert.ok(backupPostBlock.includes('backupSite(String(b.file ?? \'\'), principal.username)'), '备份必须经领域层并审计');
 });
+
+test('D3.14-02c-3 站点设置面板日志只读状态与清空守卫契约', () => {
+  const page = fs.readFileSync('web/src/pages/sites/SiteSettingsPanel.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+
+  assert.ok(api.includes('export function fetchSiteLogs(file: string, tail = 300, since?: string, signal?: AbortSignal)'), '站点日志 API 必须支持 AbortSignal');
+  assert.ok(page.includes('useAsyncState<SiteLogsResponse>(null)'), '面板日志必须使用可空异步状态');
+  assert.ok(page.includes('const { data: siteLogs, loading: logsLoading, error: logsError, run: runLogs } = logsState;'), '面板日志状态必须从状态机派生');
+  assert.ok(page.includes('fetchSiteLogs(file.value, logTail.value, undefined, signal)'), '面板日志加载必须传入 AbortSignal');
+  assert.ok(page.includes('resetDataOnRun: !silent'), '非静默日志刷新必须重置旧快照，10 秒静默轮询保留快照');
+  assert.ok(page.includes('throwOnError: false'), '页面必须自行渲染日志错误态');
+  assert.ok(page.includes('cause instanceof ApiError && cause.status === 403'), '面板日志 403 必须进入专用无权限状态');
+  assert.ok(page.includes('showLogsInitialLoading'), '面板日志初始加载态必须覆盖');
+  assert.ok(page.includes('showLogsInitialError'), '面板日志初始错误态必须覆盖');
+  assert.ok(page.includes('showLogsForbidden'), '面板日志 403 态必须覆盖');
+  assert.ok(page.includes('variant="forbidden"'), '必须渲染 forbidden StateView');
+  assert.ok(page.includes('variant="error"'), '必须渲染 error StateView');
+  assert.ok(page.includes('variant="loading"'), '必须渲染 loading StateView');
+  assert.ok(page.includes('variant="empty"'), '必须渲染 empty StateView');
+  assert.ok(!page.includes('logsLoading.value = true'), '不得继续手工维护面板日志加载状态');
+  assert.ok(!page.includes('siteLogs.value = await fetchSiteLogs'), '面板日志数据必须由异步状态机写入');
+  assert.ok(page.includes('await ui.confirmAction({'), '清空日志必须保留前端确认');
+  assert.ok(page.includes('await clearSiteLog(file.value, log.path)'), '清空日志必须调用受控写 API');
+  assert.ok(page.includes('await loadLogs(true)'), '清空日志后必须静默刷新列表');
+});

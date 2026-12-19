@@ -818,3 +818,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 恢复备份必须保留前端确认，文案明确“覆盖当前站点配置、后端先语法检查、失败自动回滚”；恢复成功后重新加载站点配置并触发 `saved` 事件。本切片只收敛列表状态和复核既有写守卫，不执行真实备份/恢复、不改变回滚策略。
 - 自动化测试覆盖 API signal、页面状态机、五态、禁止手工状态赋值、备份/恢复确认与受控 API、GET 现状语义、POST 管理员/CSRF/处理器守卫；既有集成测试覆盖 POST 缺 CSRF/非管理员 403，并新增普通用户 GET 200 且数组响应断言。完整 `npm test` 389/389、契约 55/55、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02c2-test.log`、`/tmp/fnbox-d3-14-02c2-build.log`。
 - 本切片不代表站点设置面板或站点接管域完成：备份文件权限、恢复后配置读回、语法检查/回滚证据、NAS 真机恢复和 390px 巡检仍为 UNVERIFIED；真实恢复写操作必须等待明确批准。
+
+## 57. D3.14-02c-3 站点设置面板日志只读状态与清空守卫契约
+
+- 站点设置面板内嵌日志读取复用 `GET /api/v1/sites/logs`，API 签名为 `fetchSiteLogs(file, tail = 300, since?, signal?)`；面板调用时传 `undefined` 作为 since 并透传 AbortSignal。日志 GET 保持现有登录可读、Docker/OpenResty 能力探测和 503/412 诚实降级语义；日志清空复用 `POST /api/v1/sites/action` 的 `logs-clear` 动作，路由保持 `admin/csrf/verifyCsrf/requireAdmin/siteAction()` 守卫。
+- `SiteSettingsPanel.vue` 使用 `useAsyncState<SiteLogsResponse>(null)`，`siteLogs`、`logsLoading`、`logsError` 均从状态机派生，不得手工写入 `siteLogs.value` 或 `logsLoading.value`。非静默加载重置旧快照，10 秒自动轮询和清空后刷新使用静默模式保留旧日志，避免轮询闪烁；`throwOnError: false` 由页面渲染错误态。
+- 日志子视图必须覆盖 403、初始错误、初始加载、无日志状态、筛选后空结果和成功日志列表；错误态提供重试，403 态说明缺少日志读取权限。日志类型筛选、行数选择、实时追踪、复制、下载和清空动作保持原交互；清空必须保留危险确认，明确“截断容器内当前日志文件、不可恢复、建议先下载”。
+- 自动化测试覆盖面板 API signal、状态机、五态、禁止手工状态赋值、清空确认与 `clearSiteLog()` 受控写 API、清空后静默刷新；D3.14-02 契约继续覆盖 `/sites/logs` 能力探测和 `/sites/changes` 管理员门禁。完整 `npm test` 390/390、契约 56/56、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02c3-test.log`、`/tmp/fnbox-d3-14-02c3-build.log`。
+- 本切片不执行真实日志截断、不改变日志保留策略，也不代表站点设置面板完成；主配置保存、HTTPS/证书、运行环境、NAS 真机日志权限和 390px 巡检仍需后续切片。
