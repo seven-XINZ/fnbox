@@ -312,8 +312,8 @@ export interface CreateRuntimePayload {
   cpus?: number;
 }
 
-export function fetchSiteTemplates(): Promise<SiteTemplate[]> {
-  return api('/api/v1/sites/templates');
+export function fetchSiteTemplates(signal?: AbortSignal): Promise<SiteTemplate[]> {
+  return api('/api/v1/sites/templates', { signal });
 }
 
 export function saveSiteTemplate(payload: {
@@ -331,8 +331,8 @@ export function deleteSiteTemplate(id: string): Promise<{ id: string; deleted: b
   return api('/api/v1/sites/templates', { method: 'POST', body: JSON.stringify({ action: 'delete', id }) });
 }
 
-export function fetchRuntimes(): Promise<RuntimeInfo[]> {
-  return api('/api/v1/sites/runtimes');
+export function fetchRuntimes(signal?: AbortSignal): Promise<RuntimeInfo[]> {
+  return api('/api/v1/sites/runtimes', { signal });
 }
 
 export function runRuntimeAction(action: string, id: string, payload: Record<string, unknown> = {}): Promise<RuntimeActionResponse> {

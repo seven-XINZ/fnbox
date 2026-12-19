@@ -99,7 +99,7 @@
 | 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；D3.13-04a 已收敛端口转发只读页，活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
 | 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 部分实现/受控 | D3.12-01 已补引擎感知写识别、参数引用、APPLY、超时截断和审计；D3.12-02 已补前端五态、查询反馈并移除页内容器写入口；真机抽样待 NAS |
 | 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`PortForwardTab.vue`、`/firewall` | `fnos-firewall.ts`、`firewall.ts`、`port-forwards.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存；端口转发当前只读 | D3.13-01 已加固 SSH 标准规则 APPLY/读回/审计；D3.13-02 已收敛 SSH Tab 状态；D3.13-03 已加固飞牛原生防火墙与 IP 封禁/自动规则 APPLY/读回/审计；D3.13-04a 已收敛端口转发只读五态，D3.13-04b 已加固 SSH 特权文件 active 校验和审计读回顺序；端口转发写/持久化、统一 plan 迁移和 NAS 真机抽样仍待 D3.13-04c；SSH 仅受控回退 |
-| 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 已实现；站点、证书、DNS、模板、运行时、日志、备份 | 核验接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥和回滚 |
+| 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 部分实现/受控；站点、证书、DNS、模板、运行时、日志、备份已有代码，D3.14-01 已收敛模板/运行环境只读状态 | 继续核验接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥、写后读回、回滚和 NAS 真机验收 |
 | 告警 | `AlertsPage.vue`、`/alerts` | `alerts` 路由、规则/渠道/认领/关闭、`/api/v1/alerts/*` | 已实现 | 规则创建、测试渠道、认领/关闭、通知去重和审计 |
 | 通知中心 | `stores/notifications.ts`、`api/notifications.ts`、顶栏通知 | `notifications.ts`、WebSocket 广播、`/api/v1/notifications/*` | 已实现站内通知；外部渠道需扩展核验 | 现有代码明确有站内/WS/Webhook；ClawBot/Koishi 等渠道在阶段 1 搜索确认，不得凭需求假设已存在 |
 | 联动媒体库 | `MediaLibraryPage.vue`、`/medialib` | `media-library.ts`、`media-stack-inspection.ts`、`media-stack-guides.ts`、`/api/v1/media-library/*` | 已实现巡检/引导/Compose 预览/计划应用 | 保持不读容器密钥、不擅自启停/改写；应用计划需确认和读回 |
@@ -447,3 +447,13 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 测试点：契约测试增至 50/50，固定端口转发 GET 路由、固定只读命令、解析器、通道枚举、API signal、前端五态/取消/静默刷新/只读横幅/禁止写按钮，以及 SSH 固定路径、备份、原子替换、服务重启、active 断言、审计读回顺序和精确校验器；集成测试补充 `errors` 数组与 `channel` 枚举断言。
 - 验收说明：typecheck 0、契约 50/50、UI 审计 100/100、完整 `npm test` 384/384、build 成功，日志 `/tmp/fnbox-d3-13-04-test.log`。
 - 未完成/不得宣称：端口转发运行时规则、持久化、飞牛官方 NAT API、统一 plan 执行器迁移、NAS 真机 NAT/防火墙抽样、SSH 主机指纹和 390px 移动端巡检仍为 UNVERIFIED；D3.13-04c 必须先取得官方能力或 NAS 只读证据，再按 plan、影响说明、确认词、执行、读回、审计和回滚推进，自动模式不得执行真实写操作。
+
+### 10.28 D3.14-01 站点模板与运行环境只读状态收敛（2026-12-19）
+
+- 前端入口：`web/src/pages/sites/SiteExtrasTab.vue`、`web/src/api/sites.ts`；后端入口：`GET /api/v1/sites/templates`、`GET /api/v1/sites/runtimes`，写路由 `POST /api/v1/sites/templates`、`POST /api/v1/sites/runtime`。
+- 已完成：模板与运行环境列表合并为 `useAsyncState<ExtrasSnapshot>(null)`，接入 `StateView`、`ApiError`、AbortSignal、403 专用态、初始错误、加载、模板/运行环境空态、成功表格/移动卡片；非静默加载重置旧快照，15 秒静默刷新失败保留旧快照并显示内联重试。`fetchSiteTemplates(signal?)` 与 `fetchRuntimes(signal?)` 透传取消信号。
+- 权限与错误处理：两个 GET 保持现有登录可读语义，运行环境能力缺失时诚实返回 503 `FNBOX_CAPABILITY`；两个 POST 写路由继续由注册器 `admin/csrf` 与处理器 `verifyCsrf/requireAdmin` 纵深守卫。前端 `ui.confirmAction()` 只负责交互确认，不替代服务端权限、CSRF、审计和写后读回。
+- 审计点：本切片未改变模板保存/删除、运行环境创建/启停/重启/删除/扩展安装的后端审计链路；后续 D3.14-03 需把这些写入口纳入统一 plan、影响说明、确认词、写后读回和回滚草稿复核。
+- 测试点：契约测试增至 51/51，固定 API signal、页面状态机、五态模板、禁止手工列表赋值、POST 路由管理员/CSRF/处理器守卫；集成测试固定模板数组和运行环境 200/503 语义及 503 错误消息。完整 `npm test` 385/385、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-01-test.log`、`/tmp/fnbox-d3-14-01-build.log`。
+- 验收说明：本地静态、契约、集成、UI 审计、完整测试和生产构建通过；本切片只完成站点附加子 Tab 的只读状态收敛，不代表站点接管域 DONE。
+- 未完成/不得宣称：站点清单、配置快照、默认页、404、日志、变更时间线、备份恢复、新建向导、HTTPS/证书/ACME/DNS、私钥保护、覆盖前备份、回滚草稿、写后读回配置与服务状态、NAS 真机验收和 390px 移动端巡检仍为 UNVERIFIED；真实站点覆盖、证书写入、ACME/DNS 变更或服务重启必须等待用户明确批准。

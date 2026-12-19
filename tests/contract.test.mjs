@@ -1659,3 +1659,56 @@ test('D3.13-04b SSH 特权文件通道、服务激活与防火墙审计读回契
   const api = fs.readFileSync('web/src/api/fnos-firewall.ts', 'utf8');
   assert.ok(api.includes('after?: FnosFirewallSnapshot | null'), '读回快照失败时前端类型必须允许 after 为空');
 });
+
+test('D3.14-01 站点模板与运行环境只读状态五态契约', () => {
+  const page = fs.readFileSync('web/src/pages/sites/SiteExtrasTab.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+
+  assert.ok(api.includes('export function fetchSiteTemplates(signal?: AbortSignal)'), '站点模板读取 API 必须支持 AbortSignal');
+  assert.ok(api.includes("api('/api/v1/sites/templates', { signal })"), '站点模板请求必须透传取消信号');
+  assert.ok(api.includes('export function fetchRuntimes(signal?: AbortSignal)'), '运行环境读取 API 必须支持 AbortSignal');
+  assert.ok(api.includes("api('/api/v1/sites/runtimes', { signal })"), '运行环境请求必须透传取消信号');
+
+  assert.ok(page.includes("import StateView from '../../components/StateView.vue'"), '站点附加 Tab 必须使用统一 StateView');
+  assert.ok(page.includes("import { ApiError } from '../../api/client'"), '站点附加 Tab 必须识别 ApiError 状态码');
+  assert.ok(page.includes("import { useAsyncState } from '../../composables/useAsyncState'"), '站点附加 Tab 必须使用统一异步状态机');
+  assert.ok(page.includes('useAsyncState<ExtrasSnapshot>(null)'), '模板与运行环境必须合并为一个可空快照状态');
+  assert.ok(page.includes('fetchSiteTemplates(signal)'), '加载模板时必须传入 AbortSignal');
+  assert.ok(page.includes('fetchRuntimes(signal)'), '加载运行环境时必须传入 AbortSignal');
+  assert.ok(page.includes('resetDataOnRun: !silent'), '非静默加载必须重置旧快照，静默刷新必须保留旧数据');
+  assert.ok(page.includes('throwOnError: false'), '页面必须自行渲染错误态而不是让未捕获异常中断');
+  assert.ok(page.includes('caught instanceof ApiError && caught.status === 403'), '403 必须进入专用无权限状态');
+  assert.ok(page.includes('showInitialLoading'), '必须覆盖初始加载态');
+  assert.ok(page.includes('showInitialError'), '必须覆盖初始错误态');
+  assert.ok(page.includes('showForbidden'), '必须覆盖 403 无权限态');
+  assert.ok(page.includes('showTemplatesEmpty'), '模板空列表必须有统一空态');
+  assert.ok(page.includes('showRuntimesEmpty'), '运行环境空列表必须有统一空态');
+  assert.ok(page.includes('variant="forbidden"'), '必须渲染 forbidden StateView');
+  assert.ok(page.includes('variant="error"'), '必须渲染 error StateView');
+  assert.ok(page.includes('variant="loading"'), '必须渲染 loading StateView');
+  assert.ok(page.includes('variant="empty"'), '必须渲染 empty StateView');
+  assert.ok(!page.includes('loading.value = true'), '不得继续手工维护加载状态');
+  assert.ok(!page.includes('templates.value = templateRows'), '模板列表必须由异步快照派生，不得手工赋值');
+  assert.ok(!page.includes('runtimes.value = runtimeRows'), '运行环境列表必须由异步快照派生，不得手工赋值');
+
+  assert.ok(page.includes('ui.confirmAction('), '运行环境创建、启停、重启、删除和扩展安装必须保留前端确认');
+  assert.ok(server.includes("path: '/api/v1/sites/templates'"), '站点模板路由必须经注册器注册');
+  assert.ok(server.includes("path: '/api/v1/sites/runtimes'"), '运行环境只读路由必须经注册器注册');
+  const templateWritePath = server.indexOf("path: '/api/v1/sites/templates'");
+  const templateWriteStart = server.lastIndexOf('routeRegistry.add({', templateWritePath);
+  const templateWriteEnd = server.indexOf("path: '/api/v1/sites/runtime'", templateWriteStart);
+  const templateWriteBlock = server.slice(templateWriteStart, templateWriteEnd);
+  assert.ok(templateWriteBlock.includes('method: \'POST\''), '模板写路由必须是 POST');
+  assert.ok(templateWriteBlock.includes('admin: true'), '模板写路由必须要求管理员');
+  assert.ok(templateWriteBlock.includes('csrf: true'), '模板写路由必须校验 CSRF');
+  assert.ok(templateWriteBlock.includes('requireAdmin(principal)'), '模板写处理器必须纵深校验管理员');
+  const runtimeWritePath = server.indexOf("path: '/api/v1/sites/runtime'");
+  const runtimeWriteStart = server.lastIndexOf('routeRegistry.add({', runtimeWritePath);
+  const runtimeWriteEnd = server.indexOf('routeRegistry.add({', runtimeWriteStart + 10);
+  const runtimeWriteBlock = server.slice(runtimeWriteStart, runtimeWriteEnd);
+  assert.ok(runtimeWriteBlock.includes('method: \'POST\''), '运行环境写路由必须是 POST');
+  assert.ok(runtimeWriteBlock.includes('admin: true'), '运行环境写路由必须要求管理员');
+  assert.ok(runtimeWriteBlock.includes('csrf: true'), '运行环境写路由必须校验 CSRF');
+  assert.ok(runtimeWriteBlock.includes('requireAdmin(principal)'), '运行环境写处理器必须纵深校验管理员');
+});

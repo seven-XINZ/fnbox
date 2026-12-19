@@ -773,3 +773,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - `saveFnosFirewallProfile()` 必须先执行官方通道或 SSH 特权文件写，再 best-effort 调用 `getFnosFirewallSnapshot()` 读回；成功审计必须在读回尝试之后写入，并记录 `readbackOk/readbackError`、`channel`、`backup`、`ruleCount`。`setFnosFirewallEnabled()` 必须按目标 Profile 的 `enable` 精确校验，`addFnosFirewallRule()` 必须按 memo、方向和动作精确校验；读回失败时返回 `readbackOk=false` 和脱敏错误，不覆盖已经成功的远端写结果，也不得只写成功审计。
 - 自动化测试覆盖：端口转发 GET 路由管理员门禁、固定只读命令、解析器、通道枚举、API signal、前端五态/取消/静默刷新/只读横幅/禁止写按钮；SSH 特权通道固定路径、备份、原子替换、服务重启、`is-active`、两个 active 断言、审计读回顺序和调用方精确校验器。完整 `npm test` 384/384、契约 50/50、UI 100/100、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-13-04-test.log`。
 - 本切片不实现端口转发写：运行时 DNAT/REDIRECT、`iptables-save`/netfilter-persistent/nftables 持久化、飞牛官方 NAT API、统一 plan 执行器迁移和 NAS 真机抽样仍需 D3.13-04c 或 NAS 批准后的只读/写后读回验收；自动模式不得执行真实端口转发、防火墙或 SSH 特权写。
+
+## 52. D3.14-01 站点模板与运行环境只读状态契约
+
+- `GET /api/v1/sites/templates` 与 `GET /api/v1/sites/runtimes` 继续经路由注册器暴露；模板列表返回数组，运行环境在 Docker/容器能力不可用时返回 `200` 数组或 `503 FNBOX_CAPABILITY` 错误信封，错误必须包含可读 `message`。本切片不改变两个 GET 路由的登录可读语义，也不把运行环境 503 伪装成空数组。
+- `web/src/api/sites.ts` 的 `fetchSiteTemplates(signal?: AbortSignal)` 与 `fetchRuntimes(signal?: AbortSignal)` 必须把外部取消信号传入统一 API client；`SiteExtrasTab.vue` 必须使用 `useAsyncState<{ templates: SiteTemplate[]; runtimes: RuntimeInfo[] }>(null)` 合并快照，模板和运行环境列表由 `computed` 从快照派生，不得继续手工 `templates.value = ...` 或 `runtimes.value = ...`。
+- 页面必须覆盖初始加载、403 专用 `StateView`、初始错误、模板空态、运行环境空态、成功桌面表格/移动卡片，以及非静默加载 `resetDataOnRun: !silent`；15 秒静默刷新失败时保留旧快照并显示内联错误/重试。`run()` 使用 `throwOnError: false`，由页面渲染错误态；`ApiError.status === 403` 必须进入无权限状态。
+- 写路径契约不变：`POST /api/v1/sites/templates` 与 `POST /api/v1/sites/runtime` 必须保留 `admin: true`、`csrf: true`、处理器内 `verifyCsrf(req, principal)` 与 `requireAdmin(principal)`；前端模板保存/删除、运行环境创建、启停、重启、删除、PHP 扩展安装和缓存清理继续使用 `ui.confirmAction()` 展示影响与确认。本切片只收敛只读状态，不新增站点写接口，不把前端确认当作服务端安全边界。
+- 自动化测试覆盖：两个 GET API 的 signal 透传、页面 `useAsyncState/StateView/ApiError`、快照合并、`resetDataOnRun`、403、空态、禁止手工 loading/列表赋值，以及两个 POST 路由的管理员/CSRF/处理器守卫；集成测试固定模板数组和运行环境 200/503 语义。完整 `npm test` 385/385、契约 51/51、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-01-test.log`、`/tmp/fnbox-d3-14-01-build.log`。
+- 本切片不代表站点接管域完成：站点清单/配置快照/默认页/404/日志/变更时间线/备份恢复、反向代理/静态站点向导、证书/HTTPS/ACME/DNS、私钥保护、覆盖前备份、回滚草稿、写后读回配置与服务状态、NAS 真机验收和 390px 巡检仍由 D3.14-02 至 D3.14-04 承接；自动模式不得执行真实站点覆盖、证书写入、ACME/DNS 变更或服务重启。

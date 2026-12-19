@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import Modal from '../../components/Modal.vue';
+import StateView from '../../components/StateView.vue';
+import { ApiError } from '../../api/client';
 import { useUiStore } from '../../stores/ui';
+import { useAsyncState } from '../../composables/useAsyncState';
 import { useAutoRefresh } from '../../composables/useAutoRefresh';
 import {
   createRuntime,
@@ -24,10 +27,17 @@ const emit = defineEmits<{
 
 const ui = useUiStore();
 const subtab = ref<'templates' | 'runtimes'>(props.initialSubtab ?? 'templates');
-const templates = ref<SiteTemplate[]>([]);
-const runtimes = ref<RuntimeInfo[]>([]);
-const loading = ref(false);
-const error = ref('');
+type ExtrasSnapshot = { templates: SiteTemplate[]; runtimes: RuntimeInfo[] };
+const extrasState = useAsyncState<ExtrasSnapshot>(null);
+const { data, loading, error, run } = extrasState;
+const templates = computed<SiteTemplate[]>(() => data.value?.templates ?? []);
+const runtimes = computed<RuntimeInfo[]>(() => data.value?.runtimes ?? []);
+const forbidden = ref(false);
+const showInitialLoading = computed(() => loading.value && !data.value);
+const showInitialError = computed(() => Boolean(error.value) && !data.value && !forbidden.value);
+const showForbidden = computed(() => forbidden.value && !data.value);
+const showTemplatesEmpty = computed(() => Boolean(data.value) && !loading.value && !error.value && !forbidden.value && templates.value.length === 0);
+const showRuntimesEmpty = computed(() => Boolean(data.value) && !loading.value && !error.value && !forbidden.value && runtimes.value.length === 0);
 const busyKey = ref('');
 
 const templateOpen = ref(false);
@@ -68,17 +78,19 @@ const menuRow = ref<RuntimeInfo | null>(null);
 const runtimeKinds = ['PHP', 'Java', 'Node.js', 'Go', 'Python', '.NET'];
 
 async function load(silent = false): Promise<void> {
-  if (!silent) loading.value = true;
-  error.value = '';
-  try {
-    const [templateRows, runtimeRows] = await Promise.all([fetchSiteTemplates(), fetchRuntimes()]);
-    templates.value = templateRows;
-    runtimes.value = runtimeRows;
-  } catch (error_) {
-    error.value = error_ instanceof Error ? error_.message : '模板与运行环境加载失败';
-  } finally {
-    loading.value = false;
-  }
+  forbidden.value = false;
+  await run(async (signal) => {
+    try {
+      const [templateRows, runtimeRows] = await Promise.all([
+        fetchSiteTemplates(signal),
+        fetchRuntimes(signal)
+      ]);
+      return { templates: templateRows, runtimes: runtimeRows };
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 403) forbidden.value = true;
+      throw caught;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
 }
 
 function switchSubtab(next: 'templates' | 'runtimes'): void {
@@ -334,10 +346,38 @@ onMounted(() => void load());
       <button v-else class="btn primary" @click="openCreateRuntime">创建运行环境</button>
     </div>
 
-    <div v-if="error" class="error-inline">{{ error }}</div>
-    <div v-else-if="loading" class="muted extras-loading">正在加载模板与运行环境…</div>
+    <StateView
+      v-if="showForbidden"
+      variant="forbidden"
+      title="无权读取站点模板与运行环境"
+      message="当前账号缺少站点管理读取权限，请联系管理员授权后重试。"
+    >
+      <template #actions>
+        <button class="btn primary" type="button" @click="load()">重新加载</button>
+      </template>
+    </StateView>
+    <StateView
+      v-else-if="showInitialError"
+      variant="error"
+      title="模板与运行环境加载失败"
+      :message="error"
+      retry-label="重试"
+      @retry="load()"
+    />
+    <StateView v-else-if="showInitialLoading" variant="loading" title="正在加载模板与运行环境…" />
 
-    <template v-else-if="subtab === 'templates'">
+    <template v-else-if="data">
+      <div v-if="forbidden" class="error-inline">无权读取站点模板与运行环境，请联系管理员授权。</div>
+      <div v-else-if="error" class="error-inline">{{ error }}<button class="btn mini" @click="load(true)">重试</button></div>
+
+      <template v-if="subtab === 'templates'">
+        <StateView
+          v-if="showTemplatesEmpty"
+          variant="empty"
+          title="还没有站点模板"
+          message="可新建反向代理、静态站点或运行环境模板，也可以先从内置模板开始。"
+        />
+        <template v-else>
       <div class="resource-table-scroll">
         <table class="resource-table">
           <thead>
@@ -365,7 +405,6 @@ onMounted(() => void load());
                 </div>
               </td>
             </tr>
-            <tr v-if="!templates.length"><td colspan="6" class="resource-empty">还没有站点模板</td></tr>
           </tbody>
         </table>
       </div>
@@ -386,9 +425,17 @@ onMounted(() => void load());
           </div>
         </article>
       </div>
-    </template>
+        </template>
+      </template>
 
-    <template v-else>
+      <template v-else>
+        <StateView
+          v-if="showRuntimesEmpty"
+          variant="empty"
+          title="未发现运行环境容器"
+          message="可创建 PHP、Java、Node.js、Go、Python 或 .NET 运行环境；镜像拉取和容器启动属于受控写操作。"
+        />
+        <template v-else>
       <div class="resource-table-scroll">
         <table class="resource-table">
           <thead>
@@ -418,7 +465,6 @@ onMounted(() => void load());
                 </div>
               </td>
             </tr>
-            <tr v-if="!runtimes.length"><td colspan="6" class="resource-empty">未发现 PHP / Java / Node.js / Go / Python / .NET 运行环境容器</td></tr>
           </tbody>
         </table>
       </div>
@@ -442,6 +488,8 @@ onMounted(() => void load());
           </div>
         </article>
       </div>
+        </template>
+      </template>
     </template>
 
     <Modal :open="templateOpen" :title="editingTemplateId ? '编辑站点模板' : '新建站点模板'" width="880px" @close="templateOpen = false">

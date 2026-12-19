@@ -959,6 +959,7 @@ test('P2-01 站点模板与运行环境 GET 经注册器保持响应语义', asy
   } else {
     assert.equal(runtimes.j.ok, false);
     assert.equal(runtimes.j.error.code, 'FNBOX_CAPABILITY');
+    assert.ok(typeof runtimes.j.error.message === 'string' && runtimes.j.error.message.length > 0);
   }
 });
 test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => {
