@@ -37,7 +37,20 @@ test.before(async () => {
   for (let i = 0; i < 40; i++) { try { const r = await fetch(`${base}/api/health`); if (r.ok) return; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 100)); }
   throw new Error('server not ready');
 });
-test.after(() => { proc?.kill(); fs.rmSync(tmp, { recursive: true, force: true }); });
+test.after(async () => {
+  if (proc) {
+    await new Promise((resolve) => {
+      if (proc.exitCode !== null || proc.signalCode !== null) {
+        resolve();
+        return;
+      }
+      proc.once('exit', resolve);
+      proc.kill();
+    });
+  }
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
 
 test('健康接口与安全头', async () => {
   const { r, j } = await req('/api/health');
@@ -475,6 +488,25 @@ test('D3.13-01 SSH 防火墙写缺少 APPLY 时返回 412 且不触达 SSH', asy
   assert.equal(remove.r.status, 412);
   assert.equal(remove.j.ok, false);
   assert.equal(remove.j.error.code, 'FNBOX_PRECONDITION');
+});
+test('D3.13-03 飞牛防火墙与 IP 封禁写缺少 APPLY 时返回 412 且不触达写通道', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const cases = [
+    ['/api/v1/firewall/fnos/enable', { enable: true }],
+    ['/api/v1/firewall/fnos/rules', { direction: 1, protocol: 1, action: true, sourceType: 0 }],
+    ['/api/v1/firewall/ipblocker/deny/delete', { ips: ['203.0.113.10'] }],
+    ['/api/v1/firewall/ipblocker/allow/delete', { ips: ['203.0.113.10'] }],
+    ['/api/v1/firewall/ipblocker/deny/add', { ips: ['203.0.113.10'], banPeriod: 1 }],
+    ['/api/v1/firewall/ipblocker/allow/add', { ips: ['203.0.113.10'] }],
+    ['/api/v1/firewall/ipblocker/auto-rule', { enable: true }],
+  ];
+  for (const [path, body] of cases) {
+    const response = await req(path, { method: 'POST', body: JSON.stringify(body) }, csrf);
+    assert.equal(response.r.status, 412, path);
+    assert.equal(response.j.ok, false, path);
+    assert.equal(response.j.error.code, 'FNBOX_PRECONDITION', path);
+  }
 });
 test('P2-01 access-map IPDB 写路由经注册器保留 CSRF 与管理员门禁', async () => {
   const session = await req('/api/v1/session');

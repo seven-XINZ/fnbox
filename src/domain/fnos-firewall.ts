@@ -93,6 +93,8 @@ export interface FnosBatchResult {
   succeeded: number;
   failed: number;
   results: unknown[];
+  readbackOk?: boolean;
+  readbackError?: string | undefined;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -101,6 +103,48 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
+}
+
+function assertFnosWriteConfirm(confirm: unknown): asserts confirm is 'APPLY' {
+  if (confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '飞牛防火墙写操作需要 APPLY 确认', '前端必须要求输入 APPLY，服务端在官方接口或 SSH 写入前校验');
+  }
+}
+
+function sanitizeFnosError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message
+    .replace(/(password|token|api[_-]?key|secret)\s*[=:]\s*[^\s&]+/gi, '$1=[redacted]')
+    .slice(0, 160);
+}
+
+async function readbackIpBlockerWrite(
+  uid: string,
+  hostId: string | undefined,
+  kind: 'deny-add' | 'deny-delete' | 'allow-add' | 'allow-delete' | 'auto-rule',
+  ips: string[],
+  payload: Record<string, unknown> = {},
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const after = await getFnosIpBlockerSnapshot(uid, hostId);
+    const deny = new Set(after.deny.map((entry) => entry.ip));
+    const allow = new Set(after.allow.map((entry) => entry.ip));
+    let ok = true;
+    if (kind === 'deny-add') ok = ips.every((ip) => deny.has(ip));
+    if (kind === 'deny-delete') ok = ips.every((ip) => !deny.has(ip));
+    if (kind === 'allow-add') ok = ips.every((ip) => allow.has(ip));
+    if (kind === 'allow-delete') ok = ips.every((ip) => !allow.has(ip));
+    if (kind === 'auto-rule') {
+      const rule = after.autoRule ?? {};
+      if (payload.enable !== undefined && Boolean(rule.enable) !== Boolean(payload.enable)) ok = false;
+      if (payload.time !== undefined && Number(rule.time) !== Number(payload.time)) ok = false;
+      if (payload.failedCount !== undefined && Number(rule.failedCount) !== Number(payload.failedCount)) ok = false;
+      if (payload.banPeriod !== undefined && Number(rule.banPeriod) !== Number(payload.banPeriod)) ok = false;
+    }
+    return { ok };
+  } catch (error) {
+    return { ok: false, error: sanitizeFnosError(error) };
+  }
 }
 
 function unwrapData(value: unknown): unknown {
@@ -715,83 +759,120 @@ async function fallbackIpBlockerWrite<T extends FnosBatchResult>(
   }
 }
 
-export async function deleteFnosDenyIps(uid: string, ips: string[], actor: string, hostId?: string): Promise<FnosBatchResult> {
-  let officialError: unknown;
+export async function deleteFnosDenyIps(uid: string, rawIps: unknown, actor: string, hostId?: string, confirm?: unknown): Promise<FnosBatchResult> {
+  const ips = validateIpList(rawIps);
+  assertFnosWriteConfirm(confirm);
   try {
-    const result = await chunkedCall(uid, 'appcgi.ipblocker.deleteDenyList', ips, {});
-    if (result.failed < result.requested) {
-      audit(actor, 'firewall.ipblocker.deny.delete', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'official' });
-      return result;
+    let officialError: unknown;
+    try {
+      const result = await chunkedCall(uid, 'appcgi.ipblocker.deleteDenyList', ips, {});
+      if (result.failed < result.requested) {
+        const readback = await readbackIpBlockerWrite(uid, hostId, 'deny-delete', ips);
+        audit(actor, 'firewall.ipblocker.deny.delete', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'official', readbackOk: readback.ok, readbackError: readback.error });
+        return { ...result, readbackOk: readback.ok, readbackError: readback.error };
+      }
+      officialError = new Error(result.results.map((item) => asRecord(item)?.error).filter(Boolean).join('；') || '官方接口全部失败');
+    } catch (error) {
+      officialError = error;
     }
-    officialError = new Error(result.results.map((item) => asRecord(item)?.error).filter(Boolean).join('；') || '官方接口全部失败');
+    const result = await fallbackIpBlockerWrite<FnosBatchResult>(hostId, 'deleteDeny', { ips }, officialError);
+    const readback = await readbackIpBlockerWrite(uid, hostId, 'deny-delete', ips);
+    audit(actor, 'firewall.ipblocker.deny.delete', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'ssh-privileged-file', ipsHash: `${ips.length} ips`, readbackOk: readback.ok, readbackError: readback.error });
+    return { ...result, readbackOk: readback.ok, readbackError: readback.error };
   } catch (error) {
-    officialError = error;
+    audit(actor, 'firewall.ipblocker.deny.delete', 'fnos-ipblocker', { count: ips.length, ok: false, error: sanitizeFnosError(error) });
+    throw error;
   }
-  const result = await fallbackIpBlockerWrite<FnosBatchResult>(hostId, 'deleteDeny', { ips }, officialError);
-  audit(actor, 'firewall.ipblocker.deny.delete', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'ssh-privileged-file', ipsHash: `${ips.length} ips` });
-  return result;
 }
 
-export async function deleteFnosAllowIps(uid: string, ips: string[], actor: string, hostId?: string): Promise<FnosBatchResult> {
-  let officialError: unknown;
+export async function deleteFnosAllowIps(uid: string, rawIps: unknown, actor: string, hostId?: string, confirm?: unknown): Promise<FnosBatchResult> {
+  const ips = validateIpList(rawIps);
+  assertFnosWriteConfirm(confirm);
   try {
-    const result = await chunkedCall(uid, 'appcgi.ipblocker.deleteAllowList', ips, {});
-    if (result.failed < result.requested) {
-      audit(actor, 'firewall.ipblocker.allow.delete', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'official' });
-      return result;
+    let officialError: unknown;
+    try {
+      const result = await chunkedCall(uid, 'appcgi.ipblocker.deleteAllowList', ips, {});
+      if (result.failed < result.requested) {
+        const readback = await readbackIpBlockerWrite(uid, hostId, 'allow-delete', ips);
+        audit(actor, 'firewall.ipblocker.allow.delete', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'official', readbackOk: readback.ok, readbackError: readback.error });
+        return { ...result, readbackOk: readback.ok, readbackError: readback.error };
+      }
+      officialError = new Error(result.results.map((item) => asRecord(item)?.error).filter(Boolean).join('；') || '官方接口全部失败');
+    } catch (error) {
+      officialError = error;
     }
-    officialError = new Error(result.results.map((item) => asRecord(item)?.error).filter(Boolean).join('；') || '官方接口全部失败');
+    const result = await fallbackIpBlockerWrite<FnosBatchResult>(hostId, 'deleteAllow', { ips }, officialError);
+    const readback = await readbackIpBlockerWrite(uid, hostId, 'allow-delete', ips);
+    audit(actor, 'firewall.ipblocker.allow.delete', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'ssh-privileged-file', readbackOk: readback.ok, readbackError: readback.error });
+    return { ...result, readbackOk: readback.ok, readbackError: readback.error };
   } catch (error) {
-    officialError = error;
+    audit(actor, 'firewall.ipblocker.allow.delete', 'fnos-ipblocker', { count: ips.length, ok: false, error: sanitizeFnosError(error) });
+    throw error;
   }
-  const result = await fallbackIpBlockerWrite<FnosBatchResult>(hostId, 'deleteAllow', { ips }, officialError);
-  audit(actor, 'firewall.ipblocker.allow.delete', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'ssh-privileged-file' });
-  return result;
 }
 
-export async function addFnosDenyIps(uid: string, ips: string[], banPeriod: number, actor: string, hostId?: string): Promise<FnosBatchResult> {
+export async function addFnosDenyIps(uid: string, rawIps: unknown, banPeriod: number, actor: string, hostId?: string, confirm?: unknown): Promise<FnosBatchResult> {
+  const ips = validateIpList(rawIps);
   if (!Number.isInteger(banPeriod) || !FNOS_BAN_PERIODS.has(banPeriod)) {
     throw new AppError('FNBOX_BAD_REQUEST', '封禁时长必须是飞牛官方枚举：0/1/2/3/4');
   }
-  let officialError: unknown;
+  assertFnosWriteConfirm(confirm);
   try {
-    const result = await chunkedCall(uid, 'appcgi.ipblocker.addDenyList', ips, { banPeriod });
-    if (result.failed < result.requested) {
-      audit(actor, 'firewall.ipblocker.deny.add', 'fnos-ipblocker', { count: result.requested, banPeriod, succeeded: result.succeeded, failed: result.failed, channel: 'official' });
-      return result;
+    let officialError: unknown;
+    try {
+      const result = await chunkedCall(uid, 'appcgi.ipblocker.addDenyList', ips, { banPeriod });
+      if (result.failed < result.requested) {
+        const readback = await readbackIpBlockerWrite(uid, hostId, 'deny-add', ips);
+        audit(actor, 'firewall.ipblocker.deny.add', 'fnos-ipblocker', { count: result.requested, banPeriod, succeeded: result.succeeded, failed: result.failed, channel: 'official', readbackOk: readback.ok, readbackError: readback.error });
+        return { ...result, readbackOk: readback.ok, readbackError: readback.error };
+      }
+      officialError = new Error(result.results.map((item) => asRecord(item)?.error).filter(Boolean).join('；') || '官方接口全部失败');
+    } catch (error) {
+      officialError = error;
     }
-    officialError = new Error(result.results.map((item) => asRecord(item)?.error).filter(Boolean).join('；') || '官方接口全部失败');
+    const result = await fallbackIpBlockerWrite<FnosBatchResult>(hostId, 'addDeny', { ips, banPeriod }, officialError);
+    const readback = await readbackIpBlockerWrite(uid, hostId, 'deny-add', ips);
+    audit(actor, 'firewall.ipblocker.deny.add', 'fnos-ipblocker', { count: result.requested, banPeriod, succeeded: result.succeeded, failed: result.failed, channel: 'ssh-privileged-file', readbackOk: readback.ok, readbackError: readback.error });
+    return { ...result, readbackOk: readback.ok, readbackError: readback.error };
   } catch (error) {
-    officialError = error;
+    audit(actor, 'firewall.ipblocker.deny.add', 'fnos-ipblocker', { count: ips.length, banPeriod, ok: false, error: sanitizeFnosError(error) });
+    throw error;
   }
-  const result = await fallbackIpBlockerWrite<FnosBatchResult>(hostId, 'addDeny', { ips, banPeriod }, officialError);
-  audit(actor, 'firewall.ipblocker.deny.add', 'fnos-ipblocker', { count: result.requested, banPeriod, succeeded: result.succeeded, failed: result.failed, channel: 'ssh-privileged-file' });
-  return result;
 }
 
-export async function addFnosAllowIps(uid: string, ips: string[], actor: string, hostId?: string): Promise<FnosBatchResult> {
-  let officialError: unknown;
+export async function addFnosAllowIps(uid: string, rawIps: unknown, actor: string, hostId?: string, confirm?: unknown): Promise<FnosBatchResult> {
+  const ips = validateIpList(rawIps);
+  assertFnosWriteConfirm(confirm);
   try {
-    const result = await chunkedCall(uid, 'appcgi.ipblocker.addAllowList', ips, {});
-    if (result.failed < result.requested) {
-      audit(actor, 'firewall.ipblocker.allow.add', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'official' });
-      return result;
+    let officialError: unknown;
+    try {
+      const result = await chunkedCall(uid, 'appcgi.ipblocker.addAllowList', ips, {});
+      if (result.failed < result.requested) {
+        const readback = await readbackIpBlockerWrite(uid, hostId, 'allow-add', ips);
+        audit(actor, 'firewall.ipblocker.allow.add', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'official', readbackOk: readback.ok, readbackError: readback.error });
+        return { ...result, readbackOk: readback.ok, readbackError: readback.error };
+      }
+      officialError = new Error(result.results.map((item) => asRecord(item)?.error).filter(Boolean).join('；') || '官方接口全部失败');
+    } catch (error) {
+      officialError = error;
     }
-    officialError = new Error(result.results.map((item) => asRecord(item)?.error).filter(Boolean).join('；') || '官方接口全部失败');
+    const result = await fallbackIpBlockerWrite<FnosBatchResult>(hostId, 'addAllow', { ips }, officialError);
+    const readback = await readbackIpBlockerWrite(uid, hostId, 'allow-add', ips);
+    audit(actor, 'firewall.ipblocker.allow.add', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'ssh-privileged-file', readbackOk: readback.ok, readbackError: readback.error });
+    return { ...result, readbackOk: readback.ok, readbackError: readback.error };
   } catch (error) {
-    officialError = error;
+    audit(actor, 'firewall.ipblocker.allow.add', 'fnos-ipblocker', { count: ips.length, ok: false, error: sanitizeFnosError(error) });
+    throw error;
   }
-  const result = await fallbackIpBlockerWrite<FnosBatchResult>(hostId, 'addAllow', { ips }, officialError);
-  audit(actor, 'firewall.ipblocker.allow.add', 'fnos-ipblocker', { count: result.requested, succeeded: result.succeeded, failed: result.failed, channel: 'ssh-privileged-file' });
-  return result;
 }
 
 export async function saveFnosAutoBlockRule(
   uid: string,
   input: { enable?: boolean | undefined; time?: number | undefined; failedCount?: number | undefined; banPeriod?: number | undefined },
   actor: string,
-  hostId?: string
-): Promise<unknown> {
+  hostId?: string,
+  confirm?: unknown,
+): Promise<{ readbackOk?: boolean; readbackError?: string | undefined; result: unknown }> {
   if (input.time !== undefined && (!Number.isInteger(input.time) || input.time < 1 || input.time > 99)) {
     throw new AppError('FNBOX_BAD_REQUEST', '统计分钟必须在 1-99 之间');
   }
@@ -801,6 +882,7 @@ export async function saveFnosAutoBlockRule(
   if (input.banPeriod !== undefined && (!Number.isInteger(input.banPeriod) || !FNOS_BAN_PERIODS.has(input.banPeriod))) {
     throw new AppError('FNBOX_BAD_REQUEST', '自动封禁时长必须是飞牛官方枚举：0/1/2/3/4');
   }
+  assertFnosWriteConfirm(confirm);
   const payload: Record<string, unknown> = {};
   if (input.enable !== undefined) payload.enable = Boolean(input.enable);
   if (input.time !== undefined) payload.time = Number(input.time);
@@ -810,13 +892,20 @@ export async function saveFnosAutoBlockRule(
     ? 'appcgi.ipblocker.autoBlock'
     : 'appcgi.ipblocker.autoBlockRule';
   try {
-    const result = await callRaw(uid, endpoint, payload);
-    audit(actor, 'firewall.ipblocker.auto-rule', 'fnos-ipblocker', { ...payload, channel: 'official' });
-    return result;
-  } catch (officialError) {
-    const result = await runFnosIpBlockerSshWrite(hostId, 'autoRule', { rule: payload });
-    audit(actor, 'firewall.ipblocker.auto-rule', 'fnos-ipblocker', { ...payload, channel: 'ssh-privileged-file' });
-    return result;
+    let result: unknown;
+    let channel: 'official' | 'ssh-privileged-file' = 'official';
+    try {
+      result = await callRaw(uid, endpoint, payload);
+    } catch (officialError) {
+      channel = 'ssh-privileged-file';
+      result = await runFnosIpBlockerSshWrite(hostId, 'autoRule', { rule: payload });
+    }
+    const readback = await readbackIpBlockerWrite(uid, hostId, 'auto-rule', [], payload);
+    audit(actor, 'firewall.ipblocker.auto-rule', 'fnos-ipblocker', { ...payload, channel, readbackOk: readback.ok, readbackError: readback.error });
+    return { result, readbackOk: readback.ok, readbackError: readback.error };
+  } catch (error) {
+    audit(actor, 'firewall.ipblocker.auto-rule', 'fnos-ipblocker', { ...payload, ok: false, error: sanitizeFnosError(error) });
+    throw error;
   }
 }
 
@@ -841,6 +930,8 @@ export interface FnosFirewallWriteResult {
   backup: string;
   saved: Record<string, unknown>;
   after: FnosFirewallSnapshot;
+  readbackOk?: boolean;
+  readbackError?: string | undefined;
 }
 
 function backupFnosFirewall(snapshot: FnosFirewallSnapshot): string {
@@ -909,26 +1000,36 @@ function selectFnosProfile(snapshot: FnosFirewallSnapshot, profileId?: string): 
 async function saveFnosFirewallProfile(uid: string, profile: Record<string, unknown>, actor: string, action: string, hostId?: string): Promise<FnosFirewallWriteResult> {
   const before = await getFnosFirewallSnapshot(uid, hostId);
   const ruleCount = Array.isArray(profile.rules) ? profile.rules.length : 0;
-  if (before.channel === 'ssh-file') {
-    const profiles = before.profiles.map((item) => String(item.profile ?? '') === String(profile.profile ?? '') ? profile : item);
-    const remote = await runFnosFirewallSshWrite(before.writeHostId ?? hostId, profiles);
-    audit(actor, action, 'fnos-firewall', { profile: String(profile.profile ?? 'default'), backup: String(remote.backup ?? ''), ruleCount, channel: 'ssh-privileged-file' });
+  const profileId = String(profile.profile ?? 'default');
+  try {
+    if (before.channel === 'ssh-file') {
+      const profiles = before.profiles.map((item) => String(item.profile ?? '') === profileId ? profile : item);
+      const remote = await runFnosFirewallSshWrite(before.writeHostId ?? hostId, profiles);
+      audit(actor, action, 'fnos-firewall', { profile: profileId, backup: String(remote.backup ?? ''), ruleCount, channel: 'ssh-privileged-file' });
+      const after = await getFnosFirewallSnapshot(uid, hostId);
+      return { backup: String(remote.backup ?? ''), saved: remote, after };
+    }
+    const backup = backupFnosFirewall(before);
+    const saved = await callRaw(uid, 'appcgi.security.firewall.setting', { data: [profile] });
+    audit(actor, action, 'fnos-firewall', { profile: profileId, backup, ruleCount, channel: 'official' });
     const after = await getFnosFirewallSnapshot(uid, hostId);
-    return { backup: String(remote.backup ?? ''), saved: remote, after };
+    return { backup, saved: saved as Record<string, unknown>, after };
+  } catch (error) {
+    audit(actor, action, 'fnos-firewall', { profile: profileId, ruleCount, ok: false, error: sanitizeFnosError(error) });
+    throw error;
   }
-  const backup = backupFnosFirewall(before);
-  const saved = await callRaw(uid, 'appcgi.security.firewall.setting', { data: [profile] });
-  audit(actor, action, 'fnos-firewall', { profile: String(profile.profile ?? 'default'), backup, ruleCount, channel: 'official' });
-  const after = await getFnosFirewallSnapshot(uid, hostId);
-  return { backup, saved: saved as Record<string, unknown>, after };
 }
 
-export async function setFnosFirewallEnabled(uid: string, enable: boolean, actor: string, confirm = false, hostId?: string): Promise<FnosFirewallWriteResult> {
-  if (!enable && !confirm) throw new AppError('FNBOX_BAD_REQUEST', '关闭防火墙需要二次确认');
+export async function setFnosFirewallEnabled(uid: string, enable: boolean, actor: string, confirm?: unknown, hostId?: string): Promise<FnosFirewallWriteResult> {
+  assertFnosWriteConfirm(confirm);
   const before = await getFnosFirewallSnapshot(uid, hostId);
   const profile = JSON.parse(JSON.stringify(selectFnosProfile(before))) as Record<string, unknown>;
+  const profileId = String(profile.profile ?? 'default');
   profile.enable = enable;
-  return saveFnosFirewallProfile(uid, profile, actor, 'firewall.fnos.enable', hostId);
+  const saved = await saveFnosFirewallProfile(uid, profile, actor, 'firewall.fnos.enable', hostId);
+  const afterProfile = saved.after.profiles.find((item) => String(item.profile ?? 'default') === profileId);
+  const readbackOk = Boolean(afterProfile && Boolean(afterProfile.enable) === enable);
+  return { ...saved, readbackOk, readbackError: readbackOk ? undefined : '写后快照未匹配防火墙启用状态，请重新读取核对' };
 }
 
 function buildFnosRulePorts(input: FnosFirewallRuleInput): Record<string, unknown> {
@@ -969,10 +1070,11 @@ function buildFnosRuleSource(input: FnosFirewallRuleInput): Record<string, unkno
   return { type: 0, ip: source || '0.0.0.0' };
 }
 
-export async function addFnosFirewallRule(uid: string, input: FnosFirewallRuleInput, actor: string, hostId?: string): Promise<FnosFirewallWriteResult> {
+export async function addFnosFirewallRule(uid: string, input: FnosFirewallRuleInput, actor: string, hostId?: string, confirm?: unknown): Promise<FnosFirewallWriteResult> {
   if (![0, 1].includes(input.direction)) throw new AppError('FNBOX_BAD_REQUEST', '方向必须是 0 出站或 1 入站');
   if (![0, 1, 2, 3, 4].includes(input.protocol)) throw new AppError('FNBOX_BAD_REQUEST', '协议必须是 0-4');
   if (typeof input.action !== 'boolean') throw new AppError('FNBOX_BAD_REQUEST', '动作必须是放行或拒绝');
+  assertFnosWriteConfirm(confirm);
   const memo = String(input.memo ?? '').slice(0, 200);
   const before = await getFnosFirewallSnapshot(uid, hostId);
   const profile = JSON.parse(JSON.stringify(selectFnosProfile(before, input.profile))) as Record<string, unknown>;
@@ -990,5 +1092,14 @@ export async function addFnosFirewallRule(uid: string, input: FnosFirewallRuleIn
     memo
   };
   profile.rules = [...rules, rule];
-  return saveFnosFirewallProfile(uid, profile, actor, 'firewall.fnos.rule.add', hostId);
+  const saved = await saveFnosFirewallProfile(uid, profile, actor, 'firewall.fnos.rule.add', hostId);
+  const expectedDirection = input.direction === 1 ? 'inbound' : 'outbound';
+  const expectedAction = input.action ? 'allow' : 'deny';
+  const matched = saved.after.rules.find((item) => (
+    item.memo === memo
+    && item.direction === expectedDirection
+    && item.action === expectedAction
+  ));
+  const readbackOk = Boolean(matched);
+  return { ...saved, readbackOk, readbackError: readbackOk ? undefined : '写后快照未匹配新增规则，请重新读取核对' };
 }

@@ -1515,3 +1515,63 @@ test('D3.13-02 防火墙 SSH Tab 五态、取消与静默刷新契约', () => {
   assert.ok(!page.includes('const snapshot = ref<FirewallSnapshot'), '不得继续使用手工 snapshot ref');
   assert.ok(!page.includes('loading.value = true'), '不得继续手工维护 loading 状态');
 });
+
+test('D3.13-03 飞牛原生防火墙与 IP 封禁写确认、读回和审计契约', () => {
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  for (const route of [
+    "path: '/api/v1/firewall/fnos/enable'",
+    "path: '/api/v1/firewall/fnos/rules'",
+    "path: '/api/v1/firewall/ipblocker/deny/delete'",
+    "path: '/api/v1/firewall/ipblocker/allow/delete'",
+    "path: '/api/v1/firewall/ipblocker/deny/add'",
+    "path: '/api/v1/firewall/ipblocker/allow/add'",
+    "path: '/api/v1/firewall/ipblocker/auto-rule'",
+  ]) {
+    const start = server.indexOf(route);
+    assert.ok(start >= 0, `服务端缺少路由 ${route}`);
+    const block = server.slice(start, server.indexOf('});', start));
+    assert.ok(block.includes('admin: true'), `${route} 必须要求管理员`);
+    assert.ok(block.includes('csrf: true'), `${route} 必须校验 CSRF`);
+    assert.ok(block.includes('verifyCsrf(req, principal)'), `${route} 必须显式校验 CSRF`);
+    assert.ok(block.includes('requireAdmin(principal)'), `${route} 必须显式校验管理员`);
+    assert.ok(block.includes('b.confirm'), `${route} 必须把 APPLY 确认传入领域层`);
+  }
+
+  const domain = fs.readFileSync('src/domain/fnos-firewall.ts', 'utf8');
+  assert.ok(domain.includes("if (confirm !== 'APPLY')"), '飞牛防火墙写操作必须在领域层校验 APPLY');
+  assert.ok(domain.includes('async function readbackIpBlockerWrite'), 'IP 封禁写后必须执行统一读回');
+  assert.ok(domain.includes('readbackOk: readback.ok'), 'IP 封禁审计必须记录读回结果');
+  assert.ok(domain.includes('readbackOk, readbackError'), '原生防火墙启用/规则写后必须记录读回结果');
+  assert.ok(domain.includes("audit(actor, 'firewall.ipblocker.deny.delete'"), '黑名单删除必须写审计');
+  assert.ok(domain.includes("audit(actor, 'firewall.ipblocker.allow.delete'"), '白名单删除必须写审计');
+  assert.ok(domain.includes("audit(actor, 'firewall.ipblocker.deny.add'"), '黑名单新增必须写审计');
+  assert.ok(domain.includes("audit(actor, 'firewall.ipblocker.allow.add'"), '白名单新增必须写审计');
+  assert.ok(domain.includes("audit(actor, 'firewall.ipblocker.auto-rule'"), '自动封禁规则必须写审计');
+  assert.ok(domain.includes("'firewall.fnos.enable'"), '防火墙启用/停用必须传入审计动作');
+  assert.ok(domain.includes("'firewall.fnos.rule.add'"), '原生防火墙规则新增必须传入审计动作');
+  assert.ok(domain.includes('audit(actor, action,'), '原生防火墙 Profile 写入必须统一写审计');
+  assert.ok(domain.includes('ok: false, error: sanitizeFnosError(error)'), '写失败必须写脱敏失败审计');
+  const confirmCount = (domain.match(/assertFnosWriteConfirm\(confirm\)/g) ?? []).length;
+  assert.ok(confirmCount >= 7, `七个飞牛写入口都必须调用 APPLY 校验，实际 ${confirmCount}`);
+
+  const fnosTab = fs.readFileSync('web/src/pages/firewall/FnosFirewallTab.vue', 'utf8');
+  assert.ok(fnosTab.includes("confirmWord: 'APPLY'"), '飞牛防火墙 Tab 必须要求 APPLY 确认词');
+  assert.ok(fnosTab.includes("confirm: 'APPLY'"), '飞牛防火墙规则请求必须携带 APPLY');
+  assert.ok(fnosTab.includes('requireConfirmWord: true'), '飞牛防火墙 Tab 必须启用确认词输入');
+  assert.ok(fnosTab.includes('impact:'), '飞牛防火墙写确认必须展示影响说明');
+  assert.ok(fnosTab.includes('writeNotice'), '飞牛防火墙 Tab 必须展示读回/失败提示');
+  assert.ok(fnosTab.includes('result.readbackOk === false'), '飞牛防火墙 Tab 必须处理读回失败');
+
+  const blockerTab = fs.readFileSync('web/src/pages/firewall/IpBlockerTab.vue', 'utf8');
+  assert.ok(blockerTab.includes("confirmWord: 'APPLY'"), 'IP 封禁 Tab 必须要求 APPLY 确认词');
+  assert.ok(blockerTab.includes("confirm: 'APPLY'"), 'IP 封禁写请求必须携带 APPLY');
+  assert.ok(blockerTab.includes('requireConfirmWord: true'), 'IP 封禁 Tab 必须启用确认词输入');
+  assert.ok(blockerTab.includes('impact:'), 'IP 封禁写确认必须展示影响说明');
+  assert.ok(blockerTab.includes('writeNotice'), 'IP 封禁 Tab 必须展示读回/失败提示');
+  assert.ok(blockerTab.includes('result.readbackOk === false'), 'IP 封禁 Tab 必须处理读回失败');
+
+  const api = fs.readFileSync('web/src/api/fnos-firewall.ts', 'utf8');
+  assert.ok(api.includes('readbackOk?: boolean'), '飞牛防火墙 API 必须声明读回状态');
+  assert.ok(api.includes('readbackError?: string | undefined'), '飞牛防火墙 API 必须声明读回错误');
+  assert.ok(api.includes("confirm: 'APPLY'"), '飞牛防火墙 API 写函数必须携带 APPLY');
+});

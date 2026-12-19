@@ -754,3 +754,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 写操作成功后必须调用 `loadSnapshot(true)` 静默刷新；新增/删除的 `APPLY`、影响说明、提交态、读回提示和审计契约继续由 D3.13-01 与服务端负责，前端状态收敛不得绕过这些门禁。
 - 契约测试固定 `StateView`、`ApiError`、`useAsyncState`、`AbortSignal`、`resetDataOnRun: !silent`、四类状态模板、旧快照内联错误、写后静默刷新，并禁止恢复手工 `snapshot ref` 或 `loading.value = true`。
 - 本切片只覆盖 SSH 标准防火墙 Tab；飞牛原生防火墙、IP 防护、Docker 防护和端口转发子 Tab 的页面状态与写路径仍由 D3.13-03/04 承接，390px 移动端和真实 SSH 主机仍需后续巡检。
+
+## 50. D3.13-03 飞牛原生防火墙与 IP 封禁写路径契约
+
+- 七个写路由必须继续由注册器执行 `admin: true`、`csrf: true`，处理器内保留 `verifyCsrf()` 与 `requireAdmin()` 纵深校验：`POST /api/v1/firewall/fnos/enable`、`POST /api/v1/firewall/fnos/rules`、`POST /api/v1/firewall/ipblocker/deny/delete`、`POST /api/v1/firewall/ipblocker/allow/delete`、`POST /api/v1/firewall/ipblocker/deny/add`、`POST /api/v1/firewall/ipblocker/allow/add`、`POST /api/v1/firewall/ipblocker/auto-rule`。
+- 领域层 `setFnosFirewallEnabled()`、`addFnosFirewallRule()`、`deleteFnosDenyIps()`、`deleteFnosAllowIps()`、`addFnosDenyIps()`、`addFnosAllowIps()`、`saveFnosAutoBlockRule()` 必须在任何官方 CLI、SSH 特权文件或外部写通道调用前通过 `assertFnosWriteConfirm(confirm)` 强制 `confirm === 'APPLY'`；缺失或错误返回 412 `FNBOX_PRECONDITION`，不得触达写通道。
+- 飞牛防火墙启用/停用和原生规则新增必须在写后 best-effort 读取 Profile 或规则列表，按 memo、方向、动作等字段匹配新状态，并在响应中返回 `readbackOk/readbackError`；IP 黑名单/白名单增删必须重新读取 IP 封禁快照并核对目标 IP 集合，自动封禁规则必须回读字段。读回失败不得覆盖已经成功的远端写结果，必须以 `readbackOk=false` 和脱敏错误提示管理员人工核对。
+- 成功、非零退出、外部异常和确认词前置拒绝均必须有审计或安全拒绝记录；成功写审计动作包括 `firewall.fnos.enable`、`firewall.fnos.rule.add`、`firewall.ipblocker.deny.add/delete`、`firewall.ipblocker.allow.add/delete`、`firewall.ipblocker.auto-rule`，审计详情只记录目标、数量、通道、退出码、耗时、读回状态和脱敏错误，不记录 SSH 凭据、令牌或完整敏感输出。
+- `web/src/api/fnos-firewall.ts` 的七个写函数必须在请求体携带 `confirm: 'APPLY'`，返回类型包含 `readbackOk?: boolean` 与 `readbackError?: string`；`FnosFirewallTab.vue` 与 `IpBlockerTab.vue` 必须通过全局危险确认内核展示影响说明、目标对象、断网/误封风险、备份/读回/审计边界，并要求输入 `APPLY`。提交中禁用按钮，写后根据 `readbackOk` 展示成功、警告或失败内联提示，不得只弹成功 toast。
+- 自动化测试覆盖：七个领域写入口缺 `APPLY` 时在外部调用前返回 `FNBOX_PRECONDITION`；集成测试覆盖管理员+CSRF 下七个 HTTP 路由缺 `APPLY` 返回 412 且不触达写通道；契约测试固定路由 `admin/csrf/verifyCsrf/requireAdmin/b.confirm`、领域确认函数、读回函数、审计动作、前端 `APPLY/impact/writeNotice/readbackOk` 和 API 读回类型。
+- 本切片不替代 D3.13-04：端口转发写、SSH 特权 `fw.conf`/ipblocker 文件通道的白名单、备份、原子替换、服务重启、回读和失败诚实性，以及统一 plan 执行器迁移仍未完成；NAS 真机规则、官方通道返回结构、SSH 主机指纹、误封恢复和 390px 移动端巡检均为 UNVERIFIED。自动模式不得代填 `APPLY`，不得执行真实防火墙、IP 封禁或端口转发写操作。

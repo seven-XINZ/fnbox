@@ -21,6 +21,7 @@ const q = ref('');
 const denySelected = ref<Set<string>>(new Set());
 const allowSelected = ref<Set<string>>(new Set());
 const busy = ref('');
+const writeNotice = ref<{ tone: 'ok' | 'warn' | 'bad'; text: string } | null>(null);
 
 const denyInput = ref('');
 const allowInput = ref('');
@@ -103,17 +104,36 @@ async function batchDeleteDeny(): Promise<void> {
     title: `确认批量删除 ${ips.length} 个黑名单 IP？`,
     detail: `${ips.slice(0, 10).join('、')}${ips.length > 10 ? ` 等 ${ips.length} 个` : ''}。删除后飞牛防护将立即放行这些来源。`,
     tone: 'danger',
-    confirmLabel: '确认批量删除'
+    confirmLabel: '确认批量删除',
+    impact: [
+      `目标：删除 ${ips.length} 个黑名单 IP`,
+      `示例：${ips.slice(0, 5).join('、')}${ips.length > 5 ? ' 等' : ''}`,
+      '服务端会校验 APPLY，写入后重新读取 IP 防护快照并记录审计。',
+      '删除后这些来源将不再被该黑名单拦截，请确认不会误放管理来源。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
   });
   if (!confirmed) return;
   busy.value = 'deny-delete';
+  writeNotice.value = null;
   try {
-    const result = await deleteFnosDenyIps(ips);
-    ui.toast(`批量删除完成：成功 ${result.succeeded}，失败 ${result.failed}`, result.failed ? 'bad' : 'ok');
+    const result = await deleteFnosDenyIps(ips, undefined, 'APPLY');
+    const message = `批量删除完成：成功 ${result.succeeded}，失败 ${result.failed}`;
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: `${message}；读回未完全匹配：${result.readbackError || '请重新读取核对。'}` };
+      ui.toast('批量删除已提交，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: `${message}，并已读回校验。` };
+      ui.toast(message, result.failed ? 'warn' : 'ok');
+    }
     denySelected.value = new Set();
     await load(true);
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '批量删除失败', 'bad');
+    const message = e instanceof Error ? e.message : '批量删除失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     busy.value = '';
   }
@@ -126,17 +146,36 @@ async function batchDeleteAllow(): Promise<void> {
     title: `确认批量删除 ${ips.length} 个白名单 IP？`,
     detail: `${ips.slice(0, 10).join('、')}${ips.length > 10 ? ` 等 ${ips.length} 个` : ''}。`,
     tone: 'danger',
-    confirmLabel: '确认删除'
+    confirmLabel: '确认删除',
+    impact: [
+      `目标：删除 ${ips.length} 个白名单 IP`,
+      `示例：${ips.slice(0, 5).join('、')}${ips.length > 5 ? ' 等' : ''}`,
+      '服务端会校验 APPLY，写入后重新读取 IP 防护快照并记录审计。',
+      '删除后这些来源可能重新进入自动封禁范围，请确认仍需保留访问。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
   });
   if (!confirmed) return;
   busy.value = 'allow-delete';
+  writeNotice.value = null;
   try {
-    const result = await deleteFnosAllowIps(ips);
-    ui.toast(`白名单删除完成：成功 ${result.succeeded}，失败 ${result.failed}`, result.failed ? 'bad' : 'ok');
+    const result = await deleteFnosAllowIps(ips, undefined, 'APPLY');
+    const message = `白名单删除完成：成功 ${result.succeeded}，失败 ${result.failed}`;
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: `${message}；读回未完全匹配：${result.readbackError || '请重新读取核对。'}` };
+      ui.toast('白名单删除已提交，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: `${message}，并已读回校验。` };
+      ui.toast(message, result.failed ? 'warn' : 'ok');
+    }
     allowSelected.value = new Set();
     await load(true);
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '白名单删除失败', 'bad');
+    const message = e instanceof Error ? e.message : '白名单删除失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     busy.value = '';
   }
@@ -146,21 +185,42 @@ async function addDeny(): Promise<void> {
   const ips = parseIps(denyInput.value);
   if (!ips.length) return ui.toast('请输入至少一个 IP', 'bad');
   if (ips.length > 100) return ui.toast('飞牛官方单次最多 100 个 IP', 'bad');
+  const durationLabel = durationOptions.find((x) => x.value === banPeriod.value)?.label ?? String(banPeriod.value);
   const confirmed = await ui.confirmAction({
     title: `确认封禁 ${ips.length} 个 IP？`,
-    detail: `封禁时长：${durationOptions.find((x) => x.value === banPeriod.value)?.label ?? banPeriod.value}。`,
+    detail: `封禁时长：${durationLabel}。`,
     tone: 'warn',
-    confirmLabel: '确认封禁'
+    confirmLabel: '确认封禁',
+    impact: [
+      `目标：封禁 ${ips.length} 个 IP/CIDR`,
+      `时长：${durationLabel}`,
+      `示例：${ips.slice(0, 5).join('、')}${ips.length > 5 ? ' 等' : ''}`,
+      '服务端会校验 APPLY，写入后重新读取黑名单快照并记录审计。',
+      '封禁可能立即中断这些来源的访问，请确认未包含当前管理地址。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
   });
   if (!confirmed) return;
   busy.value = 'deny-add';
+  writeNotice.value = null;
   try {
-    const result = await addFnosDenyIps(ips, banPeriod.value);
-    ui.toast(`封禁提交完成：成功 ${result.succeeded}，失败 ${result.failed}`, result.failed ? 'bad' : 'ok');
+    const result = await addFnosDenyIps(ips, banPeriod.value, undefined, 'APPLY');
+    const message = `封禁提交完成：成功 ${result.succeeded}，失败 ${result.failed}`;
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: `${message}；读回未完全匹配：${result.readbackError || '请重新读取核对。'}` };
+      ui.toast('封禁已提交，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: `${message}，并已读回校验。` };
+      ui.toast(message, result.failed ? 'warn' : 'ok');
+    }
     denyInput.value = '';
     await load(true);
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '封禁失败', 'bad');
+    const message = e instanceof Error ? e.message : '封禁失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     busy.value = '';
   }
@@ -170,16 +230,40 @@ async function addAllow(): Promise<void> {
   const ips = parseIps(allowInput.value);
   if (!ips.length) return ui.toast('请输入至少一个 IP', 'bad');
   if (ips.length > 100) return ui.toast('飞牛官方单次最多 100 个 IP', 'bad');
-  const confirmed = await ui.confirmAction({ title: `确认加入 ${ips.length} 个白名单 IP？`, detail: '白名单来源将跳过自动封禁。', tone: 'warn', confirmLabel: '确认加入' });
+  const confirmed = await ui.confirmAction({
+    title: `确认加入 ${ips.length} 个白名单 IP？`,
+    detail: '白名单来源将跳过自动封禁。',
+    tone: 'warn',
+    confirmLabel: '确认加入',
+    impact: [
+      `目标：加入 ${ips.length} 个白名单 IP/CIDR`,
+      `示例：${ips.slice(0, 5).join('、')}${ips.length > 5 ? ' 等' : ''}`,
+      '服务端会校验 APPLY，写入后重新读取白名单快照并记录审计。',
+      '白名单来源会跳过自动封禁，请确认来源可信。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
+  });
   if (!confirmed) return;
   busy.value = 'allow-add';
+  writeNotice.value = null;
   try {
-    const result = await addFnosAllowIps(ips);
-    ui.toast(`白名单提交完成：成功 ${result.succeeded}，失败 ${result.failed}`, result.failed ? 'bad' : 'ok');
+    const result = await addFnosAllowIps(ips, undefined, 'APPLY');
+    const message = `白名单提交完成：成功 ${result.succeeded}，失败 ${result.failed}`;
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: `${message}；读回未完全匹配：${result.readbackError || '请重新读取核对。'}` };
+      ui.toast('白名单已提交，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: `${message}，并已读回校验。` };
+      ui.toast(message, result.failed ? 'warn' : 'ok');
+    }
     allowInput.value = '';
     await load(true);
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '白名单添加失败', 'bad');
+    const message = e instanceof Error ? e.message : '白名单添加失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     busy.value = '';
   }
@@ -193,13 +277,44 @@ const autoEnabled = computed(() => {
 async function saveAutoRule(): Promise<void> {
   if (failedCount.value < 1 || failedCount.value > 99) return ui.toast('失败次数需在 1-99 之间', 'bad');
   if (loginMinutes.value < 1 || loginMinutes.value > 99) return ui.toast('统计时间需在 1-99 分钟之间', 'bad');
+  const durationLabel = durationOptions.find((x) => x.value === autoBanPeriod.value)?.label ?? String(autoBanPeriod.value);
+  const confirmed = await ui.confirmAction({
+    title: '确认保存自动封禁规则？',
+    detail: `统计 ${loginMinutes.value} 分钟内失败 ${failedCount.value} 次后封禁，时长：${durationLabel}。`,
+    tone: 'warn',
+    confirmLabel: '确认保存',
+    impact: [
+      `统计窗口：${loginMinutes.value} 分钟`,
+      `失败阈值：${failedCount.value} 次`,
+      `封禁时长：${durationLabel}`,
+      '服务端会校验 APPLY，保存后重新读取自动规则并记录审计。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
+  });
+  if (!confirmed) return;
   busy.value = 'auto-rule';
+  writeNotice.value = null;
   try {
-    await saveFnosAutoBlockRule({ time: loginMinutes.value, failedCount: failedCount.value, banPeriod: autoBanPeriod.value });
-    ui.toast('自动封禁规则已保存', 'ok');
+    const result = await saveFnosAutoBlockRule({
+      time: loginMinutes.value,
+      failedCount: failedCount.value,
+      banPeriod: autoBanPeriod.value,
+      confirm: 'APPLY'
+    });
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: result.readbackError || '规则已保存，但读回未匹配，请重新读取核对。' };
+      ui.toast('自动封禁规则已提交，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: '自动封禁规则已保存并读回校验。' };
+      ui.toast('自动封禁规则已保存并读回', 'ok');
+    }
     await load(true);
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '自动封禁规则保存失败', 'bad');
+    const message = e instanceof Error ? e.message : '自动封禁规则保存失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     busy.value = '';
   }
@@ -211,16 +326,33 @@ async function toggleAutoRule(): Promise<void> {
     title: next ? '确认启用自动封禁？' : '确认停用自动封禁？',
     detail: next ? '连续登录失败达到阈值后，飞牛将按规则自动封禁来源 IP。' : '停用后飞牛不会再按失败次数自动封禁 IP，已有黑名单不会被删除。',
     tone: next ? 'warn' : 'danger',
-    confirmLabel: next ? '确认启用' : '确认停用'
+    confirmLabel: next ? '确认启用' : '确认停用',
+    impact: [
+      `操作：${next ? '启用自动封禁' : '停用自动封禁'}`,
+      next ? '达到失败阈值后，飞牛将自动封禁来源 IP。' : '已有黑名单不会被删除，仅停止后续自动封禁。',
+      '服务端会校验 APPLY，写入后重新读取自动规则并记录审计。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
   });
   if (!confirmed) return;
   busy.value = 'auto-enable';
+  writeNotice.value = null;
   try {
-    await saveFnosAutoBlockRule({ enable: next });
-    ui.toast(next ? '自动封禁已启用' : '自动封禁已停用', 'ok');
+    const result = await saveFnosAutoBlockRule({ enable: next, confirm: 'APPLY' });
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: result.readbackError || '开关已提交，但读回未匹配，请重新读取核对。' };
+      ui.toast('自动封禁开关已提交，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: `自动封禁已${next ? '启用' : '停用'}并读回校验。` };
+      ui.toast(next ? '自动封禁已启用并读回' : '自动封禁已停用并读回', 'ok');
+    }
     await load(true);
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '自动封禁开关更新失败', 'bad');
+    const message = e instanceof Error ? e.message : '自动封禁开关更新失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     busy.value = '';
   }
@@ -241,6 +373,12 @@ useAutoRefresh(() => load(true), 15_000, { immediate: true });
         <span class="stat-pill ok">白名单 {{ snapshot?.allow.length ?? 0 }}</span>
       </div>
     </section>
+
+    <div v-if="writeNotice" class="card write-notice" :class="writeNotice.tone" role="status">
+      <b>{{ writeNotice.tone === 'ok' ? '读回校验通过' : writeNotice.tone === 'warn' ? '读回校验需人工核对' : '写操作失败' }}</b>
+      <p>{{ writeNotice.text }}</p>
+      <button class="btn mini" type="button" @click="writeNotice = null">关闭提示</button>
+    </div>
 
     <section v-if="snapshot" class="card source-card">
       <span class="state-pill" :class="snapshot.writable ? 'ok' : 'danger'">{{ snapshot.writable ? '可写接管' : '只读快照' }}</span>
@@ -371,6 +509,12 @@ useAutoRefresh(() => load(true), 15_000, { immediate: true });
 .source-card { padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
 .source-card b { font-size: 13px; }
 .source-card p { margin: 4px 0 0; }
+.write-notice { display: grid; gap: 6px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+.write-notice.ok { border-left-color: #16a34a; background: rgba(22, 163, 74, .08); }
+.write-notice.warn { border-left-color: #d97706; background: rgba(217, 119, 6, .09); }
+.write-notice.bad { border-left-color: #dc2626; background: rgba(220, 38, 38, .08); }
+.write-notice p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.write-notice button { justify-self: start; }
 .warning-card { padding: 14px 16px; display: grid; gap: 6px; border-color: rgba(245,158,11,.35); }
 .warning-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }

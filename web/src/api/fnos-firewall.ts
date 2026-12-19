@@ -60,6 +60,8 @@ export interface FnosBatchResult {
   succeeded: number;
   failed: number;
   results: unknown[];
+  readbackOk?: boolean;
+  readbackError?: string | undefined;
 }
 
 export interface FnosFirewallRuleInput {
@@ -77,12 +79,15 @@ export interface FnosFirewallRuleInput {
   portTo?: number;
   memo?: string;
   enable?: boolean;
+  confirm?: 'APPLY';
 }
 
 export interface FnosFirewallWriteResult {
   backup: string;
   saved: Record<string, unknown>;
   after: FnosFirewallSnapshot;
+  readbackOk?: boolean;
+  readbackError?: string | undefined;
 }
 
 export interface FnosSshProbeResult {
@@ -106,7 +111,7 @@ export function probeFnosSecurityViaSsh(hostId: string): Promise<FnosSshProbeRes
   return api<FnosSshProbeResult>('/api/v1/firewall/fnos/ssh-probe', { method: 'POST', body: JSON.stringify({ hostId }) });
 }
 
-export function setFnosFirewallEnabled(enable: boolean, confirm = false, hostId?: string): Promise<FnosFirewallWriteResult> {
+export function setFnosFirewallEnabled(enable: boolean, confirm: 'APPLY', hostId?: string): Promise<FnosFirewallWriteResult> {
   return api('/api/v1/firewall/fnos/enable', { method: 'POST', body: JSON.stringify({ enable, confirm, hostId }) });
 }
 
@@ -119,22 +124,22 @@ export function fetchFnosIpBlocker(hostId?: string): Promise<FnosIpBlockerSnapsh
   return api<FnosIpBlockerSnapshot>(`/api/v1/firewall/ipblocker${query}`);
 }
 
-export function deleteFnosDenyIps(ips: string[], hostId?: string): Promise<FnosBatchResult> {
-  return api('/api/v1/firewall/ipblocker/deny/delete', { method: 'POST', body: JSON.stringify({ ips, hostId }) });
+export function deleteFnosDenyIps(ips: string[], hostId?: string, confirm: 'APPLY' = 'APPLY'): Promise<FnosBatchResult> {
+  return api('/api/v1/firewall/ipblocker/deny/delete', { method: 'POST', body: JSON.stringify({ ips, hostId, confirm }) });
 }
 
-export function deleteFnosAllowIps(ips: string[], hostId?: string): Promise<FnosBatchResult> {
-  return api('/api/v1/firewall/ipblocker/allow/delete', { method: 'POST', body: JSON.stringify({ ips, hostId }) });
+export function deleteFnosAllowIps(ips: string[], hostId?: string, confirm: 'APPLY' = 'APPLY'): Promise<FnosBatchResult> {
+  return api('/api/v1/firewall/ipblocker/allow/delete', { method: 'POST', body: JSON.stringify({ ips, hostId, confirm }) });
 }
 
-export function addFnosDenyIps(ips: string[], banPeriod: number, hostId?: string): Promise<FnosBatchResult> {
-  return api('/api/v1/firewall/ipblocker/deny/add', { method: 'POST', body: JSON.stringify({ ips, banPeriod, hostId }) });
+export function addFnosDenyIps(ips: string[], banPeriod: number, hostId?: string, confirm: 'APPLY' = 'APPLY'): Promise<FnosBatchResult> {
+  return api('/api/v1/firewall/ipblocker/deny/add', { method: 'POST', body: JSON.stringify({ ips, banPeriod, hostId, confirm }) });
 }
 
-export function addFnosAllowIps(ips: string[], hostId?: string): Promise<FnosBatchResult> {
-  return api('/api/v1/firewall/ipblocker/allow/add', { method: 'POST', body: JSON.stringify({ ips, hostId }) });
+export function addFnosAllowIps(ips: string[], hostId?: string, confirm: 'APPLY' = 'APPLY'): Promise<FnosBatchResult> {
+  return api('/api/v1/firewall/ipblocker/allow/add', { method: 'POST', body: JSON.stringify({ ips, hostId, confirm }) });
 }
 
-export function saveFnosAutoBlockRule(input: { enable?: boolean; time?: number; failedCount?: number; banPeriod?: number }, hostId?: string): Promise<unknown> {
-  return api('/api/v1/firewall/ipblocker/auto-rule', { method: 'POST', body: JSON.stringify({ ...input, hostId }) });
+export function saveFnosAutoBlockRule(input: { enable?: boolean; time?: number; failedCount?: number; banPeriod?: number; confirm?: 'APPLY' }, hostId?: string): Promise<{ result: unknown; readbackOk?: boolean; readbackError?: string }> {
+  return api('/api/v1/firewall/ipblocker/auto-rule', { method: 'POST', body: JSON.stringify({ ...input, hostId, confirm: input.confirm ?? 'APPLY' }) });
 }

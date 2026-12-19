@@ -2298,7 +2298,7 @@ routeRegistry.add({
     verifyCsrf(req, principal);
     requireAdmin(principal);
     const b = await readJsonBody(req);
-    ok(res, await setFnosFirewallEnabled(principal.uid, Boolean(b.enable), principal.username, b.confirm === true, b.hostId ? String(b.hostId) : undefined));
+    ok(res, await setFnosFirewallEnabled(principal.uid, Boolean(b.enable), principal.username, b.confirm, b.hostId ? String(b.hostId) : undefined));
   },
 });
 routeRegistry.add({
@@ -2326,7 +2326,7 @@ routeRegistry.add({
       portTo: b.portTo === undefined ? undefined : Number(b.portTo),
       memo: text(b.memo),
       enable: b.enable === undefined ? true : Boolean(b.enable),
-    }, principal.username, b.hostId ? String(b.hostId) : undefined));
+    }, principal.username, b.hostId ? String(b.hostId) : undefined, b.confirm));
   },
 });
 routeRegistry.add({
@@ -2339,7 +2339,7 @@ routeRegistry.add({
     requireAdmin(principal);
     const b = await readJsonBody(req);
     const ips = validateIpList(b.ips);
-    ok(res, await deleteFnosDenyIps(principal.uid, ips, principal.username, b.hostId ? String(b.hostId) : undefined));
+    ok(res, await deleteFnosDenyIps(principal.uid, ips, principal.username, b.hostId ? String(b.hostId) : undefined, b.confirm));
   },
 });
 routeRegistry.add({
@@ -2352,7 +2352,7 @@ routeRegistry.add({
     requireAdmin(principal);
     const b = await readJsonBody(req);
     const ips = validateIpList(b.ips);
-    ok(res, await deleteFnosAllowIps(principal.uid, ips, principal.username, b.hostId ? String(b.hostId) : undefined));
+    ok(res, await deleteFnosAllowIps(principal.uid, ips, principal.username, b.hostId ? String(b.hostId) : undefined, b.confirm));
   },
 });
 routeRegistry.add({
@@ -2366,7 +2366,7 @@ routeRegistry.add({
     const b = await readJsonBody(req);
     const ips = validateIpList(b.ips);
     const banPeriod = Number(b.banPeriod ?? 0);
-    ok(res, await addFnosDenyIps(principal.uid, ips, banPeriod, principal.username, b.hostId ? String(b.hostId) : undefined));
+    ok(res, await addFnosDenyIps(principal.uid, ips, banPeriod, principal.username, b.hostId ? String(b.hostId) : undefined, b.confirm));
   },
 });
 routeRegistry.add({
@@ -2379,7 +2379,7 @@ routeRegistry.add({
     requireAdmin(principal);
     const b = await readJsonBody(req);
     const ips = validateIpList(b.ips);
-    ok(res, await addFnosAllowIps(principal.uid, ips, principal.username, b.hostId ? String(b.hostId) : undefined));
+    ok(res, await addFnosAllowIps(principal.uid, ips, principal.username, b.hostId ? String(b.hostId) : undefined, b.confirm));
   },
 });
 routeRegistry.add({
@@ -2396,7 +2396,7 @@ routeRegistry.add({
       time: b.time === undefined ? undefined : Number(b.time),
       failedCount: b.failedCount === undefined ? undefined : Number(b.failedCount),
       banPeriod: b.banPeriod === undefined ? undefined : Number(b.banPeriod),
-    }, principal.username, b.hostId ? String(b.hostId) : undefined));
+    }, principal.username, b.hostId ? String(b.hostId) : undefined, b.confirm));
   },
 });
 routeRegistry.add({

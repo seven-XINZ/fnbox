@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateIpList, addFnosDenyIps, saveFnosAutoBlockRule, buildFnosSshProbeScript, parseFnosSshProbeOutput, buildFnosIpBlockerSshWriteCommand, buildFnosFirewallSshWriteCommand } from '../../app/server/dist/domain/fnos-firewall.js';
+import { validateIpList, addFnosDenyIps, addFnosAllowIps, deleteFnosDenyIps, deleteFnosAllowIps, saveFnosAutoBlockRule, setFnosFirewallEnabled, addFnosFirewallRule, buildFnosSshProbeScript, parseFnosSshProbeOutput, buildFnosIpBlockerSshWriteCommand, buildFnosFirewallSshWriteCommand } from '../../app/server/dist/domain/fnos-firewall.js';
 import { buildPrivilegedCommand } from '../../app/server/dist/domain/ssh-exec.js';
 
 test('黑名单批量 IP 校验支持 IPv4/IPv6/CIDR 并去重', () => {
@@ -23,6 +23,17 @@ test('飞牛封禁时长使用官方 0-4 枚举而不是秒数', async () => {
 test('自动封禁统计分钟和失败次数限制在官方 1-99', async () => {
   await assert.rejects(() => saveFnosAutoBlockRule('uid', { time: 100 }, 'tester'), /1-99/);
   await assert.rejects(() => saveFnosAutoBlockRule('uid', { failedCount: 0 }, 'tester'), /1-99/);
+});
+
+test('D3.13-03 飞牛防火墙与 IP 封禁写操作缺少 APPLY 时在外部调用前拒绝', async () => {
+  const precondition = (error) => error?.code === 'FNBOX_PRECONDITION';
+  await assert.rejects(() => deleteFnosDenyIps('uid', ['203.0.113.10'], 'tester'), precondition);
+  await assert.rejects(() => deleteFnosAllowIps('uid', ['203.0.113.10'], 'tester'), precondition);
+  await assert.rejects(() => addFnosDenyIps('uid', ['203.0.113.10'], 1, 'tester'), precondition);
+  await assert.rejects(() => addFnosAllowIps('uid', ['203.0.113.10'], 'tester'), precondition);
+  await assert.rejects(() => saveFnosAutoBlockRule('uid', { enable: true }, 'tester'), precondition);
+  await assert.rejects(() => setFnosFirewallEnabled('uid', true, 'tester'), precondition);
+  await assert.rejects(() => addFnosFirewallRule('uid', { direction: 1, protocol: 1, action: true }, 'tester'), precondition);
 });
 
 test('特权 SSH 探测脚本只做固定只读检查并可解析分段', () => {

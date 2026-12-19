@@ -16,6 +16,7 @@ const sshHosts = ref<SshHost[]>([]);
 const sshHostId = ref('');
 const probeResult = ref<FnosSshProbeResult | null>(null);
 const probing = ref(false);
+const writeNotice = ref<{ tone: 'ok' | 'warn' | 'bad'; text: string } | null>(null);
 const ruleForm = ref({
   direction: 1 as 0 | 1,
   protocol: 1 as 0 | 1 | 2 | 3 | 4,
@@ -81,16 +82,34 @@ async function toggleFirewall(): Promise<void> {
         ? '将通过飞牛官方接口启用当前 Profile；启用前会自动备份配置。请确认管理通道和允许局域网访问已保留。'
         : '停用后宿主防火墙将不再拦截入站/出站流量；操作前会自动备份配置。',
     tone: next ? 'warn' : 'danger',
-    confirmLabel: next ? '确认启用' : '确认停用'
+    confirmLabel: next ? '确认启用' : '确认停用',
+    impact: [
+      `目标通道：${sshFileChannel.value ? '特权 SSH 文件通道' : '飞牛官方安全接口'}`,
+      `操作：${next ? '启用当前防火墙 Profile' : '停用当前防火墙 Profile'}`,
+      '服务端会在写入前校验 APPLY，写前备份，写入后重新读取快照并记录审计。',
+      next ? '请确认 SSH、Web 管理和局域网访问来源已被允许。' : '停用后入站/出站拦截可能失效，请确认这是预期操作。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
   });
   if (!confirmed) return;
   busy.value = 'enable';
+  writeNotice.value = null;
   try {
-    await setFnosFirewallEnabled(next, !next, writeHostId.value);
-    ui.toast(next ? '飞牛防火墙已启用' : '飞牛防火墙已停用', 'ok');
+    const result = await setFnosFirewallEnabled(next, 'APPLY', writeHostId.value);
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: result.readbackError || '写入已执行，但读回未匹配启用状态，请重新读取核对。' };
+      ui.toast('防火墙状态已提交，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: `${next ? '启用' : '停用'}操作已完成并读回校验，备份：${result.backup || '官方通道备份'}` };
+      ui.toast(next ? '飞牛防火墙已启用并读回' : '飞牛防火墙已停用并读回', 'ok');
+    }
     await load(true);
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '防火墙状态更新失败', 'bad');
+    const message = e instanceof Error ? e.message : '防火墙状态更新失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     busy.value = '';
   }
@@ -101,16 +120,28 @@ async function submitRule(): Promise<void> {
   const ports = form.ports.split(/[\s,，;；]+/).map((x) => Number(x)).filter((x) => Number.isInteger(x) && x > 0);
   if (form.sourceType === 1 && !form.cidr.trim()) return ui.toast('请填写 CIDR 来源', 'bad');
   if (form.sourceType === 2 && !form.country.trim()) return ui.toast('请填写国家/地区代码', 'bad');
+  const target = `${form.direction === 1 ? '入站' : '出站'} ${form.action ? '放行' : '拒绝'} 协议 ${form.protocol}`;
   const confirmed = await ui.confirmAction({
     title: '确认写入飞牛原生防火墙规则？',
     detail: `方向：${form.direction === 1 ? '入站' : '出站'}；动作：${form.action ? '放行' : '拒绝'}；协议：${form.protocol}。${sshFileChannel.value ? '将通过特权 SSH 写入 fw.conf 并重启 security_service；' : ''}写入前会备份当前 Profile。`,
     tone: form.action ? 'warn' : 'danger',
-    confirmLabel: '确认写入'
+    confirmLabel: '确认写入',
+    impact: [
+      `规则：${target}`,
+      `来源：${form.sourceType === 1 ? form.cidr.trim() : form.sourceType === 2 ? form.country.trim() : form.source.trim() || '全部来源'}`,
+      `通道：${sshFileChannel.value ? '特权 SSH 文件通道，写前备份、原子替换并重启 security_service' : '飞牛官方安全接口，写前备份当前 Profile'}`,
+      '服务端会在写入前校验 APPLY，写入后重新读取快照并记录审计。',
+      form.action ? '放行规则会开放对应端口，请确认来源范围。' : '拒绝规则可能立即中断匹配流量，请确认管理通道不受影响。'
+    ],
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: 'APPLY'
   });
   if (!confirmed) return;
   busy.value = 'rule';
+  writeNotice.value = null;
   try {
-    await addFnosFirewallRule({
+    const result = await addFnosFirewallRule({
       direction: form.direction,
       protocol: form.protocol,
       action: form.action,
@@ -122,16 +153,25 @@ async function submitRule(): Promise<void> {
       portFrom: form.portFrom === '' ? undefined : Number(form.portFrom),
       portTo: form.portTo === '' ? undefined : Number(form.portTo),
       memo: form.memo.trim(),
-      enable: form.enable
+      enable: form.enable,
+      confirm: 'APPLY'
     }, writeHostId.value);
-    ui.toast('防火墙规则已写入', 'ok');
+    if (result.readbackOk === false) {
+      writeNotice.value = { tone: 'warn', text: result.readbackError || '规则已提交，但读回未匹配，请重新读取核对。' };
+      ui.toast('规则已提交，但读回校验未通过', 'warn');
+    } else {
+      writeNotice.value = { tone: 'ok', text: `规则写入成功并已读回校验，备份：${result.backup || '官方通道备份'}` };
+      ui.toast('防火墙规则已写入并读回', 'ok');
+    }
     form.ports = '';
     form.portFrom = '';
     form.portTo = '';
     form.memo = '';
     await load(true);
   } catch (e) {
-    ui.toast(e instanceof Error ? e.message : '规则写入失败', 'bad');
+    const message = e instanceof Error ? e.message : '规则写入失败';
+    writeNotice.value = { tone: 'bad', text: message };
+    ui.toast(message, 'bad');
   } finally {
     busy.value = '';
   }
@@ -185,6 +225,12 @@ onMounted(loadSshHosts);
         <span>{{ snapshot ? formatTime(snapshot.at) : '等待读取' }}</span>
       </div>
     </section>
+
+    <div v-if="writeNotice" class="card write-notice" :class="writeNotice.tone" role="status">
+      <b>{{ writeNotice.tone === 'ok' ? '读回校验通过' : writeNotice.tone === 'warn' ? '读回校验需人工核对' : '写操作失败' }}</b>
+      <p>{{ writeNotice.text }}</p>
+      <button class="btn mini" type="button" @click="writeNotice = null">关闭提示</button>
+    </div>
 
     <div v-if="error" class="card error-card">
       <b>飞牛原生防火墙不可用</b>
@@ -326,6 +372,12 @@ onMounted(loadSshHosts);
 .stat-card b { font-size: 22px; }
 .error-card, .warning-card { padding: 18px; display: grid; gap: 8px; }
 .error-card p, .warning-card p, .warning-card ul { margin: 0; color: var(--muted); font-size: 13px; }
+.write-notice { display: grid; gap: 6px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+.write-notice.ok { border-left-color: #16a34a; background: rgba(22, 163, 74, .08); }
+.write-notice.warn { border-left-color: #d97706; background: rgba(217, 119, 6, .09); }
+.write-notice.bad { border-left-color: #dc2626; background: rgba(220, 38, 38, .08); }
+.write-notice p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.write-notice button { justify-self: start; }
 .warning-card ul { padding-left: 20px; }
 .write-card { padding: 18px; display: grid; gap: 14px; }
 .ssh-probe-card { padding: 18px; display: grid; gap: 12px; }
