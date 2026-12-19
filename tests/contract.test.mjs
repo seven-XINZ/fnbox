@@ -1765,3 +1765,53 @@ test('D3.14-02 站点日志与变更时间线只读状态契约', () => {
   assert.ok(changesBlock.includes('requireAdmin(principal)'), '站点变更处理器必须纵深校验管理员');
   assert.ok(changesBlock.includes('listSiteChanges('), '站点变更必须经领域层读取');
 });
+
+test('D3.14-02b DNS 管理子 Tab 只读状态与写守卫契约', () => {
+  const page = fs.readFileSync('web/src/pages/sites/SiteDnsTab.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/certs.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+
+  assert.ok(api.includes('export function fetchDnsAccounts(signal?: AbortSignal)'), 'DNS 账户 API 必须支持 AbortSignal');
+  assert.ok(api.includes("return api<DnsAccount[]>('/api/v1/sites/dns', { signal })"), 'DNS 账户请求必须透传取消信号');
+
+  assert.ok(page.includes("import StateView from '../../components/StateView.vue'"), 'DNS 页必须使用统一 StateView');
+  assert.ok(page.includes("import { ApiError } from '../../api/client'"), 'DNS 页必须识别 ApiError 状态码');
+  assert.ok(page.includes("import { useAsyncState } from '../../composables/useAsyncState'"), 'DNS 页必须使用统一异步状态机');
+  assert.ok(page.includes('useAsyncState<DnsAccount[]>([])'), 'DNS 列表必须由异步状态机管理');
+  assert.ok(page.includes('const accounts = computed<DnsAccount[]>(() => accountsData.value ?? [])'), 'DNS 列表必须从状态快照派生');
+  assert.ok(page.includes('fetchDnsAccounts(signal)'), 'DNS 加载必须传入 AbortSignal');
+  assert.ok(page.includes('resetDataOnRun: !silent'), '非静默刷新必须重置旧列表，静默刷新保留快照');
+  assert.ok(page.includes('throwOnError: false'), '页面必须自行渲染错误态');
+  assert.ok(page.includes('cause instanceof ApiError && cause.status === 403'), 'DNS 403 必须进入专用无权限状态');
+  assert.ok(page.includes('showInitialLoading'), 'DNS 初始加载态必须覆盖');
+  assert.ok(page.includes('showInitialError'), 'DNS 初始错误态必须覆盖');
+  assert.ok(page.includes('showForbidden'), 'DNS 403 态必须覆盖');
+  assert.ok(page.includes('variant="forbidden"'), '必须渲染 forbidden StateView');
+  assert.ok(page.includes('variant="error"'), '必须渲染 error StateView');
+  assert.ok(page.includes('variant="loading"'), '必须渲染 loading StateView');
+  assert.ok(page.includes('variant="empty"'), '必须渲染 empty StateView');
+  assert.ok(!page.includes('accounts.value = await fetchDnsAccounts'), '不得手工写入 DNS 列表');
+  assert.ok(!page.includes('loading.value = true'), '不得继续手工维护 DNS 加载状态');
+  assert.ok(page.includes('await ui.confirmAction({'), 'DNS 删除必须保留前端确认');
+  assert.ok(page.includes("action: editing.value ? 'update' : 'create'"), 'DNS 保存必须保留 create/update 动作');
+  assert.ok(page.includes("action: 'delete', id: account.id"), 'DNS 删除必须保留 delete 动作');
+
+  const dnsGetPath = server.indexOf("path: '/api/v1/sites/dns'");
+  const dnsGetStart = server.lastIndexOf('routeRegistry.add({', dnsGetPath);
+  const dnsGetEnd = server.indexOf('routeRegistry.add({', dnsGetStart + 10);
+  const dnsGetBlock = server.slice(dnsGetStart, dnsGetEnd);
+  assert.ok(dnsGetBlock.includes("method: 'GET'"), 'DNS 列表路由必须是 GET');
+  assert.ok(dnsGetBlock.includes('dnsAccounts()'), 'DNS 列表必须经领域层读取');
+  assert.ok(!dnsGetBlock.includes('admin: true'), '当前 DNS 列表保持登录可读语义，敏感密钥不得返回；权限收紧需单独评审');
+
+  const dnsPostPath = server.indexOf("path: '/api/v1/sites/dns'", dnsGetPath + 1);
+  const dnsPostStart = server.lastIndexOf('routeRegistry.add({', dnsPostPath);
+  const dnsPostEnd = server.indexOf('routeRegistry.add({', dnsPostStart + 10);
+  const dnsPostBlock = server.slice(dnsPostStart, dnsPostEnd);
+  assert.ok(dnsPostBlock.includes("method: 'POST'"), 'DNS 写路由必须是 POST');
+  assert.ok(dnsPostBlock.includes('admin: true'), 'DNS 写路由必须要求管理员');
+  assert.ok(dnsPostBlock.includes('csrf: true'), 'DNS 写路由必须校验 CSRF');
+  assert.ok(dnsPostBlock.includes('verifyCsrf(req, principal)'), 'DNS 写处理器必须校验 CSRF');
+  assert.ok(dnsPostBlock.includes('requireAdmin(principal)'), 'DNS 写处理器必须纵深校验管理员');
+  assert.ok(dnsPostBlock.includes('dnsSave('), 'DNS 写操作必须经领域层保存并审计');
+});

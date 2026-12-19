@@ -46,8 +46,8 @@ export function runCertAction(action: CertActionName, payload: Record<string, un
   return api('/api/v1/sites/cert', { method: 'POST', body: JSON.stringify({ action, ...payload }) });
 }
 
-export function fetchDnsAccounts(): Promise<DnsAccount[]> {
-  return api<DnsAccount[]>('/api/v1/sites/dns');
+export function fetchDnsAccounts(signal?: AbortSignal): Promise<DnsAccount[]> {
+  return api<DnsAccount[]>('/api/v1/sites/dns', { signal });
 }
 
 export function saveDnsAccount(payload: Record<string, unknown>): Promise<Record<string, unknown>> {

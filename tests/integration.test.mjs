@@ -1023,6 +1023,9 @@ test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => 
   assert.equal(dnsAccounts.j.ok, true);
   assert.ok(Array.isArray(dnsAccounts.j.data));
   assert.ok(!JSON.stringify(dnsAccounts.j.data).includes('accessKeySecret'), 'DNS 列表不得返回密钥明文');
+  const dnsAccountsNonAdmin = await req('/api/v1/sites/dns', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(dnsAccountsNonAdmin.r.status, 200, '当前 DNS 列表保持登录可读；密钥明文必须始终脱敏');
+  assert.ok(!JSON.stringify(dnsAccountsNonAdmin.j.data).includes('accessKeySecret'), '普通用户 DNS 列表也不得返回密钥明文');
 
   const acmeAccount = await req('/api/v1/sites/acme-account');
   assert.equal(acmeAccount.r.status, 200);

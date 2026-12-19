@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import Modal from '../../components/Modal.vue';
+import StateView from '../../components/StateView.vue';
+import { ApiError } from '../../api/client';
 import { useUiStore } from '../../stores/ui';
 import { useAutoRefresh } from '../../composables/useAutoRefresh';
+import { useAsyncState } from '../../composables/useAsyncState';
 import { fetchDnsAccounts, saveDnsAccount, type DnsAccount } from '../../api/certs';
 
 const ui = useUiStore();
-const accounts = ref<DnsAccount[]>([]);
-const loading = ref(false);
+const dnsState = useAsyncState<DnsAccount[]>([]);
+const { data: accountsData, loading, error, run } = dnsState;
+const accounts = computed<DnsAccount[]>(() => accountsData.value ?? []);
 const saving = ref(false);
 const modalOpen = ref(false);
 const editing = ref<DnsAccount | null>(null);
@@ -16,16 +20,21 @@ const zone = ref('');
 const accessKeyId = ref('');
 const accessKeySecret = ref('');
 const enabled = ref(true);
+const forbidden = ref(false);
+const showInitialLoading = computed(() => loading.value && accounts.value.length === 0);
+const showInitialError = computed(() => Boolean(error.value) && accounts.value.length === 0 && !forbidden.value);
+const showForbidden = computed(() => forbidden.value && accounts.value.length === 0);
 
 async function load(silent = false): Promise<void> {
-  if (!silent) loading.value = true;
-  try {
-    accounts.value = await fetchDnsAccounts();
-  } catch (error) {
-    ui.toast(error instanceof Error ? error.message : 'DNS 账户加载失败', 'bad');
-  } finally {
-    loading.value = false;
-  }
+  forbidden.value = false;
+  await run(async (signal) => {
+    try {
+      return await fetchDnsAccounts(signal);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) forbidden.value = true;
+      throw cause;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
 }
 
 function openCreate(): void {
@@ -74,7 +83,7 @@ async function submit(): Promise<void> {
     });
     ui.toast('DNS 账户已保存', 'ok');
     modalOpen.value = false;
-    await load();
+    await load(true);
   } catch (error) {
     ui.toast(error instanceof Error ? error.message : 'DNS 账户保存失败', 'bad');
   } finally {
@@ -93,7 +102,7 @@ async function remove(account: DnsAccount): Promise<void> {
   try {
     await saveDnsAccount({ action: 'delete', id: account.id });
     ui.toast('DNS 账户已删除', 'ok');
-    await load();
+    await load(true);
   } catch (error) {
     ui.toast(error instanceof Error ? error.message : 'DNS 账户删除失败', 'bad');
   }
@@ -110,15 +119,41 @@ onMounted(() => void load());
         <h2>DNS 管理</h2>
         <p>用于 ACME DNS-01 自动签发泛域名证书；密钥使用 fnbox 本地密封存储。</p>
       </div>
-      <button class="btn primary" @click="openCreate">新建 DNS 账户</button>
+      <div class="dns-toolbar-actions">
+        <button class="btn ghost" type="button" :disabled="loading" @click="load()">刷新</button>
+        <button class="btn primary" @click="openCreate">新建 DNS 账户</button>
+      </div>
     </div>
 
-    <div v-if="loading" class="muted dns-loading">正在加载 DNS 账户…</div>
-    <div v-else-if="!accounts.length" class="dns-empty">
-      <b>还没有 DNS 账户</b>
-      <p>添加阿里云 RAM AccessKey 后，可在证书页通过 DNS-01 申请 Let’s Encrypt 证书。</p>
-      <button class="btn primary" @click="openCreate">立即添加</button>
-    </div>
+    <StateView
+      v-if="showForbidden"
+      variant="forbidden"
+      title="无权读取 DNS 账户"
+      message="当前账号缺少 DNS 账户读取权限，请联系管理员授权后重试。"
+    >
+      <template #actions>
+        <button class="btn primary" type="button" @click="load()">重新加载</button>
+      </template>
+    </StateView>
+    <StateView
+      v-else-if="showInitialError"
+      variant="error"
+      title="DNS 账户加载失败"
+      :message="error"
+      retry-label="重试"
+      @retry="load()"
+    />
+    <StateView v-else-if="showInitialLoading" variant="loading" title="正在加载 DNS 账户…" />
+    <StateView
+      v-else-if="!accounts.length"
+      variant="empty"
+      title="还没有 DNS 账户"
+      message="添加阿里云 RAM AccessKey 后，可在证书页通过 DNS-01 申请 Let’s Encrypt 证书。"
+    >
+      <template #actions>
+        <button class="btn primary" type="button" @click="openCreate">立即添加</button>
+      </template>
+    </StateView>
 
     <div v-else class="dns-table-scroll">
       <table class="dns-table">
@@ -160,7 +195,7 @@ onMounted(() => void load());
       </div>
       <p class="help-text">RAM 用户仅需 DNS 读写权限；Secret 不会回显，保存后仅显示脱敏 AccessKey ID。</p>
       <div class="modal-actions">
-        <button class="btn ghost" @click="openCreate">取消</button>
+        <button class="btn ghost" type="button" @click="modalOpen = false">取消</button>
         <button class="btn primary" :disabled="saving" @click="submit">{{ saving ? '保存中…' : '保存账户' }}</button>
       </div>
     </Modal>
@@ -172,6 +207,8 @@ onMounted(() => void load());
 .dns-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px; border-bottom: 1px solid var(--line); }
 .dns-toolbar h2 { margin: 0 0 4px; font-size: 17px; }
 .dns-toolbar p { margin: 0; color: var(--muted); font-size: 12px; }
+.dns-toolbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dns-card > .state-view { margin: 16px; }
 .dns-loading, .dns-empty { padding: 28px 16px; display: grid; gap: 10px; justify-items: start; }
 .dns-empty p { margin: 0; color: var(--muted); font-size: 13px; }
 .dns-table-scroll { overflow: auto; }

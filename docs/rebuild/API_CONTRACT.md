@@ -791,3 +791,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 日志下载、AI 诊断复制和变更时间线展示均为前端只读/剪贴板动作，不新增服务端写接口；AI 诊断提示必须明确“只读诊断、不要执行写操作”。站点日志可能包含 IP、路径和错误摘要，后续 D3.14-03/04 需复核是否应把日志读取收紧为管理员，并在 NAS 真机验证脱敏、保留策略和审计。
 - 自动化测试覆盖：两个 API 的 signal 透传、页面双状态机、403/错误/加载/空态、禁止手工状态赋值、日志路由能力探测与领域读取、变更路由管理员/CSRF 无关的 GET 管理员门禁；既有集成测试覆盖日志 200/412/503 与普通用户语义、变更管理员 200 和普通用户 403。完整 `npm test` 386/386、契约 52/52、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02-test.log`、`/tmp/fnbox-d3-14-02-build.log`。
 - 本切片不实现站点配置覆盖、备份恢复、证书/ACME/DNS 写、服务重启或真机验收；这些动作必须继续走 plan、影响说明、备份/回滚、确认词、执行、读回和审计。
+
+## 54. D3.14-02b DNS 管理子 Tab 只读状态与写守卫契约
+
+- `GET /api/v1/sites/dns` 当前保持登录可读，处理器调用 `dnsAccounts()` 返回脱敏账户列表；响应不得包含 `accessKeySecret` 明文。集成测试锁定管理员和普通用户均得到 200，且普通用户响应也不含 Secret。该权限语义是历史现状，不代表 DNS 配置对所有角色都应开放；后续若收紧为管理员，必须同步修改路由 `admin` 元数据、处理器 `requireAdmin()`、前端 403 态、集成测试和权限矩阵，并在 RISK_REGISTER 记录迁移影响。
+- `POST /api/v1/sites/dns` 保持 `admin: true`、`csrf: true`、`verifyCsrf(req, principal)`、`requireAdmin(principal)` 和 `dnsSave(..., principal.username)`；create/update/delete 均经领域层保存并审计。前端 `SiteDnsTab.vue` 的保存和删除必须保留 `ui.confirmAction()` 或等价确认，Secret 输入不得回显，编辑时要求重新填写。
+- `web/src/api/certs.ts` 的 `fetchDnsAccounts(signal?: AbortSignal)` 必须把 signal 传入统一 API client；`SiteDnsTab.vue` 使用 `useAsyncState<DnsAccount[]>([])`，`accounts` 由 `accountsData` 派生，不得手工写入列表。非静默加载 `resetDataOnRun: true`，20 秒自动刷新使用静默模式保留旧快照；`throwOnError: false` 由页面渲染错误态。
+- 页面必须覆盖 403、初始错误、初始加载、空账户和成功表格；错误态提供重试，403 态说明缺少 DNS 读取权限。保存/删除成功后的刷新使用静默模式，避免弹窗关闭后列表闪烁；保存中按钮禁用，防止重复提交。
+- 自动化测试覆盖 API signal、状态机、五态、禁止手工列表赋值、GET 现状语义与 Secret 脱敏、POST 管理员/CSRF/处理器守卫和既有通用非管理员 POST 403。完整 `npm test` 387/387、契约 53/53、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02b-test.log`、`/tmp/fnbox-d3-14-02b-build.log`。
+- 本切片不改变 DNS 写接口、不执行真实 DNS 账户创建/删除、不调用 ACME 签发，也不代表证书/ACME/DNS 全链路完成；真实写操作仍需 plan、影响说明、确认词、执行、读回和审计。
