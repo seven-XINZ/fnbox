@@ -149,9 +149,13 @@ const logRecordingEnabled = ref(true);
 const clearingLogPath = ref('');
 const copiedLogPath = ref('');
 
-const backupLoading = ref(false);
+const backupState = useAsyncState<SiteBackup[]>([]);
+const { data: backupRows, loading: backupLoading, error: backupError, run: runBackups } = backupState;
 const backupSaving = ref(false);
-const backupRows = ref<SiteBackup[]>([]);
+const backupForbidden = ref(false);
+const showBackupInitialLoading = computed(() => backupLoading.value && backupRows.value.length === 0);
+const showBackupInitialError = computed(() => Boolean(backupError.value) && backupRows.value.length === 0 && !backupForbidden.value);
+const showBackupForbidden = computed(() => backupForbidden.value && backupRows.value.length === 0);
 
 const summary = computed(() => parseSiteConfigSummary(content.value));
 const dirty = computed(() => content.value !== original.value);
@@ -610,16 +614,21 @@ async function clearLog(log: SiteLogsResponse['logs'][number]): Promise<void> {
   }
 }
 
-async function loadBackups(): Promise<void> {
-  if (!file.value) return;
-  backupLoading.value = true;
-  try {
-    backupRows.value = await fetchSiteBackups(file.value);
-  } catch (error_) {
-    ui.toast(error_ instanceof Error ? error_.message : '备份列表读取失败', 'bad');
-  } finally {
-    backupLoading.value = false;
+async function loadBackups(silent = false): Promise<void> {
+  if (!file.value) {
+    backupForbidden.value = false;
+    backupState.reset();
+    return;
   }
+  backupForbidden.value = false;
+  await runBackups(async (signal) => {
+    try {
+      return await fetchSiteBackups(file.value, signal);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) backupForbidden.value = true;
+      throw cause;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
 }
 
 async function backupNow(): Promise<void> {
@@ -628,7 +637,7 @@ async function backupNow(): Promise<void> {
   try {
     await backupSite(file.value);
     ui.toast('已创建站点配置备份', 'ok');
-    await loadBackups();
+    await loadBackups(true);
   } catch (error_) {
     ui.toast(error_ instanceof Error ? error_.message : '备份失败', 'bad');
   } finally {
@@ -660,7 +669,8 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
   if (!open || !props.row) return;
   tab.value = (initialTab as SettingsTab) || 'basic';
   siteLogs.value = null;
-  backupRows.value = [];
+  backupState.reset();
+  backupForbidden.value = false;
   accessState.reset();
   accessForbidden.value = false;
   accessPassword.value = '';
@@ -928,10 +938,31 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
         <section v-show="tab === 'backups'" class="sp-panel">
           <div class="backup-toolbar">
             <span class="muted">备份保存在 fnbox 数据目录，恢复前覆盖当前配置并执行语法检查。</span>
-            <button class="btn primary" :disabled="backupSaving" @click="backupNow">立即备份</button>
+            <div class="backup-toolbar-actions">
+              <button class="btn ghost" type="button" :disabled="backupLoading" @click="loadBackups()">刷新</button>
+              <button class="btn primary" :disabled="backupSaving" @click="backupNow">立即备份</button>
+            </div>
           </div>
-          <div v-if="backupLoading" class="muted">正在读取备份列表…</div>
-          <div v-else-if="!backupRows.length" class="empty-row">还没有该站点的配置备份。</div>
+          <StateView
+            v-if="showBackupForbidden"
+            variant="forbidden"
+            title="无权读取站点备份"
+            message="当前账号缺少站点备份读取权限，请联系管理员授权后重试。"
+          >
+            <template #actions>
+              <button class="btn primary" type="button" @click="loadBackups()">重新加载</button>
+            </template>
+          </StateView>
+          <StateView
+            v-else-if="showBackupInitialError"
+            variant="error"
+            title="备份列表读取失败"
+            :message="backupError"
+            retry-label="重试"
+            @retry="loadBackups()"
+          />
+          <StateView v-else-if="showBackupInitialLoading" variant="loading" title="正在读取备份列表…" />
+          <StateView v-else-if="!backupRows.length" variant="empty" title="还没有该站点的配置备份" message="点击“立即备份”可保存当前站点配置快照。" />
           <div v-else class="backup-list">
             <article v-for="item in backupRows" :key="item.id" class="backup-item">
               <div><b>{{ item.backup }}</b><small>{{ new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false }) }} · {{ item.bytes }} bytes</small></div>
@@ -991,6 +1022,7 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
 .https-current div { display: grid; gap: 5px; min-width: 0; }
 .https-current b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .backup-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.backup-toolbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .backup-list { display: grid; gap: 10px; max-height: 420px; overflow: auto; }
 .backup-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-soft); }
 .backup-item div { display: grid; gap: 5px; min-width: 0; }

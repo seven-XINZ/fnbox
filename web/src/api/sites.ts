@@ -191,9 +191,9 @@ export interface SiteBackup {
   createdAt: string;
 }
 
-export function fetchSiteBackups(file?: string): Promise<SiteBackup[]> {
+export function fetchSiteBackups(file?: string, signal?: AbortSignal): Promise<SiteBackup[]> {
   const query = file ? `?file=${encodeURIComponent(file)}` : '';
-  return api<SiteBackup[]>(`/api/v1/sites/backups${query}`);
+  return api<SiteBackup[]>(`/api/v1/sites/backups${query}`, { signal });
 }
 
 export function restoreSiteBackup(id: string): Promise<Record<string, unknown>> {

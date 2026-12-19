@@ -112,7 +112,7 @@ test('站点设置中心按网站管理结构提供完整设置导航', () => {
   }
   assert.match(settingsPanel, /batchApplyCert\(\[file\.value\], certDomain\.value\)/);
   assert.match(settingsPanel, /fetchSiteLogs\(file\.value, logTail\.value\)/);
-  assert.match(settingsPanel, /fetchSiteBackups\(file\.value\)/);
+  assert.match(settingsPanel, /fetchSiteBackups\(file\.value, signal\)/);
   assert.match(settingsPanel, /restoreSiteBackup\(item\.id\)/);
   assert.match(settingsPanel, /saveSiteAccess\(file\.value/);
   assert.match(settingsPanel, /clearSiteAccess\(file\.value\)/);

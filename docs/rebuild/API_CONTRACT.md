@@ -809,3 +809,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 保存 Basic Auth 仍调用 `saveSiteAccess(file, username, password)`，关闭访问控制仍调用 `clearSiteAccess(file)`（后端动作 `access-clear` 带 `confirm: APPLY`）；前端确认文案必须说明会写入 Basic Auth、执行语法检查与 reload，或移除引用和密码文件但不删除站点配置。本切片只做状态收敛，不改变后端写语义、不执行真实站点写。
 - 自动化测试覆盖 API signal、页面状态机、五态、禁止手工状态赋值、保存/关闭确认与受控 API、`/sites/action` 管理员/CSRF/处理器守卫和 `access-get` 白名单。完整 `npm test` 388/388、契约 54/54、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02c-test.log`、`/tmp/fnbox-d3-14-02c-build.log`。
 - 本切片不代表站点设置面板完成：主配置、日志、备份恢复、HTTPS/证书、负载均衡、PHP、重定向等子视图仍需分别收敛；真实 Basic Auth 写入、reload、密码文件变更和 NAS 真机验证必须等待明确批准。
+
+## 56. D3.14-02c-2 站点设置备份恢复只读状态与写守卫契约
+
+- `GET /api/v1/sites/backups` 当前保持登录可读，处理器调用 `listSiteBackups(file)` 返回备份元数据；`POST /api/v1/sites/backups` 保持 `admin: true`、`csrf: true`、`verifyCsrf(req, principal)`、`requireAdmin(principal)`，并按 `action=backup|restore` 分别调用 `backupSite(file, username)` 或 `restoreSiteBackup(id, username)`，写操作经领域层审计。
+- `web/src/api/sites.ts` 的 `fetchSiteBackups(file?, signal?)` 必须支持 AbortSignal；`SiteSettingsPanel.vue` 使用 `useAsyncState<SiteBackup[]>([])`，`backupRows`、`backupLoading`、`backupError` 均从状态机派生，不得手工写入列表或加载标志。非静默加载重置旧列表，备份成功后的静默刷新保留旧快照直到新列表返回。
+- 备份恢复子视图必须覆盖 403、初始错误、初始加载、空备份和成功列表；错误态提供重试，403 态说明缺少备份读取权限。立即备份按钮在 `backupSaving` 期间禁用，恢复按钮在保存/恢复期间禁用，防止重复提交。
+- 恢复备份必须保留前端确认，文案明确“覆盖当前站点配置、后端先语法检查、失败自动回滚”；恢复成功后重新加载站点配置并触发 `saved` 事件。本切片只收敛列表状态和复核既有写守卫，不执行真实备份/恢复、不改变回滚策略。
+- 自动化测试覆盖 API signal、页面状态机、五态、禁止手工状态赋值、备份/恢复确认与受控 API、GET 现状语义、POST 管理员/CSRF/处理器守卫；既有集成测试覆盖 POST 缺 CSRF/非管理员 403，并新增普通用户 GET 200 且数组响应断言。完整 `npm test` 389/389、契约 55/55、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02c2-test.log`、`/tmp/fnbox-d3-14-02c2-build.log`。
+- 本切片不代表站点设置面板或站点接管域完成：备份文件权限、恢复后配置读回、语法检查/回滚证据、NAS 真机恢复和 390px 巡检仍为 UNVERIFIED；真实恢复写操作必须等待明确批准。

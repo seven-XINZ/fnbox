@@ -1098,6 +1098,9 @@ test('P2-01 管理员 GET 路由经注册器保留管理员门禁', async () => 
   assert.equal(siteBackups.r.status, 200);
   assert.equal(siteBackups.j.ok, true);
   assert.ok(Array.isArray(siteBackups.j.data));
+  const siteBackupsNonAdmin = await req('/api/v1/sites/backups', { headers: { 'x-trim-isadmin': '0' } });
+  assert.equal(siteBackupsNonAdmin.r.status, 200, '当前备份列表保持登录可读；备份/恢复 POST 仍由管理员门禁保护');
+  assert.ok(Array.isArray(siteBackupsNonAdmin.j.data));
 
   const siteChanges = await req('/api/v1/sites/changes?file=example.conf&limit=20');
   assert.equal(siteChanges.r.status, 200);

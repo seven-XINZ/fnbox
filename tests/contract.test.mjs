@@ -1861,3 +1861,51 @@ test('D3.14-02c-1 站点设置访问控制只读状态契约', () => {
   assert.ok(actionBlock.includes("'access-get'"), '访问控制读取必须在站点动作白名单内');
   assert.ok(actionBlock.includes('siteAction(action, input, principal.username)'), '访问控制读取和写入必须经领域层并审计');
 });
+
+test('D3.14-02c-2 站点设置备份恢复只读状态与写守卫契约', () => {
+  const page = fs.readFileSync('web/src/pages/sites/SiteSettingsPanel.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+
+  assert.ok(api.includes('export function fetchSiteBackups(file?: string, signal?: AbortSignal)'), '备份列表 API 必须支持 AbortSignal');
+  assert.ok(api.includes("return api<SiteBackup[]>(`/api/v1/sites/backups${query}`, { signal })"), '备份列表请求必须透传取消信号');
+
+  assert.ok(page.includes('useAsyncState<SiteBackup[]>([])'), '备份列表必须使用异步状态机');
+  assert.ok(page.includes('const { data: backupRows, loading: backupLoading, error: backupError, run: runBackups } = backupState;'), '备份列表必须从状态机派生');
+  assert.ok(page.includes('fetchSiteBackups(file.value, signal)'), '备份列表加载必须传入 AbortSignal');
+  assert.ok(page.includes('resetDataOnRun: !silent'), '非静默备份刷新必须重置旧列表，备份/恢复后静默刷新保留快照');
+  assert.ok(page.includes('throwOnError: false'), '页面必须自行渲染备份错误态');
+  assert.ok(page.includes('cause instanceof ApiError && cause.status === 403'), '备份列表 403 必须进入专用无权限状态');
+  assert.ok(page.includes('showBackupInitialLoading'), '备份初始加载态必须覆盖');
+  assert.ok(page.includes('showBackupInitialError'), '备份初始错误态必须覆盖');
+  assert.ok(page.includes('showBackupForbidden'), '备份 403 态必须覆盖');
+  assert.ok(page.includes('variant="forbidden"'), '必须渲染 forbidden StateView');
+  assert.ok(page.includes('variant="error"'), '必须渲染 error StateView');
+  assert.ok(page.includes('variant="loading"'), '必须渲染 loading StateView');
+  assert.ok(page.includes('variant="empty"'), '必须渲染 empty StateView');
+  assert.ok(!page.includes('backupLoading.value = true'), '不得继续手工维护备份加载状态');
+  assert.ok(!page.includes('backupRows.value = await fetchSiteBackups'), '备份列表数据必须由异步状态机写入');
+  assert.ok(page.includes('await ui.confirmAction({ title: `确认恢复备份「${item.backup}」？`'), '恢复备份必须保留前端确认');
+  assert.ok(page.includes('await backupSite(file.value)'), '立即备份必须调用受控写 API');
+  assert.ok(page.includes('await restoreSiteBackup(item.id)'), '恢复备份必须调用受控写 API');
+
+  const backupGetPath = server.indexOf("path: '/api/v1/sites/backups'");
+  const backupGetStart = server.lastIndexOf('routeRegistry.add({', backupGetPath);
+  const backupGetEnd = server.indexOf('routeRegistry.add({', backupGetStart + 10);
+  const backupGetBlock = server.slice(backupGetStart, backupGetEnd);
+  assert.ok(backupGetBlock.includes("method: 'GET'"), '备份列表路由必须是 GET');
+  assert.ok(backupGetBlock.includes('listSiteBackups('), '备份列表必须经领域层读取');
+  assert.ok(!backupGetBlock.includes('admin: true'), '当前备份列表保持登录可读；备份恢复写操作必须管理员');
+
+  const backupPostPath = server.indexOf("path: '/api/v1/sites/backups'", backupGetPath + 1);
+  const backupPostStart = server.lastIndexOf('routeRegistry.add({', backupPostPath);
+  const backupPostEnd = server.indexOf('routeRegistry.add({', backupPostStart + 10);
+  const backupPostBlock = server.slice(backupPostStart, backupPostEnd);
+  assert.ok(backupPostBlock.includes("method: 'POST'"), '备份/恢复写路由必须是 POST');
+  assert.ok(backupPostBlock.includes('admin: true'), '备份/恢复写路由必须要求管理员');
+  assert.ok(backupPostBlock.includes('csrf: true'), '备份/恢复写路由必须校验 CSRF');
+  assert.ok(backupPostBlock.includes('verifyCsrf(req, principal)'), '备份/恢复写处理器必须校验 CSRF');
+  assert.ok(backupPostBlock.includes('requireAdmin(principal)'), '备份/恢复写处理器必须纵深校验管理员');
+  assert.ok(backupPostBlock.includes('restoreSiteBackup(String(b.id ?? \'\'), principal.username)'), '恢复必须经领域层并审计');
+  assert.ok(backupPostBlock.includes('backupSite(String(b.file ?? \'\'), principal.username)'), '备份必须经领域层并审计');
+});
