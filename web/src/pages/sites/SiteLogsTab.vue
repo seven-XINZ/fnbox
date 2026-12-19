@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import StateView from '../../components/StateView.vue';
+import { ApiError } from '../../api/client';
 import {
   fetchSiteChanges,
   fetchSiteLogs,
@@ -8,6 +10,7 @@ import {
   type SiteInfo,
   type SiteLogsResponse,
 } from '../../api/sites';
+import { useAsyncState } from '../../composables/useAsyncState';
 import { useClipboard } from '../../composables/useClipboard';
 
 const props = defineProps<{ sites: SiteInfo[] }>();
@@ -19,12 +22,19 @@ const tail = ref(300);
 const range = ref('all');
 const keyword = ref('');
 const activeView = ref<'logs' | 'changes'>('logs');
-const data = ref<SiteLogsResponse | null>(null);
-const changes = ref<SiteChangeEvent[]>([]);
-const loading = ref(false);
-const changesLoading = ref(false);
-const error = ref('');
-const changesError = ref('');
+const logsState = useAsyncState<SiteLogsResponse>(null);
+const changesState = useAsyncState<SiteChangeEvent[]>(null);
+const { data: logsData, loading: logsLoading, error: logsError, run: runLogs } = logsState;
+const { data: changesData, loading: changesLoading, error: changesError, run: runChanges } = changesState;
+const changes = computed<SiteChangeEvent[]>(() => changesData.value ?? []);
+const logsForbidden = ref(false);
+const changesForbidden = ref(false);
+const showLogsInitialLoading = computed(() => logsLoading.value && !logsData.value);
+const showLogsInitialError = computed(() => Boolean(logsError.value) && !logsData.value && !logsForbidden.value);
+const showLogsForbidden = computed(() => logsForbidden.value && !logsData.value);
+const showChangesInitialLoading = computed(() => changesLoading.value && !changesData.value);
+const showChangesInitialError = computed(() => Boolean(changesError.value) && !changesData.value && !changesForbidden.value);
+const showChangesForbidden = computed(() => changesForbidden.value && !changesData.value);
 const aiHint = ref('');
 
 const rangeOptions = [
@@ -57,39 +67,37 @@ function sinceIso(): string | undefined {
 
 async function loadLogs(): Promise<void> {
   if (!selectedFile.value) {
-    data.value = null;
-    error.value = '';
+    logsForbidden.value = false;
+    logsState.reset();
     return;
   }
-  loading.value = true;
-  error.value = '';
-  try {
-    data.value = await fetchSiteLogs(selectedFile.value, tail.value, sinceIso());
-  } catch (cause) {
-    data.value = null;
-    error.value = cause instanceof Error ? cause.message : '站点日志读取失败';
-  } finally {
-    loading.value = false;
-  }
+  logsForbidden.value = false;
+  await runLogs(async (signal) => {
+    try {
+      return await fetchSiteLogs(selectedFile.value, tail.value, sinceIso(), signal);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) logsForbidden.value = true;
+      throw cause;
+    }
+  }, { resetDataOnRun: true, throwOnError: false });
 }
 
 async function loadChanges(): Promise<void> {
   if (!selectedFile.value) {
-    changes.value = [];
-    changesError.value = '';
+    changesForbidden.value = false;
+    changesState.reset();
     return;
   }
-  changesLoading.value = true;
-  changesError.value = '';
-  try {
-    const result = await fetchSiteChanges(selectedFile.value, selectedSite.value?.domain ?? '', 100);
-    changes.value = result.events;
-  } catch (cause) {
-    changes.value = [];
-    changesError.value = cause instanceof Error ? cause.message : '站点变更时间线读取失败';
-  } finally {
-    changesLoading.value = false;
-  }
+  changesForbidden.value = false;
+  await runChanges(async (signal) => {
+    try {
+      const result = await fetchSiteChanges(selectedFile.value, selectedSite.value?.domain ?? '', 100, signal);
+      return result.events;
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) changesForbidden.value = true;
+      throw cause;
+    }
+  }, { resetDataOnRun: true, throwOnError: false });
 }
 
 watch([selectedFile, tail, range], () => {
@@ -106,14 +114,14 @@ watch(selectedFile, () => {
 
 const filteredLogs = computed(() => {
   const keywordValue = keyword.value.trim().toLowerCase();
-  return (data.value?.logs ?? []).map((log) => {
+  return (logsData.value?.logs ?? []).map((log) => {
     if (!keywordValue) return log;
     const lines = log.content.split(/\r?\n/);
     return { ...log, content: lines.filter((line) => line.toLowerCase().includes(keywordValue)).join('\n') };
   }).filter((log) => log.content.trim().length > 0);
 });
 
-const summary = computed(() => data.value?.summary ?? null);
+const summary = computed(() => logsData.value?.summary ?? null);
 
 const summaryCards = computed(() => {
   const value = summary.value;
@@ -222,7 +230,7 @@ function formatDetail(detail: Record<string, unknown>): string {
           <span>关键字</span>
           <input v-model="keyword" type="search" placeholder="过滤域名、状态码、IP 或错误关键词" />
         </label>
-        <button class="btn" type="button" :disabled="!selectedFile || loading" @click="loadLogs">刷新</button>
+        <button class="btn" type="button" :disabled="!selectedFile || logsLoading" @click="loadLogs">刷新</button>
         <button class="btn ghost" type="button" :disabled="!filteredLogs.length" @click="downloadLogs">下载</button>
         <button class="btn ghost" type="button" :disabled="!summary" @click="copyDiagnosisAndOpenAi">AI 诊断</button>
       </div>
@@ -245,10 +253,27 @@ function formatDetail(detail: Record<string, unknown>): string {
         </span>
       </div>
 
-      <div v-if="loading" class="muted site-logs-state">正在读取站点日志…</div>
-      <div v-else-if="error" class="card error-card site-logs-state">{{ error }}</div>
-      <div v-else-if="!selectedFile" class="empty-state site-logs-state">当前没有可读取的启用站点。</div>
-      <div v-else-if="!filteredLogs.length" class="empty-state site-logs-state">没有符合条件的日志内容。</div>
+      <StateView
+        v-if="showLogsForbidden"
+        variant="forbidden"
+        title="无权读取站点日志"
+        message="当前账号缺少站点日志读取权限，请联系管理员授权后重试。"
+      >
+        <template #actions>
+          <button class="btn primary" type="button" @click="loadLogs">重新加载</button>
+        </template>
+      </StateView>
+      <StateView
+        v-else-if="showLogsInitialError"
+        variant="error"
+        title="站点日志读取失败"
+        :message="logsError"
+        retry-label="重试"
+        @retry="loadLogs"
+      />
+      <StateView v-else-if="showLogsInitialLoading" variant="loading" title="正在读取站点日志…" />
+      <StateView v-else-if="!selectedFile" variant="empty" title="当前没有可读取的启用站点" message="请先在站点管理中启用至少一个站点。" />
+      <StateView v-else-if="!filteredLogs.length" variant="empty" title="没有符合条件的日志内容" message="可调整行数、时间范围或关键字后重试。" />
       <div v-else class="site-logs-list">
         <div v-if="summary.recentErrors.length" class="error-summary">
           <h4>最近异常摘要</h4>
@@ -276,10 +301,27 @@ function formatDetail(detail: Record<string, unknown>): string {
         <button class="btn" type="button" :disabled="!selectedFile || changesLoading" @click="loadChanges">刷新时间线</button>
       </div>
 
-      <div v-if="changesLoading" class="muted site-logs-state">正在聚合站点变更…</div>
-      <div v-else-if="changesError" class="card error-card site-logs-state">{{ changesError }}</div>
-      <div v-else-if="!selectedFile" class="empty-state site-logs-state">请先选择一个站点。</div>
-      <div v-else-if="!changes.length" class="empty-state site-logs-state">该站点暂无审计、备份或登记变更记录。</div>
+      <StateView
+        v-if="showChangesForbidden"
+        variant="forbidden"
+        title="无权读取站点变更时间线"
+        message="当前账号缺少站点变更审计读取权限，请联系管理员授权后重试。"
+      >
+        <template #actions>
+          <button class="btn primary" type="button" @click="loadChanges">重新加载</button>
+        </template>
+      </StateView>
+      <StateView
+        v-else-if="showChangesInitialError"
+        variant="error"
+        title="站点变更时间线读取失败"
+        :message="changesError"
+        retry-label="重试"
+        @retry="loadChanges"
+      />
+      <StateView v-else-if="showChangesInitialLoading" variant="loading" title="正在聚合站点变更…" />
+      <StateView v-else-if="!selectedFile" variant="empty" title="请先选择一个站点" message="选择站点后可查看审计、备份和登记变更。" />
+      <StateView v-else-if="!changes.length" variant="empty" title="该站点暂无变更记录" message="审计、备份或登记变更出现后会显示在这里。" />
       <ol v-else class="change-timeline">
         <li v-for="event in changes" :key="event.id" class="change-item">
           <div class="change-dot" :class="event.kind"></div>

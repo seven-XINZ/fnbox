@@ -782,3 +782,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 写路径契约不变：`POST /api/v1/sites/templates` 与 `POST /api/v1/sites/runtime` 必须保留 `admin: true`、`csrf: true`、处理器内 `verifyCsrf(req, principal)` 与 `requireAdmin(principal)`；前端模板保存/删除、运行环境创建、启停、重启、删除、PHP 扩展安装和缓存清理继续使用 `ui.confirmAction()` 展示影响与确认。本切片只收敛只读状态，不新增站点写接口，不把前端确认当作服务端安全边界。
 - 自动化测试覆盖：两个 GET API 的 signal 透传、页面 `useAsyncState/StateView/ApiError`、快照合并、`resetDataOnRun`、403、空态、禁止手工 loading/列表赋值，以及两个 POST 路由的管理员/CSRF/处理器守卫；集成测试固定模板数组和运行环境 200/503 语义。完整 `npm test` 385/385、契约 51/51、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-01-test.log`、`/tmp/fnbox-d3-14-01-build.log`。
 - 本切片不代表站点接管域完成：站点清单/配置快照/默认页/404/日志/变更时间线/备份恢复、反向代理/静态站点向导、证书/HTTPS/ACME/DNS、私钥保护、覆盖前备份、回滚草稿、写后读回配置与服务状态、NAS 真机验收和 390px 巡检仍由 D3.14-02 至 D3.14-04 承接；自动模式不得执行真实站点覆盖、证书写入、ACME/DNS 变更或服务重启。
+
+## 53. D3.14-02 站点日志与变更时间线只读状态契约
+
+- `GET /api/v1/sites/logs` 保持现有登录可读语义，经 Docker/OpenResty 能力探测后调用 `readSiteLogs()`；能力不可用时返回 `503 FNBOX_CAPABILITY`，前置条件不满足时返回 `412 FNBOX_PRECONDITION`，不得把失败伪装成空日志。`GET /api/v1/sites/changes` 保持 `admin: true`、处理器 `requireAdmin(principal)` 和 `listSiteChanges()` 领域读取，普通用户必须得到 403。
+- `web/src/api/sites.ts` 的 `fetchSiteLogs(file, tail, since, signal?)` 与 `fetchSiteChanges(file, domain, limit, signal?)` 必须把外部 `AbortSignal` 传入统一 API client；`SiteLogsTab.vue` 必须分别使用 `useAsyncState<SiteLogsResponse>(null)` 与 `useAsyncState<SiteChangeEvent[]>(null)`，日志和变更列表由状态快照派生，不得继续手工写入 `data.value` 或 `changes.value`。
+- 日志视图必须覆盖初始加载、403、初始错误、无启用站点、无匹配日志和成功日志列表；变更视图必须覆盖初始加载、403、初始错误、未选择站点、空时间线和成功时间线。切换站点、行数或时间范围时使用 `resetDataOnRun: true` 重置旧快照，避免跨站点串显；`throwOnError: false` 由页面渲染错误态，`ApiError.status === 403` 进入专用无权限状态。
+- 日志下载、AI 诊断复制和变更时间线展示均为前端只读/剪贴板动作，不新增服务端写接口；AI 诊断提示必须明确“只读诊断、不要执行写操作”。站点日志可能包含 IP、路径和错误摘要，后续 D3.14-03/04 需复核是否应把日志读取收紧为管理员，并在 NAS 真机验证脱敏、保留策略和审计。
+- 自动化测试覆盖：两个 API 的 signal 透传、页面双状态机、403/错误/加载/空态、禁止手工状态赋值、日志路由能力探测与领域读取、变更路由管理员/CSRF 无关的 GET 管理员门禁；既有集成测试覆盖日志 200/412/503 与普通用户语义、变更管理员 200 和普通用户 403。完整 `npm test` 386/386、契约 52/52、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02-test.log`、`/tmp/fnbox-d3-14-02-build.log`。
+- 本切片不实现站点配置覆盖、备份恢复、证书/ACME/DNS 写、服务重启或真机验收；这些动作必须继续走 plan、影响说明、备份/回滚、确认词、执行、读回和审计。

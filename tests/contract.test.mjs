@@ -1712,3 +1712,56 @@ test('D3.14-01 站点模板与运行环境只读状态五态契约', () => {
   assert.ok(runtimeWriteBlock.includes('csrf: true'), '运行环境写路由必须校验 CSRF');
   assert.ok(runtimeWriteBlock.includes('requireAdmin(principal)'), '运行环境写处理器必须纵深校验管理员');
 });
+
+test('D3.14-02 站点日志与变更时间线只读状态契约', () => {
+  const page = fs.readFileSync('web/src/pages/sites/SiteLogsTab.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+
+  assert.ok(api.includes('export function fetchSiteLogs(file: string, tail = 300, since?: string, signal?: AbortSignal)'), '站点日志 API 必须支持 AbortSignal');
+  assert.ok(api.includes('return api<SiteLogsResponse>(`/api/v1/sites/logs?${query.toString()}`, { signal })'), '站点日志请求必须透传取消信号');
+  assert.ok(api.includes('export function fetchSiteChanges(file: string, domain = \'\', limit = 100, signal?: AbortSignal)'), '站点变更 API 必须支持 AbortSignal');
+  assert.ok(api.includes('return api<SiteChangesResponse>(`/api/v1/sites/changes?${query.toString()}`, { signal })'), '站点变更请求必须透传取消信号');
+
+  assert.ok(page.includes("import StateView from '../../components/StateView.vue'"), '站点日志页必须使用统一 StateView');
+  assert.ok(page.includes("import { ApiError } from '../../api/client'"), '站点日志页必须识别 ApiError 状态码');
+  assert.ok(page.includes("import { useAsyncState } from '../../composables/useAsyncState'"), '站点日志页必须使用统一异步状态机');
+  assert.ok(page.includes('useAsyncState<SiteLogsResponse>(null)'), '日志快照必须使用可空异步状态');
+  assert.ok(page.includes('useAsyncState<SiteChangeEvent[]>(null)'), '变更时间线必须使用可空异步状态');
+  assert.ok(page.includes('fetchSiteLogs(selectedFile.value, tail.value, sinceIso(), signal)'), '日志加载必须传入 AbortSignal');
+  assert.ok(page.includes('fetchSiteChanges(selectedFile.value, selectedSite.value?.domain ?? \'\', 100, signal)'), '变更加载必须传入 AbortSignal');
+  assert.ok(page.includes('resetDataOnRun: true'), '切换站点/条件时必须重置旧日志和旧时间线，避免串站展示');
+  assert.ok(page.includes('throwOnError: false'), '页面必须自行渲染错误态');
+  assert.ok(page.includes('cause instanceof ApiError && cause.status === 403'), '日志和变更 403 必须进入专用无权限状态');
+  assert.ok(page.includes('showLogsInitialLoading'), '日志初始加载态必须覆盖');
+  assert.ok(page.includes('showLogsInitialError'), '日志初始错误态必须覆盖');
+  assert.ok(page.includes('showLogsForbidden'), '日志 403 态必须覆盖');
+  assert.ok(page.includes('showChangesInitialLoading'), '变更初始加载态必须覆盖');
+  assert.ok(page.includes('showChangesInitialError'), '变更初始错误态必须覆盖');
+  assert.ok(page.includes('showChangesForbidden'), '变更 403 态必须覆盖');
+  assert.ok(page.includes('variant="forbidden"'), '必须渲染 forbidden StateView');
+  assert.ok(page.includes('variant="error"'), '必须渲染 error StateView');
+  assert.ok(page.includes('variant="loading"'), '必须渲染 loading StateView');
+  assert.ok(page.includes('variant="empty"'), '必须渲染 empty StateView');
+  assert.ok(!page.includes('loading.value = true'), '不得继续手工维护日志加载状态');
+  assert.ok(!page.includes('changesLoading.value = true'), '不得继续手工维护变更加载状态');
+  assert.ok(!page.includes('data.value = await fetchSiteLogs'), '日志数据必须由异步状态机写入');
+  assert.ok(!page.includes('changes.value = result.events'), '变更列表必须由异步状态派生');
+
+  const logsPath = server.indexOf("path: '/api/v1/sites/logs'");
+  const logsStart = server.lastIndexOf('routeRegistry.add({', logsPath);
+  const logsEnd = server.indexOf('routeRegistry.add({', logsStart + 10);
+  const logsBlock = server.slice(logsStart, logsEnd);
+  assert.ok(logsBlock.includes("method: 'GET'"), '站点日志路由必须是 GET');
+  assert.ok(logsBlock.includes('probe()'), '站点日志必须保留 Docker/OpenResty 能力探测与诚实降级');
+  assert.ok(logsBlock.includes('readSiteLogs('), '站点日志必须经领域层读取');
+
+  const changesPath = server.indexOf("path: '/api/v1/sites/changes'");
+  const changesStart = server.lastIndexOf('routeRegistry.add({', changesPath);
+  const changesEnd = server.indexOf('routeRegistry.add({', changesStart + 10);
+  const changesBlock = server.slice(changesStart, changesEnd);
+  assert.ok(changesBlock.includes("method: 'GET'"), '站点变更路由必须是 GET');
+  assert.ok(changesBlock.includes('admin: true'), '站点变更时间线必须要求管理员');
+  assert.ok(changesBlock.includes('requireAdmin(principal)'), '站点变更处理器必须纵深校验管理员');
+  assert.ok(changesBlock.includes('listSiteChanges('), '站点变更必须经领域层读取');
+});

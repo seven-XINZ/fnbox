@@ -178,8 +178,8 @@ test('模板与运行环境复用同一组件并可定位子页', () => {
 
 test('网站日志支持时间范围、异常摘要、AI 诊断入口和变更时间线', () => {
   assert.match(siteLogsTab, /const range = ref\('all'\)/);
-  assert.match(siteLogsTab, /fetchSiteLogs\(selectedFile\.value, tail\.value, sinceIso\(\)\)/);
-  assert.match(siteLogsTab, /fetchSiteChanges\(selectedFile\.value, selectedSite\.value\?\.domain \?\? '', 100\)/);
+  assert.match(siteLogsTab, /fetchSiteLogs\(selectedFile\.value, tail\.value, sinceIso\(\), signal\)/);
+  assert.match(siteLogsTab, /fetchSiteChanges\(selectedFile\.value, selectedSite\.value\?\.domain \?\? '', 100, signal\)/);
   assert.match(siteLogsTab, /变更时间线/);
   assert.match(siteLogsTab, /log-summary-grid/);
   assert.match(siteLogsTab, /recentErrors/);

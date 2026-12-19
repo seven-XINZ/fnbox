@@ -155,16 +155,16 @@ export function fetchSiteConfig(file: string): Promise<SiteConfig> {
   return api<SiteConfig>(`/api/v1/sites/config?file=${encodeURIComponent(file)}`);
 }
 
-export function fetchSiteLogs(file: string, tail = 300, since?: string): Promise<SiteLogsResponse> {
+export function fetchSiteLogs(file: string, tail = 300, since?: string, signal?: AbortSignal): Promise<SiteLogsResponse> {
   const query = new URLSearchParams({ file, tail: String(tail) });
   if (since) query.set('since', since);
-  return api<SiteLogsResponse>(`/api/v1/sites/logs?${query.toString()}`);
+  return api<SiteLogsResponse>(`/api/v1/sites/logs?${query.toString()}`, { signal });
 }
 
-export function fetchSiteChanges(file: string, domain = '', limit = 100): Promise<SiteChangesResponse> {
+export function fetchSiteChanges(file: string, domain = '', limit = 100, signal?: AbortSignal): Promise<SiteChangesResponse> {
   const query = new URLSearchParams({ file, limit: String(limit) });
   if (domain) query.set('domain', domain);
-  return api<SiteChangesResponse>(`/api/v1/sites/changes?${query.toString()}`);
+  return api<SiteChangesResponse>(`/api/v1/sites/changes?${query.toString()}`, { signal });
 }
 
 export function runSiteAction(action: SiteActionName, payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
