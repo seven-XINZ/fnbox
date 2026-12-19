@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import Modal from '../../components/Modal.vue';
+import StateView from '../../components/StateView.vue';
+import { ApiError } from '../../api/client';
 import { useUiStore } from '../../stores/ui';
 import { useAutoRefresh } from '../../composables/useAutoRefresh';
+import { useAsyncState } from '../../composables/useAsyncState';
 import { useClipboard } from '../../composables/useClipboard';
 import {
   backupSite,
@@ -126,11 +129,15 @@ const loadBalance = reactive<LoadBalanceForm>({ enabled: false, name: 'fnbox_lb'
 const phpForm = reactive<PhpLocationForm>({ enabled: false, runtimeName: '', port: '9000', root: '' });
 const phpRuntimes = ref<RuntimeInfo[]>([]);
 
-const accessLoading = ref(false);
+const accessState = useAsyncState<SiteAccessStatus>(null);
+const { data: accessStatus, loading: accessLoading, error: accessError, run: runAccess } = accessState;
 const accessSaving = ref(false);
-const accessStatus = ref<SiteAccessStatus | null>(null);
 const accessUsername = ref('admin');
 const accessPassword = ref('');
+const accessForbidden = ref(false);
+const showAccessInitialLoading = computed(() => accessLoading.value && !accessStatus.value);
+const showAccessInitialError = computed(() => Boolean(accessError.value) && !accessStatus.value && !accessForbidden.value);
+const showAccessForbidden = computed(() => accessForbidden.value && !accessStatus.value);
 
 const logsLoading = ref(false);
 const logsError = ref('');
@@ -477,17 +484,23 @@ async function applyCert(): Promise<void> {
   }
 }
 
-async function loadAccess(): Promise<void> {
-  if (!file.value) return;
-  accessLoading.value = true;
-  try {
-    accessStatus.value = await fetchSiteAccess(file.value);
-    accessUsername.value = accessStatus.value.users[0] || 'admin';
-  } catch (error_) {
-    ui.toast(error_ instanceof Error ? error_.message : '访问控制读取失败', 'bad');
-  } finally {
-    accessLoading.value = false;
+async function loadAccess(silent = false): Promise<void> {
+  if (!file.value) {
+    accessForbidden.value = false;
+    accessState.reset();
+    return;
   }
+  accessForbidden.value = false;
+  await runAccess(async (signal) => {
+    try {
+      const status = await fetchSiteAccess(file.value, signal);
+      accessUsername.value = status.users[0] || 'admin';
+      return status;
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) accessForbidden.value = true;
+      throw cause;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
 }
 
 async function saveAccess(): Promise<void> {
@@ -501,7 +514,7 @@ async function saveAccess(): Promise<void> {
     await saveSiteAccess(file.value, accessUsername.value.trim(), accessPassword.value);
     ui.toast('访问控制已生效', 'ok');
     accessPassword.value = '';
-    await loadAccess();
+    await loadAccess(true);
     emit('saved');
   } catch (error_) {
     ui.toast(error_ instanceof Error ? error_.message : '访问控制保存失败', 'bad');
@@ -518,7 +531,7 @@ async function clearAccess(): Promise<void> {
   try {
     await clearSiteAccess(file.value);
     ui.toast('访问控制已关闭', 'ok');
-    await loadAccess();
+    await loadAccess(true);
     emit('saved');
   } catch (error_) {
     ui.toast(error_ instanceof Error ? error_.message : '关闭访问控制失败', 'bad');
@@ -648,7 +661,8 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
   tab.value = (initialTab as SettingsTab) || 'basic';
   siteLogs.value = null;
   backupRows.value = [];
-  accessStatus.value = null;
+  accessState.reset();
+  accessForbidden.value = false;
   accessPassword.value = '';
   void load();
 }, { immediate: true });
@@ -736,16 +750,35 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
         </section>
 
         <section v-show="tab === 'access'" class="sp-panel">
-          <div v-if="accessLoading" class="muted">正在读取访问控制…</div>
+          <StateView
+            v-if="showAccessForbidden"
+            variant="forbidden"
+            title="无权读取访问控制"
+            message="当前账号缺少站点访问控制读取权限，请联系管理员授权后重试。"
+          >
+            <template #actions>
+              <button class="btn primary" type="button" @click="loadAccess()">重新加载</button>
+            </template>
+          </StateView>
+          <StateView
+            v-else-if="showAccessInitialError"
+            variant="error"
+            title="访问控制读取失败"
+            :message="accessError"
+            retry-label="重试"
+            @retry="loadAccess()"
+          />
+          <StateView v-else-if="showAccessInitialLoading" variant="loading" title="正在读取访问控制…" />
+          <StateView v-else-if="!accessStatus" variant="empty" title="暂无访问控制状态" message="切换到该页签后将读取当前 Basic Auth 配置。" />
           <template v-else>
             <div class="access-status">
-              <span class="state-pill" :class="accessStatus?.enabled ? 'ok' : 'warn'">{{ accessStatus?.enabled ? '已启用' : '未启用' }}</span>
-              <span v-if="accessStatus?.users?.length" class="muted">已有用户：{{ accessStatus.users.join('、') }}</span>
+              <span class="state-pill" :class="accessStatus.enabled ? 'ok' : 'warn'">{{ accessStatus.enabled ? '已启用' : '未启用' }}</span>
+              <span v-if="accessStatus.users.length" class="muted">已有用户：{{ accessStatus.users.join('、') }}</span>
             </div>
             <label class="form-field"><span>用户名</span><input v-model="accessUsername" autocomplete="off" /></label>
             <label class="form-field"><span>新密码</span><SecretInput v-model="accessPassword" placeholder="设置 1-128 位密码" /></label>
             <div class="modal-actions">
-              <button v-if="accessStatus?.enabled" class="btn danger" :disabled="accessSaving" @click="clearAccess">关闭访问控制</button>
+              <button v-if="accessStatus.enabled" class="btn danger" :disabled="accessSaving" @click="clearAccess">关闭访问控制</button>
               <button class="btn primary" :disabled="accessSaving" @click="saveAccess">{{ accessSaving ? '保存中…' : '保存并生效' }}</button>
             </div>
           </template>

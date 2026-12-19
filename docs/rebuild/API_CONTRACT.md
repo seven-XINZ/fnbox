@@ -800,3 +800,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 页面必须覆盖 403、初始错误、初始加载、空账户和成功表格；错误态提供重试，403 态说明缺少 DNS 读取权限。保存/删除成功后的刷新使用静默模式，避免弹窗关闭后列表闪烁；保存中按钮禁用，防止重复提交。
 - 自动化测试覆盖 API signal、状态机、五态、禁止手工列表赋值、GET 现状语义与 Secret 脱敏、POST 管理员/CSRF/处理器守卫和既有通用非管理员 POST 403。完整 `npm test` 387/387、契约 53/53、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02b-test.log`、`/tmp/fnbox-d3-14-02b-build.log`。
 - 本切片不改变 DNS 写接口、不执行真实 DNS 账户创建/删除、不调用 ACME 签发，也不代表证书/ACME/DNS 全链路完成；真实写操作仍需 plan、影响说明、确认词、执行、读回和审计。
+
+## 55. D3.14-02c-1 站点设置密码访问只读状态契约
+
+- 站点设置面板的密码访问读取复用 `POST /api/v1/sites/action`，动作名为 `access-get`；该路由整体保持 `admin: true`、`csrf: true`、`verifyCsrf(req, principal)`、`requireAdmin(principal)`，并由 `siteAction(action, input, principal.username)` 统一领域处理和审计。`access` 保存与 `access-clear` 关闭动作也走同一受控路由，前端必须保留确认弹窗，后端不得把写动作降级为普通用户可调用。
+- `web/src/api/sites.ts` 的 `runSiteAction(action, payload, signal?)` 必须支持 AbortSignal，`fetchSiteAccess(file, signal?)` 必须把 signal 传入 `access-get` 请求。`SiteSettingsPanel.vue` 使用 `useAsyncState<SiteAccessStatus>(null)`，`accessStatus`、`accessLoading`、`accessError` 均从状态机派生，不得手工写入 `accessStatus.value` 或 `accessLoading.value`。
+- 访问控制子视图必须覆盖 403、初始错误、初始加载、无状态空态和成功表单；错误态提供重试，403 态说明缺少管理员读取权限。保存或关闭成功后使用静默刷新，保留旧状态直到新快照返回；保存中 `accessSaving` 禁用按钮，防止重复提交。
+- 保存 Basic Auth 仍调用 `saveSiteAccess(file, username, password)`，关闭访问控制仍调用 `clearSiteAccess(file)`（后端动作 `access-clear` 带 `confirm: APPLY`）；前端确认文案必须说明会写入 Basic Auth、执行语法检查与 reload，或移除引用和密码文件但不删除站点配置。本切片只做状态收敛，不改变后端写语义、不执行真实站点写。
+- 自动化测试覆盖 API signal、页面状态机、五态、禁止手工状态赋值、保存/关闭确认与受控 API、`/sites/action` 管理员/CSRF/处理器守卫和 `access-get` 白名单。完整 `npm test` 388/388、契约 54/54、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02c-test.log`、`/tmp/fnbox-d3-14-02c-build.log`。
+- 本切片不代表站点设置面板完成：主配置、日志、备份恢复、HTTPS/证书、负载均衡、PHP、重定向等子视图仍需分别收敛；真实 Basic Auth 写入、reload、密码文件变更和 NAS 真机验证必须等待明确批准。

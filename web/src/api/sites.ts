@@ -167,8 +167,8 @@ export function fetchSiteChanges(file: string, domain = '', limit = 100, signal?
   return api<SiteChangesResponse>(`/api/v1/sites/changes?${query.toString()}`, { signal });
 }
 
-export function runSiteAction(action: SiteActionName, payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
-  return api('/api/v1/sites/action', { method: 'POST', body: JSON.stringify({ action, ...payload }) });
+export function runSiteAction(action: SiteActionName, payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/action', { method: 'POST', body: JSON.stringify({ action, ...payload }), signal });
 }
 
 export function runSiteBatch(action: 'enable' | 'disable' | 'delete', files: string[]): Promise<Record<string, unknown>> {
@@ -220,8 +220,8 @@ export interface DefaultPagesStatus {
   defaultFile: string;
 }
 
-export function fetchSiteAccess(file: string): Promise<SiteAccessStatus> {
-  return runSiteAction('access-get', { file });
+export function fetchSiteAccess(file: string, signal?: AbortSignal): Promise<SiteAccessStatus> {
+  return runSiteAction('access-get', { file }, signal) as Promise<SiteAccessStatus>;
 }
 
 export function saveSiteAccess(file: string, username: string, password: string): Promise<SiteAccessStatus> {

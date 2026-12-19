@@ -1815,3 +1815,49 @@ test('D3.14-02b DNS 管理子 Tab 只读状态与写守卫契约', () => {
   assert.ok(dnsPostBlock.includes('requireAdmin(principal)'), 'DNS 写处理器必须纵深校验管理员');
   assert.ok(dnsPostBlock.includes('dnsSave('), 'DNS 写操作必须经领域层保存并审计');
 });
+
+test('D3.14-02c-1 站点设置访问控制只读状态契约', () => {
+  const page = fs.readFileSync('web/src/pages/sites/SiteSettingsPanel.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+
+  assert.ok(api.includes('export function runSiteAction(action: SiteActionName, payload: Record<string, unknown> = {}, signal?: AbortSignal)'), '站点动作 API 必须支持 AbortSignal');
+  assert.ok(api.includes("return api('/api/v1/sites/action', { method: 'POST', body: JSON.stringify({ action, ...payload }), signal })"), '站点动作请求必须透传取消信号');
+  assert.ok(api.includes('export function fetchSiteAccess(file: string, signal?: AbortSignal)'), '访问控制读取 API 必须支持 AbortSignal');
+  assert.ok(api.includes("runSiteAction('access-get', { file }, signal)"), '访问控制读取必须透传 signal');
+
+  assert.ok(page.includes("import StateView from '../../components/StateView.vue'"), '站点设置面板必须使用统一 StateView');
+  assert.ok(page.includes("import { ApiError } from '../../api/client'"), '站点设置面板必须识别 ApiError 状态码');
+  assert.ok(page.includes("import { useAsyncState } from '../../composables/useAsyncState'"), '站点设置面板必须使用统一异步状态机');
+  assert.ok(page.includes('useAsyncState<SiteAccessStatus>(null)'), '访问控制状态必须使用可空异步状态');
+  assert.ok(page.includes('const { data: accessStatus, loading: accessLoading, error: accessError, run: runAccess } = accessState;'), '访问控制状态必须从状态机派生');
+  assert.ok(page.includes('fetchSiteAccess(file.value, signal)'), '访问控制加载必须传入 AbortSignal');
+  assert.ok(page.includes('resetDataOnRun: !silent'), '非静默访问控制刷新必须重置旧状态，保存后静默刷新保留快照');
+  assert.ok(page.includes('throwOnError: false'), '页面必须自行渲染访问控制错误态');
+  assert.ok(page.includes('cause instanceof ApiError && cause.status === 403'), '访问控制 403 必须进入专用无权限状态');
+  assert.ok(page.includes('showAccessInitialLoading'), '访问控制初始加载态必须覆盖');
+  assert.ok(page.includes('showAccessInitialError'), '访问控制初始错误态必须覆盖');
+  assert.ok(page.includes('showAccessForbidden'), '访问控制 403 态必须覆盖');
+  assert.ok(page.includes('variant="forbidden"'), '必须渲染 forbidden StateView');
+  assert.ok(page.includes('variant="error"'), '必须渲染 error StateView');
+  assert.ok(page.includes('variant="loading"'), '必须渲染 loading StateView');
+  assert.ok(page.includes('variant="empty"'), '必须渲染 empty StateView');
+  assert.ok(!page.includes('accessLoading.value = true'), '不得继续手工维护访问控制加载状态');
+  assert.ok(!page.includes('accessStatus.value = await fetchSiteAccess'), '访问控制数据必须由异步状态机写入');
+  assert.ok(page.includes('await ui.confirmAction({ title: \'确认更新站点访问控制？\''), '访问控制保存必须保留前端确认');
+  assert.ok(page.includes('await ui.confirmAction({ title: \'确认关闭访问控制？\''), '关闭访问控制必须保留前端确认');
+  assert.ok(page.includes('saveSiteAccess(file.value, accessUsername.value.trim(), accessPassword.value)'), '访问控制保存必须调用受控写 API');
+  assert.ok(page.includes('clearSiteAccess(file.value)'), '关闭访问控制必须调用受控写 API');
+
+  const actionPath = server.indexOf("path: '/api/v1/sites/action'");
+  const actionStart = server.lastIndexOf('routeRegistry.add({', actionPath);
+  const actionEnd = server.indexOf('routeRegistry.add({', actionStart + 10);
+  const actionBlock = server.slice(actionStart, actionEnd);
+  assert.ok(actionBlock.includes("method: 'POST'"), '站点动作路由必须是 POST');
+  assert.ok(actionBlock.includes('admin: true'), '站点动作路由必须要求管理员');
+  assert.ok(actionBlock.includes('csrf: true'), '站点动作路由必须校验 CSRF');
+  assert.ok(actionBlock.includes('verifyCsrf(req, principal)'), '站点动作处理器必须校验 CSRF');
+  assert.ok(actionBlock.includes('requireAdmin(principal)'), '站点动作处理器必须纵深校验管理员');
+  assert.ok(actionBlock.includes("'access-get'"), '访问控制读取必须在站点动作白名单内');
+  assert.ok(actionBlock.includes('siteAction(action, input, principal.username)'), '访问控制读取和写入必须经领域层并审计');
+});
