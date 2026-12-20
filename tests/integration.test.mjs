@@ -1424,6 +1424,83 @@ test('D3.14-03c-11 sites 运行环境动作计划经统一执行器确认并拒�
   assert.equal(readBack.j.data.state, 'failed');
   assert.match(readBack.j.data.error.code, /FNBOX_BAD_REQUEST/);
 });
+test('D3.14-03c-12 sites Basic Auth 保存与关闭计划经统一执行器确认', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+
+  const savePlan = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.auth.save',
+      target: 'demo.example.conf',
+      params: { file: 'demo.example.conf', username: 'admin', password: 'plan-secret' }
+    })
+  }, csrf);
+  assert.equal(savePlan.r.status, 200, JSON.stringify(savePlan.j));
+  assert.equal(savePlan.j.data.risk, 'red');
+  assert.ok(savePlan.j.data.impacts.some((item) => item.includes('写入 Basic Auth 配置')));
+  assert.equal(savePlan.j.data.params.password[PLAN_SECRET_REDACTED], true);
+
+  const saveMissing = await req(`/api/v1/plans/${savePlan.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: savePlan.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(saveMissing.r.status, 412);
+  assert.match(saveMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const saveWrong = await req(`/api/v1/plans/${savePlan.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: savePlan.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(saveWrong.r.status, 412);
+  assert.match(saveWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const invalidSave = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.auth.save',
+      target: 'missing-file.conf',
+      params: { file: '', username: 'admin', password: 'plan-secret' }
+    })
+  }, csrf);
+  const invalidSaveApplied = await req(`/api/v1/plans/${invalidSave.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: invalidSave.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(invalidSaveApplied.r.status, 400);
+  assert.match(invalidSaveApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${invalidSave.j.data.id}`)).j.data.state, 'failed');
+
+  const clearPlan = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.auth.clear',
+      target: 'demo.example.conf',
+      params: { file: 'demo.example.conf' }
+    })
+  }, csrf);
+  assert.equal(clearPlan.r.status, 200, JSON.stringify(clearPlan.j));
+  assert.ok(clearPlan.j.data.impacts.some((item) => item.includes('移除指定站点的 Basic Auth')));
+
+  const clearWrong = await req(`/api/v1/plans/${clearPlan.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: clearPlan.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(clearWrong.r.status, 412);
+  assert.match(clearWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const invalidClear = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.auth.clear', target: 'missing-file.conf', params: { file: '' } })
+  }, csrf);
+  const invalidClearApplied = await req(`/api/v1/plans/${invalidClear.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: invalidClear.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(invalidClearApplied.r.status, 400);
+  assert.match(invalidClearApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${invalidClear.j.data.id}`)).j.data.state, 'failed');
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

@@ -2386,3 +2386,21 @@ test('D3.14-03c-11 站点运行环境生命周期动作接入统一计划执行�
   assert.ok(verification.includes("'运行环境删除读回'"), '删除动作必须有独立读回检查');
   assert.ok(verification.includes("'运行环境动作读回'"), '生命周期动作必须有读回检查');
 });
+
+test('D3.14-03c-12 站点 Basic Auth 保存与关闭接入统一计划执行器', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.auth.save': risk('red', true)"), 'Basic Auth 保存必须注册为红级计划动作');
+  assert.ok(plans.includes("'sites.auth.clear': risk('red', true)"), 'Basic Auth 关闭必须注册为红级计划动作');
+  assert.ok(plans.includes('写入 Basic Auth 配置'), '保存计划必须说明 Basic Auth 影响');
+  assert.ok(plans.includes('移除指定站点的 Basic Auth'), '关闭计划必须说明移除影响');
+  assert.ok(executors.includes("id: 'sites.auth'"), '必须注册站点访问控制执行器');
+  assert.ok(executors.includes("kinds: ['sites.auth.save', 'sites.auth.clear']"), '执行器必须绑定保存和关闭动作');
+  assert.ok(executors.includes("siteAction('access', { file, username, password, confirm: 'APPLY' }"), '保存必须复用 access 领域动作');
+  assert.ok(executors.includes("siteAction('access-clear', { file, confirm: 'APPLY' }"), '关闭必须复用 access-clear 领域动作');
+  assert.ok(verification.includes("plan.kind === 'sites.auth.save' || plan.kind === 'sites.auth.clear'"), '必须有访问控制读回分支');
+  assert.ok(verification.includes("'站点访问控制启用读回'"), '保存必须有启用读回检查');
+  assert.ok(verification.includes("'站点访问控制关闭读回'"), '关闭必须有关闭读回检查');
+});

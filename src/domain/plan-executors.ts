@@ -4,6 +4,7 @@ import { dataPath, readJson, writeJson } from '../core/store.js';
 import { deleteAcmeAccount } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
 import { createRuntime, deleteSiteTemplate, runtimeAction, saveSiteTemplate } from './site-extras.js';
+import { siteAction } from './sites.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -168,6 +169,32 @@ registerPlanExecutor({
       source: String(p.source ?? 'builtin'),
       confirm: 'APPLY',
     });
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.auth',
+  kinds: ['sites.auth.save', 'sites.auth.clear'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const file = String(p.file ?? plan.target ?? '').trim();
+    if (!file) throw new AppError('FNBOX_BAD_REQUEST', '缺少站点配置文件', '选择需要设置访问控制的站点');
+
+    if (plan.kind === 'sites.auth.save') {
+      const username = String(p.username ?? '').trim();
+      const password = String(p.password ?? '');
+      if (!username || !/^[A-Za-z0-9_.-]{1,64}$/.test(username)) {
+        throw new AppError('FNBOX_BAD_REQUEST', 'Basic Auth 用户名不合法', '使用 1-64 位字母、数字、点、下划线或连字符');
+      }
+      if (!password || password.length > 128 || /\n/.test(password)) {
+        throw new AppError('FNBOX_BAD_REQUEST', '密码长度需为 1-128 位且不能换行', '修改密码后重试');
+      }
+      const result = await siteAction('access', { file, username, password, confirm: 'APPLY' }, actor);
+      return { result, before: null };
+    }
+
+    const result = await siteAction('access-clear', { file, confirm: 'APPLY' }, actor);
     return { result, before: null };
   },
 });

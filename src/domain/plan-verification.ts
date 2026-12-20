@@ -9,6 +9,7 @@ import { listTasks } from './tasks-store.js';
 import { acmeAccountStatus } from './acme.js';
 import { dnsAccounts, managedCertificates } from './certs.js';
 import { listRuntimes, listSiteTemplates } from './site-extras.js';
+import { siteAction } from './sites.js';
 
 
 export interface PlanVerificationCheck {
@@ -266,6 +267,20 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
         runtime ? runtime.state : 'absent'
       ));
     }
+  } else if (plan.kind === 'sites.auth.save' || plan.kind === 'sites.auth.clear') {
+    const file = String(result?.file ?? plan.params.file ?? plan.target);
+    const status = await siteAction('access-get', { file }, plan.actor);
+    const users = Array.isArray(status.users) ? status.users.map(String) : [];
+    const expectedEnabled = plan.kind === 'sites.auth.save';
+    const username = String(plan.params.username ?? '');
+    const ok = Boolean(status.enabled) === expectedEnabled && (!expectedEnabled || users.includes(username));
+    checks.push(makeCheck(
+      expectedEnabled ? '站点访问控制启用读回' : '站点访问控制关闭读回',
+      ok,
+      `站点 ${file} 期望 Basic Auth ${expectedEnabled ? `启用且包含 ${username}` : '关闭'}，实际${status.enabled ? `启用，用户 ${users.join(',') || '无'}` : '关闭'}`,
+      expectedEnabled ? 'enabled' : 'disabled',
+      status.enabled ? { enabled: true, users } : { enabled: false }
+    ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);
     const keys = ['theme', 'accessMode', 'port'] as const;

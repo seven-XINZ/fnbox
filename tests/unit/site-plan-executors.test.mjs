@@ -179,3 +179,27 @@ test('D3.14-03c-11 站点运行环境动作计划注册到统一执行器', asyn
     '白名单外动作必须在执行器层拒绝，不能伪造 Docker 动作成功'
   );
 });
+
+test('D3.14-03c-12 站点 Basic Auth 计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.auth.save');
+  assert.ok(executor, '必须注册 sites.auth.save 执行器');
+  assert.equal(executor.id, 'sites.auth');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-AUTH-SAVE', kind: 'sites.auth.save', target: 'missing.conf', params: { file: '', username: 'admin', password: 'secret' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /缺少站点配置文件/,
+    '缺少站点文件必须在执行器层拒绝'
+  );
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-AUTH-CLEAR', kind: 'sites.auth.clear', target: 'missing.conf', params: { file: '' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /缺少站点配置文件/,
+    '关闭 Basic Auth 缺少站点文件时必须拒绝'
+  );
+});

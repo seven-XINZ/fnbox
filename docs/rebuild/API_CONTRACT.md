@@ -1025,3 +1025,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `delete` 通过 `listRuntimes()` 确认容器不存在，对 `stop` 确认容器仍存在且状态为 `exited`，对其他动作确认容器仍存在。
 - 本切片只迁移运行环境生命周期动作；站点覆盖/备份恢复、ACME 签发、ACME 账户创建/邮箱更新、批量应用、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 Docker，成功路径、容器状态和扩展/缓存读回仍需 NAS 真机验收。
 - 自动化测试覆盖计划创建元数据、动作影响/回滚说明、缺省/错误 `APPLY` 412、非法动作 400/failed、执行器注册/白名单/领域委托和契约；契约 77/77，完整 `npm test` 444/444，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c11-test.log`。
+
+## 79. D3.14-03c-12 站点 Basic Auth 保存/关闭统一计划执行器契约
+
+- 新增计划动作 `sites.auth.save` 与 `sites.auth.clear`，风险等级均为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- `sites.auth.save` 参数必须包含站点配置文件 `file`、`username` 和 `password`；密码字段由计划参数 AES-256-GCM 密封，创建/列表/详情 API 只返回脱敏标记，执行期在内存解密。
+- `sites.auth.clear` 参数必须包含站点配置文件 `file`；执行器复用 `siteAction('access-clear', { file, confirm: 'APPLY' }, actor)`，保存动作复用 `siteAction('access', { file, username, password, confirm: 'APPLY' }, actor)`。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：保存说明 Basic Auth 配置、APR1 哈希、语法检查/reload、密码密封和失败自动回滚；关闭说明移除 include/认证配置/用户文件、reload 和失败自动回滚；回滚说明必须区分配置自动恢复与认证用户文件/已关闭状态需重新设置。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 通过 `siteAction('access-get', { file }, plan.actor)` 读回：保存要求 `enabled=true` 且用户列表包含 `username`，关闭要求 `enabled=false`。
+- 本切片只迁移 Basic Auth 保存/关闭；站点覆盖/备份恢复、ACME 签发、ACME 账户创建/邮箱更新、批量应用、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功路径、reload 和认证文件读回仍需 NAS 真机验收。
+- 自动化测试覆盖计划创建元数据、密码脱敏、缺省/错误 `APPLY` 412、缺少文件 400/failed、执行器注册/领域委托和契约；契约 78/78，完整 `npm test` 447/447，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c12-test.log`。
