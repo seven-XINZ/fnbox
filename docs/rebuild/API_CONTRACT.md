@@ -1102,3 +1102,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 计划影响说明必须说明覆盖配置、语法检查与 reload、失败自动恢复和审计；回滚说明必须说明语法/reload 失败由领域通道恢复，成功覆盖后的旧版本需先通过站点备份计划保存。
 - 本切片只迁移单站点配置保存；`certs.batch-apply`、ACME 签发、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，配置写入、reload、容器内文件权限和失败恢复仍需 NAS 真机验收。
 - 自动化测试覆盖计划创建元数据、参数脱敏、缺省/错误 `APPLY` 412、非法文件名/空配置 400/failed、执行器注册/领域委托、密封和契约；契约 85/85，完整 `npm test` 468/468，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c19-test.log`。
+
+### 86. D3.14-03c-20 批量证书应用统一计划
+
+- 新增计划动作 `certs.batch-apply`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 参数必须包含证书域名 `domain` 与站点文件列表 `files`；执行器校验完整域名、去重、最多 20 个站点和 `.conf/.conf.disabled` 文件名，随后复用 `batchApplyCert(files, domain, actor, 'APPLY')`。
+- 执行器不把部分失败伪装成成功：领域返回 `failed > 0` 时计划执行器抛出 `FNBOX_PRECONDITION`，错误摘要包含首个失败站点和原因；已成功修改的站点不自动回滚，计划影响/回滚说明必须明确这一点。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 通过 `managedCertificates()` 找到证书记录，并逐个 `readSiteConfig(file)` 检查 `ssl_certificate <certPath>;`。
+- 计划影响说明覆盖 HTTPS 站点配置替换、语法检查/reload、未启用 HTTPS/配置未变化/reload 失败等逐站结果；回滚说明要求使用应用前站点备份或逐站重新应用旧证书。
+- 本切片只迁移批量证书应用；ACME 签发、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty/证书容器，证书路径、reload、私钥权限和部分失败恢复仍需 NAS 真机验收。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法域名/空站点/非法文件名 400/failed、执行器注册/领域委托和契约；契约 86/86，完整 `npm test` 471/471，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c20-test.log`。

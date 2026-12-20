@@ -292,6 +292,37 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       expectedEnabled ? 'enabled' : 'disabled',
       { file: config.file, enabled: config.enabled, bytes: config.content.length }
     ));
+  } else if (plan.kind === 'certs.batch-apply') {
+    const domain = String(result?.domain ?? plan.target);
+    const certificates = await managedCertificates();
+    const certificate = certificates.find((item) => item.domain === domain);
+    const resultRows = Array.isArray(result?.results) ? result.results as Array<Record<string, unknown>> : [];
+    const files = resultRows.length
+      ? resultRows.filter((row) => row.ok === true).map((row) => String(row.file ?? ''))
+      : (Array.isArray(plan.params.files) ? plan.params.files.map((item) => String(item)) : []);
+    if (!certificate) {
+      checks.push(makeCheck('批量证书应用读回', false, `证书库中未找到 ${domain}`, 'certificate', 'missing'));
+    } else if (!files.length) {
+      checks.push(makeCheck('批量证书应用读回', false, '执行结果缺少成功站点列表', 'sites', 'missing'));
+    } else {
+      const failures: string[] = [];
+      for (const file of files) {
+        try {
+          const config = await readSiteConfig(file);
+          const expectedLine = `ssl_certificate ${certificate.certPath};`;
+          if (!config.content.includes(expectedLine)) failures.push(`${file} 未引用 ${certificate.certPath}`);
+        } catch (error) {
+          failures.push(`${file} 读取失败：${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+      checks.push(makeCheck(
+        '批量证书应用读回',
+        failures.length === 0,
+        failures.length ? failures.join('；') : `${files.length} 个站点均引用 ${certificate.certPath}`,
+        certificate.certPath,
+        failures.length ? failures : `${files.length} sites`
+      ));
+    }
   } else if (plan.kind === 'sites.template.delete') {
     const id = String(result?.id ?? plan.target);
     const exists = listSiteTemplates().some((template) => template.id === id);

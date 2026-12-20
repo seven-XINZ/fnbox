@@ -2,7 +2,7 @@ import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { AppError } from '../core/errors.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
 import { createAcmeAccount, deleteAcmeAccount, updateAcmeAccountEmail } from './acme.js';
-import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
+import { batchApplyCert, certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
 import { createRuntime, deleteSiteTemplate, runtimeAction, saveSiteTemplate } from './site-extras.js';
 import { backupSite, clearSiteLog, restoreSiteBackup, siteAction, siteBatch } from './sites.js';
 
@@ -187,6 +187,38 @@ registerPlanExecutor({
     if (content.length > 120_000) throw new AppError('FNBOX_BAD_REQUEST', '配置超过 120KB', '拆分或精简配置');
     if (content.includes('\0')) throw new AppError('FNBOX_BAD_REQUEST', '配置包含非法空字符', '移除空字符');
     const result = await siteAction('save', { file, content, enabled: p.enabled !== false, confirm: 'APPLY' }, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'certs.batch-apply',
+  kinds: ['certs.batch-apply'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const domain = String(p.domain ?? plan.target ?? '').trim().toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9.-]{0,251})$/.test(domain) || !domain.includes('.')) {
+      throw new AppError('FNBOX_BAD_REQUEST', '证书域名不合法', '填写类似 app.example.com 的完整域名');
+    }
+    const rawFiles = Array.isArray(p.files) ? p.files : [];
+    const files = [...new Set(rawFiles.map((item) => String(item ?? '').trim()).filter(Boolean))].slice(0, 20);
+    if (!files.length) throw new AppError('FNBOX_BAD_REQUEST', '没有选中站点', '先勾选需要应用证书的站点');
+    for (const file of files) {
+      if (!/^[A-Za-z0-9._-]+\.conf(?:\.disabled)?$/.test(file)) {
+        throw new AppError('FNBOX_BAD_REQUEST', '站点配置文件名不合法', '只允许选择 OpenResty 站点配置文件');
+      }
+    }
+    const result = await batchApplyCert(files, domain, actor, 'APPLY');
+    if (Number(result.failed ?? 0) > 0) {
+      const firstFailure = Array.isArray(result.results)
+        ? result.results.find((item) => item && item.ok === false) as { file?: string; reason?: string } | undefined
+        : undefined;
+      throw new AppError(
+        'FNBOX_PRECONDITION',
+        `批量证书应用存在失败站点：${firstFailure?.file ?? ''} ${firstFailure?.reason ?? ''}`.trim(),
+        '检查站点 HTTPS 配置、证书路径和 reload 错误；已成功站点不会自动回滚'
+      );
+    }
     return { result, before: null };
   },
 });

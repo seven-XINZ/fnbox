@@ -1928,6 +1928,59 @@ test('D3.14-03c-19 站点配置保存计划经统一执行器确认并拒绝空�
   assert.equal(emptyApplied.r.status, 400);
   assert.match(emptyApplied.j.error.code, /FNBOX_BAD_REQUEST/);
 });
+test('D3.14-03c-20 批量证书应用计划经统一执行器确认并拒绝空站点', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'certs.batch-apply',
+      target: 'app.example.com',
+      params: { domain: 'app.example.com', files: ['demo.example.conf', 'api.example.conf'] }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('批量写入已启用 HTTPS 的站点配置')));
+  assert.ok(created.j.data.rollback.includes('使用应用前的站点备份或逐站重新应用旧证书'));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const badDomain = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'certs.batch-apply', target: 'bad', params: { domain: 'bad', files: ['demo.example.conf'] } })
+  }, csrf);
+  const badDomainApplied = await req(`/api/v1/plans/${badDomain.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: badDomain.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(badDomainApplied.r.status, 400);
+  assert.match(badDomainApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${badDomain.j.data.id}`)).j.data.state, 'failed');
+
+  const emptyFiles = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'certs.batch-apply', target: 'app.example.com', params: { domain: 'app.example.com', files: [] } })
+  }, csrf);
+  const emptyApplied = await req(`/api/v1/plans/${emptyFiles.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: emptyFiles.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(emptyApplied.r.status, 400);
+  assert.match(emptyApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

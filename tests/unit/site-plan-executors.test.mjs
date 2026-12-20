@@ -370,3 +370,36 @@ test('D3.14-03c-19 站点配置保存计划注册到统一执行器', async () =
     '空配置内容必须在执行器层拒绝'
   );
 });
+
+test('D3.14-03c-20 批量证书应用计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('certs.batch-apply');
+  assert.ok(executor, '必须注册 certs.batch-apply 执行器');
+  assert.equal(executor.id, 'certs.batch-apply');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-CERT-BATCH-DOMAIN', kind: 'certs.batch-apply', target: 'bad', params: { domain: 'bad', files: ['demo.conf'] }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /证书域名不合法/,
+    '非法证书域名必须在执行器层拒绝'
+  );
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-CERT-BATCH-EMPTY', kind: 'certs.batch-apply', target: 'app.example.com', params: { domain: 'app.example.com', files: [] }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /没有选中站点/,
+    '空站点列表必须在执行器层拒绝'
+  );
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-CERT-BATCH-FILE', kind: 'certs.batch-apply', target: 'app.example.com', params: { domain: 'app.example.com', files: ['../evil.conf'] }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /站点配置文件名不合法/,
+    '非法站点文件名必须在执行器层拒绝'
+  );
+});

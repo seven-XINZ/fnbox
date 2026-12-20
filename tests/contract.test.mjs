@@ -2530,3 +2530,18 @@ test('D3.14-03c-19 站点配置保存接入统一计划执行器、密封与内�
   assert.ok(verification.includes('config.content === expectedContent'), '读回必须比较配置内容');
   assert.ok(verification.includes('openPlanParams(plan.params)'), '核验前必须解密计划参数');
 });
+
+test('D3.14-03c-20 批量证书应用接入统一计划执行器与站点证书路径读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'certs.batch-apply': risk('red', true)"), '批量证书应用必须注册为红级计划动作');
+  assert.ok(plans.includes('批量写入已启用 HTTPS 的站点配置'), '影响说明必须覆盖批量站点替换');
+  assert.ok(executors.includes("id: 'certs.batch-apply'"), '必须注册批量证书执行器');
+  assert.ok(executors.includes('batchApplyCert(files, domain, actor, \'APPLY\')'), '执行器必须复用 batchApplyCert');
+  assert.ok(executors.includes('Number(result.failed ?? 0) > 0'), '部分失败必须让计划失败，不能伪成功');
+  assert.ok(verification.includes("plan.kind === 'certs.batch-apply'"), '必须有批量证书读回分支');
+  assert.ok(verification.includes("'批量证书应用读回'"), '批量证书读回检查必须命名');
+  assert.ok(verification.includes('ssl_certificate ${certificate.certPath};'), '读回必须比较站点证书指令路径');
+});
