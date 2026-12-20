@@ -892,3 +892,14 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 既有管理员、CSRF、`requireAdmin()`、`sites.template.save/delete` 审计和本地 JSON 存储错误处理保持不变；本切片不执行真实模板写入或删除。
 - 自动化测试覆盖保存/删除的缺省/错误确认词 412、后端守卫位置、路由透传、API 签名/请求体、前端确认框和 `APPLY` 调用；契约 63/63，完整 `npm test` 403/403，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4b-test.log`。
 - 本切片不代表模板域完成：模板文件备份/回滚草稿、导入导出、模板变量渲染、模板与站点配置的写后读回、NAS 真机文件权限和 390px 巡检仍为 UNVERIFIED；统一 plan 执行器迁移由 D3.14-03c 继续。
+
+## 65. D3.14-03b-4c 站点启停与批量动作 APPLY 确认词契约
+
+- `POST /api/v1/sites/action` 的 `enable` 与 `disable` 动作必须在 `ensureContainer()`、配置文件移动和 `orx -t/reload` 前校验 `input.confirm === 'APPLY'`；缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412）。
+- `POST /api/v1/sites/batch` 的 `enable`、`disable`、`delete` 动作必须在 `ensureContainer()`、批量文件移动和容器脚本执行前校验 `confirm === 'APPLY'`；缺失或错误返回 412。
+- 领域签名为 `siteAction(action, input, actor)`（`input.confirm` 承载确认词）与 `siteBatch(action, files, actor, confirm?)`；路由必须把请求体 `b.confirm` 透传到批量领域函数，`/sites/action` 原有 `input.confirm` 映射保持不变。
+- 前端 API 签名为 `runSiteBatch(action, files, confirm?, signal?)`，请求体为 `{ action, files, confirm }`；`runSiteAction()` 继续通过 payload 发送 `confirm`。
+- `SitesPage.vue` 的单站点启用/停用入口必须使用危险确认框、`requireConfirmWord: true`、`confirmWord: 'APPLY'`，影响说明至少包含目标站点、配置文件、启用/停用后的 `.conf/.conf.disabled` 与 reload/回滚语义、审计提示；批量启用/停用/删除入口必须列出目标配置文件、批量语法检查/reload/回滚或 `.trash` 语义和审计提示。成功后必须刷新站点列表。
+- 既有管理员、CSRF、`requireAdmin()`、`sites.enable/disable` 与 `sites.batch.*` 审计保持不变；单站点删除仍使用既有 `DELETE` 确认词和回收站语义，本切片不改变该契约。
+- 自动化测试覆盖单站点 enable/disable 与批量动作的缺省/错误确认词 412、后端守卫位置、路由透传、API 签名/请求体和前端 `APPLY` 调用；契约 64/64，完整 `npm test` 405/405，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4c-test.log`。
+- 本切片不代表站点生命周期域完成：写后配置状态、reload 结果、批量回滚、`.trash` 残留、NAS 真机 OpenResty 状态和 390px 巡检仍为 UNVERIFIED；DNS/ACME 账户写动作由 D3.14-03b-4d 继续。

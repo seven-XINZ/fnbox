@@ -514,6 +514,9 @@ export async function siteAction(action: SiteAction, input: SiteActionInput, act
   if (action === 'save' && input.confirm !== 'APPLY') {
     throw new AppError('FNBOX_PRECONDITION', '保存站点配置需要 APPLY 确认词', '请在前端确认影响并输入 APPLY');
   }
+  if ((action === 'enable' || action === 'disable') && input.confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '启用或停用站点需要 APPLY 确认词', '在站点启停确认框中输入 APPLY 后重试');
+  }
   const snap = await ensureContainer();
   const id = snap.container.id;
 
@@ -793,8 +796,9 @@ exit 0`;
   throw new AppError('FNBOX_BAD_REQUEST', `未知站点动作：${String(action)}`, '使用 test/reload/restart/start/stop/save/delete/enable/disable');
 }
 
-export async function siteBatch(action: 'enable' | 'disable' | 'delete', files: string[], actor: string): Promise<Record<string, unknown>> {
+export async function siteBatch(action: 'enable' | 'disable' | 'delete', files: string[], actor: string, confirm?: string): Promise<Record<string, unknown>> {
   if (!['enable', 'disable', 'delete'].includes(action)) throw new AppError('FNBOX_BAD_REQUEST', '不支持的批量动作', '使用 enable/disable/delete');
+  if (confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '批量站点写操作需要 APPLY 确认词', '在批量操作确认框中输入 APPLY 后重试');
   const list = [...new Set(files.map((f) => safeConfFile(f).name))].slice(0, 50);
   if (!list.length) throw new AppError('FNBOX_BAD_REQUEST', '没有选中站点', '先勾选站点');
   const snap = await ensureContainer();

@@ -171,8 +171,8 @@ export function runSiteAction(action: SiteActionName, payload: Record<string, un
   return api('/api/v1/sites/action', { method: 'POST', body: JSON.stringify({ action, ...payload }), signal });
 }
 
-export function runSiteBatch(action: 'enable' | 'disable' | 'delete', files: string[]): Promise<Record<string, unknown>> {
-  return api('/api/v1/sites/batch', { method: 'POST', body: JSON.stringify({ action, files }) });
+export function runSiteBatch(action: 'enable' | 'disable' | 'delete', files: string[], confirm?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/batch', { method: 'POST', body: JSON.stringify({ action, files, confirm }), signal });
 }
 
 export function installOpenResty(): Promise<Record<string, unknown>> {

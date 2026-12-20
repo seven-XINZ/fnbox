@@ -466,33 +466,32 @@ async function engineAction(action: 'test' | 'reload' | 'restart' | 'stop', labe
 
 async function toggleSite(row: SiteInfo): Promise<void> {
   if (pending.value) return;
-  if (!row.enabled) {
-    pending.value = `enable:${row.file}`;
-    try {
-      await runSiteAction('enable', { file: row.file });
-      ui.toast(`已启用 ${row.domain}`, 'ok');
-      await store.load({ soft: true, refresh: true });
-    } catch (error) {
-      ui.toast(error instanceof Error ? error.message : '启用失败', 'bad');
-    } finally {
-      pending.value = '';
-    }
-    return;
-  }
+  const action = row.enabled ? 'disable' : 'enable';
+  const label = row.enabled ? '停用' : '启用';
   const ok = await ui.confirmAction({
-    title: `确认停用「${row.domain}」？`,
-    detail: '停用后配置文件会改为 .conf.disabled，引擎会执行语法检查并重载；可随时重新启用。',
-    tone: 'warn',
-    confirmLabel: '确认停用'
+    title: `确认${label}「${row.domain}」？`,
+    tone: row.enabled ? 'warn' : 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标站点：${row.domain}`,
+      `配置文件：${row.file}`,
+      row.enabled
+        ? '停用后配置文件会改为 .conf.disabled，引擎会执行语法检查并重载；可随时重新启用。'
+        : '启用后配置文件会恢复为 .conf，引擎会执行语法检查并重载；启用失败时后端尝试回滚。',
+      '操作会写入审计。'
+    ],
+    confirmLabel: `确认${label}`
   });
   if (!ok) return;
-  pending.value = `disable:${row.file}`;
+  pending.value = `${action}:${row.file}`;
   try {
-    await runSiteAction('disable', { file: row.file });
-    ui.toast(`已停用 ${row.domain}`, 'ok');
+    await runSiteAction(action, { file: row.file, confirm: 'APPLY' });
+    ui.toast(`已${label} ${row.domain}`, 'ok');
     await store.load({ soft: true, refresh: true });
   } catch (error) {
-    ui.toast(error instanceof Error ? error.message : '停用失败', 'bad');
+    ui.toast(error instanceof Error ? error.message : `${label}失败`, 'bad');
   } finally {
     pending.value = '';
   }
@@ -534,14 +533,23 @@ async function runBatch(action: 'enable' | 'disable' | 'delete', label: string):
   if (!files.length || pending.value) return;
   const ok = await ui.confirmAction({
     title: `确认批量${label} ${files.length} 个配置？`,
-    detail: action === 'delete' ? '批量删除会移动到 .trash，不会删除网站目录和证书。' : '批量操作会统一执行语法检查和重载，失败时自动回滚。',
     tone: action === 'delete' ? 'danger' : 'warn',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `操作类型：批量${label}`,
+      `目标配置：${files.join('、')}`,
+      action === 'delete'
+        ? '批量删除会移动到 .trash，不会删除网站目录和证书；删除动作会写入审计。'
+        : '批量操作会统一执行语法检查和重载，失败时自动回滚；操作会写入审计。'
+    ],
     confirmLabel: action === 'delete' ? '确认删除' : '确认执行'
   });
   if (!ok) return;
   pending.value = `batch:${action}`;
   try {
-    await runSiteBatch(action, files);
+    await runSiteBatch(action, files, 'APPLY');
     ui.toast(`批量${label}完成`, 'ok');
     selected.value.clear();
     await store.load({ soft: true, refresh: true });

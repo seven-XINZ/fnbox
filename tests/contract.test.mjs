@@ -2138,3 +2138,22 @@ test('D3.14-03b-4b 站点模板保存删除 APPLY 确认词契约', () => {
   assert.ok(page.includes('模板名称：${templateName.value.trim()}'), '模板保存影响说明必须包含名称');
   assert.ok(page.includes('模板 ID：${template.id}'), '模板删除影响说明必须包含 ID');
 });
+
+test('D3.14-03b-4c 站点启停与批量动作 APPLY 确认词契约', () => {
+  const page = fs.readFileSync('web/src/pages/SitesPage.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const domain = fs.readFileSync('src/domain/sites.ts', 'utf8');
+
+  assert.match(domain, /if \(\(action === 'enable' \|\| action === 'disable'\) && input\.confirm !== 'APPLY'\)/, '单站点启停必须在容器操作前校验 APPLY');
+  assert.match(domain, /export async function siteBatch\([\s\S]*?confirm\?: string\)/, '批量站点动作必须接收 confirm');
+  assert.ok(domain.includes("if (confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '批量站点写操作需要 APPLY 确认词'"), '批量站点动作必须在容器操作前校验 APPLY');
+  assert.ok(server.includes("siteBatch(String(b.action ?? '') as 'enable' | 'disable' | 'delete', Array.isArray(b.files) ? b.files.map(String) : [], principal.username, String(b.confirm ?? ''))"), '批量路由必须透传 confirm');
+
+  assert.ok(api.includes('export function runSiteBatch(action: \'enable\' | \'disable\' | \'delete\', files: string[], confirm?: string, signal?: AbortSignal)'), '批量 API 必须支持 confirm 与 AbortSignal');
+  assert.ok(api.includes("body: JSON.stringify({ action, files, confirm })"), '批量请求必须发送 confirm');
+  assert.ok(page.includes("await runSiteAction(action, { file: row.file, confirm: 'APPLY' })"), '单站点启停必须发送 APPLY');
+  assert.ok(page.includes("await runSiteBatch(action, files, 'APPLY')"), '批量启停删除必须发送 APPLY');
+  assert.ok(page.includes('配置文件：${row.file}'), '单站点启停影响说明必须包含配置文件');
+  assert.ok(page.includes('目标配置：${files.join(\'、\')}'), '批量动作影响说明必须包含目标文件');
+});

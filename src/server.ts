@@ -1587,7 +1587,7 @@ routeRegistry.add({
     verifyCsrf(req, principal);
     requireAdmin(principal);
     const b = await readJsonBody(req);
-    ok(res, await siteBatch(String(b.action ?? '') as 'enable' | 'disable' | 'delete', Array.isArray(b.files) ? b.files.map(String) : [], principal.username));
+    ok(res, await siteBatch(String(b.action ?? '') as 'enable' | 'disable' | 'delete', Array.isArray(b.files) ? b.files.map(String) : [], principal.username, String(b.confirm ?? '')));
   },
 });
 routeRegistry.add({

@@ -787,6 +787,39 @@ test('D3.14-03b-4b sites 模板保存与删除缺 APPLY 时拒绝', async () => 
   assert.equal(deleteWrong.r.status, 412);
   assert.match(deleteWrong.j.error.code, /FNBOX_PRECONDITION/);
 });
+test('D3.14-03b-4c sites 启停与批量写动作缺 APPLY 时拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  for (const action of ['enable', 'disable']) {
+    const missing = await req('/api/v1/sites/action', {
+      method: 'POST',
+      body: JSON.stringify({ action, file: 'example.conf' })
+    }, csrf);
+    assert.equal(missing.r.status, 412, action);
+    assert.match(missing.j.error.code, /FNBOX_PRECONDITION/);
+
+    const wrong = await req('/api/v1/sites/action', {
+      method: 'POST',
+      body: JSON.stringify({ action, file: 'example.conf', confirm: 'YES' })
+    }, csrf);
+    assert.equal(wrong.r.status, 412, action);
+    assert.match(wrong.j.error.code, /FNBOX_PRECONDITION/);
+  }
+
+  const batchMissing = await req('/api/v1/sites/batch', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'disable', files: ['example.conf'] })
+  }, csrf);
+  assert.equal(batchMissing.r.status, 412);
+  assert.match(batchMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const batchWrong = await req('/api/v1/sites/batch', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'delete', files: ['example.conf'], confirm: 'YES' })
+  }, csrf);
+  assert.equal(batchWrong.r.status, 412);
+  assert.match(batchWrong.j.error.code, /FNBOX_PRECONDITION/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;
