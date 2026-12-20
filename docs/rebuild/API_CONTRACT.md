@@ -806,7 +806,7 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 站点设置面板的密码访问读取复用 `POST /api/v1/sites/action`，动作名为 `access-get`；该路由整体保持 `admin: true`、`csrf: true`、`verifyCsrf(req, principal)`、`requireAdmin(principal)`，并由 `siteAction(action, input, principal.username)` 统一领域处理和审计。`access` 保存与 `access-clear` 关闭动作也走同一受控路由，前端必须保留确认弹窗，后端不得把写动作降级为普通用户可调用。
 - `web/src/api/sites.ts` 的 `runSiteAction(action, payload, signal?)` 必须支持 AbortSignal，`fetchSiteAccess(file, signal?)` 必须把 signal 传入 `access-get` 请求。`SiteSettingsPanel.vue` 使用 `useAsyncState<SiteAccessStatus>(null)`，`accessStatus`、`accessLoading`、`accessError` 均从状态机派生，不得手工写入 `accessStatus.value` 或 `accessLoading.value`。
 - 访问控制子视图必须覆盖 403、初始错误、初始加载、无状态空态和成功表单；错误态提供重试，403 态说明缺少管理员读取权限。保存或关闭成功后使用静默刷新，保留旧状态直到新快照返回；保存中 `accessSaving` 禁用按钮，防止重复提交。
-- 保存 Basic Auth 仍调用 `saveSiteAccess(file, username, password)`，关闭访问控制仍调用 `clearSiteAccess(file)`（后端动作 `access-clear` 带 `confirm: APPLY`）；前端确认文案必须说明会写入 Basic Auth、执行语法检查与 reload，或移除引用和密码文件但不删除站点配置。本切片只做状态收敛，不改变后端写语义、不执行真实站点写。
+- 保存 Basic Auth 当时调用 `saveSiteAccess(file, username, password)`，关闭访问控制当时调用 `clearSiteAccess(file)`；D3.14-03b-2 起两个 API 均支持 `confirm`/AbortSignal，保存和关闭必须携带 `APPLY`。前端确认文案必须说明会写入 Basic Auth、执行语法检查与 reload，或移除引用和密码文件但不删除站点配置。本切片只做状态收敛，不执行真实站点写。
 - 自动化测试覆盖 API signal、页面状态机、五态、禁止手工状态赋值、保存/关闭确认与受控 API、`/sites/action` 管理员/CSRF/处理器守卫和 `access-get` 白名单。完整 `npm test` 388/388、契约 54/54、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02c-test.log`、`/tmp/fnbox-d3-14-02c-build.log`。
 - 本切片不代表站点设置面板完成：主配置、日志、备份恢复、HTTPS/证书、负载均衡、PHP、重定向等子视图仍需分别收敛；真实 Basic Auth 写入、reload、密码文件变更和 NAS 真机验证必须等待明确批准。
 
@@ -852,3 +852,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 恢复成功后继续复用既有写后读回：面板调用 `load(true)` 并触发 `saved`，旧站点弹窗关闭备份抽屉并刷新站点列表；恢复失败展示 toast，不把失败伪装成成功。后端 `sites.restore` 审计与内部 `sites.save` 审计保持不变。
 - 自动化测试覆盖缺省/错误确认词返回 412、领域函数签名与前置校验、路由透传、API 请求体、两个前端入口的确认词和 `APPLY` 调用；完整 `npm test` 395/395、契约 59/59，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b1-test.log`。
 - 本切片不执行真实备份恢复，也不代表备份恢复域完成：恢复前自动快照、备份文件权限、回滚草稿、恢复后配置/服务状态读回、NAS 真机恢复和 390px 巡检仍为 UNVERIFIED。
+
+## 61. D3.14-03b-2 站点 Basic Auth 保存与关闭 APPLY 确认词契约
+
+- `POST /api/v1/sites/action` 的 `access` 保存动作必须在 `ensureContainer()`、用户名/密码校验和容器脚本执行前校验 `input.confirm === 'APPLY'`；`access-clear` 关闭动作同样必须在容器操作前校验 `APPLY`。缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412），不得进入 Basic Auth 密码文件、include 配置、`nginx -t` 或 reload 流程。
+- 前端 API 签名为 `saveSiteAccess(file, username, password, confirm?, signal?)` 与 `clearSiteAccess(file, confirm?, signal?)`；保存请求体包含 `{ file, username, password, confirm }`，关闭请求体包含 `{ file, confirm }`，`clearSiteAccess()` 缺省仍发送 `APPLY` 以兼容既有调用。
+- `SiteSettingsPanel.vue` 与 `SitesPage.vue` 的保存/关闭入口必须使用危险确认框、`requireConfirmWord: true`、`confirmWord: 'APPLY'`。保存影响说明至少包含目标站点、用户名、密码文件/include 写入、语法检查/reload、密码不回显和审计范围；关闭影响说明至少包含目标站点、移除 include/密码文件、reload、匿名访问风险和站点配置不删除。
+- 既有管理员、CSRF、`requireAdmin()`、`sites.access`/`sites.access-clear` 审计和保存/关闭后的静默读回保持不变；本切片不改变 Basic Auth 密码哈希、文件权限或回滚脚本语义。
+- 自动化测试覆盖保存/关闭缺省与错误确认词返回 412、领域前置守卫、API 签名和请求体、两个前端入口的确认词与 `APPLY` 调用；完整 `npm test` 397/397、契约 60/60，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b2-test.log`。
+- 本切片不执行真实 Basic Auth 写入或关闭；密码文件权限、容器内 htpasswd 格式、reload 后鉴权读回、NAS 真机验收和 390px 巡检仍为 UNVERIFIED。

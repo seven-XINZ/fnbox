@@ -228,12 +228,12 @@ export function fetchSiteAccess(file: string, signal?: AbortSignal): Promise<Sit
   return runSiteAction('access-get', { file }, signal) as Promise<SiteAccessStatus>;
 }
 
-export function saveSiteAccess(file: string, username: string, password: string): Promise<SiteAccessStatus> {
-  return runSiteAction('access', { file, username, password });
+export function saveSiteAccess(file: string, username: string, password: string, confirm?: string, signal?: AbortSignal): Promise<SiteAccessStatus> {
+  return runSiteAction('access', { file, username, password, confirm }, signal) as Promise<SiteAccessStatus>;
 }
 
-export function clearSiteAccess(file: string): Promise<SiteAccessStatus> {
-  return runSiteAction('access-clear', { file, confirm: 'APPLY' });
+export function clearSiteAccess(file: string, confirm?: string, signal?: AbortSignal): Promise<SiteAccessStatus> {
+  return runSiteAction('access-clear', { file, confirm: confirm ?? 'APPLY' }, signal) as Promise<SiteAccessStatus>;
 }
 
 export function clearSiteLog(file: string, logPath: string): Promise<Record<string, unknown>> {

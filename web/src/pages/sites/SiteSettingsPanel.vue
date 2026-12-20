@@ -612,11 +612,24 @@ async function saveAccess(): Promise<void> {
   if (!file.value) return;
   if (!/^[A-Za-z0-9_.-]{1,32}$/.test(accessUsername.value)) return ui.toast('用户名只能包含字母、数字、点、下划线、短横线', 'bad');
   if (!accessPassword.value || accessPassword.value.length > 128 || accessPassword.value.includes('\n')) return ui.toast('请输入 1-128 位密码', 'bad');
-  const ok = await ui.confirmAction({ title: '确认更新站点访问控制？', detail: '将写入 Basic Auth 配置并执行语法检查与 reload。', tone: 'danger', confirmLabel: '确认保存' });
+  const ok = await ui.confirmAction({
+    title: '确认更新站点访问控制？',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标站点：${file.value}`,
+      `Basic Auth 用户名：${accessUsername.value.trim()}`,
+      '将写入密码文件和 include 配置，执行 nginx -t；失败时后端尝试回滚，成功后 reload。',
+      '密码不会回显，审计只记录用户名和站点；保存后需使用新凭据访问站点。'
+    ],
+    confirmLabel: '确认保存'
+  });
   if (!ok) return;
   accessSaving.value = true;
   try {
-    await saveSiteAccess(file.value, accessUsername.value.trim(), accessPassword.value);
+    await saveSiteAccess(file.value, accessUsername.value.trim(), accessPassword.value, 'APPLY');
     ui.toast('访问控制已生效', 'ok');
     accessPassword.value = '';
     await loadAccess(true);
@@ -630,11 +643,23 @@ async function saveAccess(): Promise<void> {
 
 async function clearAccess(): Promise<void> {
   if (!file.value) return;
-  const ok = await ui.confirmAction({ title: '确认关闭访问控制？', detail: '会移除 Basic Auth 引用和密码文件，站点配置不会删除。', tone: 'danger', confirmLabel: '确认关闭' });
+  const ok = await ui.confirmAction({
+    title: '确认关闭访问控制？',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标站点：${file.value}`,
+      '将移除 Basic Auth include 和密码文件，并执行 nginx -t 与 reload。',
+      '关闭后站点可能允许匿名访问；站点配置文件本身不会删除。'
+    ],
+    confirmLabel: '确认关闭'
+  });
   if (!ok) return;
   accessSaving.value = true;
   try {
-    await clearSiteAccess(file.value);
+    await clearSiteAccess(file.value, 'APPLY');
     ui.toast('访问控制已关闭', 'ok');
     await loadAccess(true);
     emit('saved');

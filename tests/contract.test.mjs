@@ -1844,10 +1844,10 @@ test('D3.14-02c-1 站点设置访问控制只读状态契约', () => {
   assert.ok(page.includes('variant="empty"'), '必须渲染 empty StateView');
   assert.ok(!page.includes('accessLoading.value = true'), '不得继续手工维护访问控制加载状态');
   assert.ok(!page.includes('accessStatus.value = await fetchSiteAccess'), '访问控制数据必须由异步状态机写入');
-  assert.ok(page.includes('await ui.confirmAction({ title: \'确认更新站点访问控制？\''), '访问控制保存必须保留前端确认');
-  assert.ok(page.includes('await ui.confirmAction({ title: \'确认关闭访问控制？\''), '关闭访问控制必须保留前端确认');
-  assert.ok(page.includes('saveSiteAccess(file.value, accessUsername.value.trim(), accessPassword.value)'), '访问控制保存必须调用受控写 API');
-  assert.ok(page.includes('clearSiteAccess(file.value)'), '关闭访问控制必须调用受控写 API');
+  assert.ok(page.includes("title: '确认更新站点访问控制？'"), '访问控制保存必须保留前端确认');
+  assert.ok(page.includes("title: '确认关闭访问控制？'"), '关闭访问控制必须保留前端确认');
+  assert.ok(page.includes("saveSiteAccess(file.value, accessUsername.value.trim(), accessPassword.value, 'APPLY')"), '访问控制保存必须携带 APPLY 调用受控写 API');
+  assert.ok(page.includes("clearSiteAccess(file.value, 'APPLY')"), '关闭访问控制必须携带 APPLY 调用受控写 API');
 
   const actionPath = server.indexOf("path: '/api/v1/sites/action'");
   const actionStart = server.lastIndexOf('routeRegistry.add({', actionPath);
@@ -2045,4 +2045,28 @@ test('D3.14-03b-1 站点备份恢复 APPLY 确认词契约', () => {
   assert.ok(sitesPage.includes("confirmWord: 'APPLY'"), '旧站点弹窗恢复备份必须使用 APPLY');
   assert.ok(sitesPage.includes("await restoreSiteBackup(backup.id, 'APPLY')"), '旧站点弹窗恢复必须发送 APPLY');
   assert.ok(sitesPage.includes('目标站点：${backupRow.value.file}'), '旧站点弹窗恢复影响说明必须包含目标站点');
+});
+
+test('D3.14-03b-2 站点 Basic Auth 保存与关闭 APPLY 确认词契约', () => {
+  const panel = fs.readFileSync('web/src/pages/sites/SiteSettingsPanel.vue', 'utf8');
+  const sitesPage = fs.readFileSync('web/src/pages/SitesPage.vue', 'utf8');
+  const sitesApi = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const sitesDomain = fs.readFileSync('src/domain/sites.ts', 'utf8');
+
+  assert.match(sitesDomain, /if \(action === 'access' && input\.confirm !== 'APPLY'\)/, 'Basic Auth 保存必须在写通道前校验 APPLY');
+  assert.match(sitesDomain, /if \(action === 'access-clear' && input\.confirm !== 'APPLY'\)/, 'Basic Auth 关闭必须在写通道前校验 APPLY');
+  assert.ok(sitesApi.includes('export function saveSiteAccess(file: string, username: string, password: string, confirm?: string, signal?: AbortSignal)'), 'Basic Auth 保存 API 必须支持 confirm 与 AbortSignal');
+  assert.ok(sitesApi.includes('export function clearSiteAccess(file: string, confirm?: string, signal?: AbortSignal)'), 'Basic Auth 关闭 API 必须支持 confirm 与 AbortSignal');
+  assert.ok(sitesApi.includes('{ file, username, password, confirm }'), 'Basic Auth 保存请求必须发送 confirm');
+  assert.ok(sitesApi.includes("confirm: confirm ?? 'APPLY'"), 'Basic Auth 关闭 API 必须默认发送 APPLY');
+
+  assert.ok(panel.includes("title: '确认更新站点访问控制？'"), '面板保存 Basic Auth 必须保留危险确认');
+  assert.ok(panel.includes("title: '确认关闭访问控制？'"), '面板关闭 Basic Auth 必须保留危险确认');
+  assert.ok(panel.includes("saveSiteAccess(file.value, accessUsername.value.trim(), accessPassword.value, 'APPLY')"), '面板保存 Basic Auth 必须发送 APPLY');
+  assert.ok(panel.includes("clearSiteAccess(file.value, 'APPLY')"), '面板关闭 Basic Auth 必须发送 APPLY');
+
+  assert.ok(sitesPage.includes("title: `确认更新「${accessRow.value.domain}」访问控制？`"), '旧站点弹窗保存 Basic Auth 必须保留危险确认');
+  assert.ok(sitesPage.includes("title: `确认关闭「${accessRow.value.domain}」访问控制？`"), '旧站点弹窗关闭 Basic Auth 必须保留危险确认');
+  assert.ok(sitesPage.includes("saveSiteAccess(accessRow.value.file, username, password, 'APPLY')"), '旧站点弹窗保存 Basic Auth 必须发送 APPLY');
+  assert.ok(sitesPage.includes("clearSiteAccess(accessRow.value.file, 'APPLY')"), '旧站点弹窗关闭 Basic Auth 必须发送 APPLY');
 });

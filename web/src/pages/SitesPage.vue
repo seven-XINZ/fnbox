@@ -1089,14 +1089,22 @@ async function saveAccess(): Promise<void> {
   }
   const ok = await ui.confirmAction({
     title: `确认更新「${accessRow.value.domain}」访问控制？`,
-    detail: '将写入 Basic Auth 配置并执行语法检查与 reload；密码不会回显，审计只记录用户名。',
     tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标站点：${accessRow.value.file}`,
+      `Basic Auth 用户名：${username}`,
+      '将写入密码文件和 include 配置，执行 nginx -t；失败时后端尝试回滚，成功后 reload。',
+      '密码不会回显，审计只记录用户名和站点；保存后需使用新凭据访问站点。'
+    ],
     confirmLabel: '确认保存'
   });
   if (!ok) return;
   accessSaving.value = true;
   try {
-    await saveSiteAccess(accessRow.value.file, username, password);
+    await saveSiteAccess(accessRow.value.file, username, password, 'APPLY');
     ui.toast('访问控制已生效', 'ok');
     accessOpen.value = false;
     await store.load({ soft: true, refresh: true });
@@ -1111,14 +1119,21 @@ async function clearAccess(): Promise<void> {
   if (!accessRow.value) return;
   const ok = await ui.confirmAction({
     title: `确认关闭「${accessRow.value.domain}」访问控制？`,
-    detail: '会移除 Basic Auth 引用和密码文件，执行语法检查与 reload；站点配置本身不会删除。',
     tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标站点：${accessRow.value.file}`,
+      '将移除 Basic Auth include 和密码文件，并执行 nginx -t 与 reload。',
+      '关闭后站点可能允许匿名访问；站点配置文件本身不会删除。'
+    ],
     confirmLabel: '确认关闭'
   });
   if (!ok) return;
   accessSaving.value = true;
   try {
-    await clearSiteAccess(accessRow.value.file);
+    await clearSiteAccess(accessRow.value.file, 'APPLY');
     ui.toast('访问控制已关闭', 'ok');
     accessOpen.value = false;
     await store.load({ soft: true, refresh: true });

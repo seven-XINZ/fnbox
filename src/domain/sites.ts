@@ -522,6 +522,13 @@ export async function siteAction(action: SiteAction, input: SiteActionInput, act
     return clearSiteLog(String(input.file ?? ''), String(input.logPath ?? ''), actor);
   }
 
+  if (action === 'access' && input.confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '保存站点访问控制需要输入 APPLY 确认词', '在访问控制确认框中输入 APPLY 后重试');
+  }
+  if (action === 'access-clear' && input.confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '关闭站点访问控制需要输入 APPLY 确认词', '在访问控制确认框中输入 APPLY 后重试');
+  }
+
   if (action === 'test' || action === 'reload') {
     if (action === 'reload' && input.confirm !== 'YES') throw new AppError('FNBOX_PRECONDITION', '重载配置需要确认词 YES', '传入 confirm=YES');
     const test = await runScript(id, `${ORX} orx -t`, 12_000);
@@ -622,7 +629,6 @@ if [ -f '${authUsers}' ]; then cut -d: -f1 '${authUsers}' | head -5; fi`, 10_000
       return { action, file: file.name, enabled: users.length > 0, users };
     }
     if (action === 'access-clear') {
-      if (input.confirm !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '关闭访问控制需要确认词 APPLY', '传入 confirm=APPLY');
       const script = `${ORX}
 cd '${dir.replace(/'/g, `'\\''`)}' || exit 9
 cp -p '${file.name}' /tmp/fnbox-auth-backup-${stamp}.conf || exit 10

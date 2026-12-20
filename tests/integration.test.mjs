@@ -663,6 +663,46 @@ test('D3.14-03b-1 sites 备份恢复缺 APPLY 时在恢复写通道前拒绝', a
   assert.equal(wrong.r.status, 412);
   assert.match(wrong.j.error.code, /FNBOX_PRECONDITION/);
 });
+test('D3.14-03b-2 sites Basic Auth 保存与关闭缺 APPLY 时在写通道前拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const saveBody = JSON.stringify({
+    action: 'access',
+    file: 'example.conf',
+    username: 'admin',
+    password: 'secret'
+  });
+  const saveMissing = await req('/api/v1/sites/action', { method: 'POST', body: saveBody }, csrf);
+  assert.equal(saveMissing.r.status, 412);
+  assert.match(saveMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const saveWrong = await req('/api/v1/sites/action', {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'access',
+      file: 'example.conf',
+      username: 'admin',
+      password: 'secret',
+      confirm: 'YES'
+    })
+  }, csrf);
+  assert.equal(saveWrong.r.status, 412);
+  assert.match(saveWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const clearMissing = await req('/api/v1/sites/action', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'access-clear', file: 'example.conf' })
+  }, csrf);
+  assert.equal(clearMissing.r.status, 412);
+  assert.match(clearMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const clearWrong = await req('/api/v1/sites/action', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'access-clear', file: 'example.conf', confirm: 'YES' })
+  }, csrf);
+  assert.equal(clearWrong.r.status, 412);
+  assert.match(clearWrong.j.error.code, /FNBOX_PRECONDITION/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;
