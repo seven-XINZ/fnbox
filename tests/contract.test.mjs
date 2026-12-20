@@ -2331,3 +2331,20 @@ test('D3.14-03c-8 站点模板删除接入统一计划执行器与读回', () =>
   assert.ok(verification.includes("plan.kind === 'sites.template.delete'"), '必须有模板删除读回分支');
   assert.ok(verification.includes("'站点模板删除读回'"), '读回检查必须命名站点模板删除');
 });
+
+test('D3.14-03c-9 站点模板保存接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.template.save': risk('red', true)"), '模板保存必须注册为红级已实现计划动作');
+  assert.ok(plans.includes("'sites.template.save': `保存站点模板 ${target}`"), '模板保存必须有计划摘要');
+  assert.ok(plans.includes('覆盖同 ID 模板会替换原模板内容'), '模板保存计划必须说明覆盖影响');
+  assert.ok(plans.includes('计划层不自动保存旧模板快照'), '模板保存计划必须说明回滚边界');
+  assert.ok(executors.includes("id: 'sites.template.save'"), '必须注册模板保存执行器');
+  assert.ok(executors.includes("kinds: ['sites.template.save']"), '执行器必须绑定 sites.template.save');
+  assert.ok(executors.includes("saveSiteTemplate({"), '计划执行器必须复用模板保存领域函数');
+  assert.ok(executors.includes("}, actor, 'APPLY')"), '计划执行器必须传入 APPLY 确认词');
+  assert.ok(verification.includes("plan.kind === 'sites.template.save'"), '必须有模板保存读回分支');
+  assert.ok(verification.includes("'站点模板保存读回'"), '读回检查必须命名站点模板保存');
+});

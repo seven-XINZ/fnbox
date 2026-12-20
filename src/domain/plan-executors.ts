@@ -2,7 +2,7 @@ import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
 import { deleteAcmeAccount } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
-import { deleteSiteTemplate } from './site-extras.js';
+import { deleteSiteTemplate, saveSiteTemplate } from './site-extras.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -108,6 +108,25 @@ registerPlanExecutor({
   async execute({ plan, actor }) {
     const id = String(plan.target || plan.params.id || '');
     const result = deleteSiteTemplate(id, actor, 'APPLY');
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.template.save',
+  kinds: ['sites.template.save'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const result = saveSiteTemplate({
+      id: String(p.id ?? ''),
+      name: String(p.name ?? ''),
+      type: String(p.type ?? ''),
+      summary: String(p.summary ?? ''),
+      config: String(p.config ?? ''),
+      files: (p.files as Record<string, string> | undefined) ?? {},
+      vars: p.vars,
+      zipBase64: String(p.zipBase64 ?? ''),
+    }, actor, 'APPLY');
     return { result, before: null };
   },
 });

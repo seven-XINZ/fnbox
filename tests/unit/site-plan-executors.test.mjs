@@ -116,3 +116,24 @@ test('D3.14-03c-8 站点模板删除计划注册到统一执行器', async () =>
     '内置模板必须由领域层拒绝，不能伪造删除成功'
   );
 });
+
+test('D3.14-03c-9 站点模板保存计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.template.save');
+  assert.ok(executor, '必须注册 sites.template.save 执行器');
+  assert.equal(executor.id, 'sites.template.save');
+
+  await assert.rejects(
+    executor.execute({
+      plan: {
+        id: 'PL-TEST-TPL-SAVE',
+        kind: 'sites.template.save',
+        target: 'invalid-template',
+        params: { id: 'invalid-template', name: '', config: 'server {}' },
+        actor: 'seven'
+      },
+      actor: 'seven'
+    }),
+    /模板名称不能为空/,
+    '空模板名称必须由领域层拒绝，不能伪造保存成功'
+  );
+});

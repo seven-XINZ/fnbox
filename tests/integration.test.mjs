@@ -1262,6 +1262,73 @@ test('D3.14-03c-8 sites 模板删除计划经统一执行器确认并拒绝内�
   assert.equal(readBack.j.data.state, 'failed');
   assert.match(readBack.j.data.error.code, /FNBOX_FORBIDDEN/);
 });
+test('D3.14-03c-9 sites 模板保存计划经统一执行器确认并读回', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const templateId = `tpl-plan-c9-${Date.now()}`;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.template.save',
+      target: templateId,
+      params: {
+        id: templateId,
+        name: '计划化模板',
+        type: '自定义',
+        summary: '统一计划保存测试',
+        config: 'server { listen 8080; server_name plan-c9.example; location / { return 200; } }'
+      }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('覆盖同 ID 模板')));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applied = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(applied.r.status, 200, JSON.stringify(applied.j));
+  assert.equal(applied.j.data.state, 'applied');
+  assert.equal(applied.j.data.result.id, templateId);
+  assert.equal(applied.j.data.result.name, '计划化模板');
+
+  const verified = await req(`/api/v1/plans/${created.j.data.id}/verify`);
+  assert.equal(verified.r.status, 200, JSON.stringify(verified.j));
+  assert.equal(verified.j.data.ok, true);
+  assert.ok(verified.j.data.checks.some((check) => check.name === '站点模板保存读回' && check.ok === true));
+
+  const invalid = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.template.save',
+      target: 'invalid-template',
+      params: { id: 'invalid-template', name: '', config: 'server {}' }
+    })
+  }, csrf);
+  const invalidApplied = await req(`/api/v1/plans/${invalid.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: invalid.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(invalidApplied.r.status, 400);
+  assert.match(invalidApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  const invalidReadBack = await req(`/api/v1/plans/${invalid.j.data.id}`);
+  assert.equal(invalidReadBack.j.data.state, 'failed');
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

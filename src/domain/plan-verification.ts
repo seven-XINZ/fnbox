@@ -10,6 +10,7 @@ import { acmeAccountStatus } from './acme.js';
 import { dnsAccounts, managedCertificates } from './certs.js';
 import { listSiteTemplates } from './site-extras.js';
 
+
 export interface PlanVerificationCheck {
   name: string;
   ok: boolean;
@@ -221,6 +222,16 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       `站点模板 ${id} 期望已删除，实际${exists ? '仍存在' : '不存在'}`,
       'absent',
       exists ? 'present' : 'absent'
+    ));
+  } else if (plan.kind === 'sites.template.save') {
+    const id = String(result?.id ?? plan.params.id ?? plan.target);
+    const saved = listSiteTemplates().find((template) => template.id === id);
+    checks.push(makeCheck(
+      '站点模板保存读回',
+      Boolean(saved && saved.name === String(result?.name ?? plan.params.name ?? saved.name)),
+      `站点模板 ${id} 期望保存到模板库，实际${saved ? `名称为 ${saved.name}` : '不存在'}`,
+      'saved',
+      saved ? 'present' : 'absent'
     ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);

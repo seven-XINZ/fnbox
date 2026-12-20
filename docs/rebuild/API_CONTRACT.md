@@ -996,3 +996,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.template.delete` 通过 `listSiteTemplates()` 确认目标模板不存在。
 - 本切片只迁移模板删除；模板保存、运行环境生命周期、站点覆盖/备份恢复、ACME 签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、内置模板 403/failed 读回、执行器注册/领域委托和契约；契约 74/74，完整 `npm test` 435/435，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c8-test.log`。
+
+## 76. D3.14-03c-9 站点模板保存统一计划执行器契约
+
+- 新增计划动作 `sites.template.save`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须包含创建或覆盖自定义模板、覆盖同 ID 模板会替换原模板内容、已使用旧模板创建的站点不会自动改写、审计和大小校验；回滚说明必须说明计划层不自动保存旧模板快照，已创建站点不受模板更新影响。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.template.save`，执行时复用 `saveSiteTemplate(input, actor, 'APPLY')`；计划层 `APPLY` 与模板领域层 `APPLY` 双重确认不可绕过，不得跳过名称/配置/文件大小校验和 `sites.template.save` 审计。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.template.save` 通过 `listSiteTemplates()` 确认目标模板 ID 与名称已落库。
+- 本切片只迁移模板保存；模板保存的旧版本自动快照、运行环境生命周期、站点覆盖/备份恢复、ACME 签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、合法保存 applied/verify、空名称 400/failed、执行器注册/领域委托和契约；契约 75/75，完整 `npm test` 438/438，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c9-test.log`。
