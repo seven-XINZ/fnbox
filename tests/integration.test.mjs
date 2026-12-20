@@ -2328,9 +2328,9 @@ test('P2-08 设置内核：主题/仪表盘审计、Webhook 掩码与掩码不�
     await new Promise((resolve) => mockServer.close(resolve));
   }
 });
-test('38 页导航与每页可渲染', async () => {
+test('39 页导航与每页可渲染', async () => {
   const { j } = await req('/api/v1/nav');
-  assert.equal(j.data.pages.length, 38);
+  assert.equal(j.data.pages.length, 39);
   for (const p of j.data.pages) {
     const { r, j: pg } = await req(`/api/v1/pages/${p.id}`);
     assert.equal(r.status, 200, p.id); assert.equal(pg.data.id, p.id); assert.ok(pg.data.sections.length >= 1, p.id);

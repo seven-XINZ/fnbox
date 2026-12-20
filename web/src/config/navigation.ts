@@ -153,6 +153,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   dashboard: 'M3 11l9-8 9 8 M5 10v10h14V10 M9 20v-6h6v6',
   alerts: 'M12 3l9 16H3z M12 10v4 M12 17h.01',
   guide: 'M5 4h14v16H5z M8 9h8 M8 13h5 M8 17h6',
+  plans: 'M7 3h7l4 4v14H7z M14 3v5h5 M9 12h6 M9 16h6 M9 20h4',
   appstore: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   docker: 'M3 10h18v9H3z M7 10V7h4v3 M11 10V5h4v5 M15 10V8h3v2 M7 14h.01 M11 14h.01 M15 14h.01',
   databases: 'M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
@@ -213,7 +214,7 @@ export const SIDEBAR_HIDDEN_IDS = new Set<string>([
 
 // 所有主导航 ID 均已进入 Vue 外壳；该集合供导航迁移测试与兼容校验使用。
 export const MIGRATED_PAGE_IDS = new Set<string>([
-  'dashboard', 'alerts', 'guide',
+  'dashboard', 'alerts', 'guide', 'plans',
   'assistant', 'insight', 'reports', 'automate', 'governance',
   'appstore', 'apps', 'openapi', 'native',
   'docker', 'databases', 'sites', 'certs', 'tasks', 'backups',

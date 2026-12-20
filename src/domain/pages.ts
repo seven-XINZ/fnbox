@@ -29,7 +29,7 @@ import { getUsersMonitorSnapshot } from './users-monitor.js';
 
 export interface PageDef { id: string; title: string; group: string; tabs: string[]; cap: Array<keyof Capabilities> }
 export const PAGE_GROUPS: Array<{ name: string; pages: string[] }> = [
-  { name: '总览', pages: ['dashboard', 'alerts', 'guide'] },
+  { name: '总览', pages: ['dashboard', 'alerts', 'guide', 'plans'] },
   { name: 'AI', pages: ['assistant', 'insight', 'reports', 'automate', 'governance'] },
   { name: '应用', pages: ['appstore', 'apps', 'openapi', 'native'] },
   { name: '服务管理', pages: ['docker', 'databases', 'sites', 'terminal', 'tasks', 'backups'] },
@@ -39,7 +39,7 @@ export const PAGE_GROUPS: Array<{ name: string; pages: string[] }> = [
   { name: '系统与设置', pages: ['hardware', 'credentials', 'settings'] },
 ];
 const TITLE: Record<string, string> = {
-  dashboard: '仪表盘', alerts: '告警中心', guide: '体检与闭环', assistant: '对话助手', insight: '诊断与洞察',
+  dashboard: '仪表盘', alerts: '告警中心', guide: '体检与闭环', plans: '计划中心', assistant: '对话助手', insight: '诊断与洞察',
   reports: '报告中心', automate: '自动化编排', governance: 'AI 治理', appstore: '飞牛应用商店', apps: '应用部署',
   openapi: '开放能力', native: '原生能力', docker: 'Docker', sites: '站点管理', tasks: '计划任务', backups: '备份同步',
   media: '媒体中心', medialib: '媒体库', files: '文件管理', downloads: '下载任务', photos: '相册', storage: '存储与硬盘', shares: '共享与协议',

@@ -11,7 +11,7 @@ const end = pagesSource.indexOf('];', start);
 assert.ok(start >= 0 && end > start, 'PAGE_GROUPS 必须存在');
 const pageBlock = pagesSource.slice(start, end);
 const navIds = [...pageBlock.matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]);
-assert.equal(navIds.length, 38, '后端导航应保持 38 个一级页面');
+assert.equal(navIds.length, 39, '后端导航应保持 39 个一级页面');
 
 const navigationSource = fs.readFileSync(path.join(root, 'web/src/config/navigation.ts'), 'utf8');
 const routerSource = fs.readFileSync(path.join(root, 'web/src/router/index.ts'), 'utf8');
@@ -19,8 +19,8 @@ const appShellSource = fs.readFileSync(path.join(root, 'web/src/components/layou
 const paletteSource = fs.readFileSync(path.join(root, 'web/src/components/layout/CommandPalette.vue'), 'utf8');
 const firewallSource = fs.readFileSync(path.join(root, 'web/src/pages/FirewallPage.vue'), 'utf8');
 
-test('38 个一级导航全部进入 Vue 外壳和路由', () => {
-  assert.equal(navIds.length, 38);
+test('39 个一级导航全部进入 Vue 外壳和路由', () => {
+  assert.equal(navIds.length, 39);
   const dynamicIds = [...navigationSource.matchAll(/id:\s*'([a-z0-9-]+)'/g)].map((m) => m[1]);
   assert.match(routerSource, /const dynamicRoutes/);
   for (const id of navIds) {

@@ -5,11 +5,11 @@ import path from 'node:path';
 import { PAGE_DEFS, PAGE_GROUPS } from '../app/server/dist/domain/pages.js';
 import { CHECK_DEFS } from '../app/server/dist/domain/checks.js';
 
-test('38 页、8 组且 id 唯一', () => {
-  assert.equal(PAGE_DEFS.length, 38);
+test('39 页、8 组且 id 唯一', () => {
+  assert.equal(PAGE_DEFS.length, 39);
   assert.equal(PAGE_GROUPS.length, 8);
-  assert.equal(new Set(PAGE_DEFS.map((p) => p.id)).size, 38);
-  const expected = ['dashboard','alerts','guide','assistant','insight','reports','automate','governance','appstore','apps','openapi','native','docker','databases','sites','tasks','backups','media','medialib','files','downloads','photos','storage','shares','network','monitor','map','logs','users','security','guard','firewall','audit','access','terminal','hardware','credentials','settings'];
+  assert.equal(new Set(PAGE_DEFS.map((p) => p.id)).size, 39);
+  const expected = ['dashboard','alerts','guide','plans','assistant','insight','reports','automate','governance','appstore','apps','openapi','native','docker','databases','sites','tasks','backups','media','medialib','files','downloads','photos','storage','shares','network','monitor','map','logs','users','security','guard','firewall','audit','access','terminal','hardware','credentials','settings'];
   assert.deepEqual(PAGE_DEFS.map((p) => p.id).sort(), expected.sort());
 });
 test('10 域 46 项体检', () => {
@@ -2581,4 +2581,44 @@ test('D3.14-03c-22 站点计划回滚草案覆盖确定性反向动作', () => {
   }
   assert.ok(!draft.includes("kind: 'sites.logs.clear'"), '日志清空不得生成虚假内容恢复草案');
   assert.ok(!draft.includes("kind: 'sites.save'"), '配置保存缺少旧内容快照时不得虚构回滚');
+});
+
+test('D3.14-03c-23 前端计划中心接入路由、导航、统一 API 与安全执行闭环', () => {
+  const router = fs.readFileSync('web/src/router/index.ts', 'utf8');
+  const navigation = fs.readFileSync('web/src/config/navigation.ts', 'utf8');
+  const pages = fs.readFileSync('src/domain/pages.ts', 'utf8');
+  const api = fs.readFileSync('web/src/api/plans.ts', 'utf8');
+  const page = fs.readFileSync('web/src/pages/PlansPage.vue', 'utf8');
+
+  assert.ok(router.includes("path: '/plans'") && router.includes('PlansPage.vue'), '计划中心必须有独立 Vue 路由');
+  assert.ok(navigation.includes("plans: 'M7 3h7l4 4v14H7z"), '计划中心必须有导航图标');
+  assert.ok(navigation.includes("'dashboard', 'alerts', 'guide', 'plans'"), '计划中心必须进入迁移页面集合');
+  assert.ok(pages.includes("pages: ['dashboard', 'alerts', 'guide', 'plans']"), '计划中心必须进入后端导航数据');
+  assert.ok(pages.includes("plans: '计划中心'"), '计划中心必须有中文标题');
+
+  for (const fn of ['listPlans', 'getPlan', 'createPlan', 'applyPlan', 'cancelPlan', 'verifyPlan', 'createRollbackDraft']) {
+    assert.ok(api.includes(`export function ${fn}`), `计划 API 缺少 ${fn}`);
+  }
+  assert.ok(api.includes("method: 'POST'") && api.includes('/apply'), '执行计划必须走 POST apply');
+  assert.ok(api.includes('/cancel'), '取消计划必须走 POST cancel');
+
+  for (const token of [
+    'StateView',
+    'listPlans(signal)',
+    'applyPlan(plan.id, plan.resourceVersion, highRisk ? \'APPLY\' : \'YES\')',
+    'requireConfirmWord: highRisk',
+    "confirmWord: 'APPLY'",
+    'cancelPlan(plan.id, plan.resourceVersion',
+    'verifyPlan(plan.id)',
+    'createRollbackDraft(plan.id)',
+    'createPlan({ kind: draft.kind, target: draft.target, params: draft.params })',
+    'canWrite.value',
+    'mobile-cards',
+    '读回核验',
+    '回滚草案不自动执行'
+  ]) {
+    assert.ok(page.includes(token), `计划中心页面缺少 ${token}`);
+  }
+  assert.ok(!page.includes('window.confirm('), '计划中心不得使用浏览器原生确认框');
+  assert.ok(!page.includes('naive-ui'), '计划中心不得重新引入未使用的 Naive UI 依赖');
 });

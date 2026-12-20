@@ -14,6 +14,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/dashboard', name: 'dashboard', component: () => import('../pages/DashboardPage.vue'), meta: { title: '仪表盘', group: '总览' } },
   { path: '/alerts', name: 'alerts', component: () => import('../pages/AlertsPage.vue'), meta: { title: '告警中心', group: '总览' } },
   { path: '/guide', name: 'guide', component: () => import('../pages/GuidePage.vue'), meta: { title: '体检与闭环', group: '总览' } },
+  { path: '/plans', name: 'plans', component: () => import('../pages/PlansPage.vue'), meta: { title: '计划中心', group: '总览' } },
   { path: '/docker', name: 'docker', component: () => import('../pages/DockerPage.vue'), meta: { title: 'Docker', group: '运行' } },
   { path: '/databases', name: 'databases', component: () => import('../pages/DatabasesPage.vue'), meta: { title: '数据库管理', group: '运行' } },
   { path: '/sites', name: 'sites', component: () => import('../pages/SitesPage.vue'), meta: { title: '站点管理', group: '运行' } },

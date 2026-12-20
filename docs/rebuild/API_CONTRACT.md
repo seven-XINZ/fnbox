@@ -1131,3 +1131,16 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 回滚草案仍需通过统一计划创建、风险展示、红级 `APPLY`、CSRF、TTL、乐观锁、执行器、审计和写后读回；`requiresConfirm` 由候选动作风险决定，黑级动作继续受实验开关限制。
 - 本切片只扩展规则草案覆盖；前端计划中心的草案展示、一键创建回滚计划和执行闭环仍未完成。NAS 真机上的站点改名、容器 `.trash`、运行环境删除和证书切换仍需验收。
 - 自动化测试新增 4 个回滚草案单元用例，覆盖启停/批量/默认站点、Auth/DNS/Runtime、运行环境启停和日志清空拒绝；契约 88/88，完整 `npm test` 479/479，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c22-test.log`。
+
+### 89. D3.14-03c-23 前端计划中心
+
+- 前端新增 `web/src/api/plans.ts`，统一封装：`GET /api/v1/plans`、`GET /api/v1/plans/:id`、`POST /api/v1/plans`、`POST /api/v1/plans/:id/apply`、`POST /api/v1/plans/:id/cancel`、`GET /api/v1/plans/:id/verify`、`POST /api/v1/plans/:id/rollback-draft`。
+- `web/src/pages/PlansPage.vue` 挂载在 `/plans`，导航 ID 为 `plans`，归入“总览”分组；`web/src/config/navigation.ts` 与 `src/domain/pages.ts` 同步图标、标题、迁移集合和后端导航数据。
+- 页面读取计划列表并支持 `all/planned/applied/failed/canceled` 筛选；桌面端使用全局 `data-table`，移动端使用 `mobile-cards`，加载/空/错误/权限状态复用 `StateView`，列表请求支持 `AbortSignal`。
+- 详情弹窗展示计划 ID、动作、对象、风险、状态、执行人、时间、资源版本、预计耗时、摘要、影响、回滚说明、脱敏参数、失败原因、执行结果和读回核验检查项；参数与结果以 JSON 文本展示，不提供明文密钥。
+- 执行动作必须通过全局 `ui.confirmAction()`：红/黑级计划要求输入 `APPLY`，普通黄/绿计划使用确认按钮并提交 `YES`；请求体携带 `expectedVersion`，后端 TTL、乐观锁、管理员、CSRF、风险确认词和执行器校验仍是最终安全边界。
+- 取消动作仅对 `planned` 状态开放，提交 `expectedVersion` 与固定原因“计划中心手动取消”；`applied/failed/canceled` 计划不显示取消按钮，后端也会拒绝非法状态转换。
+- 读回核验为只读 GET，不要求确认词；页面展示 `verification.ok`、摘要和逐项 `checks`。回滚草案为管理员 POST，仅生成 `AiPlanDraft`；页面可调用 `POST /api/v1/plans` 将草案创建为新的待执行计划，但不自动 apply，用户必须在详情中再次确认。
+- 非管理员可查看计划列表/详情和核验结果，但执行、取消、生成回滚计划按钮禁用；前端隐藏不替代后端 `admin/csrf` 策略。
+- 契约测试固定 `/plans` 路由、导航图标/迁移集合、后端导航标题、七个 API 函数、APPLY/取消/核验/回滚调用、管理员禁用、移动卡片和禁止原生 `window.confirm`；集成测试覆盖 39 页导航和每页动态渲染，导航迁移与侧边栏 IA 测试同步更新。契约 89/89，完整 `npm test` 480/480，UI 审计 100/100，typecheck/build 通过。
+- 本切片未新增后端写端点，也未执行 NAS 写操作；计划中心的 390px 真机触摸、弹窗滚动、长 JSON/移动卡片和 Playwright 全功能巡检仍待 QA 切片。
