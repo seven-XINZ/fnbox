@@ -158,3 +158,24 @@ test('D3.14-03c-10 站点运行环境创建计划注册到统一执行器', asyn
     '非法运行环境类型必须由领域层拒绝，不能伪造容器创建成功'
   );
 });
+
+test('D3.14-03c-11 站点运行环境动作计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.runtime.action');
+  assert.ok(executor, '必须注册 sites.runtime.action 执行器');
+  assert.equal(executor.id, 'sites.runtime.action');
+
+  await assert.rejects(
+    executor.execute({
+      plan: {
+        id: 'PL-TEST-RUNTIME-ACTION',
+        kind: 'sites.runtime.action',
+        target: 'runtime-invalid-action',
+        params: { action: 'bogus', id: 'runtime-invalid-action' },
+        actor: 'seven'
+      },
+      actor: 'seven'
+    }),
+    /未知运行环境动作/,
+    '白名单外动作必须在执行器层拒绝，不能伪造 Docker 动作成功'
+  );
+});

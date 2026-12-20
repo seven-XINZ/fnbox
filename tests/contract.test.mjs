@@ -2367,3 +2367,22 @@ test('D3.14-03c-10 站点运行环境创建接入统一计划执行器与读回'
   assert.ok(verification.includes("'运行环境创建读回'"), '读回检查必须命名运行环境创建');
   assert.ok(secrets.includes("'env'"), '运行环境 env 参数必须纳入计划密钥密封');
 });
+
+test('D3.14-03c-11 站点运行环境生命周期动作接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.runtime.action': risk('red', true)"), '运行环境动作必须注册为红级已实现计划动作');
+  assert.ok(plans.includes("'sites.runtime.action': `运行环境动作 ${target}`"), '运行环境动作必须有计划摘要');
+  assert.ok(plans.includes("action === 'delete'"), '计划影响说明必须覆盖删除动作');
+  assert.ok(plans.includes('扩展安装无自动卸载回滚'), '计划回滚说明必须覆盖扩展安装');
+  assert.ok(executors.includes("id: 'sites.runtime.action'"), '必须注册运行环境动作执行器');
+  assert.ok(executors.includes("kinds: ['sites.runtime.action']"), '执行器必须绑定 sites.runtime.action');
+  assert.ok(executors.includes("new Set(['start', 'stop', 'restart', 'delete', 'ext', 'cache'])"), '执行器必须限制运行环境写动作白名单');
+  assert.ok(executors.includes('await runtimeAction(action, id, actor'), '计划执行器必须复用运行环境动作领域函数');
+  assert.ok(executors.includes("confirm: 'APPLY'"), '计划执行器必须向领域层传入 APPLY 确认词');
+  assert.ok(verification.includes("plan.kind === 'sites.runtime.action'"), '必须有运行环境动作读回分支');
+  assert.ok(verification.includes("'运行环境删除读回'"), '删除动作必须有独立读回检查');
+  assert.ok(verification.includes("'运行环境动作读回'"), '生命周期动作必须有读回检查');
+});

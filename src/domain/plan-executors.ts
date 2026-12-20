@@ -1,8 +1,9 @@
 import { registerPlanExecutor } from '../core/plan-executor-registry.js';
+import { AppError } from '../core/errors.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
 import { deleteAcmeAccount } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
-import { createRuntime, deleteSiteTemplate, saveSiteTemplate } from './site-extras.js';
+import { createRuntime, deleteSiteTemplate, runtimeAction, saveSiteTemplate } from './site-extras.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -147,6 +148,26 @@ registerPlanExecutor({
       memoryMb: Number(p.memoryMb ?? 0),
       cpus: Number(p.cpus ?? 0),
     }, actor, 'APPLY');
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.runtime.action',
+  kinds: ['sites.runtime.action'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const action = String(p.action ?? plan.target ?? '');
+    const allowed = new Set(['start', 'stop', 'restart', 'delete', 'ext', 'cache']);
+    if (!allowed.has(action)) {
+      throw new AppError('FNBOX_BAD_REQUEST', '未知运行环境动作', '使用 start/stop/restart/delete/ext/cache');
+    }
+    const id = String(p.id ?? plan.target ?? '');
+    const result = await runtimeAction(action, id, actor, {
+      extension: String(p.extension ?? ''),
+      source: String(p.source ?? 'builtin'),
+      confirm: 'APPLY',
+    });
     return { result, before: null };
   },
 });

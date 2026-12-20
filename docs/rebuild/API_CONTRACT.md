@@ -1015,3 +1015,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.runtime.create` 通过 `listRuntimes()` 确认容器 ID 出现在运行环境列表。
 - 本切片只迁移运行环境创建；运行环境 start/stop/restart/delete/ext/cache、站点覆盖/备份恢复、ACME 签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成。
 - 自动化测试覆盖计划创建元数据、env API 脱敏、缺省/错误 `APPLY` 412、非法类型 400/failed、执行器注册/领域委托、密封单元和契约；契约 76/76，完整 `npm test` 441/441，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c10-test.log`。
+
+## 78. D3.14-03c-11 站点运行环境生命周期统一计划执行器契约
+
+- 新增计划动作 `sites.runtime.action`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 计划参数必须包含 `action` 与运行环境 `id`；执行器只允许 `start`、`stop`、`restart`、`delete`、`ext`、`cache` 六个写动作，`logs` 等只读动作不得进入该计划执行器。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 按动作生成：启停/重启说明服务中断与恢复，删除说明容器和未持久化文件丢失、数据卷不自动删除，扩展说明容器文件系统修改和重建丢失，缓存说明仅清理 `/tmp` 构建缓存；回滚说明必须区分可逆生命周期动作、删除、扩展和缓存清理。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.runtime.action`，执行时复用 `runtimeAction(action, id, actor, { extension, source, confirm: 'APPLY' })`；计划层 `APPLY` 与运行环境领域层 `APPLY` 双重确认不可绕过，白名单外动作在执行器层返回 `FNBOX_BAD_REQUEST`。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `delete` 通过 `listRuntimes()` 确认容器不存在，对 `stop` 确认容器仍存在且状态为 `exited`，对其他动作确认容器仍存在。
+- 本切片只迁移运行环境生命周期动作；站点覆盖/备份恢复、ACME 签发、ACME 账户创建/邮箱更新、批量应用、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 Docker，成功路径、容器状态和扩展/缓存读回仍需 NAS 真机验收。
+- 自动化测试覆盖计划创建元数据、动作影响/回滚说明、缺省/错误 `APPLY` 412、非法动作 400/failed、执行器注册/白名单/领域委托和契约；契约 77/77，完整 `npm test` 444/444，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c11-test.log`。

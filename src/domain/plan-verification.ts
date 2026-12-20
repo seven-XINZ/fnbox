@@ -243,6 +243,29 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       'present',
       runtime ? runtime.state : 'absent'
     ));
+  } else if (plan.kind === 'sites.runtime.action') {
+    const action = String(plan.params.action ?? '');
+    const id = String(result?.id ?? plan.params.id ?? plan.target);
+    const runtime = (await listRuntimes()).find((item) => item.id === id);
+    if (action === 'delete') {
+      checks.push(makeCheck(
+        '运行环境删除读回',
+        runtime === undefined,
+        `运行环境 ${id} 期望已删除，实际${runtime ? `仍存在，状态 ${runtime.state}` : '不存在'}`,
+        'absent',
+        runtime ? runtime.state : 'absent'
+      ));
+    } else {
+      const expectedState = action === 'stop' ? 'exited' : undefined;
+      const ok = Boolean(runtime) && (expectedState ? runtime!.state === expectedState : true);
+      checks.push(makeCheck(
+        '运行环境动作读回',
+        ok,
+        `运行环境 ${id} 执行 ${action} 后期望${expectedState ?? '存在'}，实际${runtime ? `状态为 ${runtime.state}` : '不存在'}`,
+        expectedState ?? 'present',
+        runtime ? runtime.state : 'absent'
+      ));
+    }
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);
     const keys = ['theme', 'accessMode', 'port'] as const;

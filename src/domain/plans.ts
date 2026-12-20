@@ -100,6 +100,7 @@ const RISK: Record<string, RiskDef> = {
   'sites.template.delete': risk('red', true),
   'sites.template.save': risk('red', true),
   'sites.runtime.create': risk('red', true),
+  'sites.runtime.action': risk('red', true),
   'sites.cert.delete': risk('red', true),
   'sites.cert.selfsign': risk('red', true),
   'sites.cert.upload': risk('red', true),
@@ -160,8 +161,8 @@ export async function createPlan(input: { kind: string; target: string; params?:
     id: `PL-${now.toISOString().slice(0,10).replace(/-/g,'')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
     kind: input.kind, target: input.target, params: sealedParams, risk,
     summary: summaryOf(input.kind, input.target), diff: { target: input.target, params: sealedParams },
-    impacts: impactsOf(input.kind, input.target), etaSec: input.kind.includes('restart') ? 15 : 5,
-    rollback: rollbackOf(input.kind, input.target), actor: input.actor,
+    impacts: impactsOf(input.kind, input.target, input.params ?? {}), etaSec: input.kind.includes('restart') ? 15 : 5,
+    rollback: rollbackOf(input.kind, input.target, input.params ?? {}), actor: input.actor,
     createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + PLAN_TTL_MS).toISOString(),
     resourceVersion: rv, state: 'planned', mobile: input.mobile === true,
   };
@@ -196,6 +197,7 @@ function summaryOf(kind: string, target: string): string {
     'sites.template.delete': `删除站点模板 ${target}`,
     'sites.template.save': `保存站点模板 ${target}`,
     'sites.runtime.create': `创建站点运行环境 ${target}`,
+    'sites.runtime.action': `运行环境动作 ${target}`,
     'sites.cert.delete': `删除证书 ${target}`,
     'sites.cert.selfsign': `生成自签证书 ${target}`,
     'sites.cert.upload': `上传证书 ${target}`,
@@ -203,7 +205,7 @@ function summaryOf(kind: string, target: string): string {
   };
   return map[kind] ?? `${kind} ${target}`;
 }
-function impactsOf(kind: string, target: string): string[] {
+function impactsOf(kind: string, target: string, params: Record<string, unknown> = {}): string[] {
   if (kind === 'docker.container.stop') return [`容器 ${target} 的服务会中断`, '依赖该容器的站点/媒体链路会短暂不可用'];
   if (kind === 'docker.container.restart') return [`容器 ${target} 会短暂重启`, '健康检查可能短暂失败'];
   if (kind.startsWith('files.')) return [`目标路径 ${target} 将发生变更`, '仅限应用目录或已授权目录，越界会被拒绝'];
@@ -219,13 +221,23 @@ function impactsOf(kind: string, target: string): string[] {
   if (kind === 'sites.template.delete') return ['会从 FnBox 自定义站点模板库删除指定模板', '内置模板受保护不可删除；已使用该模板创建的站点不会被自动删除', '删除动作会写入审计，执行后会读回模板列表'];
   if (kind === 'sites.template.save') return ['会在 FnBox 自定义站点模板库创建或覆盖模板，包含 Nginx 配置、附带文件和变量定义', '覆盖同 ID 模板会替换原模板内容；已使用旧模板创建的站点不会被自动改写', '保存动作会写入审计，执行后会读回模板列表；模板文件与配置大小受领域校验限制'];
   if (kind === 'sites.runtime.create') return ['会通过 Docker 拉取/使用运行环境镜像并创建、启动容器，可能绑定宿主端口并设置重启策略', '环境变量文本可能包含数据库口令、API Key 等密钥，计划参数会整体密封，执行期仅在内存解密', '创建动作会写入审计，执行后会通过运行环境列表读回容器；资源限制和端口冲突由 Docker 返回'];
+  if (kind === 'sites.runtime.action') {
+    const action = String(params.action ?? target);
+    if (action === 'start') return ['会启动指定运行环境容器，依赖该环境的站点/服务恢复访问', '启动失败会保留计划 failed 状态并写入错误审计'];
+    if (action === 'stop') return ['会停止指定运行环境容器，依赖该环境的站点/服务会中断', '容器与数据卷不会因停止而删除；启动可通过对应计划恢复'];
+    if (action === 'restart') return ['会重启指定运行环境容器，服务会短暂中断', '重启失败会保留计划 failed 状态并写入错误审计'];
+    if (action === 'delete') return ['会强制删除指定运行环境容器，容器内未持久化文件会丢失', '数据卷不会由该动作自动删除；删除后需重新创建运行环境'];
+    if (action === 'ext') return ['会在 PHP 运行环境容器内安装并启用扩展，可能修改容器文件系统', '扩展安装失败会返回容器内日志；重建容器后未持久化的扩展可能丢失'];
+    if (action === 'cache') return ['会清理 PHP 运行环境容器内 /tmp 构建缓存', '只清理临时构建文件，不删除站点数据或持久化卷'];
+    return ['会对指定运行环境执行写动作，具体影响以动作类型和容器状态为准'];
+  }
   if (kind === 'sites.cert.delete') return ['会把证书从 FnBox 证书库和 OpenResty 容器证书目录移入回收站', '仍被站点引用时默认拒绝；强制删除前必须先把站点切换到其他证书', '删除动作会写入审计，执行后会读回证书库'];
   if (kind === 'sites.cert.selfsign') return ['会在 OpenResty 容器内生成 EC P-256 自签证书与私钥', '若选择应用到站点，会替换站点证书配置并执行语法检查/重载', '自签证书不被公共 CA 信任，仅适合内网或测试；动作会写入审计'];
   if (kind === 'sites.cert.upload') return ['会把证书链与私钥 PEM 临时传入 OpenResty 容器并校验域名、SAN 与密钥匹配', '校验通过后安装到容器证书目录、写入 FnBox 证书库；若选择站点会替换站点证书并 reload', '私钥参数已在计划中密封，执行期仅在内存解密；动作会写入审计'];
   if (kind === 'sites.acme-account.delete') return ['会删除 FnBox 本地保存的 ACME 账户配置、KID 与账户私钥', '不会删除已签发证书，也不会向 ACME CA 注销账户；后续 DNS-01 签发需要重新创建账户', '删除动作会写入审计，执行后会读回 ACME 账户状态'];
   return [`目标：${target}`];
 }
-function rollbackOf(kind: string, target: string): string {
+function rollbackOf(kind: string, target: string, params: Record<string, unknown> = {}): string {
   if (kind === 'docker.container.stop') return `可再次启动 ${target}`;
   if (kind === 'docker.container.restart') return '重启失败时检查容器日志与依赖';
   if (kind === 'settings.update') return '旧设置会写入审计，可再次提交旧值';
@@ -241,6 +253,14 @@ function rollbackOf(kind: string, target: string): string {
   if (kind === 'sites.template.delete') return '自定义模板删除后无自动回滚；可重新保存模板内容，已创建站点不受影响';
   if (kind === 'sites.template.save') return '覆盖模板前应保留旧配置文本；计划层不自动保存旧模板快照，已创建站点不受模板更新影响';
   if (kind === 'sites.runtime.create') return '创建计划不提供自动销毁回滚；失败容器需按运行环境删除流程处理，已拉取镜像不会自动删除';
+  if (kind === 'sites.runtime.action') {
+    const action = String(params.action ?? target);
+    if (action === 'start' || action === 'stop' || action === 'restart') return '可通过相反生命周期动作恢复运行状态；容器数据卷不受启停影响';
+    if (action === 'delete') return '容器删除后无自动回滚；持久化数据卷保留，需重新创建容器并挂载原卷';
+    if (action === 'ext') return '扩展安装无自动卸载回滚；可在容器内卸载或重建持久化容器';
+    if (action === 'cache') return '临时缓存清理不可恢复，但不会影响站点持久化数据';
+    return '执行结果会写变更账本；如动作失败，应按容器日志和备份恢复';
+  }
   if (kind === 'sites.cert.delete') return '证书会移入容器回收站；可从回收站或重新上传/签发恢复，站点引用未切换时不得强制删除';
   if (kind === 'sites.cert.selfsign') return '可通过证书删除计划把新证书移入回收站；若已应用到站点，需先切换站点证书并 reload';
   if (kind === 'sites.cert.upload') return '可通过证书删除计划把新证书移入回收站；若已应用到站点，需先切换站点证书并 reload；上传前应保留原证书备份';
