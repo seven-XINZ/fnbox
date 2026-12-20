@@ -79,6 +79,8 @@ const RISK: Record<string, RiskDef> = {
   'power.reboot': risk('black'), 'power.poweroff': risk('black'),
   // other
   'backup.create/verify': risk('yellow'), 'guard.add/remove': risk('yellow'),
+  // 站点接管统一计划：首批仅接入 DNS 账户删除，后续按切片迁移站点/证书/运行环境动作。
+  'sites.dns.delete': risk('red', true),
 };
 const KINDS = new Set(Object.keys(RISK));
 const READ_ONLY_DENIED_PREFIXES = ['storage.', 'power.'];
@@ -165,6 +167,7 @@ function summaryOf(kind: string, target: string): string {
     'docker.prune': '清理悬空镜像与构建缓存', 'task.create': '创建计划任务', 'task.update': `更新任务 ${target}`,
     'task.delete': `删除任务 ${target}`, 'backup.create': '创建配置备份', 'backup.verify': `验证备份 ${target}`,
     'files.restore': `恢复 ${target}`, 'files.purge': `彻底删除 ${target}`,
+    'sites.dns.delete': `删除 DNS 账户 ${target}`,
   };
   return map[kind] ?? `${kind} ${target}`;
 }
@@ -179,6 +182,7 @@ function impactsOf(kind: string, target: string): string[] {
   if (kind === 'backup.create') return ['会在应用数据目录写入配置快照', '不包含媒体文件与宿主机系统数据'];
   if (kind === 'backup.verify') return ['只做可读性与 JSON 抽样校验'];
   if (kind === 'files.restore') return ['会把回收站条目移回原路径', '原路径已存在时会拒绝'];
+  if (kind === 'sites.dns.delete') return ['会删除 FnBox 本地保存的 DNS 账户与密封凭据', '不会删除已签发证书；后续 ACME DNS-01 签发需要重新配置 DNS 账户', '删除动作会写入审计，执行后会读回 DNS 账户列表'];
   return [`目标：${target}`];
 }
 function rollbackOf(kind: string, target: string): string {
@@ -192,6 +196,7 @@ function rollbackOf(kind: string, target: string): string {
   if (kind === 'backup.create') return '备份快照保留在应用数据目录，可手动删除';
   if (kind === 'files.purge') return '彻底删除后不可恢复';
   if (kind === 'files.copy' || kind === 'files.move') return '反向复制/移动可恢复原位置';
+  if (kind === 'sites.dns.delete') return 'DNS 密封凭据删除后无自动回滚；需重新创建账户并填写 AccessKey，已签发证书不受影响';
   return '无自动回滚点；结果会写变更账本';
 }
 
@@ -263,9 +268,18 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
   let before: unknown = null;
   const registeredExecutor = matchPlanExecutor(p.kind);
   if (registeredExecutor) {
-    const executorResult = await registeredExecutor.execute({ plan: p, actor: input.actor });
-    result = executorResult.result;
-    before = executorResult.before ?? null;
+    try {
+      const executorResult = await registeredExecutor.execute({ plan: p, actor: input.actor });
+      result = executorResult.result;
+      before = executorResult.before ?? null;
+    } catch (error) {
+      const err = error instanceof AppError ? error : mapDomainError(error);
+      p.state = 'failed';
+      p.result = result;
+      p.error = { code: err.code, message: err.message };
+      persist();
+      throw err;
+    }
   } else if (p.kind === 'docker.container.start') result = await docker.start(p.target);
   else if (p.kind === 'docker.container.stop') result = await docker.stop(p.target);
   else if (p.kind === 'docker.container.restart') result = await docker.restart(p.target);

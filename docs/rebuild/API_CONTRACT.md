@@ -923,3 +923,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 既有管理员、CSRF、`requireAdmin()`、`certs.acme-account.create/update-email/delete` 审计、ACME 私钥本地存储和状态脱敏保持不变；本切片不执行真实 ACME 注册、邮箱更新或账户删除。
 - 自动化测试覆盖 ACME 创建/更新/删除的缺省/错误确认词 412、后端守卫、路由透传、API 签名/请求体、前端三个入口和 `APPLY` 调用；契约 66/66，完整 `npm test` 409/409，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4d2-test.log`。
 - 本切片不代表 ACME 证书域完成：ACME CA 连通性、账户恢复、证书签发/续签、DNS-01、私钥权限、写后读回和 390px 巡检仍为 UNVERIFIED；统一 plan/回滚执行器由 D3.14-03c 继续。
+
+## 68. D3.14-03c-1 站点 DNS 删除统一计划执行器契约
+
+- 新增计划动作 `sites.dns.delete`，风险等级为 `red`、`implemented=true`；`POST /api/v1/plans` 可创建计划，`POST /api/v1/plans/:id/apply` 必须继续执行红级 `APPLY` 确认词、管理员和 CSRF 门禁。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须包含本地 DNS 账户/密封凭据删除、不删除已签发证书、后续 DNS-01 需重新配置和审计；回滚说明必须诚实声明密封凭据删除后无自动回滚，需重新创建账户。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.dns.delete`，执行时复用 `dnsSave({ action: 'delete', id, confirm: 'APPLY' }, actor)`，不得绕过 DNS 领域守卫、`dns.delete` 审计和不存在账户的 `FNBOX_NOT_FOUND` 错误。
+- 注册执行器失败时，`applyPlan()` 必须把计划置为 `failed`、写入 `error.code/message` 并持久化，不得伪装成 `applied`；成功后仍由统一计划尾部写 `plan.apply` 审计和变更账本。
+- `GET /api/v1/plans/:id/verify` 对 `sites.dns.delete` 执行写后读回：通过 `dnsAccounts()` 确认目标 ID 已不存在；读回失败不得返回成功核验。
+- 本切片只迁移 DNS 删除这一个站点写动作到统一计划链路；既有 `POST /api/v1/sites/dns` 直写入口继续保留，前端尚未切换到计划中心，不能宣称站点写域已全部迁入 plan。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、不存在账户执行返回 404、计划失败状态、执行器注册/领域委托和读回契约；契约 67/67，完整 `npm test` 412/412，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c1-test.log`。

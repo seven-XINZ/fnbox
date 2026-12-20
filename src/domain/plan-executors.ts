@@ -1,5 +1,6 @@
 import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
+import { dnsSave } from './certs.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -16,5 +17,15 @@ registerPlanExecutor({
       before: found,
       result: { updated: Boolean(found) },
     };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.dns.delete',
+  kinds: ['sites.dns.delete'],
+  async execute({ plan, actor }) {
+    const id = String(plan.target || plan.params.id || '');
+    const result = dnsSave({ action: 'delete', id, confirm: 'APPLY' }, actor);
+    return { result, before: null };
   },
 });

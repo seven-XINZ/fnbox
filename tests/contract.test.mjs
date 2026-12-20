@@ -2201,3 +2201,20 @@ test('D3.14-03b-4d-2 ACME 账户写动作 APPLY 确认词契约', () => {
   assert.ok(page.includes('新联系邮箱：${email || \'清空联系邮箱\'}'), 'ACME 更新影响说明必须包含邮箱');
   assert.ok(page.includes('将删除 FnBox 本地保存的 ACME 账户配置、KID 和私钥。'), 'ACME 删除影响说明必须包含本地私钥删除语义');
 });
+
+test('D3.14-03c-1 站点 DNS 删除接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.dns.delete': risk('red', true)"), 'DNS 删除必须注册为红级已实现计划动作');
+  assert.ok(plans.includes("'sites.dns.delete': `删除 DNS 账户 ${target}`"), 'DNS 删除必须有计划摘要');
+  assert.ok(plans.includes('会删除 FnBox 本地保存的 DNS 账户与密封凭据'), 'DNS 删除计划必须有影响说明');
+  assert.ok(plans.includes('DNS 密封凭据删除后无自动回滚'), 'DNS 删除计划必须诚实说明回滚边界');
+  assert.ok(executors.includes("id: 'sites.dns.delete'"), '必须注册统一计划执行器');
+  assert.ok(executors.includes("kinds: ['sites.dns.delete']"), '执行器必须绑定 sites.dns.delete');
+  assert.ok(executors.includes("dnsSave({ action: 'delete', id, confirm: 'APPLY' }, actor)"), '计划执行器必须复用 DNS 领域守卫与审计');
+  assert.ok(verification.includes("import { dnsAccounts } from './certs.js'"), '计划核验必须读取 DNS 账户列表');
+  assert.ok(verification.includes("plan.kind === 'sites.dns.delete'"), '必须有 DNS 删除写后读回分支');
+  assert.ok(verification.includes("'DNS 账户删除读回'"), '读回检查必须命名 DNS 账户删除');
+});

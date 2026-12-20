@@ -6,6 +6,7 @@ import { docker } from '../adapters/t3.js';
 import { getPlan } from './plans.js';
 import { listBackups } from './backups.js';
 import { listTasks } from './tasks-store.js';
+import { dnsAccounts } from './certs.js';
 
 export interface PlanVerificationCheck {
   name: string;
@@ -155,6 +156,16 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       status ? `任务运行状态为 ${status}` : '任务执行结果缺少 status 字段',
       'success',
       status || 'missing'
+    ));
+  } else if (plan.kind === 'sites.dns.delete') {
+    const dnsId = String(result?.id ?? plan.target);
+    const exists = dnsAccounts().some((account) => account.id === dnsId);
+    checks.push(makeCheck(
+      'DNS 账户删除读回',
+      !exists,
+      `DNS 账户 ${dnsId} 期望已不存在，实际${exists ? '仍存在' : '已删除'}`,
+      'absent',
+      exists ? 'present' : 'absent'
     ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);
