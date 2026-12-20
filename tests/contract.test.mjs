@@ -2560,3 +2560,25 @@ test('D3.14-03c-21 ACME 签发接入统一计划执行器与证书/站点读回'
   assert.ok(verification.includes("'ACME 证书签发读回'"), 'ACME 读回检查必须命名');
   assert.ok(verification.includes("certificate.source === 'acme'"), '读回必须确认证书来源为 ACME');
 });
+
+test('D3.14-03c-22 站点计划回滚草案覆盖确定性反向动作', () => {
+  const draft = fs.readFileSync('src/ai/rollback-draft.ts', 'utf8');
+  for (const token of [
+    "plan.kind === 'sites.site.toggle'",
+    "inverse = action === 'enable' ? 'disable' : 'enable'",
+    "plan.kind === 'sites.batch.action'",
+    "plan.kind === 'sites.default-set'",
+    "params: { file: '' }",
+    "plan.kind === 'sites.auth.save'",
+    "kind: 'sites.auth.clear'",
+    "plan.kind === 'sites.dns.save'",
+    "kind: 'sites.dns.delete'",
+    "plan.kind === 'sites.runtime.create'",
+    "kind: 'sites.runtime.action'",
+    "plan.kind === 'sites.runtime.action'"
+  ]) {
+    assert.ok(draft.includes(token), `回滚草案缺少 ${token}`);
+  }
+  assert.ok(!draft.includes("kind: 'sites.logs.clear'"), '日志清空不得生成虚假内容恢复草案');
+  assert.ok(!draft.includes("kind: 'sites.save'"), '配置保存缺少旧内容快照时不得虚构回滚');
+});

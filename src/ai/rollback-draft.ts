@@ -117,6 +117,97 @@ function candidateFor(plan: Plan): RollbackCandidate | null {
       confidence: 'high',
     };
   }
+  if (plan.kind === 'sites.site.toggle') {
+    const action = text(params.action);
+    const file = text(params.file ?? plan.target);
+    if (!file || !['enable', 'disable'].includes(action)) return null;
+    const inverse = action === 'enable' ? 'disable' : 'enable';
+    return {
+      kind: 'sites.site.toggle',
+      target: file,
+      params: { action: inverse, file },
+      reason: `原计划${action === 'enable' ? '启用' : '停用'}站点 ${file}；回滚草案建议执行相反的${inverse === 'enable' ? '启用' : '停用'}动作。`,
+      evidence: [`原计划：${planId}`, `原动作：${plan.kind}`, `站点：${file}`],
+      confidence: 'high',
+    };
+  }
+  if (plan.kind === 'sites.batch.action') {
+    const action = text(params.action);
+    const files = Array.isArray(params.files) ? params.files.map((item) => text(item)).filter(Boolean) : [];
+    if (!files.length || !['enable', 'disable'].includes(action)) return null;
+    const inverse = action === 'enable' ? 'disable' : 'enable';
+    return {
+      kind: 'sites.batch.action',
+      target: plan.target,
+      params: { action: inverse, files },
+      reason: `原计划批量${action === 'enable' ? '启用' : '停用'} ${files.length} 个站点；回滚草案建议对同一批站点执行相反动作。`,
+      evidence: [`原计划：${planId}`, `原动作：${plan.kind}`, `站点数：${files.length}`],
+      confidence: 'medium',
+    };
+  }
+  if (plan.kind === 'sites.default-set') {
+    const file = text(params.file ?? plan.target);
+    if (!file) return null;
+    return {
+      kind: 'sites.default-set',
+      target: file,
+      params: { file: '' },
+      reason: `原计划把 ${file} 设置为默认站点；回滚草案建议清空默认站点选择。`,
+      evidence: [`原计划：${planId}`, `默认站点：${file}`],
+      confidence: 'medium',
+    };
+  }
+  if (plan.kind === 'sites.auth.save') {
+    const file = text(params.file ?? plan.target);
+    if (!file) return null;
+    return {
+      kind: 'sites.auth.clear',
+      target: file,
+      params: { file },
+      reason: `原计划为 ${file} 启用 Basic Auth；回滚草案建议关闭访问控制。该草案不会恢复旧用户名和密码，重新启用时需要重新设置凭据。`,
+      evidence: [`原计划：${planId}`, `站点：${file}`],
+      confidence: 'low',
+    };
+  }
+  if (plan.kind === 'sites.dns.save') {
+    const action = text(params.action ?? 'create');
+    const id = text(result.id ?? params.id);
+    if (action !== 'create' || !id) return null;
+    return {
+      kind: 'sites.dns.delete',
+      target: id,
+      params: { action: 'delete', id },
+      reason: `原计划创建 DNS 账户 ${id}；回滚草案建议删除该账户。更新动作不保存旧密钥，不能用此草案恢复旧 AccessKey Secret。`,
+      evidence: [`原计划：${planId}`, `DNS 账户：${id}`],
+      confidence: 'medium',
+    };
+  }
+  if (plan.kind === 'sites.runtime.create') {
+    const id = text(result.id ?? params.id);
+    if (!id) return null;
+    return {
+      kind: 'sites.runtime.action',
+      target: id,
+      params: { action: 'delete', id },
+      reason: `原计划创建运行环境 ${id}；回滚草案建议删除该运行环境，执行前需确认镜像、数据卷和端口影响。`,
+      evidence: [`原计划：${planId}`, `运行环境：${id}`],
+      confidence: 'medium',
+    };
+  }
+  if (plan.kind === 'sites.runtime.action') {
+    const action = text(params.action ?? plan.target);
+    const id = text(params.id ?? plan.target);
+    if (!id || !['start', 'stop'].includes(action)) return null;
+    const inverse = action === 'start' ? 'stop' : 'start';
+    return {
+      kind: 'sites.runtime.action',
+      target: id,
+      params: { action: inverse, id },
+      reason: `原计划${action === 'start' ? '启动' : '停止'}运行环境 ${id}；回滚草案建议执行相反的${inverse === 'start' ? '启动' : '停止'}动作。`,
+      evidence: [`原计划：${planId}`, `运行环境：${id}`],
+      confidence: 'high',
+    };
+  }
   return null;
 }
 

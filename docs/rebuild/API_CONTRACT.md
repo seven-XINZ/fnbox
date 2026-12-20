@@ -1122,3 +1122,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 计划影响说明覆盖 DNS 挑战、等待传播、证书安装、可选站点 reload、失败不伪造和审计；回滚说明覆盖证书删除/站点切换、ACME 订单与 CA 证书不会因本地删除自动注销、DNS TXT 清理失败需手工核对。
 - 本切片只把现有 ACME DNS-01 签发通道接入计划；当前 `certIssue()` 仍复用既有生产 ACME 目录和 DNS 账户密钥，不新增 CA 选择、异步任务进度流或自动续期调度。真实签发会访问公共 ACME/DNS 服务并写入容器证书目录，本地测试不执行成功签发，NAS 真机、DNS 传播、私钥权限和 reload 仍需验收。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法域名/缺失账户/非法站点 400/failed、执行器注册/领域委托和契约；契约 87/87，完整 `npm test` 474/474，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c21-test.log`。
+
+### 88. D3.14-03c-22 站点计划统一回滚草案
+
+- `POST /api/v1/plans/:id/rollback-draft` 保持管理员 + CSRF，仅允许 `applied` 计划生成草案；`buildPlanRollbackDraft()` 由规则引擎返回候选 `AiPlanDraft`，不直接执行回滚。
+- 已接入确定性反向候选：`sites.site.toggle` 启用/停用互逆；`sites.batch.action` 启用/停用对同一文件列表互逆；`sites.default-set` 设置默认站点后生成清空默认站点草案；`sites.auth.save` 生成 `sites.auth.clear` 草案但明确不恢复旧密码；`sites.dns.save` 仅对新建账户生成 `sites.dns.delete`；`sites.runtime.create` 生成运行环境删除草案；`sites.runtime.action` 的 start/stop 互逆。
+- 不可自动恢复的动作不虚构草案：`sites.logs.clear`、`sites.save`、`certs.batch-apply`、`sites.cert.acme-issue`、`sites.backup.restore`、`sites.acme-account.email-update`、批量删除等仍返回 `FNBOX_NOT_IMPLEMENTED` 或要求先备份/手工恢复；草案说明必须提示部分成功、凭据丢失、证书/CA 侧状态和数据卷影响。
+- 回滚草案仍需通过统一计划创建、风险展示、红级 `APPLY`、CSRF、TTL、乐观锁、执行器、审计和写后读回；`requiresConfirm` 由候选动作风险决定，黑级动作继续受实验开关限制。
+- 本切片只扩展规则草案覆盖；前端计划中心的草案展示、一键创建回滚计划和执行闭环仍未完成。NAS 真机上的站点改名、容器 `.trash`、运行环境删除和证书切换仍需验收。
+- 自动化测试新增 4 个回滚草案单元用例，覆盖启停/批量/默认站点、Auth/DNS/Runtime、运行环境启停和日志清空拒绝；契约 88/88，完整 `npm test` 479/479，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c22-test.log`。
