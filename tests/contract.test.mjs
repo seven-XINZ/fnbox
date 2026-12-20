@@ -2214,7 +2214,24 @@ test('D3.14-03c-1 站点 DNS 删除接入统一计划执行器与读回', () => 
   assert.ok(executors.includes("id: 'sites.dns.delete'"), '必须注册统一计划执行器');
   assert.ok(executors.includes("kinds: ['sites.dns.delete']"), '执行器必须绑定 sites.dns.delete');
   assert.ok(executors.includes("dnsSave({ action: 'delete', id, confirm: 'APPLY' }, actor)"), '计划执行器必须复用 DNS 领域守卫与审计');
-  assert.ok(verification.includes("import { dnsAccounts } from './certs.js'"), '计划核验必须读取 DNS 账户列表');
+  assert.ok(verification.includes("dnsAccounts"), '计划核验必须读取 DNS 账户列表');
   assert.ok(verification.includes("plan.kind === 'sites.dns.delete'"), '必须有 DNS 删除写后读回分支');
   assert.ok(verification.includes("'DNS 账户删除读回'"), '读回检查必须命名 DNS 账户删除');
+});
+
+test('D3.14-03c-2 站点证书删除接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.cert.delete': risk('red', true)"), '证书删除必须注册为红级已实现计划动作');
+  assert.ok(plans.includes("'sites.cert.delete': `删除证书 ${target}`"), '证书删除必须有计划摘要');
+  assert.ok(plans.includes('会把证书从 FnBox 证书库和 OpenResty 容器证书目录移入回收站'), '证书删除计划必须有影响说明');
+  assert.ok(plans.includes('证书会移入容器回收站'), '证书删除计划必须说明回收站/恢复边界');
+  assert.ok(executors.includes("id: 'sites.cert.delete'"), '必须注册证书删除执行器');
+  assert.ok(executors.includes("kinds: ['sites.cert.delete']"), '执行器必须绑定 sites.cert.delete');
+  assert.ok(executors.includes("certDelete({ domain, force, confirm: 'DELETE' }, actor)"), '计划执行器必须复用证书领域守卫与审计');
+  assert.ok(verification.includes("import { dnsAccounts, managedCertificates } from './certs.js'"), '计划核验必须读取证书库');
+  assert.ok(verification.includes("plan.kind === 'sites.cert.delete'"), '必须有证书删除写后读回分支');
+  assert.ok(verification.includes("'证书删除读回'"), '读回检查必须命名证书删除');
 });

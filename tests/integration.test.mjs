@@ -947,6 +947,48 @@ test('D3.14-03c-1 sites DNS 删除计划经统一执行器确认并失败留痕'
   assert.equal(readBack.j.data.state, 'failed');
   assert.match(readBack.j.data.error.code, /FNBOX_NOT_FOUND/);
 });
+test('D3.14-03c-2 sites 证书删除计划经统一执行器确认并失败留痕', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.cert.delete',
+      target: 'cert-missing.example',
+      params: { domain: 'cert-missing.example' }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.state, 'planned');
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('回收站')));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyMissingCert = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(applyMissingCert.r.status, 404);
+  assert.match(applyMissingCert.j.error.code, /FNBOX_NOT_FOUND/);
+
+  const readBack = await req(`/api/v1/plans/${created.j.data.id}`);
+  assert.equal(readBack.r.status, 200);
+  assert.equal(readBack.j.data.state, 'failed');
+  assert.match(readBack.j.data.error.code, /FNBOX_NOT_FOUND/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

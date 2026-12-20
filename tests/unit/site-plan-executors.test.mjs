@@ -17,3 +17,18 @@ test('D3.14-03c-1 站点 DNS 删除计划注册到统一执行器', async () => 
     '不存在的 DNS 账户必须由领域层拒绝，不能伪造成功'
   );
 });
+
+test('D3.14-03c-2 站点证书删除计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.cert.delete');
+  assert.ok(executor, '必须注册 sites.cert.delete 执行器');
+  assert.equal(executor.id, 'sites.cert.delete');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-CERT', kind: 'sites.cert.delete', target: 'cert-missing.example', params: { domain: 'cert-missing.example' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /证书库中没有该域名/,
+    '不存在的证书必须由领域层拒绝，不能伪造成功'
+  );
+});

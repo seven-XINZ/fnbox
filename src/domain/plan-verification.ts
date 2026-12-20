@@ -6,7 +6,7 @@ import { docker } from '../adapters/t3.js';
 import { getPlan } from './plans.js';
 import { listBackups } from './backups.js';
 import { listTasks } from './tasks-store.js';
-import { dnsAccounts } from './certs.js';
+import { dnsAccounts, managedCertificates } from './certs.js';
 
 export interface PlanVerificationCheck {
   name: string;
@@ -164,6 +164,17 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       'DNS 账户删除读回',
       !exists,
       `DNS 账户 ${dnsId} 期望已不存在，实际${exists ? '仍存在' : '已删除'}`,
+      'absent',
+      exists ? 'present' : 'absent'
+    ));
+  } else if (plan.kind === 'sites.cert.delete') {
+    const domain = String(result?.domain ?? plan.target);
+    const certificates = await managedCertificates();
+    const exists = certificates.some((certificate) => certificate.domain === domain);
+    checks.push(makeCheck(
+      '证书删除读回',
+      !exists,
+      `证书 ${domain} 期望已从证书库移除，实际${exists ? '仍存在' : '已移除'}`,
       'absent',
       exists ? 'present' : 'absent'
     ));

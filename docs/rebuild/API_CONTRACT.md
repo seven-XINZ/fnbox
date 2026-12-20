@@ -933,3 +933,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - `GET /api/v1/plans/:id/verify` 对 `sites.dns.delete` 执行写后读回：通过 `dnsAccounts()` 确认目标 ID 已不存在；读回失败不得返回成功核验。
 - 本切片只迁移 DNS 删除这一个站点写动作到统一计划链路；既有 `POST /api/v1/sites/dns` 直写入口继续保留，前端尚未切换到计划中心，不能宣称站点写域已全部迁入 plan。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、不存在账户执行返回 404、计划失败状态、执行器注册/领域委托和读回契约；契约 67/67，完整 `npm test` 412/412，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c1-test.log`。
+
+## 69. D3.14-03c-2 站点证书删除统一计划执行器契约
+
+- 新增计划动作 `sites.cert.delete`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须包含证书库与 OpenResty 容器证书目录移入回收站、被站点引用时默认拒绝、强制删除前需切换证书和审计；回滚说明必须说明证书可从回收站恢复或重新上传/签发，未切换引用时不得强制删除。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.cert.delete`，执行时复用 `certDelete({ domain, force, confirm: 'DELETE' }, actor)`；计划层 `APPLY` 与证书领域层 `DELETE` 双重确认词均不可省略，不得绕过证书引用检查、容器回收站移动和 `certs.delete` 审计。
+- 注册执行器失败时计划进入 `failed` 并持久化错误；成功后由统一计划尾部写 `plan.apply` 审计和变更账本。`GET /api/v1/plans/:id/verify` 对 `sites.cert.delete` 通过 `managedCertificates()` 做证书库删除读回。
+- 本切片只迁移证书删除动作；证书上传、自签、ACME 签发、批量应用和前端计划中心切换仍未完成，不能宣称证书生命周期已全部 plan 化。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、不存在证书执行返回 404、计划失败状态、执行器注册/领域委托和读回契约；契约 68/68，完整 `npm test` 415/415，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c2-test.log`。
