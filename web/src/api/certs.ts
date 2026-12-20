@@ -97,6 +97,10 @@ export function saveAcmeAccount(payload: {
   email?: string;
   ca?: 'letsencrypt' | 'letsencrypt-staging';
   force?: boolean;
-}): Promise<AcmeAccountInfo | { deleted: boolean }> {
-  return api('/api/v1/sites/acme-account', { method: 'POST', body: JSON.stringify(payload) });
+}, confirm?: string, signal?: AbortSignal): Promise<AcmeAccountInfo | { deleted: boolean }> {
+  return api('/api/v1/sites/acme-account', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, confirm }),
+    signal
+  });
 }

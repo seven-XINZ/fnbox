@@ -862,6 +862,49 @@ test('D3.14-03b-4d-1 sites DNS 账户写动作缺 APPLY 时拒绝', async () => 
   assert.equal(deleteWrong.r.status, 412);
   assert.match(deleteWrong.j.error.code, /FNBOX_PRECONDITION/);
 });
+test('D3.14-03b-4d-2 sites ACME 账户写动作缺 APPLY 时拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const acmeBody = JSON.stringify({ action: 'create', email: 'acme@example.com', ca: 'letsencrypt' });
+  const createMissing = await req('/api/v1/sites/acme-account', { method: 'POST', body: acmeBody }, csrf);
+  assert.equal(createMissing.r.status, 412);
+  assert.match(createMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const createWrong = await req('/api/v1/sites/acme-account', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'create', email: 'acme@example.com', ca: 'letsencrypt', confirm: 'YES' })
+  }, csrf);
+  assert.equal(createWrong.r.status, 412);
+  assert.match(createWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const updateMissing = await req('/api/v1/sites/acme-account', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'update', email: 'acme@example.com' })
+  }, csrf);
+  assert.equal(updateMissing.r.status, 412);
+  assert.match(updateMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const updateWrong = await req('/api/v1/sites/acme-account', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'update', email: 'acme@example.com', confirm: 'YES' })
+  }, csrf);
+  assert.equal(updateWrong.r.status, 412);
+  assert.match(updateWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const deleteMissing = await req('/api/v1/sites/acme-account', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'delete' })
+  }, csrf);
+  assert.equal(deleteMissing.r.status, 412);
+  assert.match(deleteMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const deleteWrong = await req('/api/v1/sites/acme-account', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'delete', confirm: 'YES' })
+  }, csrf);
+  assert.equal(deleteWrong.r.status, 412);
+  assert.match(deleteWrong.j.error.code, /FNBOX_PRECONDITION/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

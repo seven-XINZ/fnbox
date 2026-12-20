@@ -913,3 +913,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 既有管理员、CSRF、`requireAdmin()`、`dns.create/update/delete` 审计、密钥密封存储和列表脱敏保持不变；本切片不执行真实 DNS 凭据写入或删除。
 - 自动化测试覆盖 DNS 保存/删除的缺省/错误确认词 412、后端守卫、路由透传、API 签名/请求体、两个前端入口和 `APPLY` 调用；契约 65/65，完整 `npm test` 407/407，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4d1-test.log`。
 - 本切片不代表 DNS/ACME 域完成：DNS 服务商 API 验证、凭据轮换、ACME DNS-01 签发、密钥权限、写后读回和 390px 巡检仍为 UNVERIFIED；ACME 账户写动作由 D3.14-03b-4d-2 继续。
+
+## 67. D3.14-03b-4d-2 ACME 账户写动作 APPLY 确认词契约
+
+- `POST /api/v1/sites/acme-account` 的 `create`、`update`、`delete` 动作必须在 ACME 网络注册/账户文件写入、CA 邮箱更新或本地账户私钥删除前校验 `confirm === 'APPLY'`；缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412）。
+- 领域签名为 `createAcmeAccount(input: { email?, ca?, force?, confirm? }, actor: string)`、`updateAcmeAccountEmail(email: string, actor: string, confirm?: string)`、`deleteAcmeAccount(actor: string, confirm?: string)`；路由必须把请求体 `b.confirm` 透传到三个领域函数。
+- 前端 API 签名为 `saveAcmeAccount(payload: { action: 'create' | 'update' | 'delete'; email?; ca?; force? }, confirm?: string, signal?: AbortSignal)`，请求体为 `{ ...payload, confirm }`。
+- `CertsPage.vue` 的 ACME 创建/覆盖重建、邮箱更新和本地删除入口必须使用危险确认框、`requireConfirmWord: true`、`confirmWord: 'APPLY'`；创建影响说明至少包含 CA、联系邮箱、私钥/KID 替换和审计，更新影响说明至少包含新邮箱、CA 联系信息更新和审计，删除影响说明至少包含本地账户/KID/私钥删除、不删除已签发证书和审计。成功后必须重新读取 ACME 状态。
+- 既有管理员、CSRF、`requireAdmin()`、`certs.acme-account.create/update-email/delete` 审计、ACME 私钥本地存储和状态脱敏保持不变；本切片不执行真实 ACME 注册、邮箱更新或账户删除。
+- 自动化测试覆盖 ACME 创建/更新/删除的缺省/错误确认词 412、后端守卫、路由透传、API 签名/请求体、前端三个入口和 `APPLY` 调用；契约 66/66，完整 `npm test` 409/409，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4d2-test.log`。
+- 本切片不代表 ACME 证书域完成：ACME CA 连通性、账户恢复、证书签发/续签、DNS-01、私钥权限、写后读回和 390px 巡检仍为 UNVERIFIED；统一 plan/回滚执行器由 D3.14-03c 继续。

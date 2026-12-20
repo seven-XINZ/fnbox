@@ -299,7 +299,10 @@ export function acmeAccountStatus(): AcmeAccountInfo {
   };
 }
 
-export async function createAcmeAccount(input: { email?: string; ca?: string; force?: boolean }, actor: string): Promise<AcmeAccountInfo> {
+export async function createAcmeAccount(input: { email?: string; ca?: string; force?: boolean; confirm?: string }, actor: string): Promise<AcmeAccountInfo> {
+  if (input.confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '创建或重建 ACME 账户需要 APPLY 确认词', '确认账户注册、私钥替换和审计影响后重试');
+  }
   const ca = normalizeAcmeCa(input.ca ?? 'letsencrypt');
   const directoryUrl = acmeDirectoryFor(ca);
   const email = normalizeAcmeEmail(input.email ?? '');
@@ -323,7 +326,10 @@ export async function createAcmeAccount(input: { email?: string; ca?: string; fo
   return acmeAccountStatus();
 }
 
-export async function updateAcmeAccountEmail(email: string, actor: string): Promise<AcmeAccountInfo> {
+export async function updateAcmeAccountEmail(email: string, actor: string, confirm?: string): Promise<AcmeAccountInfo> {
+  if (confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '更新 ACME 账户邮箱需要 APPLY 确认词', '确认会向 ACME CA 提交联系信息变更后重试');
+  }
   const normalized = normalizeAcmeEmail(email);
   const saved = readJson<Account | null>(ACCOUNT_FILE(), null);
   if (!saved?.kid || !saved.privateKey || !saved.jwk) throw new AppError('FNBOX_NOT_FOUND', 'ACME 账户不存在', '先创建 ACME 账户');
@@ -335,7 +341,10 @@ export async function updateAcmeAccountEmail(email: string, actor: string): Prom
   return acmeAccountStatus();
 }
 
-export function deleteAcmeAccount(actor: string): { deleted: boolean } {
+export function deleteAcmeAccount(actor: string, confirm?: string): { deleted: boolean } {
+  if (confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '删除本地 ACME 账户需要 APPLY 确认词', '确认只删除本地账户配置和私钥、不删除已签发证书后重试');
+  }
   const existed = fs.existsSync(ACCOUNT_FILE());
   fs.rmSync(ACCOUNT_FILE(), { force: true });
   audit(actor, 'certs.acme-account.delete', 'local', { existed });

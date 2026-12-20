@@ -1613,11 +1613,11 @@ routeRegistry.add({
     const b = await readJsonBody(req);
     const action = String(b.action ?? 'create');
     if (action === 'create') {
-      ok(res, await createAcmeAccount({ email: String(b.email ?? ''), ca: String(b.ca ?? 'letsencrypt'), force: b.force === true || b.force === 'YES' }, principal.username));
+      ok(res, await createAcmeAccount({ email: String(b.email ?? ''), ca: String(b.ca ?? 'letsencrypt'), force: b.force === true || b.force === 'YES', confirm: String(b.confirm ?? '') }, principal.username));
     } else if (action === 'update') {
-      ok(res, await updateAcmeAccountEmail(String(b.email ?? ''), principal.username));
+      ok(res, await updateAcmeAccountEmail(String(b.email ?? ''), principal.username, String(b.confirm ?? '')));
     } else if (action === 'delete') {
-      ok(res, deleteAcmeAccount(principal.username));
+      ok(res, deleteAcmeAccount(principal.username, String(b.confirm ?? '')));
     } else {
       throw new AppError('FNBOX_BAD_REQUEST', '未知 ACME 账户动作', '使用 create/update/delete');
     }

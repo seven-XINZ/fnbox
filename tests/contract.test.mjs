@@ -2179,3 +2179,25 @@ test('D3.14-03b-4d-1 DNS 账户写动作 APPLY 确认词契约', () => {
   assert.ok(dnsPage.includes('DNS 区域：${zone.value.trim().toLowerCase()}'), 'DNS 保存影响说明必须包含区域');
   assert.ok(dnsPage.includes('DNS 区域：${account.zone}'), 'DNS 删除影响说明必须包含区域');
 });
+
+test('D3.14-03b-4d-2 ACME 账户写动作 APPLY 确认词契约', () => {
+  const page = fs.readFileSync('web/src/pages/CertsPage.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/certs.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const domain = fs.readFileSync('src/domain/acme.ts', 'utf8');
+
+  assert.ok(domain.includes('confirm?: string }, actor: string'), 'ACME 创建必须接收 confirm');
+  assert.ok(domain.includes('export async function updateAcmeAccountEmail(email: string, actor: string, confirm?: string)'), 'ACME 邮箱更新必须接收 confirm');
+  assert.ok(domain.includes('export function deleteAcmeAccount(actor: string, confirm?: string)'), 'ACME 删除必须接收 confirm');
+  assert.ok(domain.includes("if (input.confirm !== 'APPLY')"), 'ACME 创建必须在注册/写文件前校验 APPLY');
+  assert.ok(domain.includes("if (confirm !== 'APPLY')"), 'ACME 更新和删除必须在网络/文件操作前校验 APPLY');
+  assert.ok(server.includes("confirm: String(b.confirm ?? '')"), 'ACME 路由必须透传 confirm');
+  assert.ok(api.includes('export function saveAcmeAccount(payload: {'), 'ACME API 必须保留 payload 类型');
+  assert.ok(api.includes('}, confirm?: string, signal?: AbortSignal): Promise<AcmeAccountInfo | { deleted: boolean }>'), 'ACME API 必须支持 confirm 与 AbortSignal');
+  assert.ok(api.includes("body: JSON.stringify({ ...payload, confirm })"), 'ACME 请求必须发送 confirm');
+
+  assert.ok(page.includes("}, 'APPLY')"), 'ACME 三个写动作必须发送 APPLY');
+  assert.ok(page.includes('ACME CA：${acmeCa.value === \'letsencrypt-staging\' ? \'Let’s Encrypt 预发环境\' : \'Let’s Encrypt 生产环境\'}'), 'ACME 创建影响说明必须包含 CA');
+  assert.ok(page.includes('新联系邮箱：${email || \'清空联系邮箱\'}'), 'ACME 更新影响说明必须包含邮箱');
+  assert.ok(page.includes('将删除 FnBox 本地保存的 ACME 账户配置、KID 和私钥。'), 'ACME 删除影响说明必须包含本地私钥删除语义');
+});

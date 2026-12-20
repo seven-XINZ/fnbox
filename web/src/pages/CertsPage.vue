@@ -261,6 +261,15 @@ async function submitAcmeCreate(): Promise<void> {
       ? '会备份并替换本地 ACME 私钥与账户 KID；已签发证书不受影响，但后续续签将使用新账户。'
       : '将在所选 CA 注册 EC P-256 账户；邮箱可选，用于接收证书到期通知。',
     tone: exists ? 'danger' : 'warn',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `ACME CA：${acmeCa.value === 'letsencrypt-staging' ? 'Let’s Encrypt 预发环境' : 'Let’s Encrypt 生产环境'}`,
+      `联系邮箱：${acmeEmail.value.trim() || '不设置'}`,
+      exists ? '将备份并替换本地 ACME 私钥与账户 KID；已签发证书不受影响，后续续签使用新账户。' : '将在所选 CA 注册 EC P-256 账户，并把账户配置与私钥保存到 FnBox 本地数据目录。',
+      '该动作会写入审计；自动模式不会代填确认词或执行真实账户注册。'
+    ],
     confirmLabel: exists ? '覆盖重建' : '确认创建'
   });
   if (!ok) return;
@@ -271,7 +280,7 @@ async function submitAcmeCreate(): Promise<void> {
       email: acmeEmail.value.trim(),
       ca: acmeCa.value,
       force: exists
-    });
+    }, 'APPLY');
     acmeInfo.value = result as AcmeAccountInfo;
     acmeEmail.value = acmeInfo.value.email;
     acmeCa.value = acmeInfo.value.ca;
@@ -297,12 +306,20 @@ async function submitAcmeUpdate(): Promise<void> {
     title: '确认更新 ACME 账户邮箱？',
     detail: '会向 ACME CA 提交账户联系信息更新；不会重新生成私钥。',
     tone: 'warn',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `新联系邮箱：${email || '清空联系邮箱'}`,
+      '将向 ACME CA 提交账户联系信息更新，不会重新生成私钥或替换账户 KID。',
+      '更新成功后会写回本地账户状态并记录审计。'
+    ],
     confirmLabel: '确认更新'
   });
   if (!ok) return;
   acmeSaving.value = true;
   try {
-    const result = await saveAcmeAccount({ action: 'update', email });
+    const result = await saveAcmeAccount({ action: 'update', email }, 'APPLY');
     acmeInfo.value = result as AcmeAccountInfo;
     acmeEmail.value = acmeInfo.value.email;
     ui.toast('ACME 账户邮箱已更新', 'ok');
@@ -318,12 +335,20 @@ async function submitAcmeDelete(): Promise<void> {
     title: '确认删除本地 ACME 账户？',
     detail: '只会删除 fnbox 保存的 ACME 账户配置和私钥，不会删除已签发证书；后续 ACME 签发会重新注册账户。',
     tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      '将删除 FnBox 本地保存的 ACME 账户配置、KID 和私钥。',
+      '不会删除已签发证书或站点配置；后续 ACME 签发会重新注册账户。',
+      '删除动作会写入审计；自动模式不会代填确认词或执行真实删除。'
+    ],
     confirmLabel: '确认删除'
   });
   if (!ok) return;
   acmeSaving.value = true;
   try {
-    await saveAcmeAccount({ action: 'delete' });
+    await saveAcmeAccount({ action: 'delete' }, 'APPLY');
     acmeInfo.value = await fetchAcmeAccount();
     acmeEmail.value = '';
     ui.toast('本地 ACME 账户已删除', 'ok');
