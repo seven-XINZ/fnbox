@@ -58,10 +58,10 @@ export function certDownloadUrl(domain: string): string {
   return `/app/fnbox/api/v1/sites/cert/download?domain=${encodeURIComponent(domain)}`;
 }
 
-export function batchApplyCert(files: string[], domain: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+export function batchApplyCert(files: string[], domain: string, confirm?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
   return api('/api/v1/sites/batch-cert', {
     method: 'POST',
-    body: JSON.stringify({ files, domain }),
+    body: JSON.stringify({ files, domain, confirm }),
     signal
   });
 }

@@ -1598,7 +1598,7 @@ routeRegistry.add({
     verifyCsrf(req, principal);
     requireAdmin(principal);
     const b = await readJsonBody(req);
-    ok(res, await batchApplyCert(Array.isArray(b.files) ? b.files.map(String) : [], String(b.domain ?? ''), principal.username));
+    ok(res, await batchApplyCert(Array.isArray(b.files) ? b.files.map(String) : [], String(b.domain ?? ''), principal.username, String(b.confirm ?? '')));
   },
 });
 routeRegistry.add({

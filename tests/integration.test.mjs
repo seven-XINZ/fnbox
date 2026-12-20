@@ -610,6 +610,35 @@ test('P2-01 sites 动作与证书写路由经注册器保留管理员门禁', as
     assert.equal(nonAdmin.r.status, 403, path);
   }
 });
+test('D3.14-03a sites.save 与 batch-cert 缺 APPLY 时在写通道前拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const saveBody = JSON.stringify({ action: 'save', file: 'example.conf', content: 'server { listen 80; }', enabled: true });
+  const saveMissing = await req('/api/v1/sites/action', { method: 'POST', body: saveBody }, csrf);
+  assert.equal(saveMissing.r.status, 412);
+  assert.equal(saveMissing.j.ok, false);
+  assert.match(saveMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const saveWrong = await req('/api/v1/sites/action', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'save', file: 'example.conf', content: 'server { listen 80; }', enabled: true, confirm: 'YES' })
+  }, csrf);
+  assert.equal(saveWrong.r.status, 412);
+  assert.match(saveWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const certBody = JSON.stringify({ files: ['example.conf'], domain: 'example.com' });
+  const certMissing = await req('/api/v1/sites/batch-cert', { method: 'POST', body: certBody }, csrf);
+  assert.equal(certMissing.r.status, 412);
+  assert.equal(certMissing.j.ok, false);
+  assert.match(certMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const certWrong = await req('/api/v1/sites/batch-cert', {
+    method: 'POST',
+    body: JSON.stringify({ files: ['example.conf'], domain: 'example.com', confirm: 'YES' })
+  }, csrf);
+  assert.equal(certWrong.r.status, 412);
+  assert.match(certWrong.j.error.code, /FNBOX_PRECONDITION/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

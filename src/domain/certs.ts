@@ -96,7 +96,7 @@ async function applyToSite(site: string, certPath: string, keyPath: string, acto
     ? text.replace(/ssl_certificate\s+[^;]+;/g, certLine)
     : text.replace(/ssl_certificate\s+[^;]+;/g, `${certLine}\n    ssl_certificate_key ${keyPath};`);
   if (text === cur.content) throw new AppError('FNBOX_BAD_REQUEST', '配置未发生变化', '检查站点证书路径');
-  const payload: SiteActionInput = { file: cur.file, content: text, enabled: cur.enabled };
+  const payload: SiteActionInput = { file: cur.file, content: text, enabled: cur.enabled, confirm: 'APPLY' };
   await siteAction('save', payload, actor);
 }
 
@@ -345,7 +345,10 @@ export function dnsSave(input: { action?: string; id?: string; name?: string; zo
   return { id: rec.id, name, zone, enabled: rec.enabled };
 }
 
-export async function batchApplyCert(files: string[], certDomain: string, actor: string): Promise<Record<string, unknown>> {
+export async function batchApplyCert(files: string[], certDomain: string, actor: string, confirm?: string): Promise<Record<string, unknown>> {
+  if (confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '批量应用证书需要 APPLY 确认词', '请在前端确认将替换的站点配置并输入 APPLY');
+  }
   const domain = domainOf(certDomain);
   const rec = certMeta()[domain];
   if (!rec) throw new AppError('FNBOX_NOT_FOUND', '证书库中没有该域名', '先在证书页申请或上传');

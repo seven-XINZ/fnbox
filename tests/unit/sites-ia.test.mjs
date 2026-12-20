@@ -110,7 +110,8 @@ test('站点设置中心按网站管理结构提供完整设置导航', () => {
   for (const label of ['域名设置', '网站目录', '默认文档', '流量限制', '反向代理', '负载均衡', '密码访问', 'CORS', 'HTTPS', '真实 IP', '伪静态', '防盗链', '重定向', 'PHP', '其他设置', '配置文件', '日志', '备份恢复']) {
     assert.match(settingsPanel, new RegExp(label), `缺少站点设置项：${label}`);
   }
-  assert.match(settingsPanel, /batchApplyCert\(\[file\.value\], certDomain\.value\)/);
+  assert.match(settingsPanel, /batchApplyCert\(\[file\.value\], certDomain\.value, 'APPLY'\)/);
+  assert.match(settingsPanel, /runSiteAction\('save', \{ file: file\.value, content: content\.value, enabled: enabled\.value, confirm: 'APPLY' \}\)/);
   assert.match(settingsPanel, /fetchSiteLogs\(file\.value, logTail\.value, undefined, signal\)/);
   assert.match(settingsPanel, /fetchSiteBackups\(file\.value, signal\)/);
   assert.match(settingsPanel, /restoreSiteBackup\(item\.id\)/);

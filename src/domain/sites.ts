@@ -462,7 +462,7 @@ export async function restoreSiteBackup(id: string, actor: string): Promise<Reco
   const content = fs.readFileSync(p, 'utf8');
   const m = name.match(/^(.*)-\d{4}-\d{2}-\d{2}T.*\.conf$/);
   const file = m ? `${m[1]}.conf` : name;
-  const r = await siteAction('save', { file, content, enabled: true }, actor);
+  const r = await siteAction('save', { file, content, enabled: true, confirm: 'APPLY' }, actor);
   audit(actor, 'sites.restore', name, { file });
   return { ...r, restoredFrom: name };
 }
@@ -508,6 +508,9 @@ export async function installOpenResty(actor: string): Promise<Record<string, un
 export async function siteAction(action: SiteAction, input: SiteActionInput, actor: string): Promise<Record<string, unknown>> {
   if (action === 'pages-get') return defaultPagesGet();
   if (action === 'pages-set') return defaultPagesSet(input, actor);
+  if (action === 'save' && input.confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '保存站点配置需要 APPLY 确认词', '请在前端确认影响并输入 APPLY');
+  }
   const snap = await ensureContainer();
   const id = snap.container.id;
 
@@ -869,7 +872,7 @@ for f in *.conf; do [ -f "$f" ] || continue; grep -q 'default_server' "$f" && ec
     let next = cur.content;
     if (!next.includes(DEFAULT_PAGE_INCLUDE)) next = next.replace(/\{(\s*)/, `{$1    include ${DEFAULT_PAGE_INCLUDE};\n`);
     if (next !== cur.content) {
-      await siteAction('save', { file: cur.file, content: next, enabled: cur.enabled }, actor);
+      await siteAction('save', { file: cur.file, content: next, enabled: cur.enabled, confirm: 'APPLY' }, actor);
     }
     applied = true;
   }

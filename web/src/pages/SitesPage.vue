@@ -590,9 +590,22 @@ async function applyConfigCert(): Promise<void> {
     ui.toast('请选择要绑定的证书', 'bad');
     return;
   }
+  const confirmed = await ui.confirmAction({
+    title: '将证书应用到站点？',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标站点：${configFile.value}`,
+      `证书域名：${configCertDomain.value}`,
+      '将替换证书路径并执行配置检查与 reload；失败时后端尝试回滚。'
+    ]
+  });
+  if (!confirmed) return;
   configCertApplying.value = true;
   try {
-    const result = await batchApplyCert([configFile.value], configCertDomain.value);
+    const result = await batchApplyCert([configFile.value], configCertDomain.value, 'APPLY');
     const failed = Number(result.failed ?? 0);
     if (failed) throw new Error(String(result.results?.[0]?.reason ?? '证书应用失败'));
     ui.toast('证书已应用到站点', 'ok');
@@ -616,9 +629,22 @@ async function saveConfig(): Promise<void> {
     ui.toast('配置内容不能为空', 'bad');
     return;
   }
+  const confirmed = await ui.confirmAction({
+    title: '保存站点配置并 reload？',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标配置：${configFile.value}`,
+      '保存前执行 nginx -t；失败时后端尝试回滚原配置。',
+      '成功后重载 OpenResty，站点可能短暂中断。'
+    ]
+  });
+  if (!confirmed) return;
   configSaving.value = true;
   try {
-    await runSiteAction('save', { file: configFile.value, content: configContent.value, enabled: configEnabled.value });
+    await runSiteAction('save', { file: configFile.value, content: configContent.value, enabled: configEnabled.value, confirm: 'APPLY' });
     ui.toast('配置已保存并重载', 'ok');
     configOpen.value = false;
     await store.load({ soft: true, refresh: true });
@@ -935,6 +961,19 @@ async function createSite(): Promise<void> {
     ui.toast('高级模板已覆盖表单，请直接在模板中配置 SSL 证书', 'bad');
     return;
   }
+  const confirmed = await ui.confirmAction({
+    title: '创建站点并写入 OpenResty 配置？',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `域名：${domain}`,
+      '将生成站点配置、执行 nginx -t 并 reload OpenResty。',
+      '若选择上传证书，会先写入证书库；配置保存失败时后端尝试回滚。'
+    ]
+  });
+  if (!confirmed) return;
 
   let cert: { certPath: string; keyPath: string } | undefined;
   if (createHttps.value) {
@@ -983,7 +1022,7 @@ async function createSite(): Promise<void> {
   }
   createSaving.value = true;
   try {
-    await runSiteAction('save', { file: generated.file, content: generated.content, enabled: true });
+    await runSiteAction('save', { file: generated.file, content: generated.content, enabled: true, confirm: 'APPLY' });
     if (createGroup.value.trim() || createNote.value.trim()) {
       try {
         await runSiteAction('meta', {

@@ -829,9 +829,18 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 
 ## 58. D3.14-02c-4 站点主配置、证书库与运行环境状态及写后读回契约
 
-- 主配置读取复用 `GET /api/v1/sites/config?file=...`，API 签名为 `fetchSiteConfig(file: string, signal?: AbortSignal)`；证书库读取复用 `GET /api/v1/sites/certs`，签名为 `fetchCertBundle(signal?: AbortSignal)`；证书应用复用 `POST /api/v1/sites/batch-cert`，签名为 `batchApplyCert(files: string[], domain: string, signal?: AbortSignal)`。运行环境读取继续使用 `fetchRuntimes(signal?)`。
+- 主配置读取复用 `GET /api/v1/sites/config?file=...`，API 签名为 `fetchSiteConfig(file: string, signal?: AbortSignal)`；证书库读取复用 `GET /api/v1/sites/certs`，签名为 `fetchCertBundle(signal?: AbortSignal)`；证书应用复用 `POST /api/v1/sites/batch-cert`，当前签名为 `batchApplyCert(files: string[], domain: string, confirm?: string, signal?: AbortSignal)`。运行环境读取继续使用 `fetchRuntimes(signal?)`。
 - `SiteSettingsPanel.vue` 必须分别使用 `useAsyncState<SiteConfig>(null)`、`useAsyncState<ManagedCert[]>([])`、`useAsyncState<RuntimeInfo[]>([])`，不得手工写入 `loading/error/certs/phpRuntimes`。主配置覆盖 403、`FNBOX_CAPABILITY`/`FNBOX_PRECONDITION`、初始错误、初始加载和成功表单；证书库与 PHP 运行环境覆盖 403、初始错误、初始加载、空列表和成功列表，错误态提供重试，辅助数据失败不得清空已加载的主配置。
-- 主配置保存仍走 `POST /api/v1/sites/action` 的 `save` 动作，路由保持 `admin: true`、`csrf: true`、`verifyCsrf()`、`requireAdmin()` 和 `siteAction()` 内 `audit(actor, 'sites.save')`；证书应用仍走 `POST /api/v1/sites/batch-cert`，路由保持 `admin/csrf/requireAdmin`，领域层写 `certs.batch-apply` 审计。本切片不改变后端写权限，也未新增统一 `confirm=APPLY` 执行器；该缺口归入 D3.14-03。
+- 主配置保存仍走 `POST /api/v1/sites/action` 的 `save` 动作，路由保持 `admin: true`、`csrf: true`、`verifyCsrf()`、`requireAdmin()` 和 `siteAction()` 内 `audit(actor, 'sites.save')`；证书应用仍走 `POST /api/v1/sites/batch-cert`，路由保持 `admin/csrf/requireAdmin`，领域层写 `certs.batch-apply` 审计。该切片当时未新增确认词；D3.14-03a 已为 `sites.save` 与 `certs.batch-apply` 补齐 `APPLY` 守卫，通用 plan 执行器仍在 D3.14-03c。
 - 保存成功后必须调用 `load(true)` 静默重新读取站点配置并以服务端内容回填 `content/original/enabled`；证书应用成功后同样调用 `load(true)` 读回配置和证书库。若写请求成功但读回失败，页面必须明确提示“写后读回失败，请刷新核对”，不得把读回失败伪装成完整成功。保存异常必须展示内联 `saveError`，证书应用异常继续 toast 且不改变旧配置快照。
 - 自动化契约固定三个 API 的 signal 签名、三个状态机、五态组件、signal 透传、保存/证书应用后的 `await load(true)`、读回提示、禁止手工状态赋值，以及既有 admin/csrf/requireAdmin/审计守卫。完整 `npm test` 391/391、契约 57/57、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02c4-test.log`、`/tmp/fnbox-d3-14-02c4-build.log`。
 - 本切片不执行真实站点配置保存、证书替换、reload 或 PHP-FPM 写入；站点覆盖、ACME/DNS 密钥、私钥权限、回滚草稿、NAS 真机配置/证书/服务状态和 390px 巡检仍为 UNVERIFIED。
+
+## 59. D3.14-03a 站点保存与证书应用 APPLY 确认词契约
+
+- `POST /api/v1/sites/action` 的 `save` 动作必须在 `ensureContainer()` 和任何容器写操作前校验 `input.confirm === 'APPLY'`；缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412）。`POST /api/v1/sites/batch-cert` 必须在域名校验、证书元数据读取和站点写入前校验 `confirm === 'APPLY'`，缺失或错误同样返回 412。
+- 内部领域调用必须显式透传 `APPLY`：`restoreSiteBackup()` 恢复配置、`defaultPagesSet()` 写入默认页面后保存站点配置、`applyToSite()` 替换证书路径并调用 `siteAction('save')`。这些调用属于服务端内部可信路径，不替代外部 HTTP 路由的管理员、CSRF 和确认词校验。
+- 前端所有外部入口必须先展示影响说明并要求输入 `APPLY`：站点设置面板保存与证书应用、`SitesPage.vue` 旧站点编辑弹窗保存与证书应用、新建站点向导保存、`CertsPage.vue` 批量证书应用。请求体必须携带 `confirm: 'APPLY'`；取消确认不得进入提交态或发送写请求。
+- 既有安全边界保持不变：两个路由仍为 `admin: true`、`csrf: true`、`verifyCsrf()`、`requireAdmin()`；`sites.save` 写 `sites.save` 审计，`certs.batch-apply` 写 `certs.batch-apply` 审计。保存和证书应用后的静默读回继续由 D3.14-02c-4 的 `load(true)` 状态链路承担。
+- 自动化测试覆盖缺省/错误确认词返回 412、契约固定后端守卫、内部调用透传、四个前端入口确认框和请求体；完整 `npm test` 393/393、契约 58/58，typecheck/build 随 `npm test` 通过，日志 `/tmp/fnbox-d3-14-03a-test.log`。
+- 本切片只补齐两个高频站点写动作的确认词守卫，不等于 D3.14-03 完成：备份恢复、Basic Auth、日志清空、运行环境生命周期、ACME/DNS、通用 plan/回滚草稿、真机写后读回和 390px 巡检仍需 D3.14-03b/03c 与 NAS 批准后的验收。

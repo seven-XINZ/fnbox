@@ -452,9 +452,23 @@ function toggleApply(file: string): void {
 
 async function submitApply(): Promise<void> {
   if (!applyRow.value || !applyFiles.value.size) return ui.toast('请选择至少一个站点', 'bad');
+  const confirmed = await ui.confirmAction({
+    title: '批量应用证书到所选站点？',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `证书域名：${applyRow.value.domain}`,
+      `目标站点：${[...applyFiles.value].join('、')}`,
+      '将替换各站点 ssl_certificate / ssl_certificate_key，并执行配置检查与 reload。',
+      '单个站点失败不会中断其他站点；请在结果中核对成功/失败数量和原因。'
+    ]
+  });
+  if (!confirmed) return;
   applySaving.value = true;
   try {
-    const result = await batchApplyCert([...applyFiles.value], applyRow.value.domain);
+    const result = await batchApplyCert([...applyFiles.value], applyRow.value.domain, 'APPLY');
     ui.toast(`应用完成：成功 ${Number(result.ok ?? 0)} / ${Number(result.total ?? 0)}`, Number(result.failed ?? 0) ? 'bad' : 'ok');
     applyOpen.value = false;
     await refresh();

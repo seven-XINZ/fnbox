@@ -1945,7 +1945,7 @@ test('D3.14-02c-4 站点主配置、证书与运行环境状态及写后读回�
 
   assert.ok(sitesApi.includes('export function fetchSiteConfig(file: string, signal?: AbortSignal)'), '站点配置读取 API 必须支持 AbortSignal');
   assert.ok(certsApi.includes('export function fetchCertBundle(signal?: AbortSignal)'), '证书库读取 API 必须支持 AbortSignal');
-  assert.ok(certsApi.includes('export function batchApplyCert(files: string[], domain: string, signal?: AbortSignal)'), '证书应用 API 必须支持 AbortSignal');
+  assert.ok(certsApi.includes('export function batchApplyCert(files: string[], domain: string, confirm?: string, signal?: AbortSignal)'), '证书应用 API 必须支持确认词与 AbortSignal');
 
   assert.ok(page.includes('useAsyncState<SiteConfig>(null)'), '主配置必须使用可空异步状态');
   assert.ok(page.includes('useAsyncState<ManagedCert[]>([])'), '证书库必须使用数组异步状态');
@@ -1969,7 +1969,7 @@ test('D3.14-02c-4 站点主配置、证书与运行环境状态及写后读回�
   assert.ok(page.includes('showRuntimeForbidden'), '运行环境 403 态必须覆盖');
   assert.ok(page.includes('variant="capability"'), '必须渲染 capability StateView');
 
-  assert.ok(page.includes('await runSiteAction(\'save\', { file: file.value, content: content.value, enabled: enabled.value })'), '保存必须走站点动作 API');
+  assert.ok(page.includes('await runSiteAction(\'save\', { file: file.value, content: content.value, enabled: enabled.value, confirm: \'APPLY\' })'), '保存必须走站点动作 API 并携带 APPLY');
   assert.ok(page.includes('const readback = await load(true);'), '保存和证书应用后必须静默读回配置');
   assert.ok(page.includes("ui.toast('配置已保存、重载并读回'"), '保存成功必须明确提示写后读回');
   assert.ok(page.includes("ui.toast('证书已应用并读回站点配置'"), '证书应用成功必须明确提示写后读回');
@@ -1991,4 +1991,32 @@ test('D3.14-02c-4 站点主配置、证书与运行环境状态及写后读回�
   assert.match(certBlock, /csrf: true/);
   assert.match(certBlock, /requireAdmin\(principal\)/);
   assert.match(certsDomain, /audit\(actor, 'certs\.batch-apply'/);
+});
+
+test('D3.14-03a 站点保存与证书应用 APPLY 确认词契约', () => {
+  const panel = fs.readFileSync('web/src/pages/sites/SiteSettingsPanel.vue', 'utf8');
+  const sitesPage = fs.readFileSync('web/src/pages/SitesPage.vue', 'utf8');
+  const certsPage = fs.readFileSync('web/src/pages/CertsPage.vue', 'utf8');
+  const certsApi = fs.readFileSync('web/src/api/certs.ts', 'utf8');
+  const sitesDomain = fs.readFileSync('src/domain/sites.ts', 'utf8');
+  const certsDomain = fs.readFileSync('src/domain/certs.ts', 'utf8');
+
+  assert.match(sitesDomain, /if \(action === 'save' && input\.confirm !== 'APPLY'\)/, 'sites.save 必须在写通道前校验 APPLY');
+  assert.match(certsDomain, /if \(confirm !== 'APPLY'\)/, 'certs.batch-apply 必须在写通道前校验 APPLY');
+  assert.ok(sitesDomain.includes("siteAction('save', { file, content, enabled: true, confirm: 'APPLY' }"), '备份恢复内部保存必须透传 APPLY');
+  assert.ok(sitesDomain.includes("siteAction('save', { file: cur.file, content: next, enabled: cur.enabled, confirm: 'APPLY' }"), '默认页面内部保存必须透传 APPLY');
+  assert.ok(certsDomain.includes("const payload: SiteActionInput = { file: cur.file, content: text, enabled: cur.enabled, confirm: 'APPLY' };"), '证书应用内部保存必须透传 APPLY');
+
+  assert.ok(certsApi.includes('export function batchApplyCert(files: string[], domain: string, confirm?: string, signal?: AbortSignal)'), '证书应用 API 必须接收 confirm');
+  assert.ok(certsApi.includes('body: JSON.stringify({ files, domain, confirm })'), '证书应用请求必须发送 confirm');
+
+  assert.ok(panel.includes("requireConfirmWord: true"), '站点设置保存必须要求确认词');
+  assert.ok(panel.includes("confirmWord: 'APPLY'"), '站点设置保存必须使用 APPLY');
+  assert.ok(panel.includes("runSiteAction('save', { file: file.value, content: content.value, enabled: enabled.value, confirm: 'APPLY' })"), '面板保存必须发送 APPLY');
+  assert.ok(panel.includes("batchApplyCert([file.value], certDomain.value, 'APPLY')"), '面板证书应用必须发送 APPLY');
+
+  assert.ok(sitesPage.includes("runSiteAction('save', { file: configFile.value, content: configContent.value, enabled: configEnabled.value, confirm: 'APPLY' })"), '旧站点编辑弹窗保存必须发送 APPLY');
+  assert.ok(sitesPage.includes("batchApplyCert([configFile.value], configCertDomain.value, 'APPLY')"), '旧站点编辑弹窗证书应用必须发送 APPLY');
+  assert.ok(sitesPage.includes("runSiteAction('save', { file: generated.file, content: generated.content, enabled: true, confirm: 'APPLY' })"), '新建站点保存必须发送 APPLY');
+  assert.ok(certsPage.includes("batchApplyCert([...applyFiles.value], applyRow.value.domain, 'APPLY')"), '证书页批量应用必须发送 APPLY');
 });

@@ -505,10 +505,24 @@ async function saveConfig(): Promise<void> {
     ui.toast('配置内容不能为空', 'bad');
     return;
   }
+  const confirmed = await ui.confirmAction({
+    title: '保存站点配置并 reload？',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标配置：${file.value}`,
+      '保存前执行 nginx -t；语法或 reload 失败时后端会尝试回滚原配置。',
+      '成功后会重载 OpenResty，站点可能出现短暂中断。',
+      '请确认已核对域名、代理、证书和端口，避免覆盖正在运行的配置。'
+    ]
+  });
+  if (!confirmed) return;
   saveError.value = '';
   saving.value = true;
   try {
-    await runSiteAction('save', { file: file.value, content: content.value, enabled: enabled.value });
+    await runSiteAction('save', { file: file.value, content: content.value, enabled: enabled.value, confirm: 'APPLY' });
     const readback = await load(true);
     if (readback) {
       ui.toast('配置已保存、重载并读回', 'ok');
@@ -543,9 +557,23 @@ async function applyCert(): Promise<void> {
     ui.toast('请选择要绑定的证书', 'bad');
     return;
   }
+  const confirmed = await ui.confirmAction({
+    title: '将证书应用到站点？',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标站点：${file.value}`,
+      `证书域名：${certDomain.value}`,
+      '将替换 ssl_certificate / ssl_certificate_key，并执行配置检查与 reload。',
+      '若配置检查或 reload 失败，后端会尝试回滚；成功后会静默读回站点配置。'
+    ]
+  });
+  if (!confirmed) return;
   certApplying.value = true;
   try {
-    const result = await batchApplyCert([file.value], certDomain.value);
+    const result = await batchApplyCert([file.value], certDomain.value, 'APPLY');
     if (Number(result.failed ?? 0)) throw new Error(String(result.results?.[0]?.reason ?? '证书应用失败'));
     const readback = await load(true);
     if (readback) {
