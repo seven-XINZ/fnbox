@@ -826,3 +826,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 日志子视图必须覆盖 403、初始错误、初始加载、无日志状态、筛选后空结果和成功日志列表；错误态提供重试，403 态说明缺少日志读取权限。日志类型筛选、行数选择、实时追踪、复制、下载和清空动作保持原交互；清空必须保留危险确认，明确“截断容器内当前日志文件、不可恢复、建议先下载”。
 - 自动化测试覆盖面板 API signal、状态机、五态、禁止手工状态赋值、清空确认与 `clearSiteLog()` 受控写 API、清空后静默刷新；D3.14-02 契约继续覆盖 `/sites/logs` 能力探测和 `/sites/changes` 管理员门禁。完整 `npm test` 390/390、契约 56/56、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02c3-test.log`、`/tmp/fnbox-d3-14-02c3-build.log`。
 - 本切片不执行真实日志截断、不改变日志保留策略，也不代表站点设置面板完成；主配置保存、HTTPS/证书、运行环境、NAS 真机日志权限和 390px 巡检仍需后续切片。
+
+## 58. D3.14-02c-4 站点主配置、证书库与运行环境状态及写后读回契约
+
+- 主配置读取复用 `GET /api/v1/sites/config?file=...`，API 签名为 `fetchSiteConfig(file: string, signal?: AbortSignal)`；证书库读取复用 `GET /api/v1/sites/certs`，签名为 `fetchCertBundle(signal?: AbortSignal)`；证书应用复用 `POST /api/v1/sites/batch-cert`，签名为 `batchApplyCert(files: string[], domain: string, signal?: AbortSignal)`。运行环境读取继续使用 `fetchRuntimes(signal?)`。
+- `SiteSettingsPanel.vue` 必须分别使用 `useAsyncState<SiteConfig>(null)`、`useAsyncState<ManagedCert[]>([])`、`useAsyncState<RuntimeInfo[]>([])`，不得手工写入 `loading/error/certs/phpRuntimes`。主配置覆盖 403、`FNBOX_CAPABILITY`/`FNBOX_PRECONDITION`、初始错误、初始加载和成功表单；证书库与 PHP 运行环境覆盖 403、初始错误、初始加载、空列表和成功列表，错误态提供重试，辅助数据失败不得清空已加载的主配置。
+- 主配置保存仍走 `POST /api/v1/sites/action` 的 `save` 动作，路由保持 `admin: true`、`csrf: true`、`verifyCsrf()`、`requireAdmin()` 和 `siteAction()` 内 `audit(actor, 'sites.save')`；证书应用仍走 `POST /api/v1/sites/batch-cert`，路由保持 `admin/csrf/requireAdmin`，领域层写 `certs.batch-apply` 审计。本切片不改变后端写权限，也未新增统一 `confirm=APPLY` 执行器；该缺口归入 D3.14-03。
+- 保存成功后必须调用 `load(true)` 静默重新读取站点配置并以服务端内容回填 `content/original/enabled`；证书应用成功后同样调用 `load(true)` 读回配置和证书库。若写请求成功但读回失败，页面必须明确提示“写后读回失败，请刷新核对”，不得把读回失败伪装成完整成功。保存异常必须展示内联 `saveError`，证书应用异常继续 toast 且不改变旧配置快照。
+- 自动化契约固定三个 API 的 signal 签名、三个状态机、五态组件、signal 透传、保存/证书应用后的 `await load(true)`、读回提示、禁止手工状态赋值，以及既有 admin/csrf/requireAdmin/审计守卫。完整 `npm test` 391/391、契约 57/57、typecheck 和 build 通过，日志 `/tmp/fnbox-d3-14-02c4-test.log`、`/tmp/fnbox-d3-14-02c4-build.log`。
+- 本切片不执行真实站点配置保存、证书替换、reload 或 PHP-FPM 写入；站点覆盖、ACME/DNS 密钥、私钥权限、回滚草稿、NAS 真机配置/证书/服务状态和 390px 巡检仍为 UNVERIFIED。

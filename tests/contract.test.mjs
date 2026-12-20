@@ -1934,3 +1934,61 @@ test('D3.14-02c-3 站点设置面板日志只读状态与清空守卫契约', ()
   assert.ok(page.includes('await clearSiteLog(file.value, log.path)'), '清空日志必须调用受控写 API');
   assert.ok(page.includes('await loadLogs(true)'), '清空日志后必须静默刷新列表');
 });
+
+test('D3.14-02c-4 站点主配置、证书与运行环境状态及写后读回契约', () => {
+  const page = fs.readFileSync('web/src/pages/sites/SiteSettingsPanel.vue', 'utf8');
+  const sitesApi = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const certsApi = fs.readFileSync('web/src/api/certs.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const sitesDomain = fs.readFileSync('src/domain/sites.ts', 'utf8');
+  const certsDomain = fs.readFileSync('src/domain/certs.ts', 'utf8');
+
+  assert.ok(sitesApi.includes('export function fetchSiteConfig(file: string, signal?: AbortSignal)'), '站点配置读取 API 必须支持 AbortSignal');
+  assert.ok(certsApi.includes('export function fetchCertBundle(signal?: AbortSignal)'), '证书库读取 API 必须支持 AbortSignal');
+  assert.ok(certsApi.includes('export function batchApplyCert(files: string[], domain: string, signal?: AbortSignal)'), '证书应用 API 必须支持 AbortSignal');
+
+  assert.ok(page.includes('useAsyncState<SiteConfig>(null)'), '主配置必须使用可空异步状态');
+  assert.ok(page.includes('useAsyncState<ManagedCert[]>([])'), '证书库必须使用数组异步状态');
+  assert.ok(page.includes('useAsyncState<RuntimeInfo[]>([])'), '运行环境必须使用数组异步状态');
+  assert.ok(page.includes('const { data: configData, loading: configLoading, error: configError, run: runConfig } = configState;'), '主配置状态必须从状态机派生');
+  assert.ok(page.includes('const { data: certRows, loading: certLoading, error: certError, run: runCerts } = certState;'), '证书状态必须从状态机派生');
+  assert.ok(page.includes('const { data: runtimeRows, loading: runtimeLoading, error: runtimeError, run: runRuntimes } = runtimeState;'), '运行环境状态必须从状态机派生');
+
+  assert.ok(page.includes('fetchSiteConfig(props.row!.file, signal)'), '主配置加载必须透传 AbortSignal');
+  assert.ok(page.includes('fetchCertBundle(signal)'), '证书库加载必须透传 AbortSignal');
+  assert.ok(page.includes('fetchRuntimes(signal)'), '运行环境加载必须透传 AbortSignal');
+  assert.ok(page.includes('showConfigForbidden'), '主配置 403 专用态必须覆盖');
+  assert.ok(page.includes('showConfigCapability'), '主配置能力缺失态必须覆盖');
+  assert.ok(page.includes('showConfigInitialError'), '主配置初始错误态必须覆盖');
+  assert.ok(page.includes('showConfigInitialLoading'), '主配置初始加载态必须覆盖');
+  assert.ok(page.includes('showCertInitialLoading'), '证书库初始加载态必须覆盖');
+  assert.ok(page.includes('showCertInitialError'), '证书库初始错误态必须覆盖');
+  assert.ok(page.includes('showCertForbidden'), '证书库 403 态必须覆盖');
+  assert.ok(page.includes('showRuntimeInitialLoading'), '运行环境初始加载态必须覆盖');
+  assert.ok(page.includes('showRuntimeInitialError'), '运行环境初始错误态必须覆盖');
+  assert.ok(page.includes('showRuntimeForbidden'), '运行环境 403 态必须覆盖');
+  assert.ok(page.includes('variant="capability"'), '必须渲染 capability StateView');
+
+  assert.ok(page.includes('await runSiteAction(\'save\', { file: file.value, content: content.value, enabled: enabled.value })'), '保存必须走站点动作 API');
+  assert.ok(page.includes('const readback = await load(true);'), '保存和证书应用后必须静默读回配置');
+  assert.ok(page.includes("ui.toast('配置已保存、重载并读回'"), '保存成功必须明确提示写后读回');
+  assert.ok(page.includes("ui.toast('证书已应用并读回站点配置'"), '证书应用成功必须明确提示写后读回');
+  assert.ok(page.includes('saveError.value = error_ instanceof Error ? error_.message'), '保存失败必须展示内联错误');
+  assert.ok(!page.includes('loading.value = true'), '不得继续手工维护主配置加载状态');
+  assert.ok(!page.includes('error.value = '), '不得继续手工维护主配置错误状态');
+  assert.ok(!page.includes('certs.value = bundle.certificates'), '证书数据必须由异步状态机写入');
+  assert.ok(!page.includes('phpRuntimes.value = runtimes'), '运行环境数据必须由异步状态机写入');
+
+  const actionStart = server.indexOf("path: '/api/v1/sites/action'");
+  const actionBlock = server.slice(actionStart, server.indexOf("path: '/api/v1/sites/batch-cert'", actionStart));
+  assert.match(actionBlock, /admin: true/);
+  assert.match(actionBlock, /csrf: true/);
+  assert.match(actionBlock, /requireAdmin\(principal\)/);
+  assert.match(sitesDomain, /audit\(actor, 'sites\.save'/);
+  const certStart = server.indexOf("path: '/api/v1/sites/batch-cert'");
+  const certBlock = server.slice(certStart, server.indexOf("path: '/api/v1/sites/acme-account'", certStart));
+  assert.match(certBlock, /admin: true/);
+  assert.match(certBlock, /csrf: true/);
+  assert.match(certBlock, /requireAdmin\(principal\)/);
+  assert.match(certsDomain, /audit\(actor, 'certs\.batch-apply'/);
+});

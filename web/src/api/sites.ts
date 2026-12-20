@@ -151,8 +151,8 @@ export function importSiteInventory(files: string[]): Promise<{ imported: string
   return api('/api/v1/sites/inventory/import', { method: 'POST', body: JSON.stringify({ files, confirm: 'APPLY' }) });
 }
 
-export function fetchSiteConfig(file: string): Promise<SiteConfig> {
-  return api<SiteConfig>(`/api/v1/sites/config?file=${encodeURIComponent(file)}`);
+export function fetchSiteConfig(file: string, signal?: AbortSignal): Promise<SiteConfig> {
+  return api<SiteConfig>(`/api/v1/sites/config?file=${encodeURIComponent(file)}`, { signal });
 }
 
 export function fetchSiteLogs(file: string, tail = 300, since?: string, signal?: AbortSignal): Promise<SiteLogsResponse> {

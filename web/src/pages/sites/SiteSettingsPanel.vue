@@ -22,6 +22,7 @@ import {
   type RuntimeInfo,
   type SiteAccessStatus,
   type SiteBackup,
+  type SiteConfig,
   type SiteInfo,
   type SiteLogsResponse
 } from '../../api/sites';
@@ -75,6 +76,32 @@ const emit = defineEmits<{
 
 const ui = useUiStore();
 const { copyText } = useClipboard();
+
+const configState = useAsyncState<SiteConfig>(null);
+const { data: configData, loading: configLoading, error: configError, run: runConfig } = configState;
+const configForbidden = ref(false);
+const configErrorCode = ref('');
+const showConfigInitialLoading = computed(() => configLoading.value && !configData.value);
+const showConfigForbidden = computed(() => configForbidden.value && !configData.value);
+const showConfigCapability = computed(() => Boolean(configError.value) && !configData.value && !configForbidden.value && /FNBOX_CAPABILITY|FNBOX_PRECONDITION/.test(configErrorCode.value));
+const showConfigInitialError = computed(() => Boolean(configError.value) && !configData.value && !configForbidden.value && !showConfigCapability.value);
+
+const certState = useAsyncState<ManagedCert[]>([]);
+const { data: certRows, loading: certLoading, error: certError, run: runCerts } = certState;
+const certForbidden = ref(false);
+const certs = computed(() => certRows.value ?? []);
+const showCertInitialLoading = computed(() => certLoading.value && certs.value.length === 0);
+const showCertForbidden = computed(() => certForbidden.value && certs.value.length === 0);
+const showCertInitialError = computed(() => Boolean(certError.value) && certs.value.length === 0 && !certForbidden.value);
+
+const runtimeState = useAsyncState<RuntimeInfo[]>([]);
+const { data: runtimeRows, loading: runtimeLoading, error: runtimeError, run: runRuntimes } = runtimeState;
+const runtimeForbidden = ref(false);
+const phpRuntimes = computed(() => runtimeRows.value ?? []);
+const showRuntimeInitialLoading = computed(() => runtimeLoading.value && phpRuntimes.value.length === 0);
+const showRuntimeForbidden = computed(() => runtimeForbidden.value && phpRuntimes.value.length === 0);
+const showRuntimeInitialError = computed(() => Boolean(runtimeError.value) && phpRuntimes.value.length === 0 && !runtimeForbidden.value);
+
 const tabs: Array<{ id: SettingsTab; label: string; hint: string }> = [
   { id: 'basic', label: '域名设置', hint: '主域名、附加域名与端口' },
   { id: 'directory', label: '网站目录', hint: '静态站点 root 与运行目录' },
@@ -97,14 +124,12 @@ const tabs: Array<{ id: SettingsTab; label: string; hint: string }> = [
 ];
 
 const tab = ref<SettingsTab>('basic');
-const loading = ref(false);
 const saving = ref(false);
-const error = ref('');
+const saveError = ref('');
 const file = ref('');
 const enabled = ref(true);
 const content = ref('');
 const original = ref('');
-const certs = ref<ManagedCert[]>([]);
 const certDomain = ref('');
 const certApplying = ref(false);
 
@@ -127,7 +152,6 @@ const cors = reactive<CorsForm>({ enabled: false, origin: '*', methods: 'GET, PO
 const realIp = reactive<RealIpForm>({ enabled: false, cidr: '127.0.0.1', header: 'X-Forwarded-For' });
 const loadBalance = reactive<LoadBalanceForm>({ enabled: false, name: 'fnbox_lb', strategy: 'round-robin', servers: '127.0.0.1:8081\n127.0.0.1:8082', proxyRoot: true });
 const phpForm = reactive<PhpLocationForm>({ enabled: false, runtimeName: '', port: '9000', root: '' });
-const phpRuntimes = ref<RuntimeInfo[]>([]);
 
 const accessState = useAsyncState<SiteAccessStatus>(null);
 const { data: accessStatus, loading: accessLoading, error: accessError, run: runAccess } = accessState;
@@ -259,32 +283,70 @@ function detectForms(): void {
   if (rewrite) rewriteCustom.value = rewrite[1]!.trim();
 }
 
-async function load(): Promise<void> {
-  if (!props.row) return;
-  loading.value = true;
-  error.value = '';
-  try {
-    const [config, bundle, runtimes] = await Promise.all([
-      fetchSiteConfig(props.row.file),
-      fetchCertBundle().catch(() => ({ certificates: [] as ManagedCert[] })),
-      fetchRuntimes().catch(() => [] as RuntimeInfo[])
-    ]);
-    file.value = config.file;
-    enabled.value = config.enabled;
-    content.value = config.content;
-    original.value = config.content;
-    certs.value = bundle.certificates;
-    certDomain.value = bundle.certificates[0]?.domain ?? '';
-    phpRuntimes.value = runtimes;
-    detectForms();
-    if (tab.value === 'logs') void loadLogs();
-    if (tab.value === 'backups') void loadBackups();
-    if (tab.value === 'access') void loadAccess();
-  } catch (error_) {
-    error.value = error_ instanceof Error ? error_.message : '站点配置读取失败';
-  } finally {
-    loading.value = false;
+async function loadConfig(silent = false): Promise<SiteConfig | undefined> {
+  if (!props.row) return undefined;
+  configForbidden.value = false;
+  configErrorCode.value = '';
+  return runConfig(async (signal) => {
+    try {
+      return await fetchSiteConfig(props.row!.file, signal);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) configForbidden.value = true;
+      if (cause instanceof ApiError) configErrorCode.value = cause.code ?? '';
+      throw cause;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
+}
+
+async function loadCerts(silent = false): Promise<ManagedCert[] | undefined> {
+  if (!file.value) {
+    certState.reset();
+    return undefined;
   }
+  certForbidden.value = false;
+  return runCerts(async (signal) => {
+    try {
+      const bundle = await fetchCertBundle(signal);
+      return bundle.certificates;
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) certForbidden.value = true;
+      throw cause;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
+}
+
+async function loadRuntimes(silent = false): Promise<RuntimeInfo[] | undefined> {
+  runtimeForbidden.value = false;
+  return runRuntimes(async (signal) => {
+    try {
+      return await fetchRuntimes(signal);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) runtimeForbidden.value = true;
+      throw cause;
+    }
+  }, { resetDataOnRun: !silent, throwOnError: false });
+}
+
+async function load(silent = false): Promise<SiteConfig | undefined> {
+  if (!props.row) return undefined;
+  const config = await loadConfig(silent);
+  if (!config) return undefined;
+  file.value = config.file;
+  enabled.value = config.enabled;
+  content.value = config.content;
+  original.value = config.content;
+  detectForms();
+  const certificates = await loadCerts(silent);
+  if (certificates) {
+    if (!certificates.some((item) => item.domain === certDomain.value)) {
+      certDomain.value = certificates[0]?.domain ?? '';
+    }
+  }
+  void loadRuntimes(silent);
+  if (tab.value === 'logs') void loadLogs(silent);
+  if (tab.value === 'backups') void loadBackups(silent);
+  if (tab.value === 'access') void loadAccess(silent);
+  return config;
 }
 
 function switchTab(next: SettingsTab): void {
@@ -292,6 +354,8 @@ function switchTab(next: SettingsTab): void {
   if (next === 'logs' && !siteLogs.value) void loadLogs();
   if (next === 'backups' && !backupRows.value.length) void loadBackups();
   if (next === 'access' && !accessStatus.value) void loadAccess();
+  if (next === 'https' && !certs.value.length && !certLoading.value) void loadCerts();
+  if (next === 'php' && !phpRuntimes.value.length && !runtimeLoading.value) void loadRuntimes();
 }
 
 function applyBasic(): void {
@@ -441,15 +505,20 @@ async function saveConfig(): Promise<void> {
     ui.toast('配置内容不能为空', 'bad');
     return;
   }
+  saveError.value = '';
   saving.value = true;
   try {
     await runSiteAction('save', { file: file.value, content: content.value, enabled: enabled.value });
-    original.value = content.value;
-    ui.toast('配置已保存并重载', 'ok');
+    const readback = await load(true);
+    if (readback) {
+      ui.toast('配置已保存、重载并读回', 'ok');
+    } else {
+      ui.toast('配置已提交，但写后读回失败，请刷新核对', 'bad');
+    }
     emit('saved');
-    if (tab.value === 'logs') void loadLogs(true);
   } catch (error_) {
-    ui.toast(error_ instanceof Error ? error_.message : '保存失败，已回滚', 'bad');
+    saveError.value = error_ instanceof Error ? error_.message : '保存失败，已回滚';
+    ui.toast(saveError.value, 'bad');
   } finally {
     saving.value = false;
   }
@@ -478,11 +547,12 @@ async function applyCert(): Promise<void> {
   try {
     const result = await batchApplyCert([file.value], certDomain.value);
     if (Number(result.failed ?? 0)) throw new Error(String(result.results?.[0]?.reason ?? '证书应用失败'));
-    ui.toast('证书已应用到站点', 'ok');
-    const config = await fetchSiteConfig(file.value);
-    content.value = config.content;
-    original.value = config.content;
-    enabled.value = config.enabled;
+    const readback = await load(true);
+    if (readback) {
+      ui.toast('证书已应用并读回站点配置', 'ok');
+    } else {
+      ui.toast('证书已提交，但站点配置读回失败，请刷新核对', 'bad');
+    }
     emit('saved');
   } catch (error_) {
     ui.toast(error_ instanceof Error ? error_.message : '证书应用失败', 'bad');
@@ -660,7 +730,7 @@ async function restoreBackup(item: SiteBackup): Promise<void> {
     await restoreSiteBackup(item.id);
     ui.toast('备份已恢复', 'ok');
     emit('saved');
-    await load();
+    await load(true);
   } catch (error_) {
     ui.toast(error_ instanceof Error ? error_.message : '备份恢复失败', 'bad');
   } finally {
@@ -675,6 +745,14 @@ useAutoRefresh(() => {
 watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , initialTab]) => {
   if (!open || !props.row) return;
   tab.value = (initialTab as SettingsTab) || 'basic';
+  configState.reset();
+  configForbidden.value = false;
+  configErrorCode.value = '';
+  certState.reset();
+  certForbidden.value = false;
+  runtimeState.reset();
+  runtimeForbidden.value = false;
+  saveError.value = '';
   logsState.reset();
   logsForbidden.value = false;
   backupState.reset();
@@ -688,8 +766,35 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
 
 <template>
   <Modal :open="open" :title="`网站设置 · ${row?.domain ?? file}`" width="1120px" @close="emit('close')">
-    <div v-if="loading" class="muted sp-loading">正在读取容器内站点配置…</div>
-    <div v-else-if="error" class="card error-card"><b>站点设置加载失败</b><p>{{ error }}</p></div>
+    <StateView
+      v-if="showConfigForbidden"
+      variant="forbidden"
+      title="无权读取站点配置"
+      message="当前账号缺少站点配置读取权限，请联系管理员授权后重试。"
+    >
+      <template #actions>
+        <button class="btn primary" type="button" @click="load()">重新加载</button>
+      </template>
+    </StateView>
+    <StateView
+      v-else-if="showConfigCapability"
+      variant="capability"
+      title="站点配置能力不可用"
+      :message="configError"
+    >
+      <template #actions>
+        <button class="btn primary" type="button" @click="load()">重试</button>
+      </template>
+    </StateView>
+    <StateView
+      v-else-if="showConfigInitialError"
+      variant="error"
+      title="站点设置加载失败"
+      :message="configError"
+      retry-label="重试"
+      @retry="load()"
+    />
+    <StateView v-else-if="showConfigInitialLoading" variant="loading" title="正在读取容器内站点配置…" />
     <div v-else class="sp-layout">
       <aside class="sp-nav" aria-label="网站设置导航">
         <button v-for="item in tabs" :key="item.id" type="button" :class="{ active: tab === item.id }" @click="switchTab(item.id)">
@@ -813,23 +918,46 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
         </section>
 
         <section v-show="tab === 'https'" class="sp-panel">
-          <div class="https-current">
-            <div><span class="muted">当前证书路径</span><b>{{ summary.keyValues.find((item) => item.label === '证书')?.value || '未配置' }}</b></div>
-            <span class="state-pill" :class="summary.features.find((item) => item.label === 'HTTPS / SSL')?.enabled ? 'ok' : 'warn'">
-              {{ summary.features.find((item) => item.label === 'HTTPS / SSL')?.enabled ? 'HTTPS 已配置' : 'HTTP 站点' }}
-            </span>
-          </div>
-          <label class="form-field"><span>从证书库选择并替换</span>
-            <select v-model="certDomain">
-              <option value="" disabled>{{ certs.length ? '请选择证书' : '证书库为空' }}</option>
-              <option v-for="cert in certs" :key="cert.domain" :value="cert.domain">{{ cert.domain }} · {{ cert.source }} · 到期 {{ cert.expiresAt ? new Date(cert.expiresAt).toLocaleDateString('zh-CN') : '—' }}</option>
-            </select>
-          </label>
-          <p class="help-text">应用证书会替换 ssl_certificate / ssl_certificate_key 并 reload。HTTP 跳转、HSTS、协议版本和加密算法可在“配置文件”中按站点需要补充。</p>
-          <div class="modal-actions">
-            <button class="btn" @click="emit('close')">关闭</button>
-            <button class="btn primary" :disabled="certApplying || !certDomain" @click="applyCert">{{ certApplying ? '应用中…' : '应用到本站' }}</button>
-          </div>
+          <StateView
+            v-if="showCertForbidden"
+            variant="forbidden"
+            title="无权读取证书库"
+            message="当前账号缺少证书读取权限，请联系管理员授权后重试。"
+          >
+            <template #actions>
+              <button class="btn primary" type="button" @click="loadCerts()">重新加载</button>
+            </template>
+          </StateView>
+          <StateView
+            v-else-if="showCertInitialError"
+            variant="error"
+            title="证书库读取失败"
+            :message="certError"
+            retry-label="重试"
+            @retry="loadCerts()"
+          />
+          <StateView v-else-if="showCertInitialLoading" variant="loading" title="正在读取证书库…" />
+          <template v-else>
+            <div class="https-current">
+              <div><span class="muted">当前证书路径</span><b>{{ summary.keyValues.find((item) => item.label === '证书')?.value || '未配置' }}</b></div>
+              <span class="state-pill" :class="summary.features.find((item) => item.label === 'HTTPS / SSL')?.enabled ? 'ok' : 'warn'">
+                {{ summary.features.find((item) => item.label === 'HTTPS / SSL')?.enabled ? 'HTTPS 已配置' : 'HTTP 站点' }}
+              </span>
+            </div>
+            <p v-if="certError && certs.length" class="inline-error" role="alert">{{ certError }}</p>
+            <label class="form-field"><span>从证书库选择并替换</span>
+              <select v-model="certDomain">
+                <option value="" disabled>{{ certs.length ? '请选择证书' : '证书库为空' }}</option>
+                <option v-for="cert in certs" :key="cert.domain" :value="cert.domain">{{ cert.domain }} · {{ cert.source }} · 到期 {{ cert.expiresAt ? new Date(cert.expiresAt).toLocaleDateString('zh-CN') : '—' }}</option>
+              </select>
+            </label>
+            <p class="help-text">应用证书会替换 ssl_certificate / ssl_certificate_key 并 reload。HTTP 跳转、HSTS、协议版本和加密算法可在“配置文件”中按站点需要补充。</p>
+            <div class="modal-actions">
+              <button class="btn" type="button" :disabled="certLoading" @click="loadCerts()">{{ certLoading ? '读取中…' : '刷新证书' }}</button>
+              <button class="btn" @click="emit('close')">关闭</button>
+              <button class="btn primary" :disabled="certApplying || !certDomain" @click="applyCert">{{ certApplying ? '应用中…' : '应用到本站' }}</button>
+            </div>
+          </template>
         </section>
 
         <section v-show="tab === 'realip'" class="sp-panel">
@@ -872,19 +1000,43 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
         </section>
 
         <section v-show="tab === 'php'" class="sp-panel">
-          <label class="form-field checkbox-field"><input v-model="phpForm.enabled" type="checkbox" /><span>启用 PHP FastCGI 解析</span></label>
-          <div class="sp-grid">
-            <label class="form-field"><span>PHP 运行环境</span>
-              <select :value="phpForm.runtimeName" @change="selectPhpRuntime(($event.target as HTMLSelectElement).value)">
-                <option value="" disabled>{{ phpRuntimes.length ? '选择 PHP 运行容器' : '暂无运行环境，可先在运行环境页创建' }}</option>
-                <option v-for="runtime in phpRuntimes.filter((item) => item.kind === 'PHP')" :key="runtime.id" :value="runtime.name">{{ runtime.name }} · {{ runtime.image }} · {{ runtime.state || runtime.status }}</option>
-              </select>
-            </label>
-            <label class="form-field"><span>FastCGI 端口</span><input v-model="phpForm.port" inputmode="numeric" placeholder="9000" /></label>
-          </div>
-          <label class="form-field"><span>PHP 运行目录（可选）</span><input v-model="phpForm.root" placeholder="/www/sites/app.example.com" /></label>
-          <p class="help-text">生成 location ~ \.php$ 与 fastcgi_pass；请确保 OpenResty 与 PHP-FPM 容器网络可达，保存前会执行 nginx -t。</p>
-          <div class="modal-actions"><button class="btn primary" @click="applyPhp">{{ phpForm.enabled ? '生成并加入配置' : '移除 PHP 片段' }}</button></div>
+          <StateView
+            v-if="showRuntimeForbidden"
+            variant="forbidden"
+            title="无权读取运行环境"
+            message="当前账号缺少运行环境读取权限，请联系管理员授权后重试。"
+          >
+            <template #actions>
+              <button class="btn primary" type="button" @click="loadRuntimes()">重新加载</button>
+            </template>
+          </StateView>
+          <StateView
+            v-else-if="showRuntimeInitialError"
+            variant="error"
+            title="运行环境读取失败"
+            :message="runtimeError"
+            retry-label="重试"
+            @retry="loadRuntimes()"
+          />
+          <StateView v-else-if="showRuntimeInitialLoading" variant="loading" title="正在读取 PHP 运行环境…" />
+          <template v-else>
+            <label class="form-field checkbox-field"><input v-model="phpForm.enabled" type="checkbox" /><span>启用 PHP FastCGI 解析</span></label>
+            <div class="sp-grid">
+              <label class="form-field"><span>PHP 运行环境</span>
+                <select :value="phpForm.runtimeName" @change="selectPhpRuntime(($event.target as HTMLSelectElement).value)">
+                  <option value="" disabled>{{ phpRuntimes.length ? '选择 PHP 运行容器' : '暂无运行环境，可先在运行环境页创建' }}</option>
+                  <option v-for="runtime in phpRuntimes.filter((item) => item.kind === 'PHP')" :key="runtime.id" :value="runtime.name">{{ runtime.name }} · {{ runtime.image }} · {{ runtime.state || runtime.status }}</option>
+                </select>
+              </label>
+              <label class="form-field"><span>FastCGI 端口</span><input v-model="phpForm.port" inputmode="numeric" placeholder="9000" /></label>
+            </div>
+            <label class="form-field"><span>PHP 运行目录（可选）</span><input v-model="phpForm.root" placeholder="/www/sites/app.example.com" /></label>
+            <p class="help-text">生成 location ~ \.php$ 与 fastcgi_pass；请确保 OpenResty 与 PHP-FPM 容器网络可达，保存前会执行 nginx -t。</p>
+            <div class="modal-actions">
+              <button class="btn" type="button" :disabled="runtimeLoading" @click="loadRuntimes()">{{ runtimeLoading ? '读取中…' : '刷新运行环境' }}</button>
+              <button class="btn primary" @click="applyPhp">{{ phpForm.enabled ? '生成并加入配置' : '移除 PHP 片段' }}</button>
+            </div>
+          </template>
         </section>
 
         <section v-show="tab === 'other'" class="sp-panel">
@@ -998,7 +1150,10 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
         </section>
 
         <div v-if="tab !== 'access' && tab !== 'https' && tab !== 'backups'" class="sp-footer">
-          <span class="muted">{{ dirty ? '配置已修改，尚未保存' : '配置与容器内一致' }}</span>
+          <div class="sp-footer-status">
+            <span class="muted">{{ dirty ? '配置已修改，尚未保存' : '配置与容器内一致' }}</span>
+            <p v-if="saveError" class="inline-error" role="alert">{{ saveError }}</p>
+          </div>
           <div class="modal-actions">
             <button class="btn ghost" @click="emit('close')">关闭</button>
             <button class="btn primary" :disabled="!dirty || saving" @click="saveConfig">{{ saving ? '保存中…' : '保存并重载' }}</button>
@@ -1028,6 +1183,8 @@ watch(() => [props.open, props.row?.file, props.initialTab] as const, ([open, , 
 .sp-code { min-height: 150px; }
 .sp-editor { min-height: 430px; resize: vertical; }
 .sp-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line); }
+.sp-footer-status { display: grid; gap: 5px; min-width: 0; }
+.inline-error { margin: 0; color: var(--bad); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .sp-log-block { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel-soft); }
 .sp-log-block header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .sp-log-block header b { font-size: 13px; }

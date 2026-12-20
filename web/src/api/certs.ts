@@ -38,8 +38,8 @@ export interface CertBundle {
 
 export type CertActionName = 'adopt' | 'upload' | 'selfsign' | 'issue' | 'delete' | 'update';
 
-export function fetchCertBundle(): Promise<CertBundle> {
-  return api<CertBundle>('/api/v1/sites/certs');
+export function fetchCertBundle(signal?: AbortSignal): Promise<CertBundle> {
+  return api<CertBundle>('/api/v1/sites/certs', { signal });
 }
 
 export function runCertAction(action: CertActionName, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -58,10 +58,11 @@ export function certDownloadUrl(domain: string): string {
   return `/app/fnbox/api/v1/sites/cert/download?domain=${encodeURIComponent(domain)}`;
 }
 
-export function batchApplyCert(files: string[], domain: string): Promise<Record<string, unknown>> {
+export function batchApplyCert(files: string[], domain: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
   return api('/api/v1/sites/batch-cert', {
     method: 'POST',
-    body: JSON.stringify({ files, domain })
+    body: JSON.stringify({ files, domain }),
+    signal
   });
 }
 
