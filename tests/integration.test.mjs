@@ -1221,6 +1221,47 @@ test('D3.14-03c-7 sites DNS 账户保存计划经统一执行器确认并读回'
   const invalidReadBack = await req(`/api/v1/plans/${invalid.j.data.id}`);
   assert.equal(invalidReadBack.j.data.state, 'failed');
 });
+test('D3.14-03c-8 sites 模板删除计划经统一执行器确认并拒绝内置模板', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.template.delete',
+      target: 'builtin-static',
+      params: { id: 'builtin-static' }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('内置模板受保护')));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyBuiltin = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(applyBuiltin.r.status, 403);
+  assert.match(applyBuiltin.j.error.code, /FNBOX_FORBIDDEN/);
+
+  const readBack = await req(`/api/v1/plans/${created.j.data.id}`);
+  assert.equal(readBack.r.status, 200);
+  assert.equal(readBack.j.data.state, 'failed');
+  assert.match(readBack.j.data.error.code, /FNBOX_FORBIDDEN/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

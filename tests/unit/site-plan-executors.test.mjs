@@ -101,3 +101,18 @@ test('D3.14-03c-7 站点 DNS 账户保存计划注册到统一执行器', async 
     '非法 DNS 区域必须由领域层拒绝，不能伪造保存成功'
   );
 });
+
+test('D3.14-03c-8 站点模板删除计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.template.delete');
+  assert.ok(executor, '必须注册 sites.template.delete 执行器');
+  assert.equal(executor.id, 'sites.template.delete');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-TPL', kind: 'sites.template.delete', target: 'builtin-static', params: { id: 'builtin-static' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /内置模板不可删除/,
+    '内置模板必须由领域层拒绝，不能伪造删除成功'
+  );
+});

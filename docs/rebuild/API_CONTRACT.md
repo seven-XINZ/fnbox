@@ -987,3 +987,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.dns.save` 通过 `dnsAccounts()` 确认返回账户 ID 存在。
 - 本切片只迁移 DNS 账户创建/更新保存；DNS 删除已在 c-1 接入，ACME 签发、ACME 账户创建/邮箱更新、批量应用、统一回滚草稿和前端计划中心切换仍未完成。
 - 自动化测试覆盖计划创建元数据、密钥参数 API 脱敏、缺省/错误 `APPLY` 412、合法保存 applied 与 verify、非法区域 400/failed、执行器注册/领域委托和契约；契约 73/73，完整 `npm test` 432/432，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c7-test.log`。
+
+## 75. D3.14-03c-8 站点模板删除统一计划执行器契约
+
+- 新增计划动作 `sites.template.delete`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须包含删除自定义站点模板、内置模板受保护、已使用模板创建的站点不会自动删除和审计；回滚说明必须说明自定义模板删除后无自动回滚，可重新保存模板内容，已创建站点不受影响。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.template.delete`，执行时复用 `deleteSiteTemplate(id, actor, 'APPLY')`；计划层 `APPLY` 与模板领域层 `APPLY` 双重确认不可绕过，不得跳过内置模板 `FNBOX_FORBIDDEN` 保护和 `sites.template.delete` 审计。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.template.delete` 通过 `listSiteTemplates()` 确认目标模板不存在。
+- 本切片只迁移模板删除；模板保存、运行环境生命周期、站点覆盖/备份恢复、ACME 签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、内置模板 403/failed 读回、执行器注册/领域委托和契约；契约 74/74，完整 `npm test` 435/435，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c8-test.log`。

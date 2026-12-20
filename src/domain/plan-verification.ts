@@ -8,6 +8,7 @@ import { listBackups } from './backups.js';
 import { listTasks } from './tasks-store.js';
 import { acmeAccountStatus } from './acme.js';
 import { dnsAccounts, managedCertificates } from './certs.js';
+import { listSiteTemplates } from './site-extras.js';
 
 export interface PlanVerificationCheck {
   name: string;
@@ -210,6 +211,16 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       `ACME 本地账户期望已删除，实际${status.exists ? '仍存在' : '不存在'}`,
       'absent',
       status.exists ? 'present' : 'absent'
+    ));
+  } else if (plan.kind === 'sites.template.delete') {
+    const id = String(result?.id ?? plan.target);
+    const exists = listSiteTemplates().some((template) => template.id === id);
+    checks.push(makeCheck(
+      '站点模板删除读回',
+      exists === false,
+      `站点模板 ${id} 期望已删除，实际${exists ? '仍存在' : '不存在'}`,
+      'absent',
+      exists ? 'present' : 'absent'
     ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);

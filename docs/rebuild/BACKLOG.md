@@ -212,7 +212,7 @@
 - [x] D3.14-03b-4c：单站点启用/停用与批量启用/停用/删除已在后端容器操作前强制 `APPLY`，前端接入目标文件、影响说明、确认词和 AbortSignal；契约 64/64、完整测试 405/405。
 - [x] D3.14-03b-4d-1：DNS 账户创建/更新/删除已在后端写密封凭据文件前强制 `APPLY`，DNS 子页和证书页均接入影响说明、确认词与 AbortSignal；契约 65/65、完整测试 407/407。
 - [x] D3.14-03b-4d-2：ACME 账户创建/更新/删除已在网络注册、邮箱更新和本地私钥删除前强制 `APPLY`，证书页接入 CA/邮箱/私钥影响说明、确认词与 AbortSignal；契约 66/66、完整测试 409/409。
-- [~] D3.14-03c：已完成 c-1 `sites.dns.delete`、c-2 `sites.cert.delete`、c-3 `sites.cert.selfsign`、c-4 计划参数 AES-GCM 密封/API 脱敏、c-5 `sites.cert.upload`、c-6 `sites.acme-account.delete`、c-7 `sites.dns.save`；剩余站点覆盖/备份/恢复、ACME 签发、ACME 账户创建更新、运行环境生命周期、模板写链路迁入统一 plan、影响说明、确认词、执行、写后读回、审计和回滚草稿执行器。
+- [~] D3.14-03c：已完成 c-1 `sites.dns.delete`、c-2 `sites.cert.delete`、c-3 `sites.cert.selfsign`、c-4 计划参数 AES-GCM 密封/API 脱敏、c-5 `sites.cert.upload`、c-6 `sites.acme-account.delete`、c-7 `sites.dns.save`、c-8 `sites.template.delete`；剩余站点覆盖/备份/恢复、ACME 签发、ACME 账户创建更新、运行环境生命周期、模板保存、影响说明、确认词、执行、写后读回、审计和回滚草稿执行器。
 - [ ] D3.14-04：NAS 真机站点清单、OpenResty 配置、证书/私钥权限、站点日志、服务状态和 390px 移动端巡检；真机写操作必须等待明确批准。
 
 ### 3.15 告警

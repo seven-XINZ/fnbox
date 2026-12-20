@@ -2,6 +2,7 @@ import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
 import { deleteAcmeAccount } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
+import { deleteSiteTemplate } from './site-extras.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -97,6 +98,16 @@ registerPlanExecutor({
   kinds: ['sites.acme-account.delete'],
   async execute({ plan, actor }) {
     const result = deleteAcmeAccount(actor, 'APPLY');
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.template.delete',
+  kinds: ['sites.template.delete'],
+  async execute({ plan, actor }) {
+    const id = String(plan.target || plan.params.id || '');
+    const result = deleteSiteTemplate(id, actor, 'APPLY');
     return { result, before: null };
   },
 });
