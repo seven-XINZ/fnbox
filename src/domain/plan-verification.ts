@@ -281,6 +281,20 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       expectedEnabled ? 'enabled' : 'disabled',
       status.enabled ? { enabled: true, users } : { enabled: false }
     ));
+  } else if (plan.kind === 'sites.default-set') {
+    const expectedFile = String(result?.file ?? plan.params.file ?? '').trim();
+    const status = await siteAction('default-get', {}, plan.actor);
+    const files = Array.isArray(status.files) ? status.files.map(String) : [];
+    const ok = expectedFile ? files.includes(expectedFile) : files.length === 0;
+    checks.push(makeCheck(
+      '默认站点设置读回',
+      ok,
+      expectedFile
+        ? `默认站点期望为 ${expectedFile}，实际${files.length ? files.join(',') : '无默认站点'}`
+        : `默认站点期望已清空，实际${files.length ? files.join(',') : '无默认站点'}`,
+      expectedFile || 'empty',
+      files
+    ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);
     const keys = ['theme', 'accessMode', 'port'] as const;

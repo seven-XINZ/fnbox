@@ -2404,3 +2404,20 @@ test('D3.14-03c-12 站点 Basic Auth 保存与关闭接入统一计划执行器'
   assert.ok(verification.includes("'站点访问控制启用读回'"), '保存必须有启用读回检查');
   assert.ok(verification.includes("'站点访问控制关闭读回'"), '关闭必须有关闭读回检查');
 });
+
+test('D3.14-03c-13 默认站点设置接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.default-set': risk('red', true)"), '默认站点设置必须注册为红级计划动作');
+  assert.ok(plans.includes("'sites.default-set': `设置默认站点 ${target}`"), '默认站点设置必须有计划摘要');
+  assert.ok(plans.includes('清除所有站点配置中的 default_server'), '计划影响必须说明全局默认标记清理');
+  assert.ok(plans.includes('语法/reload 失败时领域执行器自动恢复临时备份'), '计划回滚必须说明失败自动恢复');
+  assert.ok(executors.includes("id: 'sites.default-set'"), '必须注册默认站点执行器');
+  assert.ok(executors.includes("kinds: ['sites.default-set']"), '执行器必须绑定 sites.default-set');
+  assert.ok(executors.includes("siteAction('default-set', { file, confirm: 'APPLY' }"), '执行器必须复用 default-set 领域动作');
+  assert.ok(verification.includes("plan.kind === 'sites.default-set'"), '必须有默认站点读回分支');
+  assert.ok(verification.includes("'默认站点设置读回'"), '读回检查必须命名默认站点设置');
+  assert.ok(verification.includes("siteAction('default-get', {}, plan.actor)"), '读回必须复用 default-get 领域动作');
+});

@@ -198,3 +198,17 @@ registerPlanExecutor({
     return { result, before: null };
   },
 });
+
+registerPlanExecutor({
+  id: 'sites.default-set',
+  kinds: ['sites.default-set'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const file = String(p.file ?? plan.target ?? '').trim();
+    if (file && !/^[A-Za-z0-9._-]+\.conf$/.test(file)) {
+      throw new AppError('FNBOX_BAD_REQUEST', '默认站点文件名不合法', '选择站点配置文件或清空默认站点');
+    }
+    const result = await siteAction('default-set', { file, confirm: 'APPLY' }, actor);
+    return { result, before: null };
+  },
+});

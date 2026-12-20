@@ -1035,3 +1035,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 通过 `siteAction('access-get', { file }, plan.actor)` 读回：保存要求 `enabled=true` 且用户列表包含 `username`，关闭要求 `enabled=false`。
 - 本切片只迁移 Basic Auth 保存/关闭；站点覆盖/备份恢复、ACME 签发、ACME 账户创建/邮箱更新、批量应用、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功路径、reload 和认证文件读回仍需 NAS 真机验收。
 - 自动化测试覆盖计划创建元数据、密码脱敏、缺省/错误 `APPLY` 412、缺少文件 400/failed、执行器注册/领域委托和契约；契约 78/78，完整 `npm test` 447/447，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c12-test.log`。
+
+### 79. D3.14-03c-13 默认站点设置统一计划
+
+- 新增计划动作 `sites.default-set`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 参数必须包含 `file`；非空值必须匹配 `^[A-Za-z0-9._-]+\.conf$`，空字符串表示清除全部 `default_server` 标记。执行器复用 `siteAction('default-set', { file, confirm: 'APPLY' }, actor)`，保留领域层全局清理、语法检查、reload 和失败自动恢复。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须说明先清除所有站点配置中的 `default_server`、再设置目标站点，以及语法/reload 失败时自动恢复临时备份；回滚说明必须区分失败自动恢复与成功后无持久旧值快照。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 通过 `siteAction('default-get', {}, plan.actor)` 读回：设置目标时要求返回文件列表包含目标文件，清空时要求列表为空。
+- 本切片只迁移默认站点设置；站点覆盖/备份恢复、ACME 签发、ACME 账户创建/邮箱更新、批量应用、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功路径、reload 和默认站点读回仍需 NAS 真机验收。
+- 自动化测试覆盖计划创建元数据、清空说明、缺省/错误 `APPLY` 412、非法文件名 400/failed、执行器注册/领域委托和契约；契约 79/79，完整 `npm test` 450/450，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c13-test.log`。

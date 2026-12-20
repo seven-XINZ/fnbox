@@ -203,3 +203,18 @@ test('D3.14-03c-12 站点 Basic Auth 计划注册到统一执行器', async () =
     '关闭 Basic Auth 缺少站点文件时必须拒绝'
   );
 });
+
+test('D3.14-03c-13 默认站点设置计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.default-set');
+  assert.ok(executor, '必须注册 sites.default-set 执行器');
+  assert.equal(executor.id, 'sites.default-set');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-DEFAULT', kind: 'sites.default-set', target: 'bad name.conf', params: { file: 'bad name.conf' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /默认站点文件名不合法/,
+    '非法默认站点文件名必须在执行器层拒绝'
+  );
+});

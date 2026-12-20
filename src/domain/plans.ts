@@ -103,6 +103,7 @@ const RISK: Record<string, RiskDef> = {
   'sites.runtime.action': risk('red', true),
   'sites.auth.save': risk('red', true),
   'sites.auth.clear': risk('red', true),
+  'sites.default-set': risk('red', true),
   'sites.cert.delete': risk('red', true),
   'sites.cert.selfsign': risk('red', true),
   'sites.cert.upload': risk('red', true),
@@ -202,6 +203,7 @@ function summaryOf(kind: string, target: string): string {
     'sites.runtime.action': `运行环境动作 ${target}`,
     'sites.auth.save': `保存站点访问控制 ${target}`,
     'sites.auth.clear': `关闭站点访问控制 ${target}`,
+    'sites.default-set': `设置默认站点 ${target}`,
     'sites.cert.delete': `删除证书 ${target}`,
     'sites.cert.selfsign': `生成自签证书 ${target}`,
     'sites.cert.upload': `上传证书 ${target}`,
@@ -237,6 +239,7 @@ function impactsOf(kind: string, target: string, params: Record<string, unknown>
   }
   if (kind === 'sites.auth.save') return ['会为指定站点写入 Basic Auth 配置、用户名和 APR1 密码哈希，并执行 Nginx 语法检查与 reload', '密码参数在计划中密封，执行期仅在内存解密；错误配置会自动回滚站点配置', '保存动作会写入审计，执行后会读取访问控制状态确认已启用'];
   if (kind === 'sites.auth.clear') return ['会移除指定站点的 Basic Auth include、认证配置和用户文件，并执行 Nginx 语法检查与 reload', '关闭后站点将不再要求该 Basic Auth 用户名密码；错误配置会自动回滚', '关闭动作会写入审计，执行后会读取访问控制状态确认已关闭'];
+  if (kind === 'sites.default-set') return ['会先清除所有站点配置中的 default_server 标记，再把指定站点设为默认站点；清空目标时仅移除默认标记', '修改后会执行 Nginx 语法检查与 reload，语法或重载失败时领域执行器自动恢复临时备份', '默认站点决定未匹配 Host/IP 时的兜底站点；动作会写入审计，执行后会读取默认站点列表'];
   if (kind === 'sites.cert.delete') return ['会把证书从 FnBox 证书库和 OpenResty 容器证书目录移入回收站', '仍被站点引用时默认拒绝；强制删除前必须先把站点切换到其他证书', '删除动作会写入审计，执行后会读回证书库'];
   if (kind === 'sites.cert.selfsign') return ['会在 OpenResty 容器内生成 EC P-256 自签证书与私钥', '若选择应用到站点，会替换站点证书配置并执行语法检查/重载', '自签证书不被公共 CA 信任，仅适合内网或测试；动作会写入审计'];
   if (kind === 'sites.cert.upload') return ['会把证书链与私钥 PEM 临时传入 OpenResty 容器并校验域名、SAN 与密钥匹配', '校验通过后安装到容器证书目录、写入 FnBox 证书库；若选择站点会替换站点证书并 reload', '私钥参数已在计划中密封，执行期仅在内存解密；动作会写入审计'];
@@ -269,6 +272,7 @@ function rollbackOf(kind: string, target: string, params: Record<string, unknown
   }
   if (kind === 'sites.auth.save') return '领域执行器在语法/reload 失败时自动恢复原站点配置；认证用户文件本身无自动旧值快照，需重新设置用户名密码';
   if (kind === 'sites.auth.clear') return '领域执行器在语法/reload 失败时自动恢复原站点配置；成功关闭后需重新保存 Basic Auth 才能恢复访问控制';
+  if (kind === 'sites.default-set') return '语法/reload 失败时领域执行器自动恢复临时备份；成功后不保留持久旧值快照，需重新设置原默认站点';
   if (kind === 'sites.cert.delete') return '证书会移入容器回收站；可从回收站或重新上传/签发恢复，站点引用未切换时不得强制删除';
   if (kind === 'sites.cert.selfsign') return '可通过证书删除计划把新证书移入回收站；若已应用到站点，需先切换站点证书并 reload';
   if (kind === 'sites.cert.upload') return '可通过证书删除计划把新证书移入回收站；若已应用到站点，需先切换站点证书并 reload；上传前应保留原证书备份';

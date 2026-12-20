@@ -1501,6 +1501,59 @@ test('D3.14-03c-12 sites Basic Auth 保存与关闭计划经统一执行器确�
   assert.match(invalidClearApplied.j.error.code, /FNBOX_BAD_REQUEST/);
   assert.equal((await req(`/api/v1/plans/${invalidClear.j.data.id}`)).j.data.state, 'failed');
 });
+test('D3.14-03c-13 默认站点设置计划经统一执行器确认并拒绝非法文件名', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.default-set',
+      target: 'demo.example.conf',
+      params: { file: 'demo.example.conf' }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('清除所有站点配置中的 default_server')));
+  assert.ok(created.j.data.rollback.includes('语法/reload 失败时领域执行器自动恢复'));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const invalid = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.default-set',
+      target: 'bad name.conf',
+      params: { file: 'bad name.conf' }
+    })
+  }, csrf);
+  const invalidApplied = await req(`/api/v1/plans/${invalid.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: invalid.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(invalidApplied.r.status, 400);
+  assert.match(invalidApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${invalid.j.data.id}`)).j.data.state, 'failed');
+
+  const clearPlan = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.default-set', target: 'clear-default', params: { file: '' } })
+  }, csrf);
+  assert.equal(clearPlan.r.status, 200, JSON.stringify(clearPlan.j));
+  assert.ok(clearPlan.j.data.impacts.some((item) => item.includes('清空目标时仅移除默认标记')));
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;
