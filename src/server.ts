@@ -1522,11 +1522,12 @@ routeRegistry.add({
         command: String(b.command ?? ''),
         memoryMb: Number(b.memoryMb ?? 0),
         cpus: Number(b.cpus ?? 0),
-      }, principal.username));
+      }, principal.username, String(b.confirm ?? '')));
     } else {
       ok(res, await runtimeAction(String(b.action ?? ''), String(b.id ?? ''), principal.username, {
         extension: String(b.extension ?? ''),
         source: String(b.source ?? 'builtin'),
+        confirm: String(b.confirm ?? ''),
       }));
     }
   },

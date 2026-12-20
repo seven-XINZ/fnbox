@@ -870,3 +870,14 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 既有管理员、CSRF、`requireAdmin()`、`sites.logs-clear` 审计和容器内日志路径白名单保持不变；本切片不改变日志保留策略，也不执行真实截断。
 - 自动化测试覆盖缺省/错误确认词返回 412、API 签名/请求体、面板确认框、`APPLY` 调用和清空后静默读回；完整 `npm test` 399/399、契约 61/61，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b3-test.log`。
 - 本切片不代表日志域完成：容器内日志文件权限、截断后文件句柄/服务状态、NAS 真机日志读回、下载审计和 390px 巡检仍为 UNVERIFIED。
+
+## 63. D3.14-03b-4a 站点运行环境写动作 APPLY 确认词契约
+
+- `POST /api/v1/sites/runtime` 的 `create` 动作必须在镜像检查、拉取、容器创建和启动前校验 `confirm === 'APPLY'`；缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412）。
+- 同一路由的 `start`、`stop`、`restart`、`delete`、`ext`、`cache` 动作必须在 `listRuntimes()`、容器查询和任何 Docker/容器 exec 写操作前校验 `confirm === 'APPLY'`；`logs` 为只读动作，不要求确认词。
+- 领域签名为 `runtimeAction(action: string, id: string, actor: string, extra: { extension?: string; source?: string; confirm?: string } = {})` 与 `createRuntime(input, actor: string, confirm?: string)`；路由必须把请求体 `b.confirm` 透传到领域层。
+- 前端 API 签名为 `runRuntimeAction(action, id, payload = {}, signal?: AbortSignal)` 和 `createRuntime(payload, confirm?: string, signal?: AbortSignal)`；创建请求体为 `{ action: 'create', ...payload, confirm }`，生命周期/扩展/缓存请求体必须包含 `confirm: 'APPLY'`。
+- `SiteExtrasTab.vue` 的创建、启动、停止、重启、删除、PHP 扩展安装和构建缓存清理入口必须使用危险确认框、`requireConfirmWord: true`、`confirmWord: 'APPLY'`；影响说明至少包含运行环境名称、容器 ID、镜像/扩展名或缓存路径、服务中断/数据丢失/编译风险和审计提示。成功后必须刷新运行环境列表，失败展示 toast，不把请求成功等同于容器状态已读回。
+- 既有管理员、CSRF、`requireAdmin()`、`sites.runtime.*` 审计和 Docker 适配器错误处理保持不变；本切片不执行真实容器创建、启停、删除、扩展安装或缓存清理。
+- 自动化测试覆盖创建与停止的缺省/错误确认词 412、后端守卫位置、路由透传、API 签名/请求体、前端确认框和 `APPLY` 调用；契约 62/62，完整 `npm test` 401/401，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4-test.log`。
+- 本切片不代表运行环境域完成：容器状态写后读回、镜像拉取结果、扩展编译结果、缓存释放量、删除后容器/卷残留、NAS 真机 Docker 权限和 390px 巡检仍为 UNVERIFIED；模板保存/删除的确认词与回滚草稿由 D3.14-03b-4b 继续。

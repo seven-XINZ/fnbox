@@ -200,8 +200,17 @@ async function submitCreateRuntime(): Promise<void> {
   }
   const ok = await ui.confirmAction({
     title: `确认创建 ${runtimeKind.value} 运行环境？`,
-    detail: '镜像不存在时会自动拉取，容器将以 unless-stopped 策略启动；端口、环境变量和资源限制会写入容器配置。',
-    tone: 'warn',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `运行环境类型：${runtimeKind.value}`,
+      `名称：${runtimeName.value.trim() || '自动生成'}`,
+      `镜像：${runtimeImage.value.trim() || '使用官方默认镜像'}`,
+      '镜像不存在时会自动拉取，容器将以 unless-stopped 策略启动；端口、环境变量和资源限制会写入容器配置。',
+      '容器启动后可能影响站点运行环境，创建动作会写入审计。'
+    ],
     confirmLabel: '创建并启动'
   });
   if (!ok) return;
@@ -217,7 +226,7 @@ async function submitCreateRuntime(): Promise<void> {
       command: runtimeCommand.value,
       memoryMb: Number(runtimeMemory.value) || 0,
       cpus: Number(runtimeCpus.value) || 0
-    });
+    }, 'APPLY');
     ui.toast('运行环境已创建并启动', 'ok');
     runtimeOpen.value = false;
     await load();
@@ -230,21 +239,29 @@ async function submitCreateRuntime(): Promise<void> {
 
 async function runtimeAction(row: RuntimeInfo, action: 'start' | 'stop' | 'restart' | 'delete'): Promise<void> {
   if (busyKey.value) return;
-  if (action === 'stop' || action === 'restart' || action === 'delete') {
-    const label = action === 'stop' ? '停止' : action === 'restart' ? '重启' : '删除';
-    const ok = await ui.confirmAction({
-      title: `确认${label}运行环境「${row.name}」？`,
-      detail: action === 'delete'
-        ? '会强制删除运行环境容器；容器内未挂载到站点目录的数据可能丢失。'
-        : '操作会影响该运行环境上的站点和服务，执行后会更新当前列表。',
-      tone: action === 'delete' ? 'danger' : 'warn',
-      confirmLabel: `确认${label}`
-    });
-    if (!ok) return;
-  }
+  const label = action === 'start' ? '启动' : action === 'stop' ? '停止' : action === 'restart' ? '重启' : '删除';
+  const impact = action === 'delete'
+    ? ['会强制删除运行环境容器；容器内未挂载到站点目录的数据可能丢失。', '删除后该运行环境上的站点和服务将不可用，操作写入审计。']
+    : action === 'start'
+      ? ['将启动运行环境容器，站点和服务可能恢复访问。', '启动动作会写入审计。']
+      : ['操作会影响该运行环境上的站点和服务，可能出现短暂中断。', '执行后会更新当前列表，操作写入审计。'];
+  const ok = await ui.confirmAction({
+    title: `确认${label}运行环境「${row.name}」？`,
+    tone: action === 'delete' ? 'danger' : 'warn',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `运行环境：${row.name}`,
+      `容器 ID：${row.id}`,
+      ...impact
+    ],
+    confirmLabel: `确认${label}`
+  });
+  if (!ok) return;
   busyKey.value = `${action}:${row.id}`;
   try {
-    await runRuntimeAction(action, row.id);
+    await runRuntimeAction(action, row.id, { confirm: 'APPLY' });
     ui.toast(`运行环境${action === 'start' ? '已启动' : action === 'stop' ? '已停止' : action === 'restart' ? '已重启' : '已删除'}`, 'ok');
     await load();
   } catch (error_) {
@@ -285,16 +302,24 @@ async function saveExt(): Promise<void> {
   }
   const ok = await ui.confirmAction({
     title: `确认安装 PHP 扩展「${extension}」？`,
-    detail: extSource.value === 'pecl'
-      ? '将通过 PECL 编译安装，可能需要数分钟；失败时会返回容器内日志末尾。'
-      : '将使用 docker-php-ext-install 编译安装，可能需要数分钟。',
-    tone: 'warn',
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `运行环境：${extRow.value.name}`,
+      `扩展名称：${extension}`,
+      extSource.value === 'pecl'
+        ? '将通过 PECL 编译安装，可能需要数分钟；失败时会返回容器内日志末尾。'
+        : '将使用 docker-php-ext-install 编译安装，可能需要数分钟。',
+      '扩展安装会修改容器文件系统并写入审计。'
+    ],
     confirmLabel: '确认安装'
   });
   if (!ok) return;
   extSaving.value = true;
   try {
-    const result = await runRuntimeAction('ext', extRow.value.id, { extension, source: extSource.value });
+    const result = await runRuntimeAction('ext', extRow.value.id, { extension, source: extSource.value, confirm: 'APPLY' });
     ui.toast(`扩展 ${String(result.extension ?? extension)} 已安装`, 'ok');
     extOpen.value = false;
     await load();
@@ -309,14 +334,21 @@ async function cleanCache(row: RuntimeInfo): Promise<void> {
   if (busyKey.value) return;
   const ok = await ui.confirmAction({
     title: `确认清理「${row.name}」构建缓存？`,
-    detail: '会删除容器内 /tmp 下的 pear、pecl、tgz 与 PHP 临时文件，不会删除站点数据。',
     tone: 'warn',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `运行环境：${row.name}`,
+      '会删除容器内 /tmp 下的 pear、pecl、tgz 与 PHP 临时文件，不会删除站点数据。',
+      '清理动作会写入审计。'
+    ],
     confirmLabel: '确认清理'
   });
   if (!ok) return;
   busyKey.value = `cache:${row.id}`;
   try {
-    const result = await runRuntimeAction('cache', row.id);
+    const result = await runRuntimeAction('cache', row.id, { confirm: 'APPLY' });
     ui.toast(`已清理，释放约 ${Number(result.freedKb ?? 0)} KB`, 'ok');
   } catch (error_) {
     ui.toast(error_ instanceof Error ? error_.message : '缓存清理失败', 'bad');

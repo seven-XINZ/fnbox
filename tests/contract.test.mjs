@@ -2090,3 +2090,26 @@ test('D3.14-03b-3 站点日志清空 APPLY 确认词契约', () => {
   assert.ok(panel.includes("await clearSiteLog(file.value, log.path, 'APPLY')"), '日志清空必须发送 APPLY');
   assert.ok(panel.includes('await loadLogs(true)'), '日志清空后必须静默读回');
 });
+
+test('D3.14-03b-4 站点运行环境写动作 APPLY 确认词契约', () => {
+  const page = fs.readFileSync('web/src/pages/sites/SiteExtrasTab.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const domain = fs.readFileSync('src/domain/site-extras.ts', 'utf8');
+
+  assert.match(domain, /if \(writeActions\.has\(action\) && extra\.confirm !== 'APPLY'\)/, '运行环境生命周期写动作必须在 Docker 操作前校验 APPLY');
+  assert.match(domain, /export async function createRuntime\([\s\S]*?actor: string, confirm\?: string\)/, '创建运行环境必须接收 confirm');
+  assert.ok(server.includes("}, principal.username, String(b.confirm ?? '')));"), '创建运行环境路由必须透传 confirm');
+  assert.ok(server.includes("confirm: String(b.confirm ?? ''),"), '运行环境动作路由必须透传 confirm');
+
+  assert.ok(api.includes('export function runRuntimeAction(action: string, id: string, payload: Record<string, unknown> = {}, signal?: AbortSignal)'), '运行环境动作 API 必须支持 AbortSignal');
+  assert.ok(api.includes('export function createRuntime(payload: CreateRuntimePayload, confirm?: string, signal?: AbortSignal)'), '创建运行环境 API 必须支持 confirm 与 AbortSignal');
+  assert.ok(api.includes("body: JSON.stringify({ action: 'create', ...payload, confirm })"), '创建运行环境请求必须发送 confirm');
+
+  assert.match(page, /createRuntime\(\{[\s\S]*?\}, 'APPLY'\)/, '创建运行环境必须发送 APPLY');
+  assert.ok(page.includes("runRuntimeAction(action, row.id, { confirm: 'APPLY' })"), '运行环境启停重启删除必须发送 APPLY');
+  assert.ok(page.includes("runRuntimeAction('ext', extRow.value.id, { extension, source: extSource.value, confirm: 'APPLY' })"), 'PHP 扩展安装必须发送 APPLY');
+  assert.ok(page.includes("runRuntimeAction('cache', row.id, { confirm: 'APPLY' })"), '构建缓存清理必须发送 APPLY');
+  assert.ok(page.includes('容器 ID：${row.id}'), '运行环境动作影响说明必须包含容器 ID');
+  assert.ok(page.includes('扩展名称：${extension}'), '扩展安装影响说明必须包含扩展名');
+});

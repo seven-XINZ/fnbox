@@ -164,7 +164,11 @@ function runtimeById(rows: RuntimeInfo[], id: string): RuntimeInfo {
   return row;
 }
 
-export async function runtimeAction(action: string, id: string, actor: string, extra: { extension?: string; source?: string } = {}): Promise<Record<string, unknown>> {
+export async function runtimeAction(action: string, id: string, actor: string, extra: { extension?: string; source?: string; confirm?: string } = {}): Promise<Record<string, unknown>> {
+  const writeActions = new Set(['start', 'stop', 'restart', 'delete', 'ext', 'cache']);
+  if (writeActions.has(action) && extra.confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '运行环境写操作需要输入 APPLY 确认词', '在运行环境确认框中输入 APPLY 后重试');
+  }
   const rows = await listRuntimes();
   const row = runtimeById(rows, id);
   if (action === 'start') await docker.start(row.id);
@@ -200,7 +204,10 @@ export async function runtimeAction(action: string, id: string, actor: string, e
   return { action, name: row.name, state: action === 'stop' ? 'exited' : action === 'delete' ? 'deleted' : 'running' };
 }
 
-export async function createRuntime(input: { kind?: string; name?: string; image?: string; port?: number; containerPort?: number; env?: string; command?: string; memoryMb?: number; cpus?: number }, actor: string): Promise<Record<string, unknown>> {
+export async function createRuntime(input: { kind?: string; name?: string; image?: string; port?: number; containerPort?: number; env?: string; command?: string; memoryMb?: number; cpus?: number }, actor: string, confirm?: string): Promise<Record<string, unknown>> {
+  if (confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '创建运行环境需要输入 APPLY 确认词', '在创建确认框中输入 APPLY 后重试');
+  }
   const kind = String(input.kind ?? 'PHP');
   const preset = RUNTIMES.find((r) => r.kind.toLowerCase() === kind.toLowerCase());
   if (!preset) throw new AppError('FNBOX_BAD_REQUEST', '不支持的运行环境类型', 'PHP/Java/Node.js/Go/Python/.NET');

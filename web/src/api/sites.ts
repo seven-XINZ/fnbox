@@ -339,10 +339,10 @@ export function fetchRuntimes(signal?: AbortSignal): Promise<RuntimeInfo[]> {
   return api('/api/v1/sites/runtimes', { signal });
 }
 
-export function runRuntimeAction(action: string, id: string, payload: Record<string, unknown> = {}): Promise<RuntimeActionResponse> {
-  return api('/api/v1/sites/runtime', { method: 'POST', body: JSON.stringify({ action, id, ...payload }) });
+export function runRuntimeAction(action: string, id: string, payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<RuntimeActionResponse> {
+  return api('/api/v1/sites/runtime', { method: 'POST', body: JSON.stringify({ action, id, ...payload }), signal });
 }
 
-export function createRuntime(payload: CreateRuntimePayload): Promise<Record<string, unknown>> {
-  return api('/api/v1/sites/runtime', { method: 'POST', body: JSON.stringify({ action: 'create', ...payload }) });
+export function createRuntime(payload: CreateRuntimePayload, confirm?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/runtime', { method: 'POST', body: JSON.stringify({ action: 'create', ...payload, confirm }), signal });
 }

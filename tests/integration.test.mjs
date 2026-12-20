@@ -718,6 +718,35 @@ test('D3.14-03b-3 sites logs-clear 缺 APPLY 时在截断前拒绝', async () =>
   assert.equal(wrong.r.status, 412);
   assert.match(wrong.j.error.code, /FNBOX_PRECONDITION/);
 });
+test('D3.14-03b-4 sites 运行环境创建与生命周期写动作缺 APPLY 时拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const createBody = JSON.stringify({ action: 'create', kind: 'PHP', name: 'test' });
+  const createMissing = await req('/api/v1/sites/runtime', { method: 'POST', body: createBody }, csrf);
+  assert.equal(createMissing.r.status, 412);
+  assert.match(createMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const createWrong = await req('/api/v1/sites/runtime', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'create', kind: 'PHP', name: 'test', confirm: 'YES' })
+  }, csrf);
+  assert.equal(createWrong.r.status, 412);
+  assert.match(createWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const stopMissing = await req('/api/v1/sites/runtime', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'stop', id: 'missing-runtime' })
+  }, csrf);
+  assert.equal(stopMissing.r.status, 412);
+  assert.match(stopMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const stopWrong = await req('/api/v1/sites/runtime', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'stop', id: 'missing-runtime', confirm: 'YES' })
+  }, csrf);
+  assert.equal(stopWrong.r.status, 412);
+  assert.match(stopWrong.j.error.code, /FNBOX_PRECONDITION/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;
