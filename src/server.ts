@@ -589,6 +589,8 @@ routeRegistry.add({
           source: 'plan',
           ref: id,
           data: { state, kind: result.kind, target: result.target },
+          dedupKey: `plan-apply:${id}:${state}`,
+          dedupWindowMs: 10 * 60 * 1000
         }, principal.username);
       }
       ok(res, result);
@@ -599,6 +601,8 @@ routeRegistry.add({
         body: error instanceof Error ? error.message : String(error),
         source: 'plan',
         ref: id,
+        dedupKey: `plan-apply:${id}:failed`,
+        dedupWindowMs: 10 * 60 * 1000
       }, principal.username);
       throw error;
     }

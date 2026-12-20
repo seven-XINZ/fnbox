@@ -1177,3 +1177,14 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 前端 `testAlertChannel(signal?)` 支持 AbortSignal，测试中按钮进入提交态；成功按 HTTP 状态提示，失败显示后端脱敏消息。保存/清空成功后重新读取 `/api/v1/settings`，不依赖本地猜测掩码状态。
 - 集成测试补充：通知设置计划缺少 `YES` 时返回 `412 FNBOX_PRECONDITION`；既有 Webhook 成功用例继续验证测试请求体、HTTP 200、掩码设置、密封凭据、非法 URL 在携带 `YES` 后返回 `400 FNBOX_BAD_REQUEST`。契约测试固定后端守卫、前端 API、Tab、保存/清空/测试函数、确认词、错误状态和禁止明文插值。契约 92/92，集成 139/139，UI 审计 100/100，完整 `npm test` 484/484，typecheck/build 通过。
 - 本切片未执行 NAS 写操作；Webhook 失败重试/退避、通知去重、渠道失败历史、重定向/内网地址策略、告警历史、阈值评估和 NAS 真机通知字段仍在 D3.15 后续切片验收。
+
+### 93. D3.15-04 站内通知去重
+
+- `POST /api/v1/notifications` 继续保持管理员 + CSRF；请求体可传 `dedupKey?: string` 与 `dedupWindowMs?: number`。`dedupKey` 最长 200 字符，`dedupWindowMs` 被限制在 1,000ms 至 86,400,000ms，缺省 300,000ms。
+- 去重仅在同一 `dedupKey`、通知未读且首条 `at` 位于窗口内时发生。命中后复用原通知 ID，更新 `level/title/body/source/ref/data`，设置 `dedupCount = 原计数 + 1` 与 `lastDedupAt`，保持 `read=false`，并在响应中返回瞬态字段 `deduped: true`；持久化记录不保存 `deduped` 响应标记。
+- 已读通知不参与合并；相同键再次到达时创建新通知，确保用户已处理后再次发生的事件重新进入未读列表。未传 `dedupKey` 的通知保持原有每次创建语义，不做隐式全局去重。
+- 合并成功写 `notification.dedup` 审计，详情包含 `dedupKey/count/source/title`；随后广播 `notification` WS 事件，前端通知 store 重新拉取列表。新建通知仍写 `notification.create`，审计详情包含 `dedupKey`（若有）。
+- 计划执行路由对成功/状态更新通知使用 `plan-apply:<planId>:<state>`、10 分钟窗口；失败通知使用 `plan-apply:<planId>:failed`、10 分钟窗口。同一计划重复失败在窗口内合并，成功与失败状态使用不同键，不会互相覆盖。
+- 前端 `AppNotification` 类型补充 `dedupKey/dedupCount/lastDedupAt/deduped`；顶栏通知面板在 `dedupCount > 1` 时显示“重复 N 次”。通知面板仍通过既有 WS 自动刷新、全部已读、单条已读和管理员删除链路工作。
+- 单元测试覆盖窗口内合并、计数/正文更新、未读数不变、已读后重新创建；集成测试通过 `POST /api/v1/notifications` 验证 HTTP 合并响应、GET 读回和删除清理；契约测试固定领域函数、审计动作、计划键和前端展示。契约 93/93，单元 3/3，集成 140/140，UI 审计 100/100，完整 `npm test` 487/487，typecheck/build 通过。
+- 本切片未执行 NAS 写操作；Webhook 投递重试/退避、渠道失败历史、告警域自动去重、告警历史、阈值评估和 NAS 真机通知字段仍在后续切片验收。

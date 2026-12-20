@@ -3661,6 +3661,42 @@ test('通知中心 REST 与 WebSocket 实时推送', async () => {
     wsSocket?.end();
   }
 });
+test('D3.15-04 通知 API 在去重窗口内合并相同 dedupKey', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const dedupKey = `itest-notification-dedup-${Date.now()}`;
+  const payload = {
+    title: '集成测试重复通知',
+    body: '第一次',
+    level: 'info',
+    source: 'integration-test',
+    dedupKey,
+    dedupWindowMs: 60_000
+  };
+
+  const first = await req('/api/v1/notifications', { method: 'POST', body: JSON.stringify(payload) }, csrf);
+  assert.equal(first.r.status, 200, JSON.stringify(first.j));
+  assert.equal(first.j.data.deduped, undefined);
+  const notificationId = first.j.data.id;
+
+  const second = await req('/api/v1/notifications', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, body: '第二次' })
+  }, csrf);
+  assert.equal(second.r.status, 200, JSON.stringify(second.j));
+  assert.equal(second.j.data.id, notificationId);
+  assert.equal(second.j.data.deduped, true);
+  assert.equal(second.j.data.dedupCount, 2);
+  assert.equal(second.j.data.body, '第二次');
+
+  const list = await req('/api/v1/notifications?limit=200');
+  const merged = list.j.data.items.find((item) => item.id === notificationId);
+  assert.equal(merged?.dedupCount, 2);
+  assert.equal(merged?.body, '第二次');
+
+  const removed = await req(`/api/v1/notifications/${encodeURIComponent(notificationId)}`, { method: 'DELETE' }, csrf);
+  assert.equal(removed.r.status, 200, JSON.stringify(removed.j));
+});
 test('P2-11 剪贴板复制审计：CSRF、敏感管理员、普通用户与参数校验', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

@@ -2716,3 +2716,25 @@ test('D3.15-03 Webhook 渠道测试与保存具备状态、权限和确认闭环
   assert.ok(!page.includes('window.confirm('), 'Webhook 渠道不得使用浏览器原生确认框');
   assert.ok(!page.includes('${rawUrl}'), '确认影响清单不得直接插值回显 Webhook 明文地址');
 });
+
+test('D3.15-04 站内通知支持显式去重、审计与重复次数展示', () => {
+  const domain = fs.readFileSync('src/domain/notifications.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const api = fs.readFileSync('web/src/api/notifications.ts', 'utf8');
+  const shell = fs.readFileSync('web/src/components/layout/AppShell.vue', 'utf8');
+
+  for (const token of [
+    'dedupKey',
+    'dedupWindowMs',
+    'findDedupCandidate',
+    'notification.dedup',
+    'existing.dedupCount',
+    'broadcastWs(\'notification\', existing)'
+  ]) {
+    assert.ok(domain.includes(token), `通知去重领域层缺少 ${token}`);
+  }
+  assert.ok(server.includes("plan-apply:${id}:${state}"), '计划成功/状态通知必须使用计划级去重键');
+  assert.ok(server.includes("plan-apply:${id}:failed"), '计划失败通知必须使用失败去重键');
+  assert.ok(api.includes('dedupCount?: number'), '前端通知类型必须暴露重复次数');
+  assert.ok(shell.includes('重复 {{ item.dedupCount }} 次'), '通知面板必须展示合并后的重复次数');
+});

@@ -14,6 +14,10 @@ export interface AppNotification {
   readAt?: string;
   actor?: string;
   data?: unknown;
+  dedupKey?: string;
+  dedupCount?: number;
+  lastDedupAt?: string;
+  deduped?: boolean;
 }
 
 export interface NotificationList {

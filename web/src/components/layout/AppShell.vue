@@ -413,7 +413,10 @@ function notificationLevelLabel(level: string): string {
                   </div>
                   <p v-if="item.body">{{ item.body }}</p>
                   <div class="notification-item-foot">
-                    <small>{{ item.source }}<span v-if="item.ref"> · {{ item.ref }}</span></small>
+                    <small>
+                      {{ item.source }}<span v-if="item.ref"> · {{ item.ref }}</span>
+                      <span v-if="item.dedupCount && item.dedupCount > 1"> · 重复 {{ item.dedupCount }} 次</span>
+                    </small>
                     <button v-if="session.principal?.isAdmin" class="btn ghost mini" type="button" @click.stop="notifications.remove(item.id)">删除</button>
                   </div>
                 </article>
