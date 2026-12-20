@@ -747,6 +747,46 @@ test('D3.14-03b-4 sites 运行环境创建与生命周期写动作缺 APPLY 时�
   assert.equal(stopWrong.r.status, 412);
   assert.match(stopWrong.j.error.code, /FNBOX_PRECONDITION/);
 });
+test('D3.14-03b-4b sites 模板保存与删除缺 APPLY 时拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const templateBody = JSON.stringify({
+    action: 'save',
+    name: '负向测试模板',
+    type: '静态',
+    config: 'server { listen 8080; }'
+  });
+  const saveMissing = await req('/api/v1/sites/templates', { method: 'POST', body: templateBody }, csrf);
+  assert.equal(saveMissing.r.status, 412);
+  assert.match(saveMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const saveWrong = await req('/api/v1/sites/templates', {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'save',
+      name: '负向测试模板',
+      type: '静态',
+      config: 'server { listen 8080; }',
+      confirm: 'YES'
+    })
+  }, csrf);
+  assert.equal(saveWrong.r.status, 412);
+  assert.match(saveWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const deleteMissing = await req('/api/v1/sites/templates', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'delete', id: 'custom-missing' })
+  }, csrf);
+  assert.equal(deleteMissing.r.status, 412);
+  assert.match(deleteMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const deleteWrong = await req('/api/v1/sites/templates', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'delete', id: 'custom-missing', confirm: 'YES' })
+  }, csrf);
+  assert.equal(deleteWrong.r.status, 412);
+  assert.match(deleteWrong.j.error.code, /FNBOX_PRECONDITION/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

@@ -135,6 +135,22 @@ async function saveTemplate(): Promise<void> {
       return;
     }
   }
+  const isUpdate = !!editingTemplateId.value;
+  const confirmResult = await ui.confirmAction({
+    title: isUpdate ? `确认保存模板「${templateName.value.trim()}」的修改？` : `确认创建模板「${templateName.value.trim()}」？`,
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `模板名称：${templateName.value.trim()}`,
+      `模板类型：${templateType.value}`,
+      isUpdate ? '将覆盖现有自定义模板内容；已经基于该模板创建的站点配置不会被自动修改。' : '将把模板保存到 FnBox 本地模板库，供新建站点时带入配置。',
+      '保存动作会写入审计。'
+    ],
+    confirmLabel: isUpdate ? '保存修改' : '创建模板'
+  });
+  if (!confirmResult) return;
   templateSaving.value = true;
   try {
     await saveSiteTemplate({
@@ -144,7 +160,7 @@ async function saveTemplate(): Promise<void> {
       summary: templateSummary.value.trim(),
       config: templateConfig.value,
       vars
-    });
+    }, 'APPLY');
     ui.toast('模板已保存', 'ok');
     templateOpen.value = false;
     await load();
@@ -158,14 +174,22 @@ async function saveTemplate(): Promise<void> {
 async function removeTemplate(template: SiteTemplate): Promise<void> {
   const ok = await ui.confirmAction({
     title: `确认删除模板「${template.name}」？`,
-    detail: '删除后模板不可恢复；已经基于该模板创建的站点配置不受影响。',
     tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `模板名称：${template.name}`,
+      `模板 ID：${template.id}`,
+      '删除后模板不可恢复；已经基于该模板创建的站点配置不受影响。',
+      '删除动作会写入审计。'
+    ],
     confirmLabel: '确认删除'
   });
   if (!ok) return;
   busyKey.value = `template-delete:${template.id}`;
   try {
-    await deleteSiteTemplate(template.id);
+    await deleteSiteTemplate(template.id, 'APPLY');
     ui.toast('模板已删除', 'ok');
     await load();
   } catch (error_) {

@@ -881,3 +881,14 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 既有管理员、CSRF、`requireAdmin()`、`sites.runtime.*` 审计和 Docker 适配器错误处理保持不变；本切片不执行真实容器创建、启停、删除、扩展安装或缓存清理。
 - 自动化测试覆盖创建与停止的缺省/错误确认词 412、后端守卫位置、路由透传、API 签名/请求体、前端确认框和 `APPLY` 调用；契约 62/62，完整 `npm test` 401/401，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4-test.log`。
 - 本切片不代表运行环境域完成：容器状态写后读回、镜像拉取结果、扩展编译结果、缓存释放量、删除后容器/卷残留、NAS 真机 Docker 权限和 390px 巡检仍为 UNVERIFIED；模板保存/删除的确认词与回滚草稿由 D3.14-03b-4b 继续。
+
+## 64. D3.14-03b-4b 站点模板保存/删除 APPLY 确认词契约
+
+- `POST /api/v1/sites/templates` 的 `save` 动作必须在模板名称校验、文件解析和 `site-templates.json` 写入前校验 `confirm === 'APPLY'`；缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412）。
+- 同一路由的 `delete` 动作必须在内置模板判断和模板列表读取/删除前校验 `confirm === 'APPLY'`；缺失或错误返回 412，内置模板仍由既有 `FNBOX_FORBIDDEN` 规则保护。
+- 领域签名为 `saveSiteTemplate(input, actor: string, confirm?: string)` 与 `deleteSiteTemplate(id: string, actor: string, confirm?: string)`；路由必须把请求体 `b.confirm` 透传到领域层。
+- 前端 API 签名为 `saveSiteTemplate(payload, confirm?: string, signal?: AbortSignal)` 和 `deleteSiteTemplate(id: string, confirm?: string, signal?: AbortSignal)`；保存请求体为 `{ action: 'save', ...payload, confirm }`，删除请求体为 `{ action: 'delete', id, confirm }`。
+- `SiteExtrasTab.vue` 的模板保存与删除入口必须使用危险确认框、`requireConfirmWord: true`、`confirmWord: 'APPLY'`；保存影响说明至少包含模板名称、类型、新建/覆盖语义、已创建站点不受自动修改和审计提示，删除影响说明至少包含模板名称、模板 ID、不可恢复、已创建站点不受影响和审计提示。成功后必须刷新模板列表。
+- 既有管理员、CSRF、`requireAdmin()`、`sites.template.save/delete` 审计和本地 JSON 存储错误处理保持不变；本切片不执行真实模板写入或删除。
+- 自动化测试覆盖保存/删除的缺省/错误确认词 412、后端守卫位置、路由透传、API 签名/请求体、前端确认框和 `APPLY` 调用；契约 63/63，完整 `npm test` 403/403，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4b-test.log`。
+- 本切片不代表模板域完成：模板文件备份/回滚草稿、导入导出、模板变量渲染、模板与站点配置的写后读回、NAS 真机文件权限和 390px 巡检仍为 UNVERIFIED；统一 plan 执行器迁移由 D3.14-03c 继续。

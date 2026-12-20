@@ -99,7 +99,10 @@ function unzipTemplate(base64: string): Record<string, string> {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-export function saveSiteTemplate(input: { id?: string; name?: string; type?: string; summary?: string; config?: string; files?: Record<string,string>; vars?: unknown; zipBase64?: string }, actor: string): SiteTemplate {
+export function saveSiteTemplate(input: { id?: string; name?: string; type?: string; summary?: string; config?: string; files?: Record<string,string>; vars?: unknown; zipBase64?: string }, actor: string, confirm?: string): SiteTemplate {
+  if (confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '保存站点模板需要输入 APPLY 确认词', '在模板保存确认框中输入 APPLY 后重试');
+  }
   const name = String(input.name ?? '').trim().slice(0, 40);
   if (!name) throw new AppError('FNBOX_BAD_REQUEST', '模板名称不能为空', '填写模板名称');
   let files: Record<string, string> = {};
@@ -121,7 +124,10 @@ export function saveSiteTemplate(input: { id?: string; name?: string; type?: str
   return item;
 }
 
-export function deleteSiteTemplate(id: string, actor: string): { id: string; deleted: boolean } {
+export function deleteSiteTemplate(id: string, actor: string, confirm?: string): { id: string; deleted: boolean } {
+  if (confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '删除站点模板需要输入 APPLY 确认词', '在模板删除确认框中输入 APPLY 后重试');
+  }
   if (String(id).startsWith('builtin-')) throw new AppError('FNBOX_FORBIDDEN', '内置模板不可删除', '可复制后保存为自定义模板');
   const list = readJson<SiteTemplate[]>(TPL_FILE(), []);
   const next = list.filter((x) => x.id !== id);

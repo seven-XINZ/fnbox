@@ -2113,3 +2113,28 @@ test('D3.14-03b-4 站点运行环境写动作 APPLY 确认词契约', () => {
   assert.ok(page.includes('容器 ID：${row.id}'), '运行环境动作影响说明必须包含容器 ID');
   assert.ok(page.includes('扩展名称：${extension}'), '扩展安装影响说明必须包含扩展名');
 });
+
+test('D3.14-03b-4b 站点模板保存删除 APPLY 确认词契约', () => {
+  const page = fs.readFileSync('web/src/pages/sites/SiteExtrasTab.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const domain = fs.readFileSync('src/domain/site-extras.ts', 'utf8');
+
+  assert.match(domain, /export function saveSiteTemplate\([\s\S]*?actor: string, confirm\?: string\)/, '模板保存必须接收 confirm');
+  assert.match(domain, /export function deleteSiteTemplate\(id: string, actor: string, confirm\?: string\)/, '模板删除必须接收 confirm');
+  assert.ok(domain.includes("if (confirm !== 'APPLY')"), '模板保存和删除必须在写文件前校验 APPLY');
+  assert.ok(server.includes("deleteSiteTemplate(String(b.id ?? ''), principal.username, String(b.confirm ?? ''))"), '模板删除路由必须透传 confirm');
+  assert.ok(server.includes("}, principal.username, String(b.confirm ?? '')));"), '模板保存路由必须透传 confirm');
+
+  assert.ok(api.includes('export function saveSiteTemplate(payload: {'), '模板保存 API 必须保留 payload 类型');
+  assert.ok(api.includes('}, confirm?: string, signal?: AbortSignal): Promise<SiteTemplate>'), '模板保存 API 必须支持 confirm 与 AbortSignal');
+  assert.ok(api.includes("body: JSON.stringify({ action: 'save', ...payload, confirm })"), '模板保存请求必须发送 confirm');
+  assert.ok(api.includes('export function deleteSiteTemplate(id: string, confirm?: string, signal?: AbortSignal)'), '模板删除 API 必须支持 confirm 与 AbortSignal');
+  assert.ok(api.includes("body: JSON.stringify({ action: 'delete', id, confirm })"), '模板删除请求必须发送 confirm');
+
+  assert.ok(page.includes("await saveSiteTemplate({"), '模板保存必须调用 API');
+  assert.ok(page.includes("}, 'APPLY');"), '模板保存必须发送 APPLY');
+  assert.ok(page.includes("await deleteSiteTemplate(template.id, 'APPLY')"), '模板删除必须发送 APPLY');
+  assert.ok(page.includes('模板名称：${templateName.value.trim()}'), '模板保存影响说明必须包含名称');
+  assert.ok(page.includes('模板 ID：${template.id}'), '模板删除影响说明必须包含 ID');
+});

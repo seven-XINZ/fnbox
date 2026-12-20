@@ -1489,7 +1489,7 @@ routeRegistry.add({
     verifyCsrf(req, principal);
     requireAdmin(principal);
     const b = await readJsonBody(req);
-    if (String(b.action ?? 'save') === 'delete') ok(res, deleteSiteTemplate(String(b.id ?? ''), principal.username));
+    if (String(b.action ?? 'save') === 'delete') ok(res, deleteSiteTemplate(String(b.id ?? ''), principal.username, String(b.confirm ?? '')));
     else ok(res, saveSiteTemplate({
       id: String(b.id ?? ''),
       name: String(b.name ?? ''),
@@ -1499,7 +1499,7 @@ routeRegistry.add({
       files: (b.files as Record<string, string> | undefined) ?? {},
       vars: b.vars,
       zipBase64: String(b.zipBase64 ?? ''),
-    }, principal.username));
+    }, principal.username, String(b.confirm ?? '')));
   },
 });
 routeRegistry.add({

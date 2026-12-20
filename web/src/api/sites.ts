@@ -327,12 +327,12 @@ export function saveSiteTemplate(payload: {
   summary?: string;
   config: string;
   vars?: unknown;
-}): Promise<SiteTemplate> {
-  return api('/api/v1/sites/templates', { method: 'POST', body: JSON.stringify({ action: 'save', ...payload }) });
+}, confirm?: string, signal?: AbortSignal): Promise<SiteTemplate> {
+  return api('/api/v1/sites/templates', { method: 'POST', body: JSON.stringify({ action: 'save', ...payload, confirm }), signal });
 }
 
-export function deleteSiteTemplate(id: string): Promise<{ id: string; deleted: boolean }> {
-  return api('/api/v1/sites/templates', { method: 'POST', body: JSON.stringify({ action: 'delete', id }) });
+export function deleteSiteTemplate(id: string, confirm?: string, signal?: AbortSignal): Promise<{ id: string; deleted: boolean }> {
+  return api('/api/v1/sites/templates', { method: 'POST', body: JSON.stringify({ action: 'delete', id, confirm }), signal });
 }
 
 export function fetchRuntimes(signal?: AbortSignal): Promise<RuntimeInfo[]> {
