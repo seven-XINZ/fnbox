@@ -6,6 +6,7 @@ import { docker } from '../adapters/t3.js';
 import { getPlan } from './plans.js';
 import { listBackups } from './backups.js';
 import { listTasks } from './tasks-store.js';
+import { acmeAccountStatus } from './acme.js';
 import { dnsAccounts, managedCertificates } from './certs.js';
 
 export interface PlanVerificationCheck {
@@ -189,6 +190,15 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       `证书 ${domain} 期望已写入证书库，实际${exists ? '已存在' : '缺失'}`,
       'present',
       exists ? 'present' : 'absent'
+    ));
+  } else if (plan.kind === 'sites.acme-account.delete') {
+    const status = acmeAccountStatus();
+    checks.push(makeCheck(
+      'ACME 账户删除读回',
+      status.exists === false,
+      `ACME 本地账户期望已删除，实际${status.exists ? '仍存在' : '不存在'}`,
+      'absent',
+      status.exists ? 'present' : 'absent'
     ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);

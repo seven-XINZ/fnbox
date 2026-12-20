@@ -969,3 +969,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 注册执行器失败时计划进入 `failed` 并持久化错误；成功后由统一计划尾部写 `plan.apply` 审计和变更账本。`GET /api/v1/plans/:id/verify` 对 `sites.cert.upload` 通过 `managedCertificates()` 做证书库入库读回。
 - 本切片只迁移证书上传动作；ACME 签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成，不能宣称证书生命周期已全部 plan 化。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法 PEM 返回 400、计划 failed 读回、执行器注册/领域委托和读回契约；契约 71/71，完整 `npm test` 426/426，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c5-test.log`。
+
+## 73. D3.14-03c-6 ACME 账户删除统一计划执行器契约
+
+- 新增计划动作 `sites.acme-account.delete`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须包含删除本地 ACME 账户配置/KID/账户私钥、不删除已签发证书、不向 CA 注销账户、后续 DNS-01 签发需重建账户和审计；回滚说明必须说明本地账户私钥删除后无自动回滚，需重新注册。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.acme-account.delete`，执行时复用 `deleteAcmeAccount(actor, 'APPLY')`；计划层 `APPLY` 与 ACME 领域层 `APPLY` 形成双重确认，不得绕过本地文件删除和 `certs.acme-account.delete` 审计。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.acme-account.delete` 通过 `acmeAccountStatus()` 确认本地账户不存在。
+- 本切片只迁移 ACME 账户本地删除；ACME 账户创建/邮箱更新、证书签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成，不能宣称 ACME 生命周期已全部 plan 化。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、正确执行 applied、核验读回、执行器注册/领域委托和契约；契约 72/72，完整 `npm test` 429/429，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c6-test.log`。

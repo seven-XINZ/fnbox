@@ -1,5 +1,6 @@
 import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
+import { deleteAcmeAccount } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
 
 registerPlanExecutor({
@@ -69,6 +70,15 @@ registerPlanExecutor({
       site: String(plan.params.site ?? ''),
       source: 'upload'
     }, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.acme-account.delete',
+  kinds: ['sites.acme-account.delete'],
+  async execute({ plan, actor }) {
+    const result = deleteAcmeAccount(actor, 'APPLY');
     return { result, before: null };
   },
 });

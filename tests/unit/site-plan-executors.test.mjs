@@ -68,3 +68,15 @@ test('D3.14-03c-5 站点证书上传计划注册到统一执行器', async () =>
     '非法 PEM 必须由领域层拒绝，不能伪造上传成功'
   );
 });
+
+test('D3.14-03c-6 站点 ACME 账户删除计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.acme-account.delete');
+  assert.ok(executor, '必须注册 sites.acme-account.delete 执行器');
+  assert.equal(executor.id, 'sites.acme-account.delete');
+
+  const output = await executor.execute({
+    plan: { id: 'PL-TEST-ACME', kind: 'sites.acme-account.delete', target: 'local-acme', params: {}, actor: 'seven' },
+    actor: 'seven'
+  });
+  assert.equal(typeof output.result.deleted, 'boolean');
+});

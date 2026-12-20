@@ -2283,3 +2283,19 @@ test('D3.14-03c-5 站点证书上传接入统一计划执行器与读回', () =>
   assert.ok(verification.includes("plan.kind === 'sites.cert.selfsign' || plan.kind === 'sites.cert.upload'"), '必须有上传证书入库读回分支');
   assert.ok(verification.includes("'上传证书入库读回'"), '读回检查必须命名上传证书入库');
 });
+
+test('D3.14-03c-6 站点 ACME 账户删除接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.acme-account.delete': risk('red', true)"), 'ACME 账户删除必须注册为红级已实现计划动作');
+  assert.ok(plans.includes("'sites.acme-account.delete': `删除 ACME 账户 ${target}`"), 'ACME 账户删除必须有计划摘要');
+  assert.ok(plans.includes('会删除 FnBox 本地保存的 ACME 账户配置、KID 与账户私钥'), 'ACME 账户删除计划必须有影响说明');
+  assert.ok(plans.includes('本地 ACME 账户私钥删除后无自动回滚'), 'ACME 账户删除计划必须说明回滚边界');
+  assert.ok(executors.includes("id: 'sites.acme-account.delete'"), '必须注册 ACME 账户删除执行器');
+  assert.ok(executors.includes("kinds: ['sites.acme-account.delete']"), '执行器必须绑定 sites.acme-account.delete');
+  assert.ok(executors.includes("deleteAcmeAccount(actor, 'APPLY')"), '计划执行器必须复用 ACME 账户删除领域函数与审计');
+  assert.ok(verification.includes("plan.kind === 'sites.acme-account.delete'"), '必须有 ACME 账户删除读回分支');
+  assert.ok(verification.includes("'ACME 账户删除读回'"), '读回检查必须命名 ACME 账户删除');
+});

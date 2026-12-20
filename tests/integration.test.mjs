@@ -1111,6 +1111,49 @@ test('D3.14-03c-5 sites 证书上传计划经统一执行器确认并失败留�
   assert.equal(readBack.j.data.state, 'failed');
   assert.match(readBack.j.data.error.code, /FNBOX_BAD_REQUEST/);
 });
+test('D3.14-03c-6 sites ACME 账户删除计划经统一执行器确认并读回', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.acme-account.delete',
+      target: 'local-acme',
+      params: { id: 'local-acme' }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.state, 'planned');
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('ACME 账户配置、KID 与账户私钥')));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applied = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(applied.r.status, 200, JSON.stringify(applied.j));
+  assert.equal(applied.j.data.state, 'applied');
+  assert.equal(applied.j.data.result.deleted, false);
+
+  const verified = await req(`/api/v1/plans/${created.j.data.id}/verify`);
+  assert.equal(verified.r.status, 200, JSON.stringify(verified.j));
+  assert.equal(verified.j.data.ok, true);
+  assert.ok(verified.j.data.checks.some((check) => check.name === 'ACME 账户删除读回' && check.ok === true));
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;
