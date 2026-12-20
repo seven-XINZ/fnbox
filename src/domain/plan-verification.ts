@@ -4,6 +4,7 @@ import { AppError } from '../core/errors.js';
 import { dataPath, readJson } from '../core/store.js';
 import { docker } from '../adapters/t3.js';
 import { getPlan } from './plans.js';
+import { openPlanParams } from '../core/plan-secrets.js';
 import { listBackups } from './backups.js';
 import { listTasks } from './tasks-store.js';
 import { acmeAccountStatus } from './acme.js';
@@ -76,6 +77,7 @@ async function verifyDockerPlan(kind: string, target: string): Promise<PlanVerif
 
 export async function verifyAppliedPlan(planId: string): Promise<PlanVerification> {
   const plan = getPlan(planId);
+  plan.params = openPlanParams(plan.params) as Record<string, unknown>;
   if (plan.state !== 'applied') {
     throw new AppError('FNBOX_PRECONDITION', '只有已执行计划可以核验', `当前计划状态为 ${plan.state}`);
   }
@@ -276,6 +278,19 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       `日志 ${logPath} 期望截断为 0 字节，实际${status.exists ? `${status.size} 字节` : '文件不存在'}`,
       'empty',
       status
+    ));
+  } else if (plan.kind === 'sites.save') {
+    const file = String(result?.file ?? plan.params.file ?? plan.target);
+    const expectedContent = String(plan.params.content ?? '');
+    const expectedEnabled = plan.params.enabled !== false;
+    const config = await readSiteConfig(file);
+    const ok = config.content === expectedContent && config.enabled === expectedEnabled;
+    checks.push(makeCheck(
+      '站点配置保存读回',
+      ok,
+      `站点 ${file} 期望内容长度 ${expectedContent.length}、${expectedEnabled ? '启用' : '停用'}，实际长度 ${config.content.length}、${config.enabled ? '启用' : '停用'}`,
+      expectedEnabled ? 'enabled' : 'disabled',
+      { file: config.file, enabled: config.enabled, bytes: config.content.length }
     ));
   } else if (plan.kind === 'sites.template.delete') {
     const id = String(result?.id ?? plan.target);

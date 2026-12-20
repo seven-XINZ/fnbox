@@ -1092,3 +1092,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 通过 `siteLogFileStatus()` 读回，要求日志文件存在且大小为 0。
 - 本切片只迁移站点日志清空；`sites.save`、`certs.batch-apply`、ACME 签发、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功截断、容器 stat 和并发写入行为仍需 NAS 真机验收。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法文件名/缺少路径 400/failed、执行器注册/领域委托和契约；契约 84/84，完整 `npm test` 465/465，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c18-test.log`。
+
+### 85. D3.14-03c-19 站点配置保存统一计划
+
+- 新增计划动作 `sites.save`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 参数必须包含站点配置文件 `file`、完整配置文本 `content` 和可选 `enabled`；执行器校验文件名、非空、120KB 上限和 NUL 字符，复用 `siteAction('save', { file, content, enabled, confirm: 'APPLY' }, actor)`，保留领域层语法检查、reload、失败恢复、审计和错误脱敏。
+- `content` 被加入计划参数敏感字段密封集合；创建计划时 `params` 与 `diff.params` 经 AES-256-GCM 密封，计划详情/列表通过 `publicPlan()` 脱敏，执行期在内存解密。
+- `verifyAppliedPlan()` 在核验前解密计划参数；成功后通过 `readSiteConfig(file)` 读回，要求配置文本逐字一致且启用状态与 `enabled` 参数一致。
+- 计划影响说明必须说明覆盖配置、语法检查与 reload、失败自动恢复和审计；回滚说明必须说明语法/reload 失败由领域通道恢复，成功覆盖后的旧版本需先通过站点备份计划保存。
+- 本切片只迁移单站点配置保存；`certs.batch-apply`、ACME 签发、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，配置写入、reload、容器内文件权限和失败恢复仍需 NAS 真机验收。
+- 自动化测试覆盖计划创建元数据、参数脱敏、缺省/错误 `APPLY` 412、非法文件名/空配置 400/failed、执行器注册/领域委托、密封和契约；契约 85/85，完整 `npm test` 468/468，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c19-test.log`。

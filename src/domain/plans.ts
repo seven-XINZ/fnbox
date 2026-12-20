@@ -115,6 +115,7 @@ const RISK: Record<string, RiskDef> = {
   'sites.backup.create': risk('yellow', true),
   'sites.backup.restore': risk('red', true),
   'sites.logs.clear': risk('red', true),
+  'sites.save': risk('red', true),
 };
 const KINDS = new Set(Object.keys(RISK));
 const READ_ONLY_DENIED_PREFIXES = ['storage.', 'power.'];
@@ -222,6 +223,7 @@ function summaryOf(kind: string, target: string, params: Record<string, unknown>
     'sites.backup.create': `备份站点配置 ${target}`,
     'sites.backup.restore': `恢复站点备份 ${target}`,
     'sites.logs.clear': `清空站点日志 ${target}`,
+    'sites.save': `保存站点配置 ${target}`,
   };
   return map[kind] ?? `${kind} ${target}`;
 }
@@ -276,6 +278,7 @@ function impactsOf(kind: string, target: string, params: Record<string, unknown>
   if (kind === 'sites.backup.create') return ['会从 OpenResty 容器读取指定站点当前配置，并以 0600 权限写入 FnBox 本地站点备份目录', '备份只保存配置文本，不包含证书私钥、容器数据卷或运行时日志；读取失败不会生成备份', '备份动作会写入审计，执行后会在站点备份列表中读回新文件'];
   if (kind === 'sites.backup.restore') return ['会读取指定站点备份并通过站点保存通道覆盖当前 `.conf` 配置，随后执行 Nginx 语法检查与 reload', '恢复会覆盖当前站点配置；领域保存通道会在语法/reload 失败时回滚，成功后当前配置被备份内容替换', '恢复动作会写入审计，执行后会读回站点配置内容与备份来源'];
   if (kind === 'sites.logs.clear') return ['会把当前站点配置中声明的指定容器内日志文件截断为 0 字节，不删除日志文件本身', '清空后历史访问/错误日志不可恢复；正在写入的日志可能在清空后立即产生新内容', '清空动作会写入审计，执行后会读取日志文件大小确认截断结果'];
+  if (kind === 'sites.save') return ['会覆盖指定站点的 Nginx/OpenResty 配置文本，并执行语法检查与 reload', '语法检查或 reload 失败时领域保存通道会恢复原配置；成功保存后旧配置不会自动保留为持久备份', '配置文本可能包含代理头、认证引用或密钥片段，计划参数会密封存储；动作会写入审计并读回配置内容'];
   return [`目标：${target}`];
 }
 function rollbackOf(kind: string, target: string, params: Record<string, unknown> = {}): string {
@@ -320,6 +323,7 @@ function rollbackOf(kind: string, target: string, params: Record<string, unknown
   if (kind === 'sites.backup.create') return '备份文件只新增不覆盖；可在站点备份列表中删除或保留，不影响运行中的站点';
   if (kind === 'sites.backup.restore') return '语法/reload 失败时领域保存通道自动恢复原配置；成功恢复后如需回到恢复前状态，应先创建当前配置备份再执行恢复';
   if (kind === 'sites.logs.clear') return '日志截断不提供内容回滚；清空之前应先导出或备份日志，清空后新产生的日志会继续写入同一文件';
+  if (kind === 'sites.save') return '语法/reload 失败时领域保存通道自动恢复原配置；成功覆盖后如需回到旧版本，应先使用站点备份计划保存当前配置';
   return '无自动回滚点；结果会写变更账本';
 }
 

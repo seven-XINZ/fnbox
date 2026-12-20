@@ -174,6 +174,24 @@ registerPlanExecutor({
 });
 
 registerPlanExecutor({
+  id: 'sites.save',
+  kinds: ['sites.save'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const file = String(p.file ?? plan.target ?? '').trim();
+    const content = String(p.content ?? '');
+    if (!file || !/^[A-Za-z0-9._-]+\.conf(?:\.disabled)?$/.test(file)) {
+      throw new AppError('FNBOX_BAD_REQUEST', '站点配置文件名不合法', '选择需要保存的站点配置');
+    }
+    if (!content.trim()) throw new AppError('FNBOX_BAD_REQUEST', '配置内容为空', '填写 Nginx server 配置');
+    if (content.length > 120_000) throw new AppError('FNBOX_BAD_REQUEST', '配置超过 120KB', '拆分或精简配置');
+    if (content.includes('\0')) throw new AppError('FNBOX_BAD_REQUEST', '配置包含非法空字符', '移除空字符');
+    const result = await siteAction('save', { file, content, enabled: p.enabled !== false, confirm: 'APPLY' }, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
   id: 'sites.template.delete',
   kinds: ['sites.template.delete'],
   async execute({ plan, actor }) {

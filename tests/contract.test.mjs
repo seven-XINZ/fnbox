@@ -2513,3 +2513,20 @@ test('D3.14-03c-18 站点日志清空接入统一计划执行器与大小读回'
   assert.ok(sites.includes('export async function siteLogFileStatus'), '站点域必须提供只读日志状态函数');
   assert.ok(sites.includes("stat -c %s"), '日志状态必须通过容器内 stat 读取大小');
 });
+
+test('D3.14-03c-19 站点配置保存接入统一计划执行器、密封与内容读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+  const secrets = fs.readFileSync('src/core/plan-secrets.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.save': risk('red', true)"), '站点保存必须注册为红级计划动作');
+  assert.ok(plans.includes('覆盖指定站点的 Nginx/OpenResty 配置文本'), '保存影响必须说明覆盖和语法检查');
+  assert.ok(executors.includes("id: 'sites.save'"), '必须注册站点保存执行器');
+  assert.ok(executors.includes("siteAction('save', { file, content, enabled: p.enabled !== false, confirm: 'APPLY' }"), '执行器必须复用 sites.save 领域动作');
+  assert.ok(secrets.includes("'content'"), '站点配置文本必须进入计划参数密封集合');
+  assert.ok(verification.includes("plan.kind === 'sites.save'"), '必须有站点保存读回分支');
+  assert.ok(verification.includes("'站点配置保存读回'"), '保存读回检查必须命名');
+  assert.ok(verification.includes('config.content === expectedContent'), '读回必须比较配置内容');
+  assert.ok(verification.includes('openPlanParams(plan.params)'), '核验前必须解密计划参数');
+});

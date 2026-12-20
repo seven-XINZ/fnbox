@@ -346,3 +346,27 @@ test('D3.14-03c-18 站点日志清空计划注册到统一执行器', async () =
     '缺少日志路径必须在执行器层拒绝'
   );
 });
+
+test('D3.14-03c-19 站点配置保存计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.save');
+  assert.ok(executor, '必须注册 sites.save 执行器');
+  assert.equal(executor.id, 'sites.save');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-SITE-SAVE-BADFILE', kind: 'sites.save', target: 'bad name.conf', params: { file: 'bad name.conf', content: 'server {}' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /站点配置文件名不合法/,
+    '非法站点文件名必须在执行器层拒绝'
+  );
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-SITE-SAVE-EMPTY', kind: 'sites.save', target: 'demo.conf', params: { file: 'demo.conf', content: '   ' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /配置内容为空/,
+    '空配置内容必须在执行器层拒绝'
+  );
+});

@@ -22,6 +22,7 @@ const EXACT_SENSITIVE_KEYS = new Set([
   'webhookurl',
   'env',
   'environment',
+  'content',
 ]);
 
 const SENSITIVE_KEY_PATTERN = /(secret|token|password|passwd|privatekey|apikey|accesskey|authorization|cookie|webhook)/i;
