@@ -1821,6 +1821,59 @@ test('D3.14-03c-17 站点备份与恢复计划经统一执行器确认并拒绝�
   assert.equal(badRestoreApplied.r.status, 400);
   assert.match(badRestoreApplied.j.error.code, /FNBOX_BAD_REQUEST/);
 });
+test('D3.14-03c-18 站点日志清空计划经统一执行器确认并拒绝缺失路径', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.logs.clear',
+      target: 'demo.example.conf',
+      params: { file: 'demo.example.conf', logPath: '/usr/local/openresty/nginx/logs/access.log' }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('截断为 0 字节')));
+  assert.ok(created.j.data.rollback.includes('日志截断不提供内容回滚'));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const badFile = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.logs.clear', target: 'bad name.conf', params: { file: 'bad name.conf', logPath: '/var/log/access.log' } })
+  }, csrf);
+  const badFileApplied = await req(`/api/v1/plans/${badFile.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: badFile.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(badFileApplied.r.status, 400);
+  assert.match(badFileApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${badFile.j.data.id}`)).j.data.state, 'failed');
+
+  const missingPath = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.logs.clear', target: 'demo.example.conf', params: { file: 'demo.example.conf', logPath: '' } })
+  }, csrf);
+  const missingPathApplied = await req(`/api/v1/plans/${missingPath.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: missingPath.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(missingPathApplied.r.status, 400);
+  assert.match(missingPathApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

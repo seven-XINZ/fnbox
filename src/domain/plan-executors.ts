@@ -4,7 +4,7 @@ import { dataPath, readJson, writeJson } from '../core/store.js';
 import { createAcmeAccount, deleteAcmeAccount, updateAcmeAccountEmail } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
 import { createRuntime, deleteSiteTemplate, runtimeAction, saveSiteTemplate } from './site-extras.js';
-import { backupSite, restoreSiteBackup, siteAction, siteBatch } from './sites.js';
+import { backupSite, clearSiteLog, restoreSiteBackup, siteAction, siteBatch } from './sites.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -153,6 +153,22 @@ registerPlanExecutor({
       throw new AppError('FNBOX_BAD_REQUEST', '备份文件名不合法', '从站点备份列表选择');
     }
     const result = await restoreSiteBackup(id, actor, 'APPLY');
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.logs.clear',
+  kinds: ['sites.logs.clear'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const file = String(p.file ?? plan.target ?? '').trim();
+    const logPath = String(p.logPath ?? p.path ?? '').trim();
+    if (!file || !/^[A-Za-z0-9._-]+\.conf(?:\.disabled)?$/.test(file)) {
+      throw new AppError('FNBOX_BAD_REQUEST', '站点配置文件名不合法', '选择需要清空日志的站点');
+    }
+    if (!logPath) throw new AppError('FNBOX_BAD_REQUEST', '缺少日志文件路径', '从站点日志列表选择可清空的文件');
+    const result = await clearSiteLog(file, logPath, actor);
     return { result, before: null };
   },
 });

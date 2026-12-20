@@ -9,7 +9,7 @@ import { listTasks } from './tasks-store.js';
 import { acmeAccountStatus } from './acme.js';
 import { dnsAccounts, managedCertificates } from './certs.js';
 import { listRuntimes, listSiteTemplates } from './site-extras.js';
-import { listSiteBackups, readSiteConfig, siteAction } from './sites.js';
+import { listSiteBackups, readSiteConfig, siteAction, siteLogFileStatus } from './sites.js';
 
 
 export interface PlanVerificationCheck {
@@ -264,6 +264,18 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       `站点 ${file} 期望与备份 ${restoredFrom} 内容一致，实际${ok ? '一致' : `配置长度 ${config.content.length}，备份长度 ${backupContent.length}`}`,
       restoredFrom,
       { file: config.file, bytes: config.content.length }
+    ));
+  } else if (plan.kind === 'sites.logs.clear') {
+    const file = String(result?.file ?? plan.params.file ?? plan.target);
+    const logPath = String(result?.path ?? plan.params.logPath ?? plan.params.path ?? '');
+    const status = await siteLogFileStatus(file, logPath);
+    const ok = status.exists && status.size === 0;
+    checks.push(makeCheck(
+      '站点日志清空读回',
+      ok,
+      `日志 ${logPath} 期望截断为 0 字节，实际${status.exists ? `${status.size} 字节` : '文件不存在'}`,
+      'empty',
+      status
     ));
   } else if (plan.kind === 'sites.template.delete') {
     const id = String(result?.id ?? plan.target);

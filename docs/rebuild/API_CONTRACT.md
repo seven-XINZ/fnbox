@@ -1082,3 +1082,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对备份创建调用 `listSiteBackups(file)` 确认新备份存在且字节数大于 0，对恢复调用 `readSiteConfig(file)` 并与 `site-backups/<restoredFrom>` 内容逐字比较。
 - 本切片只迁移站点配置备份/恢复；站点覆盖向导、ACME 签发、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功备份、恢复、reload 和配置内容读回仍需 NAS 真机验收。
 - 自动化测试覆盖计划创建元数据、恢复缺省/错误 `APPLY` 412、非法文件名 400/failed、执行器注册/领域委托和契约；契约 83/83，完整 `npm test` 462/462，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c17-test.log`。
+
+### 84. D3.14-03c-18 站点日志清空统一计划
+
+- 新增计划动作 `sites.logs.clear`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 参数必须包含站点配置文件 `file` 与容器内日志路径 `logPath`；执行器校验文件名和路径非空，复用 `clearSiteLog(file, logPath, actor)`，保留站点配置路径白名单、容器内截断、审计和错误脱敏。
+- 新增只读领域函数 `siteLogFileStatus(file, logPath)`：复用站点配置解析和日志路径白名单，通过容器内 `stat -c %s` 读取文件存在性与字节数；该函数不执行写操作。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须说明截断为 0 字节、不删除文件、历史日志不可恢复且新日志可能立即写入；回滚必须说明日志截断不提供内容回滚，清空前后应先导出/备份。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 通过 `siteLogFileStatus()` 读回，要求日志文件存在且大小为 0。
+- 本切片只迁移站点日志清空；`sites.save`、`certs.batch-apply`、ACME 签发、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功截断、容器 stat 和并发写入行为仍需 NAS 真机验收。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法文件名/缺少路径 400/failed、执行器注册/领域委托和契约；契约 84/84，完整 `npm test` 465/465，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c18-test.log`。

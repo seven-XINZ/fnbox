@@ -322,3 +322,27 @@ test('D3.14-03c-17 站点备份与恢复计划注册到统一执行器', async (
     '非法恢复备份名必须在执行器层拒绝'
   );
 });
+
+test('D3.14-03c-18 站点日志清空计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.logs.clear');
+  assert.ok(executor, '必须注册 sites.logs.clear 执行器');
+  assert.equal(executor.id, 'sites.logs.clear');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-SITE-LOG-BADFILE', kind: 'sites.logs.clear', target: 'bad name.conf', params: { file: 'bad name.conf', logPath: '/var/log/access.log' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /站点配置文件名不合法/,
+    '非法站点文件名必须在执行器层拒绝'
+  );
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-SITE-LOG-NOPATH', kind: 'sites.logs.clear', target: 'demo.conf', params: { file: 'demo.conf', logPath: '' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /缺少日志文件路径/,
+    '缺少日志路径必须在执行器层拒绝'
+  );
+});

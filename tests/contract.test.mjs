@@ -2495,3 +2495,21 @@ test('D3.14-03c-17 站点备份与恢复接入统一计划执行器与读回', (
   assert.ok(verification.includes("listSiteBackups(file)"), '备份读回必须复用备份列表');
   assert.ok(verification.includes("config.content === backupContent"), '恢复读回必须比较配置内容');
 });
+
+test('D3.14-03c-18 站点日志清空接入统一计划执行器与大小读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+  const sites = fs.readFileSync('src/domain/sites.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.logs.clear': risk('red', true)"), '日志清空必须注册为红级计划动作');
+  assert.ok(plans.includes('截断为 0 字节'), '计划影响必须说明截断语义');
+  assert.ok(plans.includes('日志截断不提供内容回滚'), '计划回滚必须说明不可恢复');
+  assert.ok(executors.includes("id: 'sites.logs.clear'"), '必须注册日志清空执行器');
+  assert.ok(executors.includes("clearSiteLog(file, logPath, actor)"), '执行器必须复用 clearSiteLog');
+  assert.ok(verification.includes("plan.kind === 'sites.logs.clear'"), '必须有日志清空读回分支');
+  assert.ok(verification.includes("siteLogFileStatus(file, logPath)"), '读回必须复用 siteLogFileStatus');
+  assert.ok(verification.includes("'站点日志清空读回'"), '读回检查必须命名');
+  assert.ok(sites.includes('export async function siteLogFileStatus'), '站点域必须提供只读日志状态函数');
+  assert.ok(sites.includes("stat -c %s"), '日志状态必须通过容器内 stat 读取大小');
+});

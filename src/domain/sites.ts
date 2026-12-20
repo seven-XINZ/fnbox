@@ -424,6 +424,30 @@ export async function clearSiteLog(fileInput: string, logPathInput: string, acto
   return { action: 'logs-clear', file: file.name, path: logPath, cleared: true };
 }
 
+export async function siteLogFileStatus(fileInput: string, logPathInput: string): Promise<{ file: string; path: string; exists: boolean; size: number }> {
+  const snap = await ensureContainer();
+  const file = safeConfFile(fileInput);
+  const config = await readSiteConfig(file.name);
+  const paths = collectSiteLogPaths(config.content);
+  const logPath = String(logPathInput ?? '').trim();
+  if (!logPath || !paths.has(logPath)) {
+    throw new AppError('FNBOX_BAD_REQUEST', '日志路径不在当前站点配置中', '从站点日志列表选择可读取的文件');
+  }
+  const quoted = `'${logPath.replace(/'/g, `'\''`)}'`;
+  const script = `if [ -f ${quoted} ]; then stat -c %s ${quoted}; else printf MISSING; fi`;
+  const result = await execContainer(snap.container.id, ['sh', '-lc', script], 15_000);
+  if (result.exitCode !== 0) {
+    throw new AppError('FNBOX_PRECONDITION', `日志状态读取失败（exit ${result.exitCode}）：${result.output.trim().slice(0, 300)}`, '确认容器内日志文件可读');
+  }
+  const output = result.output.trim();
+  if (output === 'MISSING') return { file: file.name, path: logPath, exists: false, size: 0 };
+  const size = Number(output);
+  if (!Number.isFinite(size) || size < 0) {
+    throw new AppError('FNBOX_PRECONDITION', '日志文件大小读取异常', '稍后重试或检查容器日志文件');
+  }
+  return { file: file.name, path: logPath, exists: true, size };
+}
+
 function runScript(id: string, script: string, timeout = 25_000): Promise<{ output: string; exitCode: number }> {
   return execContainer(id, ['sh', '-lc', script], timeout);
 }
