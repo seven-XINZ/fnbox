@@ -1554,6 +1554,74 @@ test('D3.14-03c-13 默认站点设置计划经统一执行器确认并拒绝非�
   assert.equal(clearPlan.r.status, 200, JSON.stringify(clearPlan.j));
   assert.ok(clearPlan.j.data.impacts.some((item) => item.includes('清空目标时仅移除默认标记')));
 });
+test('D3.14-03c-14 站点启停计划经统一执行器确认并拒绝非法动作', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.site.toggle',
+      target: 'demo.example.conf',
+      params: { action: 'enable', file: 'demo.example.conf' }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('`.conf.disabled` 改名为 `.conf`')));
+  assert.ok(created.j.data.rollback.includes('相反的启用/停用计划'));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const invalidAction = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.site.toggle',
+      target: 'demo.example.conf',
+      params: { action: 'restart', file: 'demo.example.conf' }
+    })
+  }, csrf);
+  const invalidApplied = await req(`/api/v1/plans/${invalidAction.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: invalidAction.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(invalidApplied.r.status, 400);
+  assert.match(invalidApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${invalidAction.j.data.id}`)).j.data.state, 'failed');
+
+  const missingFile = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.site.toggle', target: 'demo.example.conf', params: { action: 'disable', file: '' } })
+  }, csrf);
+  const missingApplied = await req(`/api/v1/plans/${missingFile.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: missingFile.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(missingApplied.r.status, 400);
+  assert.match(missingApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+
+  const disablePlan = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.site.toggle',
+      target: 'demo.example.conf',
+      params: { action: 'disable', file: 'demo.example.conf' }
+    })
+  }, csrf);
+  assert.equal(disablePlan.r.status, 200, JSON.stringify(disablePlan.j));
+  assert.ok(disablePlan.j.data.impacts.some((item) => item.includes('`.conf` 改名为 `.conf.disabled`')));
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

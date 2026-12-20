@@ -218,3 +218,27 @@ test('D3.14-03c-13 默认站点设置计划注册到统一执行器', async () =
     '非法默认站点文件名必须在执行器层拒绝'
   );
 });
+
+test('D3.14-03c-14 站点启停计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.site.toggle');
+  assert.ok(executor, '必须注册 sites.site.toggle 执行器');
+  assert.equal(executor.id, 'sites.site.toggle');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-SITE-TOGGLE', kind: 'sites.site.toggle', target: 'demo.conf', params: { action: 'restart', file: 'demo.conf' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /站点启停动作不合法/,
+    '非法启停动作必须在执行器层拒绝'
+  );
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-SITE-TOGGLE-NOFILE', kind: 'sites.site.toggle', target: 'demo.conf', params: { action: 'enable', file: '' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /缺少站点配置文件/,
+    '缺少站点文件必须在执行器层拒绝'
+  );
+});

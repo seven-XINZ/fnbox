@@ -212,3 +212,19 @@ registerPlanExecutor({
     return { result, before: null };
   },
 });
+
+registerPlanExecutor({
+  id: 'sites.site.toggle',
+  kinds: ['sites.site.toggle'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const action = String(p.action ?? '').trim();
+    if (!['enable', 'disable'].includes(action)) {
+      throw new AppError('FNBOX_BAD_REQUEST', '站点启停动作不合法', '使用 enable 或 disable');
+    }
+    const file = String(p.file ?? plan.target ?? '').trim();
+    if (!file) throw new AppError('FNBOX_BAD_REQUEST', '缺少站点配置文件', '选择需要启用或停用的站点');
+    const result = await siteAction(action as 'enable' | 'disable', { file, confirm: 'APPLY' }, actor);
+    return { result, before: null };
+  },
+});

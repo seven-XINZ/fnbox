@@ -2421,3 +2421,21 @@ test('D3.14-03c-13 默认站点设置接入统一计划执行器与读回', () =
   assert.ok(verification.includes("'默认站点设置读回'"), '读回检查必须命名默认站点设置');
   assert.ok(verification.includes("siteAction('default-get', {}, plan.actor)"), '读回必须复用 default-get 领域动作');
 });
+
+test('D3.14-03c-14 站点启停接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.site.toggle': risk('red', true)"), '站点启停必须注册为红级计划动作');
+  assert.ok(plans.includes("'sites.site.toggle': `${String(params.action ?? target) === 'disable' ? '停用' : '启用'}站点 ${target}`"), '站点启停必须有动作化摘要');
+  assert.ok(plans.includes('`.conf.disabled` 改名为 `.conf`'), '启用影响必须说明配置改名');
+  assert.ok(plans.includes('`.conf` 改名为 `.conf.disabled`'), '停用影响必须说明配置改名');
+  assert.ok(executors.includes("id: 'sites.site.toggle'"), '必须注册站点启停执行器');
+  assert.ok(executors.includes("kinds: ['sites.site.toggle']"), '执行器必须绑定 sites.site.toggle');
+  assert.ok(executors.includes("siteAction(action as 'enable' | 'disable', { file, confirm: 'APPLY' }"), '执行器必须复用 enable/disable 领域动作');
+  assert.ok(verification.includes("plan.kind === 'sites.site.toggle'"), '必须有站点启停读回分支');
+  assert.ok(verification.includes("readSiteConfig(file)"), '读回必须复用 readSiteConfig');
+  assert.ok(verification.includes("'站点启用状态读回'"), '启用必须有启用状态读回检查');
+  assert.ok(verification.includes("'站点停用状态读回'"), '停用必须有停用状态读回检查');
+});

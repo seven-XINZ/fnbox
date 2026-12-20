@@ -9,7 +9,7 @@ import { listTasks } from './tasks-store.js';
 import { acmeAccountStatus } from './acme.js';
 import { dnsAccounts, managedCertificates } from './certs.js';
 import { listRuntimes, listSiteTemplates } from './site-extras.js';
-import { siteAction } from './sites.js';
+import { readSiteConfig, siteAction } from './sites.js';
 
 
 export interface PlanVerificationCheck {
@@ -294,6 +294,19 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
         : `默认站点期望已清空，实际${files.length ? files.join(',') : '无默认站点'}`,
       expectedFile || 'empty',
       files
+    ));
+  } else if (plan.kind === 'sites.site.toggle') {
+    const expectedAction = String(plan.params.action ?? 'enable');
+    const expectedEnabled = expectedAction === 'enable';
+    const file = String(result?.file ?? plan.params.file ?? plan.target);
+    const config = await readSiteConfig(file);
+    const ok = Boolean(config.enabled) === expectedEnabled;
+    checks.push(makeCheck(
+      expectedEnabled ? '站点启用状态读回' : '站点停用状态读回',
+      ok,
+      `站点 ${file} 期望${expectedEnabled ? '启用' : '停用'}，实际${config.enabled ? '启用' : '停用'}`,
+      expectedEnabled ? 'enabled' : 'disabled',
+      { file: config.file, enabled: config.enabled }
     ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);
