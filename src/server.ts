@@ -137,7 +137,11 @@ routeRegistry.add({
     };
     if (idem) input.idempotencyKey = idem;
     const plan = await createPlan(input);
-    ok(res, await applyPlan(plan.id, { actor: principal.username, expectedVersion: plan.resourceVersion }));
+    ok(res, await applyPlan(plan.id, {
+      actor: principal.username,
+      expectedVersion: plan.resourceVersion,
+      confirm: String(b.confirm ?? '')
+    }));
   },
 });
 routeRegistry.add({

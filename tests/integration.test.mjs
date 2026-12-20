@@ -445,6 +445,58 @@ test('P2-01 alerts 规则与告警动作写路由经注册器保留管理员门�
     assert.equal(nonAdmin.r.status, 403, `${method} ${path}`);
   }
 });
+test('D3.15-02 告警规则创建更新需要 YES，删除需要 APPLY', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const payload = { metric: 'cpu', threshold: 91, level: 'warn', enabled: true };
+
+  const missingCreate = await req('/api/v1/alerts/rules', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }, csrf);
+  assert.equal(missingCreate.r.status, 412);
+  assert.equal(missingCreate.j.error?.code, 'FNBOX_PRECONDITION');
+
+  const created = await req('/api/v1/alerts/rules', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, confirm: 'YES' })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  const ruleId = created.j.data.result?.id;
+  assert.ok(ruleId);
+
+  const missingUpdate = await req(`/api/v1/alerts/rules/${encodeURIComponent(ruleId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ threshold: 92 })
+  }, csrf);
+  assert.equal(missingUpdate.r.status, 412);
+  assert.equal(missingUpdate.j.error?.code, 'FNBOX_PRECONDITION');
+
+  const updated = await req(`/api/v1/alerts/rules/${encodeURIComponent(ruleId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ threshold: 92, confirm: 'YES' })
+  }, csrf);
+  assert.equal(updated.r.status, 200, JSON.stringify(updated.j));
+  const rulesAfterUpdate = await req('/api/v1/alerts/rules');
+  const updatedRule = rulesAfterUpdate.j.data.find((rule) => rule.id === ruleId);
+  assert.equal(updatedRule?.threshold, 92);
+  assert.equal('confirm' in (updatedRule ?? {}), false);
+
+  const missingDelete = await req(`/api/v1/alerts/rules/${encodeURIComponent(ruleId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({})
+  }, csrf);
+  assert.equal(missingDelete.r.status, 412);
+  assert.equal(missingDelete.j.error?.code, 'FNBOX_PRECONDITION');
+
+  const deleted = await req(`/api/v1/alerts/rules/${encodeURIComponent(ruleId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(deleted.r.status, 200, JSON.stringify(deleted.j));
+  const rulesAfterDelete = await req('/api/v1/alerts/rules');
+  assert.equal(rulesAfterDelete.j.data.some((rule) => rule.id === ruleId), false);
+});
 test('P2-01 firewall 写路由经注册器保留 CSRF 与管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

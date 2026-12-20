@@ -71,12 +71,22 @@ export function fetchAlertRules(signal?: AbortSignal): Promise<AlertRule[]> {
   return api<AlertRule[]>('/api/v1/alerts/rules', { signal });
 }
 
-export function createAlertRule(input: Pick<AlertRule, 'metric' | 'threshold' | 'level' | 'enabled'>): Promise<{ id: string }> {
-  return api('/api/v1/alerts/rules', { method: 'POST', body: JSON.stringify(input) });
+export function createAlertRule(
+  input: Pick<AlertRule, 'metric' | 'threshold' | 'level' | 'enabled'>,
+  confirm = 'YES'
+): Promise<{ id: string }> {
+  return api('/api/v1/alerts/rules', { method: 'POST', body: JSON.stringify({ ...input, confirm }) });
 }
 
-export function updateAlertRule(id: string, input: Partial<Pick<AlertRule, 'metric' | 'threshold' | 'level' | 'enabled'>>): Promise<{ id: string }> {
-  return api(`/api/v1/alerts/rules/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(input) });
+export function updateAlertRule(
+  id: string,
+  input: Partial<Pick<AlertRule, 'metric' | 'threshold' | 'level' | 'enabled'>>,
+  confirm = 'YES'
+): Promise<{ id: string }> {
+  return api(`/api/v1/alerts/rules/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ ...input, confirm })
+  });
 }
 
 export function deleteAlertRule(id: string): Promise<{ id: string }> {

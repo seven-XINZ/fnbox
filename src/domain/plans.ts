@@ -399,6 +399,9 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
     if ((input.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '高危动作需要确认词 APPLY', '确认影响清单后传入 confirm=APPLY');
     // 管理员会话 + 确认词即可执行；不再依赖额外的应用口令。
   }
+  if ((p.kind === 'alerts.rule.create' || p.kind === 'alerts.rule.update') && (input.confirm ?? '') !== 'YES') {
+    throw new AppError('FNBOX_PRECONDITION', '告警规则变更需要确认词 YES', '确认阈值、级别和启用状态后传入 confirm=YES');
+  }
   // 执行期在内存解密；persist() 会在落盘前重新密封，API 返回前由 publicPlan 脱敏。
   p.params = openPlanParams(p.params);
   let result: unknown = null;
@@ -490,15 +493,17 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
     const file = dataPath('alert-rules.json');
     const rules = readJson<Array<Record<string, unknown>>>(file, []);
     before = rules.slice();
+    const ruleParams = { ...p.params };
+    delete ruleParams.confirm;
     if (p.kind === 'alerts.rule.create') {
       const id = `R-${Date.now().toString(36)}`;
-      rules.push({ id, ...p.params, enabled: p.params.enabled !== false, updatedAt: new Date().toISOString() });
+      rules.push({ id, ...ruleParams, enabled: p.params.enabled !== false, updatedAt: new Date().toISOString() });
       result = { id };
     } else {
       const idx = rules.findIndex((r) => String(r.id) === p.target);
       if (idx < 0) throw new AppError('FNBOX_NOT_FOUND', '告警规则不存在', '刷新后重试');
       if (p.kind === 'alerts.rule.delete') rules.splice(idx, 1);
-      else rules[idx] = { ...rules[idx], ...p.params, id: p.target, updatedAt: new Date().toISOString() };
+      else rules[idx] = { ...rules[idx], ...ruleParams, id: p.target, updatedAt: new Date().toISOString() };
       result = { id: p.target };
     }
     writeJson(file, rules);

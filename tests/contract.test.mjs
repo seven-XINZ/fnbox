@@ -2659,3 +2659,29 @@ test('D3.15-01 告警中心接入五态、取消信号与管理员写门禁', ()
   assert.ok(!page.includes('window.confirm('), '告警中心不得使用浏览器原生确认框');
   assert.ok(!page.includes('naive-ui'), '告警中心不得重新引入未使用的 Naive UI 依赖');
 });
+
+test('D3.15-02 告警规则写操作具备 YES/APPLY 确认闭环', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const api = fs.readFileSync('web/src/api/alerts.ts', 'utf8');
+  const page = fs.readFileSync('web/src/pages/AlertsPage.vue', 'utf8');
+
+  assert.ok(plans.includes("p.kind === 'alerts.rule.create' || p.kind === 'alerts.rule.update'"), '告警规则黄级动作必须有服务端 YES 守卫');
+  assert.ok(plans.includes("(input.confirm ?? '') !== 'YES'"), '告警规则缺少 YES 确认词校验');
+  assert.ok(server.includes("confirm: String(b.confirm ?? '')"), '告警规则创建路由必须透传确认词');
+  assert.ok(api.includes("confirm = 'YES'"), '告警规则 API 必须默认携带 YES');
+  assert.ok(api.includes("body: JSON.stringify({ ...input, confirm })"), '告警规则更新必须把确认词放入请求体');
+
+  for (const token of [
+    "requireConfirmWord: true",
+    "confirmWord: 'YES'",
+    "confirmWord: 'APPLY'",
+    '监控指标：',
+    '触发阈值：',
+    '删除后不可在当前界面直接恢复',
+    'plan.create / plan.apply 审计'
+  ]) {
+    assert.ok(page.includes(token), `告警规则确认闭环缺少 ${token}`);
+  }
+  assert.ok(!page.includes('window.confirm('), '告警规则不得使用浏览器原生确认框');
+});

@@ -1155,3 +1155,14 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 飞牛通知 Tab 保持只读聚合，不提供认领/清除/推送配置写入口；T5 未授权时展示“前往接入与令牌授权”，能力不可用时展示错误/降级信息和重试。
 - 契约测试固定告警 API signal、`StateView`、`useAsyncState`、`useSessionStore`、管理员计算属性、403/能力态、禁用按钮、移动卡片和禁止原生 `window.confirm`；契约 90/90，集成 138/138，UI 审计 100/100，typecheck/build 通过。
 - 本切片未改变告警写 API 的计划执行语义，也未执行 NAS 写操作；规则创建/更新的前端影响说明与确认词、Webhook 测试 UI、通知去重、失败重试、告警历史和真机字段仍在 D3.15 后续切片验收。
+
+### 91. D3.15-02 告警规则写确认闭环
+
+- `POST /api/v1/alerts/rules` 继续先创建 `alerts.rule.create` 计划，再在同一请求内执行；路由必须把请求体中的 `confirm` 透传给 `applyPlan()`。`PATCH /api/v1/alerts/rules/:id` 与 `DELETE /api/v1/alerts/rules/:id` 保持既有透传。
+- 统一计划执行器对 `alerts.rule.create` 与 `alerts.rule.update` 增加黄级确认词守卫：`confirm` 必须为 `YES`，否则返回 `412 FNBOX_PRECONDITION`，且不进入规则文件写入。`alerts.rule.delete` 为红级动作，继续由全局红级守卫要求 `APPLY`。
+- 规则执行器在写入 `data/alert-rules.json` 前从计划参数中删除 `confirm`，避免把确认词作为规则字段持久化；创建规则仍生成 `R-<timestamp>` ID，更新按 `target` 查找并合并参数，删除按 `target` 移除。
+- 前端 `createAlertRule(input, confirm='YES')` 与 `updateAlertRule(id, input, confirm='YES')` 在请求体中携带确认词；`deleteAlertRule(id)` 继续发送 `confirm: 'APPLY'`。
+- `AlertsPage.vue` 的新建/编辑保存、启停切换和删除均使用全局确认框：新建/编辑/启停要求输入 `YES`，删除要求输入 `APPLY`；影响清单至少包含监控指标、阈值、级别、启用状态、删除不可恢复性和 `plan.create/plan.apply` 审计说明。取消确认不发起写请求。
+- 写成功后页面静默刷新告警规则列表；后端集成测试覆盖创建缺 `YES`、更新缺 `YES`、删除缺 `APPLY` 均返回 412，合法创建/更新/删除返回 200，更新后 GET 读回阈值且规则对象不含 `confirm`。
+- 契约测试固定后端 `alerts.rule.create/update` 的 `YES` 守卫、创建路由透传、前端 API 默认确认词、页面 `requireConfirmWord`、`YES/APPLY`、影响文案和禁止原生 `window.confirm`。契约 91/91，集成 139/139，UI 审计 100/100，完整 `npm test` 483/483，typecheck/build 通过。
+- 本切片未执行 NAS 写操作；Webhook 测试 UI、渠道失败重试、通知去重、告警历史、阈值评估和 NAS 真机通知字段仍在 D3.15 后续切片验收。

@@ -149,13 +149,30 @@ async function submitRule(): Promise<void> {
   if (!Number.isFinite(ruleForm.value.threshold) || ruleForm.value.threshold < 1 || ruleForm.value.threshold > 100) {
     return ui.toast('阈值必须在 1–100 之间', 'bad');
   }
+  const metricLabel = metricLabels[ruleForm.value.metric] ?? ruleForm.value.metric;
+  const confirmed = await ui.confirmAction({
+    title: editingRule.value ? '确认更新告警规则？' : '确认创建告警规则？',
+    detail: '规则通过统一计划创建并执行；确认前可核对阈值、级别和启用状态。',
+    tone: 'warn',
+    confirmLabel: '确认保存',
+    requireConfirmWord: true,
+    confirmWord: 'YES',
+    impact: [
+      `监控指标：${metricLabel}`,
+      `触发阈值：${ruleForm.value.threshold}%`,
+      `告警级别：${ruleForm.value.level}`,
+      `启用状态：${ruleForm.value.enabled ? '保存后启用' : '保存后停用'}`,
+      '保存后立即参与本地告警评估，并写入 plan.create / plan.apply 审计。'
+    ]
+  });
+  if (!confirmed) return;
   ruleSaving.value = true;
   try {
     if (editingRule.value) {
-      await updateAlertRule(editingRule.value.id, { ...ruleForm.value });
+      await updateAlertRule(editingRule.value.id, { ...ruleForm.value }, 'YES');
       ui.toast('规则已更新', 'ok');
     } else {
-      await createAlertRule({ ...ruleForm.value });
+      await createAlertRule({ ...ruleForm.value }, 'YES');
       ui.toast('规则已创建', 'ok');
     }
     ruleModalOpen.value = false;
@@ -172,9 +189,24 @@ async function toggleRule(rule: AlertRule): Promise<void> {
     ui.toast('仅管理员可启用或停用告警规则', 'bad');
     return;
   }
+  const nextEnabled = rule.enabled === false;
+  const confirmed = await ui.confirmAction({
+    title: nextEnabled ? '确认启用告警规则？' : '确认停用告警规则？',
+    detail: '状态变更通过统一计划执行，停用后该阈值不再参与本地评估。',
+    tone: 'warn',
+    confirmLabel: '确认变更',
+    requireConfirmWord: true,
+    confirmWord: 'YES',
+    impact: [
+      `规则：${metricLabels[rule.metric] ?? rule.metric}（${rule.id}）`,
+      `目标状态：${nextEnabled ? '启用' : '停用'}`,
+      '变更后立即影响后续告警评估，并写入审计。'
+    ]
+  });
+  if (!confirmed) return;
   try {
-    await updateAlertRule(rule.id, { enabled: rule.enabled === false });
-    ui.toast(rule.enabled === false ? '规则已启用' : '规则已停用', 'ok');
+    await updateAlertRule(rule.id, { enabled: nextEnabled }, 'YES');
+    ui.toast(nextEnabled ? '规则已启用' : '规则已停用', 'ok');
     await load(true);
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '状态更新失败', 'bad');
@@ -190,7 +222,14 @@ async function removeRule(rule: AlertRule): Promise<void> {
     title: `确认删除规则「${metricLabels[rule.metric] ?? rule.metric}」？`,
     detail: '删除后该阈值规则不再参与本地评估；历史告警保留。',
     tone: 'danger',
-    confirmLabel: '确认删除'
+    confirmLabel: '确认删除',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    impact: [
+      `规则：${metricLabels[rule.metric] ?? rule.metric}（${rule.id}）`,
+      '删除后不可在当前界面直接恢复，需重新创建阈值规则。',
+      '历史告警记录保留；删除动作写入 plan.create / plan.apply 审计。'
+    ]
   });
   if (!confirmed) return;
   try {
