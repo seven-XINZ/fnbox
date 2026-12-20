@@ -7,6 +7,8 @@ import { useUiStore } from '../stores/ui';
 import { useSessionStore } from '../stores/session';
 import { useAsyncState } from '../composables/useAsyncState';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
+import { createPlan, applyPlan } from '../api/plans';
+import { fetchSettings, type PublicSettings } from '../api/settings';
 import {
   ackAlert,
   closeAlert,
@@ -15,7 +17,9 @@ import {
   fetchAlertRules,
   fetchAlerts,
   fetchFnosNotifications,
+  testAlertChannel,
   updateAlertRule,
+  type AlertChannelTestResult,
   type AlertRow,
   type AlertRule,
   type FnosNotificationSnapshot
@@ -24,9 +28,15 @@ import {
 const ui = useUiStore();
 const session = useSessionStore();
 const router = useRouter();
-const tab = ref<'alerts' | 'notifications' | 'rules'>('alerts');
+const tab = ref<'alerts' | 'notifications' | 'rules' | 'channels'>('alerts');
 const overview = useAsyncState<{ alerts: AlertRow[]; rules: AlertRule[] }>({ alerts: [], rules: [] });
 const fnosState = useAsyncState<FnosNotificationSnapshot | null>(null);
+const channelState = useAsyncState<AlertChannelTestResult | null>(null);
+const channelSettingsState = useAsyncState<PublicSettings | null>(null);
+const initialNotify = (session.settings?.notify ?? {}) as { enabled?: boolean };
+const channelForm = ref({ enabled: Boolean(initialNotify.enabled), url: '' });
+const channelSaving = ref(false);
+const channelClearing = ref(false);
 const fnosQuery = ref({ level: -1, module: -1, page: 1, pageSize: 50 });
 
 const ruleModalOpen = ref(false);
@@ -47,6 +57,11 @@ const enabledRules = computed(() => rules.value.filter((r) => r.enabled !== fals
 const fnosWarnCount = computed(() => (fnos.value?.items ?? []).filter((item) => item.level !== 'info').length);
 const fnosPageCount = computed(() => Math.max(1, Math.ceil((fnos.value?.total ?? 0) / (fnos.value?.pageSize ?? 50))));
 const fnosFiltered = computed(() => fnos.value?.items ?? []);
+const channelSettings = computed<PublicSettings | null>(() => channelSettingsState.data.value ?? (session.settings as PublicSettings | null));
+const notifySettings = computed(() => channelSettings.value?.notify ?? {});
+const webhookConfigured = computed(() => Boolean(notifySettings.value.webhookUrl));
+const channelTesting = computed(() => channelState.loading.value);
+const channelBusy = computed(() => channelSaving.value || channelClearing.value);
 
 const metricLabels: Record<string, string> = {
   cpu: 'CPU 使用率',
@@ -276,9 +291,120 @@ async function close(alert: AlertRow): Promise<void> {
   }
 }
 
-function selectTab(next: 'alerts' | 'notifications' | 'rules'): void {
+async function loadChannelSettings(silent = false): Promise<void> {
+  await channelSettingsState.run((signal) => fetchSettings(signal), { throwOnError: false });
+  const data = channelSettingsState.data.value;
+  if (data) {
+    channelForm.value = { enabled: Boolean(data.notify?.enabled), url: '' };
+  }
+  if (!silent && channelSettingsState.error.value) {
+    ui.toast(channelSettingsState.error.value, 'bad');
+  }
+}
+
+async function saveChannelSettings(): Promise<void> {
+  if (!canWrite.value) {
+    ui.toast('仅管理员可保存通知渠道', 'bad');
+    return;
+  }
+  if (channelBusy.value) return;
+  const rawUrl = channelForm.value.url.trim();
+  if (rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol');
+    } catch {
+      ui.toast('Webhook 地址必须是 http(s):// 完整 URL', 'bad');
+      return;
+    }
+  }
+  const params: Record<string, unknown> = { notifyEnabled: channelForm.value.enabled };
+  if (rawUrl) params.webhookUrl = rawUrl;
+  const confirmed = await ui.confirmAction({
+    title: '确认保存 Webhook 通知渠道？',
+    detail: '渠道设置通过统一计划写入；Webhook 地址会进入密封凭据存储，列表只显示掩码。',
+    tone: 'warn',
+    confirmLabel: '确认保存',
+    requireConfirmWord: true,
+    confirmWord: 'YES',
+    impact: [
+      `启用状态：${channelForm.value.enabled ? '保存后启用' : '保存后停用'}`,
+      rawUrl ? 'Webhook 地址：已填写新地址，保存后密封存储且不回显明文' : 'Webhook 地址：留空表示不修改已保存凭据',
+      '保存后可发送固定测试通知；测试请求不携带告警明细、令牌或原始文件路径。',
+      '写入 plan.create / plan.apply 与 notify 配置审计。'
+    ]
+  });
+  if (!confirmed) return;
+  channelSaving.value = true;
+  try {
+    const plan = await createPlan({ kind: 'settings.update', target: 'settings', params });
+    await applyPlan(plan.id, plan.resourceVersion, 'YES');
+    ui.toast('通知渠道已保存', 'ok');
+    await loadChannelSettings(true);
+  } catch (e) {
+    ui.toast(e instanceof Error ? e.message : '通知渠道保存失败', 'bad');
+  } finally {
+    channelSaving.value = false;
+  }
+}
+
+async function clearChannelWebhook(): Promise<void> {
+  if (!canWrite.value) {
+    ui.toast('仅管理员可清空 Webhook 地址', 'bad');
+    return;
+  }
+  if (!webhookConfigured.value || channelBusy.value) return;
+  const confirmed = await ui.confirmAction({
+    title: '确认清空 Webhook 地址？',
+    detail: '清空后会删除 notify-webhook 密封凭据并停用 Webhook；需要重新填写地址才能恢复。',
+    tone: 'danger',
+    confirmLabel: '确认清空',
+    requireConfirmWord: true,
+    confirmWord: 'YES',
+    impact: [
+      '删除已保存的 Webhook 凭据，界面不保留明文或掩码地址。',
+      '同时关闭 Webhook 启用开关；后续测试会因未配置而失败。',
+      '该动作通过统一计划执行并写入审计。'
+    ]
+  });
+  if (!confirmed) return;
+  channelClearing.value = true;
+  try {
+    const plan = await createPlan({
+      kind: 'settings.update',
+      target: 'settings',
+      params: { notifyEnabled: false, webhookUrl: '' }
+    });
+    await applyPlan(plan.id, plan.resourceVersion, 'YES');
+    ui.toast('Webhook 地址已清空', 'ok');
+    await loadChannelSettings(true);
+  } catch (e) {
+    ui.toast(e instanceof Error ? e.message : 'Webhook 清空失败', 'bad');
+  } finally {
+    channelClearing.value = false;
+  }
+}
+
+async function testChannel(): Promise<void> {
+  if (!canWrite.value) {
+    ui.toast('仅管理员可发送渠道测试通知', 'bad');
+    return;
+  }
+  if (channelTesting.value) return;
+  await channelState.run((signal) => testAlertChannel(signal), { throwOnError: false });
+  if (channelState.error.value) {
+    ui.toast(channelState.error.value, 'bad');
+    return;
+  }
+  const result = channelState.data.value;
+  if (result?.ok) ui.toast(`测试通知已被目标接受（HTTP ${result.status}）`, 'ok');
+  else if (result) ui.toast(`目标返回 HTTP ${result.status}，请检查渠道配置`, 'bad');
+}
+
+function selectTab(next: 'alerts' | 'notifications' | 'rules' | 'channels'): void {
   tab.value = next;
   if (next === 'notifications' && !fnos.value) void loadFnos();
+  if (next === 'channels' && !channelSettingsState.data.value) void loadChannelSettings();
 }
 
 useAutoRefresh(() => load(true), 10_000, { immediate: false });
@@ -302,6 +428,7 @@ onMounted(() => void load());
       <button class="switch-btn" :class="{ active: tab === 'alerts' }" @click="selectTab('alerts')">活动告警</button>
       <button class="switch-btn" :class="{ active: tab === 'notifications' }" @click="selectTab('notifications')">飞牛通知</button>
       <button class="switch-btn" :class="{ active: tab === 'rules' }" @click="selectTab('rules')">阈值规则</button>
+      <button class="switch-btn" :class="{ active: tab === 'channels' }" @click="selectTab('channels')">通知渠道</button>
     </div>
 
     <StateView
@@ -406,6 +533,75 @@ onMounted(() => void load());
           <button class="btn" :disabled="fnosQuery.page >= fnosPageCount" @click="changeFnosPage(1)">下一页</button>
         </div>
       </template>
+    </template>
+
+    <template v-else-if="tab === 'channels'">
+      <div v-if="!canWrite" class="card read-only-banner">当前账号为只读视角；Webhook 保存、清空和测试仅管理员可执行，后端仍会独立校验权限。</div>
+      <section class="card channel-card">
+        <div class="channel-head">
+          <div>
+            <h2>Webhook 通知渠道</h2>
+            <p>保存已密封的 Webhook 地址并发送固定测试通知；测试请求不包含告警明细、密钥或原始文件路径。</p>
+          </div>
+          <button class="btn primary" :disabled="!canWrite || channelTesting || channelBusy" @click="testChannel">
+            {{ channelTesting ? '发送中…' : '发送测试通知' }}
+          </button>
+        </div>
+
+        <div class="channel-meta">
+          <span class="meta-pill" :class="notifySettings.enabled ? 'ok' : 'muted'">
+            启用状态：{{ notifySettings.enabled ? '已启用' : '未启用' }}
+          </span>
+          <span class="meta-pill" :class="webhookConfigured ? 'ok' : 'muted'">
+            地址状态：{{ webhookConfigured ? '已保存（掩码）' : '未配置' }}
+          </span>
+          <span class="meta-pill muted">凭据密封存储</span>
+        </div>
+
+        <StateView
+          v-if="channelSettingsState.error"
+          variant="error"
+          title="渠道设置读取失败"
+          :message="channelSettingsState.error"
+          @retry="loadChannelSettings()"
+        />
+        <div v-else class="channel-form">
+          <label class="check-field">
+            <input v-model="channelForm.enabled" type="checkbox" :disabled="!canWrite || channelBusy" />
+            启用 Webhook 通知
+          </label>
+          <label class="form-field channel-url-field">
+            <span>Webhook 地址</span>
+            <input
+              v-model="channelForm.url"
+              type="url"
+              autocomplete="off"
+              placeholder="已保存：••••••；留空表示不修改"
+              :disabled="!canWrite || channelBusy"
+            />
+          </label>
+          <div class="channel-actions">
+            <button class="btn primary" :disabled="!canWrite || channelBusy" @click="saveChannelSettings">
+              {{ channelSaving ? '保存中…' : '保存渠道' }}
+            </button>
+            <button class="btn danger" :disabled="!canWrite || channelBusy || !webhookConfigured" @click="clearChannelWebhook">
+              {{ channelClearing ? '清空中…' : '清空地址' }}
+            </button>
+          </div>
+        </div>
+
+        <StateView
+          v-if="channelState.error"
+          variant="error"
+          title="测试通知发送失败"
+          :message="channelState.error"
+          @retry="testChannel"
+        />
+        <div v-else-if="channelState.data" class="channel-result" :class="channelState.data.ok ? 'ok' : 'bad'">
+          测试请求完成：HTTP {{ channelState.data.status }}，{{ channelState.data.ok ? '目标已接受请求' : '目标返回错误状态' }}
+        </div>
+        <p class="help-text">保存和清空均走统一计划、确认词、审计与写后读回；测试动作由后端管理员/CSRF 守卫并写入 `notify.test` 审计。</p>
+      </section>
     </template>
 
     <template v-else-if="tab === 'alerts'">
@@ -566,6 +762,21 @@ onMounted(() => void load());
 .mobile-head b { font-size: 14px; word-break: break-all; }
 .mobile-item p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .mobile-meta { flex-wrap: wrap; }
+.channel-card { display: grid; gap: 16px; padding: 18px; }
+.channel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.channel-head h2 { margin: 0 0 6px; font-size: 17px; }
+.channel-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.channel-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.meta-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; background: var(--panel-soft); color: var(--muted); }
+.meta-pill.ok { color: var(--good); background: var(--good-soft); }
+.channel-form { display: grid; gap: 12px; max-width: 720px; }
+.channel-url-field { display: grid; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.channel-url-field input { width: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; color: var(--text); font-weight: 400; }
+.channel-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.channel-result { border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 700; }
+.channel-result.ok { color: var(--good); background: var(--good-soft); }
+.channel-result.bad { color: var(--bad); background: var(--bad-soft); }
+.channel-card .help-text { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 @media (max-width: 900px) {
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .desktop-table { display: none; }

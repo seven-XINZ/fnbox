@@ -100,3 +100,16 @@ export function ackAlert(id: string): Promise<{ updated: boolean }> {
 export function closeAlert(id: string): Promise<{ updated: boolean }> {
   return api(`/api/v1/alerts/${encodeURIComponent(id)}/close`, { method: 'POST' });
 }
+
+export interface AlertChannelTestResult {
+  status: number;
+  ok: boolean;
+}
+
+export function testAlertChannel(signal?: AbortSignal): Promise<AlertChannelTestResult> {
+  return api<AlertChannelTestResult>('/api/v1/alerts/channels/test', {
+    method: 'POST',
+    body: '{}',
+    signal
+  });
+}

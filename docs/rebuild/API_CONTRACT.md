@@ -1166,3 +1166,14 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 写成功后页面静默刷新告警规则列表；后端集成测试覆盖创建缺 `YES`、更新缺 `YES`、删除缺 `APPLY` 均返回 412，合法创建/更新/删除返回 200，更新后 GET 读回阈值且规则对象不含 `confirm`。
 - 契约测试固定后端 `alerts.rule.create/update` 的 `YES` 守卫、创建路由透传、前端 API 默认确认词、页面 `requireConfirmWord`、`YES/APPLY`、影响文案和禁止原生 `window.confirm`。契约 91/91，集成 139/139，UI 审计 100/100，完整 `npm test` 483/483，typecheck/build 通过。
 - 本切片未执行 NAS 写操作；Webhook 测试 UI、渠道失败重试、通知去重、告警历史、阈值评估和 NAS 真机通知字段仍在 D3.15 后续切片验收。
+
+### 92. D3.15-03 Webhook 渠道测试与保存闭环
+
+- `GET /api/v1/settings` 继续登录可读并返回 `publicSettings()`；`notify.webhookUrl` 为 `••••••` 或空字符串，不返回明文。前端新增 `web/src/api/settings.ts` 的 `fetchSettings(signal?)`，仅用于读取公开设置快照。
+- `POST /api/v1/alerts/channels/test` 保持 `admin: true`、`csrf: true`，处理器先 `verifyCsrf()` 再 `requireAdmin()`，调用 `testNotifyWebhook()` 后写入 `notify.test` 审计；成功返回 `{ status, ok }`，未启用/未配置或发送失败由领域层返回脱敏错误。
+- 告警中心新增“通知渠道”Tab：展示启用状态、掩码地址状态和密封存储说明；管理员可勾选启用、填写新地址、保存、清空和发送测试。非管理员按钮禁用，函数入口再次拦截；读取失败使用 `StateView`，测试失败使用 `channelState` 并允许重试。
+- 保存渠道创建 `settings.update` 计划，参数为 `{ notifyEnabled, webhookUrl? }`；地址留空时不发送 `webhookUrl`，避免用掩码覆盖凭据。清空地址创建 `{ notifyEnabled: false, webhookUrl: '' }` 计划，由执行器删除 `notify-webhook` 凭据并清空旧明文设置。
+- 统一计划执行器对包含 `notifyEnabled` 或 `webhookUrl` 的 `settings.update` 计划强制 `confirm=YES`；其他 `settings.update` 子域（主题、AI、实验开关等）不受该条件守卫影响。前端保存和清空均通过全局确认框要求输入 `YES`，影响清单说明启用状态、地址是否更新、密封存储、固定测试载荷和审计；确认清单不得插值显示 Webhook 明文。
+- 前端 `testAlertChannel(signal?)` 支持 AbortSignal，测试中按钮进入提交态；成功按 HTTP 状态提示，失败显示后端脱敏消息。保存/清空成功后重新读取 `/api/v1/settings`，不依赖本地猜测掩码状态。
+- 集成测试补充：通知设置计划缺少 `YES` 时返回 `412 FNBOX_PRECONDITION`；既有 Webhook 成功用例继续验证测试请求体、HTTP 200、掩码设置、密封凭据、非法 URL 在携带 `YES` 后返回 `400 FNBOX_BAD_REQUEST`。契约测试固定后端守卫、前端 API、Tab、保存/清空/测试函数、确认词、错误状态和禁止明文插值。契约 92/92，集成 139/139，UI 审计 100/100，完整 `npm test` 484/484，typecheck/build 通过。
+- 本切片未执行 NAS 写操作；Webhook 失败重试/退避、通知去重、渠道失败历史、重定向/内网地址策略、告警历史、阈值评估和 NAS 真机通知字段仍在 D3.15 后续切片验收。

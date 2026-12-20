@@ -2315,7 +2315,7 @@ test('P2-08 设置内核：主题/仪表盘审计、Webhook 掩码与掩码不�
     assert.equal(created.r.status, 200, JSON.stringify(created.j));
     const applied = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
       method: 'POST',
-      body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion }),
+      body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' }),
     }, csrf);
     assert.equal(applied.r.status, 200, JSON.stringify(applied.j));
     return applied;
@@ -2335,6 +2335,18 @@ test('P2-08 设置内核：主题/仪表盘审计、Webhook 掩码与掩码不�
   const mockPort = mockServer.address().port;
   const webhookUrl = `http://127.0.0.1:${mockPort}/hook?token=secret-token`;
   try {
+    const missingConfirmPlan = await req('/api/v1/plans', {
+      method: 'POST',
+      body: JSON.stringify({ kind: 'settings.update', target: 'settings', params: { notifyEnabled: true, webhookUrl } }),
+    }, csrf);
+    assert.equal(missingConfirmPlan.r.status, 200, JSON.stringify(missingConfirmPlan.j));
+    const missingConfirmApply = await req(`/api/v1/plans/${missingConfirmPlan.j.data.id}/apply`, {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion: missingConfirmPlan.j.data.resourceVersion }),
+    }, csrf);
+    assert.equal(missingConfirmApply.r.status, 412);
+    assert.equal(missingConfirmApply.j.error?.code, 'FNBOX_PRECONDITION');
+
     await applySettingsPlan({ notifyEnabled: true, webhookUrl });
     const settings = await req('/api/v1/settings');
     assert.equal(settings.j.data.notify.webhookUrl, '••••••');
@@ -2372,7 +2384,7 @@ test('P2-08 设置内核：主题/仪表盘审计、Webhook 掩码与掩码不�
     assert.equal(invalidPlan.r.status, 200, JSON.stringify(invalidPlan.j));
     const invalidApply = await req(`/api/v1/plans/${invalidPlan.j.data.id}/apply`, {
       method: 'POST',
-      body: JSON.stringify({ expectedVersion: invalidPlan.j.data.resourceVersion }),
+      body: JSON.stringify({ expectedVersion: invalidPlan.j.data.resourceVersion, confirm: 'YES' }),
     }, csrf);
     assert.equal(invalidApply.r.status, 400);
     assert.equal(invalidApply.j.error?.code, 'FNBOX_BAD_REQUEST');

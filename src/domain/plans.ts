@@ -402,6 +402,9 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
   if ((p.kind === 'alerts.rule.create' || p.kind === 'alerts.rule.update') && (input.confirm ?? '') !== 'YES') {
     throw new AppError('FNBOX_PRECONDITION', '告警规则变更需要确认词 YES', '确认阈值、级别和启用状态后传入 confirm=YES');
   }
+  if (p.kind === 'settings.update' && ('notifyEnabled' in p.params || 'webhookUrl' in p.params) && (input.confirm ?? '') !== 'YES') {
+    throw new AppError('FNBOX_PRECONDITION', '通知渠道设置需要确认词 YES', '确认 Webhook 启用状态和地址变更后传入 confirm=YES');
+  }
   // 执行期在内存解密；persist() 会在落盘前重新密封，API 返回前由 publicPlan 脱敏。
   p.params = openPlanParams(p.params);
   let result: unknown = null;

@@ -2685,3 +2685,34 @@ test('D3.15-02 告警规则写操作具备 YES/APPLY 确认闭环', () => {
   }
   assert.ok(!page.includes('window.confirm('), '告警规则不得使用浏览器原生确认框');
 });
+
+test('D3.15-03 Webhook 渠道测试与保存具备状态、权限和确认闭环', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const alertsApi = fs.readFileSync('web/src/api/alerts.ts', 'utf8');
+  const settingsApi = fs.readFileSync('web/src/api/settings.ts', 'utf8');
+  const page = fs.readFileSync('web/src/pages/AlertsPage.vue', 'utf8');
+
+  assert.ok(plans.includes("'notifyEnabled' in p.params || 'webhookUrl' in p.params"), '通知渠道设置必须有服务端 YES 守卫');
+  assert.ok(alertsApi.includes("'/api/v1/alerts/channels/test'"), '前端必须封装 Webhook 测试接口');
+  assert.ok(alertsApi.includes('signal?: AbortSignal'), 'Webhook 测试必须支持取消信号');
+  assert.ok(settingsApi.includes("'/api/v1/settings'"), '渠道设置必须通过公开设置接口读取掩码状态');
+
+  for (const token of [
+    "selectTab('channels')",
+    '发送测试通知',
+    'saveChannelSettings',
+    'clearChannelWebhook',
+    'loadChannelSettings',
+    "requireConfirmWord: true",
+    "confirmWord: 'YES'",
+    'Webhook 地址：留空表示不修改已保存凭据',
+    '保存后可发送固定测试通知',
+    'notify.test',
+    'channelState.error',
+    'channelSettingsState.error'
+  ]) {
+    assert.ok(page.includes(token), `Webhook 渠道 UI 缺少 ${token}`);
+  }
+  assert.ok(!page.includes('window.confirm('), 'Webhook 渠道不得使用浏览器原生确认框');
+  assert.ok(!page.includes('${rawUrl}'), '确认影响清单不得直接插值回显 Webhook 明文地址');
+});
