@@ -2622,3 +2622,40 @@ test('D3.14-03c-23 前端计划中心接入路由、导航、统一 API 与安�
   assert.ok(!page.includes('window.confirm('), '计划中心不得使用浏览器原生确认框');
   assert.ok(!page.includes('naive-ui'), '计划中心不得重新引入未使用的 Naive UI 依赖');
 });
+
+test('D3.15-01 告警中心接入五态、取消信号与管理员写门禁', () => {
+  const api = fs.readFileSync('web/src/api/alerts.ts', 'utf8');
+  const page = fs.readFileSync('web/src/pages/AlertsPage.vue', 'utf8');
+  const asyncState = fs.readFileSync('web/src/composables/useAsyncState.ts', 'utf8');
+
+  for (const signature of [
+    'export function fetchAlerts(signal?: AbortSignal)',
+    'export function fetchFnosNotifications(',
+    'signal?: AbortSignal',
+    'export function fetchAlertRules(signal?: AbortSignal)'
+  ]) {
+    assert.ok(api.includes(signature), `告警 API 缺少取消信号签名：${signature}`);
+  }
+
+  for (const token of [
+    'StateView',
+    'useAsyncState',
+    'useSessionStore',
+    'const overview = useAsyncState',
+    'const fnosState = useAsyncState',
+    'const canWrite = computed(() => session.principal?.isAdmin === true)',
+    'overview.errorStatus.value === 403',
+    'fnosState.errorStatus.value === 403',
+    "overviewForbidden ? 'forbidden' : 'error'",
+    "fnosForbidden ? 'forbidden' : 'error'",
+    'variant="capability"',
+    ':disabled="!canWrite"',
+    'mobile-cards',
+    '仅管理员可'
+  ]) {
+    assert.ok(page.includes(token), `告警中心缺少 ${token}`);
+  }
+  assert.ok(asyncState.includes('errorStatus'), '异步状态内核必须保留 HTTP 状态以区分 403');
+  assert.ok(!page.includes('window.confirm('), '告警中心不得使用浏览器原生确认框');
+  assert.ok(!page.includes('naive-ui'), '告警中心不得重新引入未使用的 Naive UI 依赖');
+});

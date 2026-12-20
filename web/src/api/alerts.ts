@@ -53,19 +53,22 @@ export interface FnosNotificationSnapshot {
   error?: string;
 }
 
-export function fetchAlerts(): Promise<AlertRow[]> {
-  return api<AlertRow[]>('/api/v1/alerts');
+export function fetchAlerts(signal?: AbortSignal): Promise<AlertRow[]> {
+  return api<AlertRow[]>('/api/v1/alerts', { signal });
 }
 
-export function fetchFnosNotifications(params: Record<string, string | number> = {}): Promise<FnosNotificationSnapshot> {
+export function fetchFnosNotifications(
+  params: Record<string, string | number> = {},
+  signal?: AbortSignal
+): Promise<FnosNotificationSnapshot> {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) query.set(key, String(value));
   const suffix = query.toString() ? `?${query.toString()}` : '';
-  return api<FnosNotificationSnapshot>(`/api/v1/alerts/fnos-notifications${suffix}`);
+  return api<FnosNotificationSnapshot>(`/api/v1/alerts/fnos-notifications${suffix}`, { signal });
 }
 
-export function fetchAlertRules(): Promise<AlertRule[]> {
-  return api<AlertRule[]>('/api/v1/alerts/rules');
+export function fetchAlertRules(signal?: AbortSignal): Promise<AlertRule[]> {
+  return api<AlertRule[]>('/api/v1/alerts/rules', { signal });
 }
 
 export function createAlertRule(input: Pick<AlertRule, 'metric' | 'threshold' | 'level' | 'enabled'>): Promise<{ id: string }> {

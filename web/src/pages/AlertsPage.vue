@@ -2,7 +2,10 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Modal from '../components/Modal.vue';
+import StateView from '../components/StateView.vue';
 import { useUiStore } from '../stores/ui';
+import { useSessionStore } from '../stores/session';
+import { useAsyncState } from '../composables/useAsyncState';
 import { useAutoRefresh } from '../composables/useAutoRefresh';
 import {
   ackAlert,
@@ -19,15 +22,11 @@ import {
 } from '../api/alerts';
 
 const ui = useUiStore();
+const session = useSessionStore();
 const router = useRouter();
 const tab = ref<'alerts' | 'notifications' | 'rules'>('alerts');
-const loading = ref(false);
-const error = ref('');
-const alerts = ref<AlertRow[]>([]);
-const rules = ref<AlertRule[]>([]);
-const fnos = ref<FnosNotificationSnapshot | null>(null);
-const fnosLoading = ref(false);
-const fnosError = ref('');
+const overview = useAsyncState<{ alerts: AlertRow[]; rules: AlertRule[] }>({ alerts: [], rules: [] });
+const fnosState = useAsyncState<FnosNotificationSnapshot | null>(null);
 const fnosQuery = ref({ level: -1, module: -1, page: 1, pageSize: 50 });
 
 const ruleModalOpen = ref(false);
@@ -35,6 +34,12 @@ const editingRule = ref<AlertRule | null>(null);
 const ruleSaving = ref(false);
 const ruleForm = ref({ metric: 'cpu', threshold: 85, level: 'warn', enabled: true });
 
+const alerts = computed<AlertRow[]>(() => overview.data.value?.alerts ?? []);
+const rules = computed<AlertRule[]>(() => overview.data.value?.rules ?? []);
+const fnos = computed<FnosNotificationSnapshot | null>(() => fnosState.data.value ?? null);
+const canWrite = computed(() => session.principal?.isAdmin === true);
+const overviewForbidden = computed(() => overview.errorStatus.value === 403);
+const fnosForbidden = computed(() => fnosState.errorStatus.value === 403);
 const activeAlerts = computed(() => alerts.value.filter((a) => a.status !== 'closed'));
 const openAlerts = computed(() => alerts.value.filter((a) => !a.status || a.status === 'open'));
 const ackedAlerts = computed(() => alerts.value.filter((a) => a.status === 'ack'));
@@ -71,28 +76,22 @@ function statusLabel(status?: string): string {
 }
 
 async function load(silent = false): Promise<void> {
-  if (!silent) loading.value = true;
-  error.value = '';
-  try {
-    const [alertRows, ruleRows] = await Promise.all([fetchAlerts(), fetchAlertRules()]);
-    alerts.value = alertRows ?? [];
-    rules.value = ruleRows ?? [];
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : '告警数据加载失败';
-  } finally {
-    loading.value = false;
+  await overview.run(async (signal) => {
+    const [alertRows, ruleRows] = await Promise.all([
+      fetchAlerts(signal),
+      fetchAlertRules(signal)
+    ]);
+    return { alerts: alertRows ?? [], rules: ruleRows ?? [] };
+  }, { throwOnError: false });
+  if (!silent && overview.error.value) {
+    ui.toast(overview.error.value, 'bad');
   }
 }
 
 async function loadFnos(silent = false): Promise<void> {
-  if (!silent) fnosLoading.value = true;
-  fnosError.value = '';
-  try {
-    fnos.value = await fetchFnosNotifications(fnosQuery.value);
-  } catch (e) {
-    fnosError.value = e instanceof Error ? e.message : '飞牛通知读取失败';
-  } finally {
-    fnosLoading.value = false;
+  await fnosState.run((signal) => fetchFnosNotifications(fnosQuery.value, signal), { throwOnError: false });
+  if (!silent && fnosState.error.value) {
+    ui.toast(fnosState.error.value, 'bad');
   }
 }
 
@@ -143,6 +142,10 @@ function openEditRule(rule: AlertRule): void {
 }
 
 async function submitRule(): Promise<void> {
+  if (!canWrite.value) {
+    ui.toast('仅管理员可创建或修改告警规则', 'bad');
+    return;
+  }
   if (!Number.isFinite(ruleForm.value.threshold) || ruleForm.value.threshold < 1 || ruleForm.value.threshold > 100) {
     return ui.toast('阈值必须在 1–100 之间', 'bad');
   }
@@ -156,7 +159,7 @@ async function submitRule(): Promise<void> {
       ui.toast('规则已创建', 'ok');
     }
     ruleModalOpen.value = false;
-    await load();
+    await load(true);
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '规则保存失败', 'bad');
   } finally {
@@ -165,16 +168,24 @@ async function submitRule(): Promise<void> {
 }
 
 async function toggleRule(rule: AlertRule): Promise<void> {
+  if (!canWrite.value) {
+    ui.toast('仅管理员可启用或停用告警规则', 'bad');
+    return;
+  }
   try {
     await updateAlertRule(rule.id, { enabled: rule.enabled === false });
     ui.toast(rule.enabled === false ? '规则已启用' : '规则已停用', 'ok');
-    await load();
+    await load(true);
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '状态更新失败', 'bad');
   }
 }
 
 async function removeRule(rule: AlertRule): Promise<void> {
+  if (!canWrite.value) {
+    ui.toast('仅管理员可删除告警规则', 'bad');
+    return;
+  }
   const confirmed = await ui.confirmAction({
     title: `确认删除规则「${metricLabels[rule.metric] ?? rule.metric}」？`,
     detail: '删除后该阈值规则不再参与本地评估；历史告警保留。',
@@ -185,23 +196,31 @@ async function removeRule(rule: AlertRule): Promise<void> {
   try {
     await deleteAlertRule(rule.id);
     ui.toast('规则已删除', 'ok');
-    await load();
+    await load(true);
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '删除失败', 'bad');
   }
 }
 
 async function acknowledge(alert: AlertRow): Promise<void> {
+  if (!canWrite.value) {
+    ui.toast('仅管理员可认领告警', 'bad');
+    return;
+  }
   try {
     await ackAlert(alert.id);
     ui.toast('告警已认领', 'ok');
-    await load();
+    await load(true);
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '认领失败', 'bad');
   }
 }
 
 async function close(alert: AlertRow): Promise<void> {
+  if (!canWrite.value) {
+    ui.toast('仅管理员可关闭告警', 'bad');
+    return;
+  }
   const confirmed = await ui.confirmAction({
     title: '确认关闭这条告警？',
     detail: alertMessage(alert),
@@ -212,7 +231,7 @@ async function close(alert: AlertRow): Promise<void> {
   try {
     await closeAlert(alert.id);
     ui.toast('告警已关闭', 'ok');
-    await load();
+    await load(true);
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : '关闭失败', 'bad');
   }
@@ -236,7 +255,7 @@ onMounted(() => void load());
         <p>聚合本地活动告警、飞牛系统通知与阈值规则；本地写操作保留计划、审计与二次确认。</p>
       </div>
       <div class="toolbar-actions">
-        <button v-if="tab === 'rules'" class="btn primary" @click="openCreateRule">新建规则</button>
+        <button v-if="tab === 'rules'" class="btn primary" :disabled="!canWrite" :title="canWrite ? '' : '仅管理员可新建规则'" @click="openCreateRule">新建规则</button>
       </div>
     </div>
 
@@ -246,7 +265,18 @@ onMounted(() => void load());
       <button class="switch-btn" :class="{ active: tab === 'rules' }" @click="selectTab('rules')">阈值规则</button>
     </div>
 
-    <div v-if="error" class="card error-card"><b>数据加载失败</b><p>{{ error }}</p><button class="btn primary" @click="load">重新加载</button></div>
+    <StateView
+      v-if="overview.loading && !alerts.length && !rules.length"
+      variant="loading"
+      title="正在加载告警与规则…"
+    />
+    <StateView
+      v-else-if="overview.error && !alerts.length && !rules.length"
+      :variant="overviewForbidden ? 'forbidden' : 'error'"
+      title="告警数据加载失败"
+      :message="overview.error"
+      @retry="load()"
+    />
 
     <template v-else-if="tab === 'notifications'">
       <div class="stat-grid">
@@ -274,13 +304,29 @@ onMounted(() => void load());
         <span class="muted notification-readonly">只读聚合；认领、清除或推送配置请在飞牛日志中心 / 通知设置中操作。</span>
       </div>
 
-      <div v-if="fnosLoading && !fnos" class="card empty-state">正在读取飞牛通知…</div>
-      <div v-else-if="fnosError || (fnos && !fnos.available)" class="card empty-state">
-        <h3>飞牛通知暂不可用</h3>
-        <p>{{ fnosError || fnos?.error || '未知错误' }}</p>
-        <button v-if="!fnos?.authorized" class="btn primary" @click="goAccessTokens">前往接入与令牌授权</button>
-        <button v-else class="btn primary" @click="loadFnos()">重新读取</button>
-      </div>
+      <StateView
+        v-if="fnosState.loading && !fnos"
+        variant="loading"
+        title="正在读取飞牛通知…"
+      />
+      <StateView
+        v-else-if="fnosState.error"
+        :variant="fnosForbidden ? 'forbidden' : 'error'"
+        title="飞牛通知读取失败"
+        :message="fnosState.error"
+        @retry="loadFnos()"
+      />
+      <StateView
+        v-else-if="fnos && !fnos.available"
+        variant="capability"
+        title="飞牛通知暂不可用"
+        :message="fnos.error || '当前 T5 事件日志能力不可用'"
+      >
+        <template #actions>
+          <button v-if="!fnos.authorized" class="btn primary" @click="goAccessTokens">前往接入与令牌授权</button>
+          <button v-else class="btn primary" @click="loadFnos()">重新读取</button>
+        </template>
+      </StateView>
       <template v-else>
         <section class="card table-card notification-table-card">
           <div class="table-scroll desktop-table">
@@ -324,6 +370,7 @@ onMounted(() => void load());
     </template>
 
     <template v-else-if="tab === 'alerts'">
+      <div v-if="!canWrite" class="card read-only-banner">当前账号为只读视角；认领、关闭和规则写操作仅管理员可执行，后端仍会独立校验权限。</div>
       <div class="stat-grid">
         <div class="card stat-card"><span>待处理</span><b>{{ openAlerts.length }}</b></div>
         <div class="card stat-card"><span>已认领</span><b>{{ ackedAlerts.length }}</b></div>
@@ -344,8 +391,8 @@ onMounted(() => void load());
                 <td><span class="state-pill" :class="alert.status === 'closed' ? 'muted' : alert.status === 'ack' ? 'ok' : 'bad'">{{ statusLabel(alert.status) }}</span></td>
                 <td>
                   <div class="row-actions">
-                    <button v-if="alert.status !== 'ack' && alert.status !== 'closed'" class="btn mini" @click="acknowledge(alert)">认领</button>
-                    <button v-if="alert.status !== 'closed'" class="btn mini danger" @click="close(alert)">关闭</button>
+                    <button v-if="alert.status !== 'ack' && alert.status !== 'closed'" class="btn mini" :disabled="!canWrite" @click="acknowledge(alert)">认领</button>
+                    <button v-if="alert.status !== 'closed'" class="btn mini danger" :disabled="!canWrite" @click="close(alert)">关闭</button>
                     <span v-else class="muted small">已结束</span>
                   </div>
                 </td>
@@ -360,8 +407,8 @@ onMounted(() => void load());
             <p>{{ alertMessage(alert) }}</p>
             <div class="mobile-meta"><span>{{ alertTime(alert) }}</span><span>{{ String(alert.level ?? 'warn') }}</span></div>
             <div class="row-actions">
-              <button v-if="alert.status !== 'ack' && alert.status !== 'closed'" class="btn mini" @click="acknowledge(alert)">认领</button>
-              <button v-if="alert.status !== 'closed'" class="btn mini danger" @click="close(alert)">关闭</button>
+              <button v-if="alert.status !== 'ack' && alert.status !== 'closed'" class="btn mini" :disabled="!canWrite" @click="acknowledge(alert)">认领</button>
+              <button v-if="alert.status !== 'closed'" class="btn mini danger" :disabled="!canWrite" @click="close(alert)">关闭</button>
             </div>
           </article>
           <div v-if="!alerts.length" class="empty-row">暂无告警。</div>
@@ -370,6 +417,7 @@ onMounted(() => void load());
     </template>
 
     <template v-else>
+      <div v-if="!canWrite" class="card read-only-banner">当前账号为只读视角；规则新建、编辑、启停和删除仅管理员可执行。</div>
       <section class="card table-card">
         <div class="table-scroll desktop-table">
           <table class="data-table">
@@ -383,9 +431,9 @@ onMounted(() => void load());
                 <td>{{ rule.updatedAt ? new Date(rule.updatedAt).toLocaleString('zh-CN', { hour12: false }) : '—' }}</td>
                 <td>
                   <div class="row-actions">
-                    <button class="btn mini" @click="toggleRule(rule)">{{ rule.enabled === false ? '启用' : '停用' }}</button>
-                    <button class="btn mini" @click="openEditRule(rule)">编辑</button>
-                    <button class="btn mini danger" @click="removeRule(rule)">删除</button>
+                    <button class="btn mini" :disabled="!canWrite" @click="toggleRule(rule)">{{ rule.enabled === false ? '启用' : '停用' }}</button>
+                    <button class="btn mini" :disabled="!canWrite" @click="openEditRule(rule)">编辑</button>
+                    <button class="btn mini danger" :disabled="!canWrite" @click="removeRule(rule)">删除</button>
                   </div>
                 </td>
               </tr>
@@ -398,9 +446,9 @@ onMounted(() => void load());
             <div class="mobile-head"><b>{{ metricLabels[rule.metric] ?? rule.metric }}</b><span class="state-pill" :class="rule.enabled === false ? 'muted' : 'ok'">{{ rule.enabled === false ? '停用' : '启用' }}</span></div>
             <div class="mobile-meta"><span>阈值 {{ rule.threshold }}%</span><span>{{ rule.level }}</span></div>
             <div class="row-actions">
-              <button class="btn mini" @click="toggleRule(rule)">{{ rule.enabled === false ? '启用' : '停用' }}</button>
-              <button class="btn mini" @click="openEditRule(rule)">编辑</button>
-              <button class="btn mini danger" @click="removeRule(rule)">删除</button>
+              <button class="btn mini" :disabled="!canWrite" @click="toggleRule(rule)">{{ rule.enabled === false ? '启用' : '停用' }}</button>
+              <button class="btn mini" :disabled="!canWrite" @click="openEditRule(rule)">编辑</button>
+              <button class="btn mini danger" :disabled="!canWrite" @click="removeRule(rule)">删除</button>
             </div>
           </article>
           <div v-if="!rules.length" class="empty-row">还没有阈值规则。</div>
@@ -426,7 +474,7 @@ onMounted(() => void load());
       <label class="check-field"><input v-model="ruleForm.enabled" type="checkbox" /> 创建后立即启用</label>
       <div class="modal-actions">
         <button class="btn ghost" @click="ruleModalOpen = false">取消</button>
-        <button class="btn primary" :disabled="ruleSaving" @click="submitRule">{{ ruleSaving ? '保存中…' : '保存规则' }}</button>
+        <button class="btn primary" :disabled="ruleSaving || !canWrite" @click="submitRule">{{ ruleSaving ? '保存中…' : '保存规则' }}</button>
       </div>
     </Modal>
   </section>
@@ -437,6 +485,7 @@ onMounted(() => void load());
 .page-toolbar { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; }
 .page-toolbar h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.02em; }
 .page-toolbar p { margin: 0; color: var(--muted); font-size: 13px; }
+.read-only-banner { padding: 12px 16px; color: var(--warn); font-size: 13px; font-weight: 650; background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 28%, var(--line)); }
 .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .view-switch { display: flex; gap: 8px; flex-wrap: wrap; }
 .switch-btn { border: 1px solid var(--line); background: var(--panel-soft); color: var(--muted); border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 750; cursor: pointer; }

@@ -15,6 +15,7 @@ export function useAsyncState<T>(initialData: T | null = null) {
   const data = ref<T | null>(initialData);
   const loading = ref(false);
   const error = ref('');
+  const errorStatus = ref<number | undefined>(undefined);
   let sequence = 0;
   let controller: AbortController | null = null;
 
@@ -24,6 +25,7 @@ export function useAsyncState<T>(initialData: T | null = null) {
     controller = null;
     loading.value = false;
     error.value = '';
+    errorStatus.value = undefined;
     data.value = initialData;
   }
 
@@ -45,6 +47,9 @@ export function useAsyncState<T>(initialData: T | null = null) {
       if (requestId !== sequence || isAbortError(caught)) return undefined;
       const message = caught instanceof Error ? caught.message : '请求失败，请稍后重试';
       error.value = message;
+      errorStatus.value = typeof caught === 'object' && caught !== null
+        ? (caught as { status?: number }).status
+        : undefined;
       if (options.throwOnError !== false) throw caught;
       return undefined;
     } finally {
@@ -57,5 +62,5 @@ export function useAsyncState<T>(initialData: T | null = null) {
 
   onBeforeUnmount(reset);
 
-  return { data, loading, error, run, reset };
+  return { data, loading, error, errorStatus, run, reset };
 }

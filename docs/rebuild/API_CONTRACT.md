@@ -1144,3 +1144,14 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 非管理员可查看计划列表/详情和核验结果，但执行、取消、生成回滚计划按钮禁用；前端隐藏不替代后端 `admin/csrf` 策略。
 - 契约测试固定 `/plans` 路由、导航图标/迁移集合、后端导航标题、七个 API 函数、APPLY/取消/核验/回滚调用、管理员禁用、移动卡片和禁止原生 `window.confirm`；集成测试覆盖 39 页导航和每页动态渲染，导航迁移与侧边栏 IA 测试同步更新。契约 89/89，完整 `npm test` 480/480，UI 审计 100/100，typecheck/build 通过。
 - 本切片未新增后端写端点，也未执行 NAS 写操作；计划中心的 390px 真机触摸、弹窗滚动、长 JSON/移动卡片和 Playwright 全功能巡检仍待 QA 切片。
+
+### 90. D3.15-01 告警中心状态与权限收敛
+
+- `GET /api/v1/alerts` 与 `GET /api/v1/alerts/rules` 继续保持登录可读；`GET /api/v1/alerts/fnos-notifications` 保持管理员门禁，POST 规则/认领/关闭/渠道测试继续由注册器 `admin/csrf` 与处理器 `requireAdmin/verifyCsrf` 双重守卫。
+- 前端 `web/src/api/alerts.ts` 的 `fetchAlerts(signal?)`、`fetchAlertRules(signal?)`、`fetchFnosNotifications(params, signal?)` 支持 `AbortSignal`；切换 Tab、筛选、分页、自动刷新或卸载时取消旧请求，避免旧响应覆盖新快照。
+- `AlertsPage.vue` 使用两个 `useAsyncState`：告警+规则组合快照、飞牛通知快照；`StateView` 覆盖初始加载、错误、403 权限、T5 能力不可用和空态。静默刷新失败保留旧数据，不把网络错误误渲染为空列表。
+- `useAsyncState` 新增 `errorStatus`，从 `ApiError.status` 提取 HTTP 状态；告警页据此将 403 渲染为 `forbidden`，其他错误渲染为 `error`。
+- 非管理员看到只读提示，认领、关闭、新建/编辑/启停/删除规则按钮禁用；函数入口再次检查 `session.principal.isAdmin`，但前端禁用不是安全边界，后端仍独立执行管理员、CSRF、计划、确认词和审计。
+- 飞牛通知 Tab 保持只读聚合，不提供认领/清除/推送配置写入口；T5 未授权时展示“前往接入与令牌授权”，能力不可用时展示错误/降级信息和重试。
+- 契约测试固定告警 API signal、`StateView`、`useAsyncState`、`useSessionStore`、管理员计算属性、403/能力态、禁用按钮、移动卡片和禁止原生 `window.confirm`；契约 90/90，集成 138/138，UI 审计 100/100，typecheck/build 通过。
+- 本切片未改变告警写 API 的计划执行语义，也未执行 NAS 写操作；规则创建/更新的前端影响说明与确认词、Webhook 测试 UI、通知去重、失败重试、告警历史和真机字段仍在 D3.15 后续切片验收。
