@@ -2545,3 +2545,18 @@ test('D3.14-03c-20 批量证书应用接入统一计划执行器与站点证书�
   assert.ok(verification.includes("'批量证书应用读回'"), '批量证书读回检查必须命名');
   assert.ok(verification.includes('ssl_certificate ${certificate.certPath};'), '读回必须比较站点证书指令路径');
 });
+
+test('D3.14-03c-21 ACME 签发接入统一计划执行器与证书/站点读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.cert.acme-issue': risk('red', true)"), 'ACME 签发必须注册为红级计划动作');
+  assert.ok(plans.includes('DNS-01 TXT 挑战'), '影响说明必须覆盖 DNS-01 挑战');
+  assert.ok(executors.includes("id: 'sites.cert.acme-issue'"), '必须注册 ACME 签发执行器');
+  assert.ok(executors.includes('certIssue({'), '执行器必须复用 certIssue');
+  assert.ok(executors.includes("if (!accountId)"), '执行器必须校验 DNS 账户');
+  assert.ok(verification.includes("plan.kind === 'sites.cert.acme-issue'"), '必须有 ACME 签发读回分支');
+  assert.ok(verification.includes("'ACME 证书签发读回'"), 'ACME 读回检查必须命名');
+  assert.ok(verification.includes("certificate.source === 'acme'"), '读回必须确认证书来源为 ACME');
+});

@@ -1112,3 +1112,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 计划影响说明覆盖 HTTPS 站点配置替换、语法检查/reload、未启用 HTTPS/配置未变化/reload 失败等逐站结果；回滚说明要求使用应用前站点备份或逐站重新应用旧证书。
 - 本切片只迁移批量证书应用；ACME 签发、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty/证书容器，证书路径、reload、私钥权限和部分失败恢复仍需 NAS 真机验收。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法域名/空站点/非法文件名 400/failed、执行器注册/领域委托和契约；契约 86/86，完整 `npm test` 471/471，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c20-test.log`。
+
+### 87. D3.14-03c-21 ACME 签发统一计划
+
+- 新增计划动作 `sites.cert.acme-issue`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 参数必须包含证书域名 `domain`、DNS 账户 `accountId`，可选 `altNames` 与 `site`；执行器校验完整域名、DNS 账户非空和站点文件名，随后复用 `certIssue({ domain, altNames, accountId, site }, actor)`。
+- 领域执行包含 ACME 订单、DNS-01 TXT 写入与传播等待、CSR 生成、CA 校验、证书安装、本地证书库写入，以及可选站点证书替换/reload；DNS TXT 在 `finally` 中尽力清理，网络/CA/DNS/容器失败时计划失败且不伪造成功。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 通过 `managedCertificates()` 确认证书来源为 `acme` 且状态非 `bad`，若指定 `site` 则额外 `readSiteConfig()` 检查 `ssl_certificate <certPath>;`。
+- 计划影响说明覆盖 DNS 挑战、等待传播、证书安装、可选站点 reload、失败不伪造和审计；回滚说明覆盖证书删除/站点切换、ACME 订单与 CA 证书不会因本地删除自动注销、DNS TXT 清理失败需手工核对。
+- 本切片只把现有 ACME DNS-01 签发通道接入计划；当前 `certIssue()` 仍复用既有生产 ACME 目录和 DNS 账户密钥，不新增 CA 选择、异步任务进度流或自动续期调度。真实签发会访问公共 ACME/DNS 服务并写入容器证书目录，本地测试不执行成功签发，NAS 真机、DNS 传播、私钥权限和 reload 仍需验收。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法域名/缺失账户/非法站点 400/failed、执行器注册/领域委托和契约；契约 87/87，完整 `npm test` 474/474，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c21-test.log`。

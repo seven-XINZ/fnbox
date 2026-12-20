@@ -2,7 +2,7 @@ import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { AppError } from '../core/errors.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
 import { createAcmeAccount, deleteAcmeAccount, updateAcmeAccountEmail } from './acme.js';
-import { batchApplyCert, certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
+import { batchApplyCert, certDelete, certIssue, certSelfSign, certUpload, dnsSave } from './certs.js';
 import { createRuntime, deleteSiteTemplate, runtimeAction, saveSiteTemplate } from './site-extras.js';
 import { backupSite, clearSiteLog, restoreSiteBackup, siteAction, siteBatch } from './sites.js';
 
@@ -90,6 +90,31 @@ registerPlanExecutor({
       key: String(plan.params.key ?? ''),
       site: String(plan.params.site ?? ''),
       source: 'upload'
+    }, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.cert.acme-issue',
+  kinds: ['sites.cert.acme-issue'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const domain = String(p.domain ?? plan.target ?? '').trim().toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9.-]{0,251})$/.test(domain) || !domain.includes('.')) {
+      throw new AppError('FNBOX_BAD_REQUEST', '证书域名不合法', '填写类似 app.example.com 的完整域名');
+    }
+    const accountId = String(p.accountId ?? '').trim();
+    if (!accountId) throw new AppError('FNBOX_BAD_REQUEST', '缺少 DNS 账户', '先在 DNS 账户中创建并启用阿里云账户');
+    const site = String(p.site ?? '').trim();
+    if (site && !/^[A-Za-z0-9._-]+\.conf(?:\.disabled)?$/.test(site)) {
+      throw new AppError('FNBOX_BAD_REQUEST', '站点配置文件名不合法', '选择需要应用证书的站点，或留空仅入库');
+    }
+    const result = await certIssue({
+      domain,
+      altNames: String(p.altNames ?? ''),
+      accountId,
+      site
     }, actor);
     return { result, before: null };
   },

@@ -1981,6 +1981,70 @@ test('D3.14-03c-20 批量证书应用计划经统一执行器确认并拒绝空�
   assert.equal(emptyApplied.r.status, 400);
   assert.match(emptyApplied.j.error.code, /FNBOX_BAD_REQUEST/);
 });
+test('D3.14-03c-21 ACME 签发计划经统一执行器确认并拒绝缺失账户', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.cert.acme-issue',
+      target: 'app.example.com',
+      params: { domain: 'app.example.com', altNames: 'api.example.com', accountId: 'dns-1', site: 'demo.example.conf' }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('DNS-01 TXT 挑战')));
+  assert.ok(created.j.data.rollback.includes('ACME 订单和 CA 侧证书不会因本地删除自动注销'));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const badDomain = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.cert.acme-issue', target: 'bad', params: { domain: 'bad', accountId: 'dns-1' } })
+  }, csrf);
+  const badDomainApplied = await req(`/api/v1/plans/${badDomain.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: badDomain.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(badDomainApplied.r.status, 400);
+  assert.match(badDomainApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${badDomain.j.data.id}`)).j.data.state, 'failed');
+
+  const missingAccount = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.cert.acme-issue', target: 'app.example.com', params: { domain: 'app.example.com', accountId: '' } })
+  }, csrf);
+  const missingAccountApplied = await req(`/api/v1/plans/${missingAccount.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: missingAccount.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(missingAccountApplied.r.status, 400);
+  assert.match(missingAccountApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+
+  const badSite = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.cert.acme-issue', target: 'app.example.com', params: { domain: 'app.example.com', accountId: 'dns-1', site: '../evil.conf' } })
+  }, csrf);
+  const badSiteApplied = await req(`/api/v1/plans/${badSite.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: badSite.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(badSiteApplied.r.status, 400);
+  assert.match(badSiteApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

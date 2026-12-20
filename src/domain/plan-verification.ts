@@ -207,6 +207,29 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       'present',
       exists ? 'present' : 'absent'
     ));
+  } else if (plan.kind === 'sites.cert.acme-issue') {
+    const domain = String(result?.domain ?? plan.target);
+    const certificates = await managedCertificates();
+    const certificate = certificates.find((item) => item.domain === domain);
+    const site = String(result?.site ?? plan.params.site ?? '');
+    let siteOk = true;
+    let siteDetail = '未选择站点，仅验证证书入库';
+    if (site && certificate) {
+      const config = await readSiteConfig(site);
+      const expectedLine = `ssl_certificate ${certificate.certPath};`;
+      siteOk = config.content.includes(expectedLine);
+      siteDetail = siteOk ? `${site} 已引用 ${certificate.certPath}` : `${site} 未引用 ${certificate.certPath}`;
+    }
+    const ok = Boolean(certificate && certificate.source === 'acme' && certificate.state !== 'bad' && siteOk);
+    checks.push(makeCheck(
+      'ACME 证书签发读回',
+      ok,
+      certificate
+        ? `证书 ${domain} 来源 ${certificate.source}、状态 ${certificate.state}；${siteDetail}`
+        : `证书库中未找到 ${domain}`,
+      'acme-valid',
+      certificate ? { source: certificate.source, state: certificate.state, certPath: certificate.certPath, site: site || null } : 'missing'
+    ));
   } else if (plan.kind === 'sites.acme-account.delete') {
     const status = acmeAccountStatus();
     checks.push(makeCheck(

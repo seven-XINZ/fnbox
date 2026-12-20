@@ -403,3 +403,36 @@ test('D3.14-03c-20 批量证书应用计划注册到统一执行器', async () =
     '非法站点文件名必须在执行器层拒绝'
   );
 });
+
+test('D3.14-03c-21 ACME 签发计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.cert.acme-issue');
+  assert.ok(executor, '必须注册 sites.cert.acme-issue 执行器');
+  assert.equal(executor.id, 'sites.cert.acme-issue');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-ACME-BADDOMAIN', kind: 'sites.cert.acme-issue', target: 'bad', params: { domain: 'bad', accountId: 'dns-1' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /证书域名不合法/,
+    '非法域名必须在执行器层拒绝'
+  );
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-ACME-NOACCOUNT', kind: 'sites.cert.acme-issue', target: 'app.example.com', params: { domain: 'app.example.com', accountId: '' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /缺少 DNS 账户/,
+    '缺少 DNS 账户必须在执行器层拒绝'
+  );
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-ACME-BADSITE', kind: 'sites.cert.acme-issue', target: 'app.example.com', params: { domain: 'app.example.com', accountId: 'dns-1', site: '../evil.conf' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /站点配置文件名不合法/,
+    '非法站点文件名必须在执行器层拒绝'
+  );
+});
