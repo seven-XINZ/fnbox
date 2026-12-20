@@ -951,3 +951,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 注册执行器失败时计划进入 `failed` 并持久化错误；成功后由统一计划尾部写 `plan.apply` 审计和变更账本。`GET /api/v1/plans/:id/verify` 对 `sites.cert.selfsign` 通过 `managedCertificates()` 做证书库入库读回。
 - 证书上传动作暂不迁入统一 plan：当前 `Plan.params` 会持久化到 `plans.json`，直接放入证书链/私钥 PEM 会造成密钥落盘风险；必须先实现计划参数密钥密封/脱敏与执行时解密。ACME 签发还依赖 DNS 账户和长时间网络流程，需单独切片。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、无 OpenResty 时执行失败留痕、执行器注册/领域委托和读回契约；契约 69/69，完整 `npm test` 418/418，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c3-test.log`。
+
+## 71. D3.14-03c-4 计划参数密钥密封与 API 脱敏契约
+
+- 新增 `src/core/plan-secrets.ts`，对计划参数中的 `cert`、`key`、`privateKey`、`apiKey`、`accessKey`、`secretKey`、`token`、`password`、`webhookUrl`、`authorization`、`cookie` 等敏感字段递归识别；非敏感字段（如 `domain`、`days`、`site`、`force`）保持明文。
+- 计划创建时 `params` 与 `diff.params` 均通过 `sealPlanParams()` 转为 AES-256-GCM 密封标记 `{ __fnboxPlanSecret: true, alg: 'aes-256-gcm', value: 'v1:...' }`；`persist()` 落盘前再次密封，防止执行期内存解密后把私钥/令牌写回 `plans.json`。
+- 计划执行时 `applyPlan()` 在内存调用 `openPlanParams()` 解密，注册执行器和既有计划分支继续使用原参数语义；执行成功/失败的 `persist()` 均只写密封副本。
+- 计划创建、取消、执行、列表和单计划 GET 均通过 `publicPlan()`/`redactPlanParams()` 返回 `{ __fnboxPlanSecretRedacted: true, alg: 'aes-256-gcm' }`，API 响应不得包含 PEM、令牌或密文本体。
+- 密封密钥复用 `src/core/secrets.ts` 的 `secrets.key`（AES-256-GCM，应用数据目录 0600）；密钥文件丢失会导致历史密封计划参数不可解密，需重新填写敏感参数，不能伪造恢复。
+- 自动化测试覆盖敏感字段识别、密封/解密/脱敏、数组与嵌套对象、HTTP 创建/GET 不泄漏、`plans.json` 落盘为 `v1:` 密文；契约 70/70，完整 `npm test` 423/423，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c4-test.log`。

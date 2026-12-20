@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { PLAN_TTL_MS } from '../config.js';
 import { AppError } from '../core/errors.js';
 import { dataPath, readJson, writeJson, audit, change } from '../core/store.js';
+import { openPlanParams, redactPlanParams, sealPlanParams } from '../core/plan-secrets.js';
 import { matchPlanExecutor } from '../core/plan-executor-registry.js';
 import './plan-executors.js';
 import { probe, clearCapabilityCache } from '../core/capabilities.js';
@@ -36,7 +37,21 @@ function persistIdem(): void {
 
 function persist(): void {
   plans = plans.slice(-500);
-  writeJson(FILE, plans);
+  // 内存中的计划可能在执行期被解密；落盘前统一密封敏感参数，避免私钥/令牌明文进入 plans.json。
+  const diskPlans = plans.map((plan) => ({
+    ...plan,
+    params: sealPlanParams(plan.params) as Record<string, unknown>,
+    diff: sealPlanParams(plan.diff),
+  }));
+  writeJson(FILE, diskPlans);
+}
+
+export function publicPlan(plan: Plan): Plan {
+  return {
+    ...plan,
+    params: redactPlanParams(plan.params) as Record<string, unknown>,
+    diff: redactPlanParams(plan.diff),
+  };
 }
 
 export type Risk = 'green' | 'yellow' | 'red' | 'black';
@@ -124,7 +139,7 @@ export async function createPlan(input: { kind: string; target: string; params?:
   const idemId = input.idempotencyKey ? idem.get(input.idempotencyKey) : undefined;
   if (idemId) {
     const old = plans.find((p) => p.id === idemId);
-    if (old) return old;
+    if (old) return publicPlan(old);
   }
   const def = RISK[input.kind]!;
   if (def.risk === 'black' && (!getSettings().experimental.black || input.mobile)) {
@@ -134,10 +149,11 @@ export async function createPlan(input: { kind: string; target: string; params?:
   const risk = def.risk;
   const rv = await resourceVersion(input.kind, input.target);
   const now = new Date();
+  const sealedParams = sealPlanParams(input.params ?? {}) as Record<string, unknown>;
   const p: Plan = {
     id: `PL-${now.toISOString().slice(0,10).replace(/-/g,'')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
-    kind: input.kind, target: input.target, params: input.params ?? {}, risk,
-    summary: summaryOf(input.kind, input.target), diff: { target: input.target, params: input.params ?? {} },
+    kind: input.kind, target: input.target, params: sealedParams, risk,
+    summary: summaryOf(input.kind, input.target), diff: { target: input.target, params: sealedParams },
     impacts: impactsOf(input.kind, input.target), etaSec: input.kind.includes('restart') ? 15 : 5,
     rollback: rollbackOf(input.kind, input.target), actor: input.actor,
     createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + PLAN_TTL_MS).toISOString(),
@@ -147,7 +163,7 @@ export async function createPlan(input: { kind: string; target: string; params?:
   persist();
   if (input.idempotencyKey) { idem.set(input.idempotencyKey, p.id); persistIdem(); }
   audit(input.actor, 'plan.create', p.target, { planId: p.id, kind: p.kind, risk: p.risk });
-  return p;
+  return publicPlan(p);
 }
 
 function helperT5(raw: Record<string, unknown>, patch: Partial<Settings>): void {
@@ -233,7 +249,7 @@ export async function cancelPlan(id: string, input: { actor: string; expectedVer
     risk: p.risk,
     reason: p.cancelReason || undefined,
   });
-  return p;
+  return publicPlan(p);
 }
 
 // IMP-004a：tasks/backups 五动作在计划通道内的域错误映射（不改动 tasks.ts/backups.ts 业务语义）。
@@ -249,7 +265,7 @@ function mapDomainError(e: unknown): AppError {
 
 export async function applyPlan(id: string, input: { actor: string; expectedVersion: string; confirm?: string }): Promise<Plan> {
   const p = getPlan(id);
-  if (p.state === 'applied') return p;
+  if (p.state === 'applied') return publicPlan(p);
   if (p.state === 'canceled') throw new AppError('FNBOX_CONFLICT', '计划已取消', '重新生成计划');
   if (Date.now() > Date.parse(p.expiresAt)) throw new AppError('FNBOX_CONFLICT', '计划已过期', '重新生成计划');
   if (input.expectedVersion !== p.resourceVersion) throw new AppError('FNBOX_PRECONDITION', '资源版本已变化', '重新读取对象并生成新计划');
@@ -272,6 +288,8 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
     if ((input.confirm ?? '') !== 'APPLY') throw new AppError('FNBOX_PRECONDITION', '高危动作需要确认词 APPLY', '确认影响清单后传入 confirm=APPLY');
     // 管理员会话 + 确认词即可执行；不再依赖额外的应用口令。
   }
+  // 执行期在内存解密；persist() 会在落盘前重新密封，API 返回前由 publicPlan 脱敏。
+  p.params = openPlanParams(p.params);
   let result: unknown = null;
   let before: unknown = null;
   const registeredExecutor = matchPlanExecutor(p.kind);
@@ -472,10 +490,10 @@ export async function applyPlan(id: string, input: { actor: string; expectedVers
   persist();
   change(input.actor, p.target, before, result, p.id);
   audit(input.actor, 'plan.apply', p.target, { planId: p.id, kind: p.kind, risk: p.risk });
-  return p;
+  return publicPlan(p);
 }
 
-export function listPlans(): Plan[] { return plans.slice(-100).reverse(); }
+export function listPlans(): Plan[] { return plans.slice(-100).reverse().map(publicPlan); }
 export function planKinds(): Array<{ kind: string; risk: Risk; implemented: boolean }> {
   return [...KINDS]
     .filter((kind) => !isPermanentlyReadOnlyKind(kind))

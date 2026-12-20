@@ -1030,6 +1030,40 @@ test('D3.14-03c-3 sites 自签证书计划经统一执行器确认并失败留�
   assert.equal(readBack.r.status, 200);
   assert.equal(readBack.j.data.state, 'failed');
 });
+test('D3.14-03c-4 计划参数密钥落盘密封且 API 脱敏', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const certPem = '-----BEGIN CERTIFICATE-----\nSECRET-CERT-BODY-FOR-PLAN\n-----END CERTIFICATE-----';
+  const keyPem = '-----BEGIN PRIVATE KEY-----\nSECRET-KEY-BODY-FOR-PLAN\n-----END PRIVATE KEY-----';
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.cert.selfsign',
+      target: 'secret-plan.example',
+      params: { domain: 'secret-plan.example', days: 365, cert: certPem, key: keyPem }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.params.cert.__fnboxPlanSecretRedacted, true);
+  assert.equal(created.j.data.params.key.__fnboxPlanSecretRedacted, true);
+  assert.doesNotMatch(JSON.stringify(created.j), /SECRET-CERT-BODY-FOR-PLAN|SECRET-KEY-BODY-FOR-PLAN/);
+
+  const fetched = await req(`/api/v1/plans/${created.j.data.id}`);
+  assert.equal(fetched.r.status, 200);
+  assert.equal(fetched.j.data.params.cert.__fnboxPlanSecretRedacted, true);
+  assert.doesNotMatch(JSON.stringify(fetched.j), /SECRET-CERT-BODY-FOR-PLAN|SECRET-KEY-BODY-FOR-PLAN/);
+
+  const diskPath = path.join(tmp, 'var', 'plans.json');
+  const diskPlans = JSON.parse(fs.readFileSync(diskPath, 'utf8'));
+  const row = diskPlans.find((item) => item.id === created.j.data.id);
+  assert.ok(row, 'plans.json 必须包含新建计划');
+  assert.equal(row.params.cert.__fnboxPlanSecret, true);
+  assert.equal(row.params.key.__fnboxPlanSecret, true);
+  assert.match(row.params.cert.value, /^v1:/);
+  assert.match(row.params.key.value, /^v1:/);
+  assert.equal(row.diff.params.cert.__fnboxPlanSecret, true);
+  assert.doesNotMatch(JSON.stringify(row), /SECRET-CERT-BODY-FOR-PLAN|SECRET-KEY-BODY-FOR-PLAN/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

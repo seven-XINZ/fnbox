@@ -2251,3 +2251,19 @@ test('D3.14-03c-3 站点自签证书接入统一计划执行器与读回', () =>
   assert.ok(verification.includes("plan.kind === 'sites.cert.selfsign'"), '必须有自签证书入库读回分支');
   assert.ok(verification.includes("'自签证书入库读回'"), '读回检查必须命名自签证书入库');
 });
+
+test('D3.14-03c-4 计划参数密钥密封与 API 脱敏', () => {
+  const secrets = fs.readFileSync('src/core/plan-secrets.ts', 'utf8');
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+
+  assert.ok(secrets.includes('export function sealPlanParams'), '必须提供计划参数密封函数');
+  assert.ok(secrets.includes('export function openPlanParams'), '执行期必须支持解密');
+  assert.ok(secrets.includes('export function redactPlanParams'), 'API 返回必须支持脱敏');
+  assert.ok(secrets.includes("'privatekey'"), '必须识别私钥字段');
+  assert.ok(secrets.includes("'webhookurl'"), '必须识别 Webhook URL 字段');
+  assert.ok(plans.includes('sealPlanParams(plan.params)'), 'plans.json 落盘前必须密封参数');
+  assert.ok(plans.includes('p.params = openPlanParams(p.params)'), '计划执行前必须在内存解密');
+  assert.ok(plans.includes('return publicPlan(p)'), '计划创建/执行/列表必须返回脱敏对象');
+  assert.ok(server.includes('publicPlan(getPlan'), '单计划 GET 必须返回脱敏对象');
+});

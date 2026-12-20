@@ -12,7 +12,7 @@ import { probe, clearCapabilityCache } from './core/capabilities.js';
 import { startCollector, summary, recent } from './core/metrics.js';
 import { getPage, getDashboardLive, PAGE_DEFS, PAGE_GROUPS } from './domain/pages.js';
 import { runChecks } from './domain/checks.js';
-import { createPlan, applyPlan, cancelPlan, getPlan, listPlans, planKinds } from './domain/plans.js';
+import { createPlan, applyPlan, cancelPlan, getPlan, listPlans, planKinds, publicPlan } from './domain/plans.js';
 import { verifyAppliedPlan } from './domain/plan-verification.js';
 import { t1 } from './adapters/t1.js';
 import { disk as t2Disk, memory as t2Memory, load as t2Load, uptime as t2Uptime, temp as t2Temp, net as t2Net, networkInterfaces as t2NetworkInterfaces, processes as t2Processes, blockDevices as t2BlockDevices, listeningPorts as t2ListeningPorts, routes as t2Routes, dns as t2Dns, cpu as t2Cpu } from './adapters/t2.js';
@@ -604,7 +604,7 @@ routeRegistry.add({
   method: 'GET',
   path: '/api/v1/plans/:id',
   handler: ({ res, params }) => {
-    ok(res, getPlan(String(params.id ?? '')));
+    ok(res, publicPlan(getPlan(String(params.id ?? ''))));
   },
 });
 // 静态契约保留旧正则形态：/^\/api\/v1\/plans\/[^/]+\/verify$/
