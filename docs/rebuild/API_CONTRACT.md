@@ -942,3 +942,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 注册执行器失败时计划进入 `failed` 并持久化错误；成功后由统一计划尾部写 `plan.apply` 审计和变更账本。`GET /api/v1/plans/:id/verify` 对 `sites.cert.delete` 通过 `managedCertificates()` 做证书库删除读回。
 - 本切片只迁移证书删除动作；证书上传、自签、ACME 签发、批量应用和前端计划中心切换仍未完成，不能宣称证书生命周期已全部 plan 化。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、不存在证书执行返回 404、计划失败状态、执行器注册/领域委托和读回契约；契约 68/68，完整 `npm test` 415/415，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c2-test.log`。
+
+## 70. D3.14-03c-3 站点自签证书统一计划执行器契约
+
+- 新增计划动作 `sites.cert.selfsign`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须包含 OpenResty 容器内 EC P-256 自签证书/私钥生成、可选站点配置替换与 reload、自签证书不被公共 CA 信任和审计；回滚说明必须说明可通过证书删除计划移入回收站，若已应用站点需先切换证书并 reload。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.cert.selfsign`，执行时复用 `certSelfSign({ domain, altNames, days, site }, actor)`，不得绕过 OpenResty 容器、openssl 生成、证书库写入、站点应用和 `certs.selfsign` 审计。
+- 注册执行器失败时计划进入 `failed` 并持久化错误；成功后由统一计划尾部写 `plan.apply` 审计和变更账本。`GET /api/v1/plans/:id/verify` 对 `sites.cert.selfsign` 通过 `managedCertificates()` 做证书库入库读回。
+- 证书上传动作暂不迁入统一 plan：当前 `Plan.params` 会持久化到 `plans.json`，直接放入证书链/私钥 PEM 会造成密钥落盘风险；必须先实现计划参数密钥密封/脱敏与执行时解密。ACME 签发还依赖 DNS 账户和长时间网络流程，需单独切片。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、无 OpenResty 时执行失败留痕、执行器注册/领域委托和读回契约；契约 69/69，完整 `npm test` 418/418，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c3-test.log`。

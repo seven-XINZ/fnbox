@@ -82,6 +82,7 @@ const RISK: Record<string, RiskDef> = {
   // 站点接管统一计划：按切片接入 DNS 账户、证书和后续站点/运行环境动作。
   'sites.dns.delete': risk('red', true),
   'sites.cert.delete': risk('red', true),
+  'sites.cert.selfsign': risk('red', true),
 };
 const KINDS = new Set(Object.keys(RISK));
 const READ_ONLY_DENIED_PREFIXES = ['storage.', 'power.'];
@@ -170,6 +171,7 @@ function summaryOf(kind: string, target: string): string {
     'files.restore': `恢复 ${target}`, 'files.purge': `彻底删除 ${target}`,
     'sites.dns.delete': `删除 DNS 账户 ${target}`,
     'sites.cert.delete': `删除证书 ${target}`,
+    'sites.cert.selfsign': `生成自签证书 ${target}`,
   };
   return map[kind] ?? `${kind} ${target}`;
 }
@@ -186,6 +188,7 @@ function impactsOf(kind: string, target: string): string[] {
   if (kind === 'files.restore') return ['会把回收站条目移回原路径', '原路径已存在时会拒绝'];
   if (kind === 'sites.dns.delete') return ['会删除 FnBox 本地保存的 DNS 账户与密封凭据', '不会删除已签发证书；后续 ACME DNS-01 签发需要重新配置 DNS 账户', '删除动作会写入审计，执行后会读回 DNS 账户列表'];
   if (kind === 'sites.cert.delete') return ['会把证书从 FnBox 证书库和 OpenResty 容器证书目录移入回收站', '仍被站点引用时默认拒绝；强制删除前必须先把站点切换到其他证书', '删除动作会写入审计，执行后会读回证书库'];
+  if (kind === 'sites.cert.selfsign') return ['会在 OpenResty 容器内生成 EC P-256 自签证书与私钥', '若选择应用到站点，会替换站点证书配置并执行语法检查/重载', '自签证书不被公共 CA 信任，仅适合内网或测试；动作会写入审计'];
   return [`目标：${target}`];
 }
 function rollbackOf(kind: string, target: string): string {
@@ -201,6 +204,7 @@ function rollbackOf(kind: string, target: string): string {
   if (kind === 'files.copy' || kind === 'files.move') return '反向复制/移动可恢复原位置';
   if (kind === 'sites.dns.delete') return 'DNS 密封凭据删除后无自动回滚；需重新创建账户并填写 AccessKey，已签发证书不受影响';
   if (kind === 'sites.cert.delete') return '证书会移入容器回收站；可从回收站或重新上传/签发恢复，站点引用未切换时不得强制删除';
+  if (kind === 'sites.cert.selfsign') return '可通过证书删除计划把新证书移入回收站；若已应用到站点，需先切换站点证书并 reload';
   return '无自动回滚点；结果会写变更账本';
 }
 

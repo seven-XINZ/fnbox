@@ -1,6 +1,6 @@
 import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
-import { certDelete, dnsSave } from './certs.js';
+import { certDelete, certSelfSign, dnsSave } from './certs.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -37,6 +37,21 @@ registerPlanExecutor({
     const domain = String(plan.target || plan.params.domain || '');
     const force = plan.params.force === true || plan.params.force === 'YES';
     const result = await certDelete({ domain, force, confirm: 'DELETE' }, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.cert.selfsign',
+  kinds: ['sites.cert.selfsign'],
+  async execute({ plan, actor }) {
+    const domain = String(plan.target || plan.params.domain || '');
+    const result = await certSelfSign({
+      domain,
+      altNames: String(plan.params.altNames ?? ''),
+      days: Number(plan.params.days ?? 365),
+      site: String(plan.params.site ?? '')
+    }, actor);
     return { result, before: null };
   },
 });

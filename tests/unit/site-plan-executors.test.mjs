@@ -32,3 +32,18 @@ test('D3.14-03c-2 站点证书删除计划注册到统一执行器', async () =>
     '不存在的证书必须由领域层拒绝，不能伪造成功'
   );
 });
+
+test('D3.14-03c-3 站点自签证书计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.cert.selfsign');
+  assert.ok(executor, '必须注册 sites.cert.selfsign 执行器');
+  assert.equal(executor.id, 'sites.cert.selfsign');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-SELF', kind: 'sites.cert.selfsign', target: 'selfsign-missing.example', params: { domain: 'selfsign-missing.example', days: 365 }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /OpenResty|证书|容器/,
+    '缺少 OpenResty 或证书校验失败时必须拒绝，不能伪造成功'
+  );
+});

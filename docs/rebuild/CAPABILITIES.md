@@ -99,7 +99,7 @@
 | 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；D3.13-04a 已收敛端口转发只读页，活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
 | 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 部分实现/受控 | D3.12-01 已补引擎感知写识别、参数引用、APPLY、超时截断和审计；D3.12-02 已补前端五态、查询反馈并移除页内容器写入口；真机抽样待 NAS |
 | 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`PortForwardTab.vue`、`/firewall` | `fnos-firewall.ts`、`firewall.ts`、`port-forwards.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存；端口转发当前只读 | D3.13-01 已加固 SSH 标准规则 APPLY/读回/审计；D3.13-02 已收敛 SSH Tab 状态；D3.13-03 已加固飞牛原生防火墙与 IP 封禁/自动规则 APPLY/读回/审计；D3.13-04a 已收敛端口转发只读五态，D3.13-04b 已加固 SSH 特权文件 active 校验和审计读回顺序；端口转发写/持久化、统一 plan 迁移和 NAS 真机抽样仍待 D3.13-04c；SSH 仅受控回退 |
-| 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 部分实现/受控；站点、证书、DNS、模板、运行时、日志、备份已有代码，D3.14-01 已收敛模板/运行环境只读状态，D3.14-02a 已收敛日志/变更时间线状态，D3.14-02b 已收敛 DNS 列表状态，D3.14-02c-1 已收敛访问控制状态，D3.14-02c-2 已收敛备份恢复状态，D3.14-02c-3 已收敛面板日志状态，D3.14-02c-4 已收敛主配置/HTTPS/运行环境状态并补齐保存与证书应用读回，D3.14-03a 已为保存与批量证书应用补齐 APPLY 守卫，D3.14-03b-1 已为备份恢复补齐 APPLY 守卫，D3.14-03b-2 已为 Basic Auth 保存/关闭补齐 APPLY 守卫，D3.14-03b-3 已为日志清空补齐前端 APPLY 确认，D3.14-03b-4a 已为运行环境创建/生命周期/扩展/缓存补齐 APPLY 守卫，D3.14-03b-4b 已为模板保存/删除补齐 APPLY 守卫，D3.14-03b-4c 已为站点启停与批量动作补齐 APPLY 守卫，D3.14-03b-4d-1 已为 DNS 账户写动作补齐 APPLY 守卫，D3.14-03b-4d-2 已为 ACME 账户写动作补齐 APPLY 守卫，D3.14-03c-1 已接入 DNS 删除统一计划执行器，D3.14-03c-2 已接入证书删除统一计划执行器 | 继续迁移其余站点写动作到统一 plan、回滚草稿、接管扫描、配置快照、覆盖站点、证书私钥和 NAS 真机验收 |
+| 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 部分实现/受控；站点、证书、DNS、模板、运行时、日志、备份已有代码，D3.14-01 已收敛模板/运行环境只读状态，D3.14-02a 已收敛日志/变更时间线状态，D3.14-02b 已收敛 DNS 列表状态，D3.14-02c-1 已收敛访问控制状态，D3.14-02c-2 已收敛备份恢复状态，D3.14-02c-3 已收敛面板日志状态，D3.14-02c-4 已收敛主配置/HTTPS/运行环境状态并补齐保存与证书应用读回，D3.14-03a 已为保存与批量证书应用补齐 APPLY 守卫，D3.14-03b-1 已为备份恢复补齐 APPLY 守卫，D3.14-03b-2 已为 Basic Auth 保存/关闭补齐 APPLY 守卫，D3.14-03b-3 已为日志清空补齐前端 APPLY 确认，D3.14-03b-4a 已为运行环境创建/生命周期/扩展/缓存补齐 APPLY 守卫，D3.14-03b-4b 已为模板保存/删除补齐 APPLY 守卫，D3.14-03b-4c 已为站点启停与批量动作补齐 APPLY 守卫，D3.14-03b-4d-1 已为 DNS 账户写动作补齐 APPLY 守卫，D3.14-03b-4d-2 已为 ACME 账户写动作补齐 APPLY 守卫，D3.14-03c-1 已接入 DNS 删除统一计划执行器，D3.14-03c-2 已接入证书删除统一计划执行器，D3.14-03c-3 已接入自签证书统一计划执行器 | 继续迁移其余站点写动作到统一 plan、回滚草稿、接管扫描、配置快照、覆盖站点、证书私钥和 NAS 真机验收 |
 | 告警 | `AlertsPage.vue`、`/alerts` | `alerts` 路由、规则/渠道/认领/关闭、`/api/v1/alerts/*` | 已实现 | 规则创建、测试渠道、认领/关闭、通知去重和审计 |
 | 通知中心 | `stores/notifications.ts`、`api/notifications.ts`、顶栏通知 | `notifications.ts`、WebSocket 广播、`/api/v1/notifications/*` | 已实现站内通知；外部渠道需扩展核验 | 现有代码明确有站内/WS/Webhook；ClawBot/Koishi 等渠道在阶段 1 搜索确认，不得凭需求假设已存在 |
 | 联动媒体库 | `MediaLibraryPage.vue`、`/medialib` | `media-library.ts`、`media-stack-inspection.ts`、`media-stack-guides.ts`、`/api/v1/media-library/*` | 已实现巡检/引导/Compose 预览/计划应用 | 保持不读容器密钥、不擅自启停/改写；应用计划需确认和读回 |
@@ -632,3 +632,13 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 测试点：契约增至 68/68；集成测试覆盖计划创建、缺省/错误 `APPLY` 412、不存在证书执行返回 404、计划失败读回；单元测试覆盖执行器注册与领域委托；完整 `npm test` 415/415，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c2-test.log`。
 - 验收说明：本地静态、契约、单元、集成、UI 审计、完整测试和生产构建通过；本切片只证明证书删除可经统一计划执行和读回，不代表证书上传/签发等生命周期已迁移。
 - 未完成/不得宣称：证书上传、自签、ACME 签发、批量应用、统一回滚草稿、前端计划中心切换、NAS 真机验收和 390px 巡检仍为 UNVERIFIED；真实证书删除必须等待用户明确批准，自动模式不得代填确认词。
+
+### 10.46 D3.14-03c-3 站点自签证书统一计划执行器（2026-12-20）
+
+- 前端入口：本切片暂不切换 UI；统一计划入口为 `POST /api/v1/plans`、`POST /api/v1/plans/:id/apply`、`GET /api/v1/plans/:id/verify`。后端入口：`src/domain/plans.ts`、`src/domain/plan-executors.ts`、`src/domain/plan-verification.ts`。
+- 已完成：新增红级已实现动作 `sites.cert.selfsign`，统一生成摘要、影响和回滚说明；执行器复用 `certSelfSign({ domain, altNames, days, site }, actor)`，保留 OpenResty 容器 openssl 生成、证书库写入、可选站点应用和 `certs.selfsign` 审计；执行失败时计划进入 `failed`，核验器通过 `managedCertificates()` 做入库读回。
+- 权限与错误处理：计划层继续执行管理员、CSRF、红级 `APPLY`、TTL、乐观锁和能力检查；领域层继续负责容器、openssl、域名/SAN 和站点应用错误，失败不写成功 `plan.apply`。
+- 审计点：计划创建写 `plan.create`，执行成功写 `plan.apply`，自签证书领域写 `certs.selfsign`；执行失败写计划 `failed` 状态和错误摘要。
+- 测试点：契约增至 69/69；集成测试覆盖计划创建、缺省/错误 `APPLY` 412、无 OpenResty 时失败留痕；单元测试覆盖执行器注册与领域委托；完整 `npm test` 418/418，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c3-test.log`。
+- 验收说明：本地静态、契约、单元、集成、UI 审计、完整测试和生产构建通过；本切片只证明自签证书可经统一计划执行和读回，不代表证书上传/ACME 签发已迁移。
+- 未完成/不得宣称：证书上传因 PEM 会进入 `plans.json` 持久化，必须先做计划参数密钥密封；ACME 签发需处理长任务、DNS-01 和进度；统一回滚草稿、前端计划中心切换、NAS 真机验收和 390px 巡检仍为 UNVERIFIED；真实自签证书生成必须等待用户明确批准，自动模式不得代填确认词。

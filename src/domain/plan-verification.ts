@@ -178,6 +178,17 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       'absent',
       exists ? 'present' : 'absent'
     ));
+  } else if (plan.kind === 'sites.cert.selfsign') {
+    const domain = String(result?.domain ?? plan.target);
+    const certificates = await managedCertificates();
+    const exists = certificates.some((certificate) => certificate.domain === domain);
+    checks.push(makeCheck(
+      '自签证书入库读回',
+      exists,
+      `自签证书 ${domain} 期望已写入证书库，实际${exists ? '已存在' : '缺失'}`,
+      'present',
+      exists ? 'present' : 'absent'
+    ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);
     const keys = ['theme', 'accessMode', 'port'] as const;

@@ -2235,3 +2235,19 @@ test('D3.14-03c-2 站点证书删除接入统一计划执行器与读回', () =>
   assert.ok(verification.includes("plan.kind === 'sites.cert.delete'"), '必须有证书删除写后读回分支');
   assert.ok(verification.includes("'证书删除读回'"), '读回检查必须命名证书删除');
 });
+
+test('D3.14-03c-3 站点自签证书接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.cert.selfsign': risk('red', true)"), '自签证书必须注册为红级已实现计划动作');
+  assert.ok(plans.includes("'sites.cert.selfsign': `生成自签证书 ${target}`"), '自签证书必须有计划摘要');
+  assert.ok(plans.includes('会在 OpenResty 容器内生成 EC P-256 自签证书与私钥'), '自签证书计划必须有影响说明');
+  assert.ok(plans.includes('可通过证书删除计划把新证书移入回收站'), '自签证书计划必须说明回滚边界');
+  assert.ok(executors.includes("id: 'sites.cert.selfsign'"), '必须注册自签证书执行器');
+  assert.ok(executors.includes("kinds: ['sites.cert.selfsign']"), '执行器必须绑定 sites.cert.selfsign');
+  assert.ok(executors.includes("certSelfSign({"), '计划执行器必须复用自签证书领域函数与审计');
+  assert.ok(verification.includes("plan.kind === 'sites.cert.selfsign'"), '必须有自签证书入库读回分支');
+  assert.ok(verification.includes("'自签证书入库读回'"), '读回检查必须命名自签证书入库');
+});
