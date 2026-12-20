@@ -99,6 +99,7 @@ const RISK: Record<string, RiskDef> = {
   'sites.dns.save': risk('red', true),
   'sites.template.delete': risk('red', true),
   'sites.template.save': risk('red', true),
+  'sites.runtime.create': risk('red', true),
   'sites.cert.delete': risk('red', true),
   'sites.cert.selfsign': risk('red', true),
   'sites.cert.upload': risk('red', true),
@@ -194,6 +195,7 @@ function summaryOf(kind: string, target: string): string {
     'sites.dns.save': `保存 DNS 账户 ${target}`,
     'sites.template.delete': `删除站点模板 ${target}`,
     'sites.template.save': `保存站点模板 ${target}`,
+    'sites.runtime.create': `创建站点运行环境 ${target}`,
     'sites.cert.delete': `删除证书 ${target}`,
     'sites.cert.selfsign': `生成自签证书 ${target}`,
     'sites.cert.upload': `上传证书 ${target}`,
@@ -216,6 +218,7 @@ function impactsOf(kind: string, target: string): string[] {
   if (kind === 'sites.dns.save') return ['会在 FnBox 本地 DNS 账户库创建或更新阿里云 DNS 账户，AccessKey Secret 使用密封存储', '账户用于 ACME DNS-01 挑战；错误凭据会导致后续签发/续期失败', '保存动作会写入审计，执行后会读回 DNS 账户列表；计划参数中的密钥已密封'];
   if (kind === 'sites.template.delete') return ['会从 FnBox 自定义站点模板库删除指定模板', '内置模板受保护不可删除；已使用该模板创建的站点不会被自动删除', '删除动作会写入审计，执行后会读回模板列表'];
   if (kind === 'sites.template.save') return ['会在 FnBox 自定义站点模板库创建或覆盖模板，包含 Nginx 配置、附带文件和变量定义', '覆盖同 ID 模板会替换原模板内容；已使用旧模板创建的站点不会被自动改写', '保存动作会写入审计，执行后会读回模板列表；模板文件与配置大小受领域校验限制'];
+  if (kind === 'sites.runtime.create') return ['会通过 Docker 拉取/使用运行环境镜像并创建、启动容器，可能绑定宿主端口并设置重启策略', '环境变量文本可能包含数据库口令、API Key 等密钥，计划参数会整体密封，执行期仅在内存解密', '创建动作会写入审计，执行后会通过运行环境列表读回容器；资源限制和端口冲突由 Docker 返回'];
   if (kind === 'sites.cert.delete') return ['会把证书从 FnBox 证书库和 OpenResty 容器证书目录移入回收站', '仍被站点引用时默认拒绝；强制删除前必须先把站点切换到其他证书', '删除动作会写入审计，执行后会读回证书库'];
   if (kind === 'sites.cert.selfsign') return ['会在 OpenResty 容器内生成 EC P-256 自签证书与私钥', '若选择应用到站点，会替换站点证书配置并执行语法检查/重载', '自签证书不被公共 CA 信任，仅适合内网或测试；动作会写入审计'];
   if (kind === 'sites.cert.upload') return ['会把证书链与私钥 PEM 临时传入 OpenResty 容器并校验域名、SAN 与密钥匹配', '校验通过后安装到容器证书目录、写入 FnBox 证书库；若选择站点会替换站点证书并 reload', '私钥参数已在计划中密封，执行期仅在内存解密；动作会写入审计'];
@@ -237,6 +240,7 @@ function rollbackOf(kind: string, target: string): string {
   if (kind === 'sites.dns.save') return '更新会覆盖本地密封凭据且无自动旧值回滚；如需恢复，应重新填写原 AccessKey 并保存，删除可走 DNS 删除计划';
   if (kind === 'sites.template.delete') return '自定义模板删除后无自动回滚；可重新保存模板内容，已创建站点不受影响';
   if (kind === 'sites.template.save') return '覆盖模板前应保留旧配置文本；计划层不自动保存旧模板快照，已创建站点不受模板更新影响';
+  if (kind === 'sites.runtime.create') return '创建计划不提供自动销毁回滚；失败容器需按运行环境删除流程处理，已拉取镜像不会自动删除';
   if (kind === 'sites.cert.delete') return '证书会移入容器回收站；可从回收站或重新上传/签发恢复，站点引用未切换时不得强制删除';
   if (kind === 'sites.cert.selfsign') return '可通过证书删除计划把新证书移入回收站；若已应用到站点，需先切换站点证书并 reload';
   if (kind === 'sites.cert.upload') return '可通过证书删除计划把新证书移入回收站；若已应用到站点，需先切换站点证书并 reload；上传前应保留原证书备份';

@@ -1005,3 +1005,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.template.save` 通过 `listSiteTemplates()` 确认目标模板 ID 与名称已落库。
 - 本切片只迁移模板保存；模板保存的旧版本自动快照、运行环境生命周期、站点覆盖/备份恢复、ACME 签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、合法保存 applied/verify、空名称 400/failed、执行器注册/领域委托和契约；契约 75/75，完整 `npm test` 438/438，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c9-test.log`。
+
+## 77. D3.14-03c-10 站点运行环境创建统一计划执行器契约
+
+- 新增计划动作 `sites.runtime.create`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须包含 Docker 镜像拉取/容器创建启动、端口绑定、重启策略、资源限制、环境变量密钥密封、审计和运行环境列表读回；回滚说明必须说明创建计划不提供自动销毁回滚，失败容器需走运行环境删除流程，已拉取镜像不会自动删除。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.runtime.create`，执行时复用 `createRuntime(input, actor, 'APPLY')`；计划层 `APPLY` 与运行环境领域层 `APPLY` 双重确认不可绕过，不得跳过类型、镜像、端口、资源和 Docker 能力校验。
+- `env` 与 `environment` 字段纳入计划参数 AES-256-GCM 密封；创建计划 API 只返回脱敏标记，执行期在内存解密并传给 Docker 创建逻辑。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.runtime.create` 通过 `listRuntimes()` 确认容器 ID 出现在运行环境列表。
+- 本切片只迁移运行环境创建；运行环境 start/stop/restart/delete/ext/cache、站点覆盖/备份恢复、ACME 签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成。
+- 自动化测试覆盖计划创建元数据、env API 脱敏、缺省/错误 `APPLY` 412、非法类型 400/failed、执行器注册/领域委托、密封单元和契约；契约 76/76，完整 `npm test` 441/441，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c10-test.log`。

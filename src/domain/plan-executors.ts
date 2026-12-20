@@ -2,7 +2,7 @@ import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
 import { deleteAcmeAccount } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
-import { deleteSiteTemplate, saveSiteTemplate } from './site-extras.js';
+import { createRuntime, deleteSiteTemplate, saveSiteTemplate } from './site-extras.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -126,6 +126,26 @@ registerPlanExecutor({
       files: (p.files as Record<string, string> | undefined) ?? {},
       vars: p.vars,
       zipBase64: String(p.zipBase64 ?? ''),
+    }, actor, 'APPLY');
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.runtime.create',
+  kinds: ['sites.runtime.create'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const result = await createRuntime({
+      kind: String(p.kind ?? ''),
+      name: String(p.name ?? ''),
+      image: String(p.image ?? ''),
+      port: Number(p.port ?? 0),
+      containerPort: Number(p.containerPort ?? 0),
+      env: String(p.env ?? ''),
+      command: String(p.command ?? ''),
+      memoryMb: Number(p.memoryMb ?? 0),
+      cpus: Number(p.cpus ?? 0),
     }, actor, 'APPLY');
     return { result, before: null };
   },

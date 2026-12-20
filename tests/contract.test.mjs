@@ -2348,3 +2348,22 @@ test('D3.14-03c-9 站点模板保存接入统一计划执行器与读回', () =>
   assert.ok(verification.includes("plan.kind === 'sites.template.save'"), '必须有模板保存读回分支');
   assert.ok(verification.includes("'站点模板保存读回'"), '读回检查必须命名站点模板保存');
 });
+
+test('D3.14-03c-10 站点运行环境创建接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+  const secrets = fs.readFileSync('src/core/plan-secrets.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.runtime.create': risk('red', true)"), '运行环境创建必须注册为红级已实现计划动作');
+  assert.ok(plans.includes("'sites.runtime.create': `创建站点运行环境 ${target}`"), '运行环境创建必须有计划摘要');
+  assert.ok(plans.includes('环境变量文本可能包含数据库口令'), '运行环境创建计划必须说明环境变量密钥风险');
+  assert.ok(plans.includes('创建计划不提供自动销毁回滚'), '运行环境创建计划必须说明回滚边界');
+  assert.ok(executors.includes("id: 'sites.runtime.create'"), '必须注册运行环境创建执行器');
+  assert.ok(executors.includes("kinds: ['sites.runtime.create']"), '执行器必须绑定 sites.runtime.create');
+  assert.ok(executors.includes('await createRuntime({'), '计划执行器必须复用运行环境创建领域函数');
+  assert.ok(executors.includes("}, actor, 'APPLY')"), '计划执行器必须传入 APPLY 确认词');
+  assert.ok(verification.includes("plan.kind === 'sites.runtime.create'"), '必须有运行环境创建读回分支');
+  assert.ok(verification.includes("'运行环境创建读回'"), '读回检查必须命名运行环境创建');
+  assert.ok(secrets.includes("'env'"), '运行环境 env 参数必须纳入计划密钥密封');
+});

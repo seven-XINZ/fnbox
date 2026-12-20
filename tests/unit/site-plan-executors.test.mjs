@@ -137,3 +137,24 @@ test('D3.14-03c-9 站点模板保存计划注册到统一执行器', async () =>
     '空模板名称必须由领域层拒绝，不能伪造保存成功'
   );
 });
+
+test('D3.14-03c-10 站点运行环境创建计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.runtime.create');
+  assert.ok(executor, '必须注册 sites.runtime.create 执行器');
+  assert.equal(executor.id, 'sites.runtime.create');
+
+  await assert.rejects(
+    executor.execute({
+      plan: {
+        id: 'PL-TEST-RUNTIME-CREATE',
+        kind: 'sites.runtime.create',
+        target: 'invalid-runtime-kind',
+        params: { kind: 'Unsupported', name: '非法运行环境', image: 'example/invalid:latest' },
+        actor: 'seven'
+      },
+      actor: 'seven'
+    }),
+    /不支持的运行环境类型/,
+    '非法运行环境类型必须由领域层拒绝，不能伪造容器创建成功'
+  );
+});

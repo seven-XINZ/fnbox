@@ -8,7 +8,7 @@ import { listBackups } from './backups.js';
 import { listTasks } from './tasks-store.js';
 import { acmeAccountStatus } from './acme.js';
 import { dnsAccounts, managedCertificates } from './certs.js';
-import { listSiteTemplates } from './site-extras.js';
+import { listRuntimes, listSiteTemplates } from './site-extras.js';
 
 
 export interface PlanVerificationCheck {
@@ -232,6 +232,16 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       `站点模板 ${id} 期望保存到模板库，实际${saved ? `名称为 ${saved.name}` : '不存在'}`,
       'saved',
       saved ? 'present' : 'absent'
+    ));
+  } else if (plan.kind === 'sites.runtime.create') {
+    const id = String(result?.id ?? plan.target);
+    const runtime = (await listRuntimes()).find((item) => item.id === id);
+    checks.push(makeCheck(
+      '运行环境创建读回',
+      Boolean(runtime),
+      `运行环境 ${id} 期望出现在 Docker 运行环境列表，实际${runtime ? `状态为 ${runtime.state}` : '不存在'}`,
+      'present',
+      runtime ? runtime.state : 'absent'
     ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);

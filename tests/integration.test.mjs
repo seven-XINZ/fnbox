@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
+import { PLAN_SECRET_REDACTED } from '../app/server/dist/core/plan-secrets.js';
 
 const root = process.cwd();
 const tmp = `/tmp/fnbox-it-${process.pid}`;
@@ -1328,6 +1329,48 @@ test('D3.14-03c-9 sites 模板保存计划经统一执行器确认并读回', as
   assert.match(invalidApplied.j.error.code, /FNBOX_BAD_REQUEST/);
   const invalidReadBack = await req(`/api/v1/plans/${invalid.j.data.id}`);
   assert.equal(invalidReadBack.j.data.state, 'failed');
+});
+test('D3.14-03c-10 sites 运行环境创建计划经统一执行器确认并拒绝非法类型', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.runtime.create',
+      target: 'invalid-runtime-kind',
+      params: { kind: 'Unsupported', name: '非法运行环境', image: 'example/invalid:latest', env: 'DB_PASSWORD=secret' }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('环境变量文本可能包含数据库口令')));
+  assert.equal(created.j.data.params.env[PLAN_SECRET_REDACTED], true);
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyInvalid = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(applyInvalid.r.status, 400);
+  assert.match(applyInvalid.j.error.code, /FNBOX_BAD_REQUEST/);
+
+  const readBack = await req(`/api/v1/plans/${created.j.data.id}`);
+  assert.equal(readBack.r.status, 200);
+  assert.equal(readBack.j.data.state, 'failed');
+  assert.match(readBack.j.data.error.code, /FNBOX_BAD_REQUEST/);
 });
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
