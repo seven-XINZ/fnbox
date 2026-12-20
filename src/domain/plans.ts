@@ -112,6 +112,8 @@ const RISK: Record<string, RiskDef> = {
   'sites.acme-account.delete': risk('red', true),
   'sites.acme-account.create': risk('red', true),
   'sites.acme-account.email-update': risk('red', true),
+  'sites.backup.create': risk('yellow', true),
+  'sites.backup.restore': risk('red', true),
 };
 const KINDS = new Set(Object.keys(RISK));
 const READ_ONLY_DENIED_PREFIXES = ['storage.', 'power.'];
@@ -216,6 +218,8 @@ function summaryOf(kind: string, target: string, params: Record<string, unknown>
     'sites.acme-account.delete': `删除 ACME 账户 ${target}`,
     'sites.acme-account.create': `创建/重建 ACME 账户 ${target}`,
     'sites.acme-account.email-update': `更新 ACME 账户邮箱 ${target}`,
+    'sites.backup.create': `备份站点配置 ${target}`,
+    'sites.backup.restore': `恢复站点备份 ${target}`,
   };
   return map[kind] ?? `${kind} ${target}`;
 }
@@ -267,6 +271,8 @@ function impactsOf(kind: string, target: string, params: Record<string, unknown>
   if (kind === 'sites.acme-account.delete') return ['会删除 FnBox 本地保存的 ACME 账户配置、KID 与账户私钥', '不会删除已签发证书，也不会向 ACME CA 注销账户；后续 DNS-01 签发需要重新创建账户', '删除动作会写入审计，执行后会读回 ACME 账户状态'];
   if (kind === 'sites.acme-account.create') return ['会生成 EC P-256 账户密钥并向 ACME CA 注册新账户，本地保存 KID、JWK、私钥和联系邮箱', '若已有账户且 force=true，旧账户文件会先重命名为带时间戳的备份；force=false 且账户已存在时不会覆盖', '创建动作会写入审计，执行后会读回 ACME 账户存在状态、CA 和邮箱；网络或 CA 拒绝时计划失败且不伪造成功'];
   if (kind === 'sites.acme-account.email-update') return ['会向 ACME CA 提交新的账户联系邮箱，并更新 FnBox 本地账户记录', '邮箱仅用于证书到期和账户通知；留空表示清除本地联系邮箱，CA 侧联系信息以 CA 返回为准', '更新动作会写入审计，执行后会读回 ACME 账户邮箱'];
+  if (kind === 'sites.backup.create') return ['会从 OpenResty 容器读取指定站点当前配置，并以 0600 权限写入 FnBox 本地站点备份目录', '备份只保存配置文本，不包含证书私钥、容器数据卷或运行时日志；读取失败不会生成备份', '备份动作会写入审计，执行后会在站点备份列表中读回新文件'];
+  if (kind === 'sites.backup.restore') return ['会读取指定站点备份并通过站点保存通道覆盖当前 `.conf` 配置，随后执行 Nginx 语法检查与 reload', '恢复会覆盖当前站点配置；领域保存通道会在语法/reload 失败时回滚，成功后当前配置被备份内容替换', '恢复动作会写入审计，执行后会读回站点配置内容与备份来源'];
   return [`目标：${target}`];
 }
 function rollbackOf(kind: string, target: string, params: Record<string, unknown> = {}): string {
@@ -308,6 +314,8 @@ function rollbackOf(kind: string, target: string, params: Record<string, unknown
   if (kind === 'sites.acme-account.delete') return '本地 ACME 账户私钥删除后无自动回滚；需重新创建账户并完成 CA 注册，已签发证书不受影响';
   if (kind === 'sites.acme-account.create') return 'force=true 重建前旧账户文件会保留为 acme-account.backup-*.json，可手工恢复；force=false 且账户已存在时不覆盖，新注册失败不会替换旧账户';
   if (kind === 'sites.acme-account.email-update') return '邮箱更新成功后不自动保存旧邮箱；可再次执行邮箱更新计划恢复，CA 侧联系信息变更以 ACME 服务为准';
+  if (kind === 'sites.backup.create') return '备份文件只新增不覆盖；可在站点备份列表中删除或保留，不影响运行中的站点';
+  if (kind === 'sites.backup.restore') return '语法/reload 失败时领域保存通道自动恢复原配置；成功恢复后如需回到恢复前状态，应先创建当前配置备份再执行恢复';
   return '无自动回滚点；结果会写变更账本';
 }
 

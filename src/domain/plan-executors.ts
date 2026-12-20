@@ -4,7 +4,7 @@ import { dataPath, readJson, writeJson } from '../core/store.js';
 import { createAcmeAccount, deleteAcmeAccount, updateAcmeAccountEmail } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
 import { createRuntime, deleteSiteTemplate, runtimeAction, saveSiteTemplate } from './site-extras.js';
-import { siteAction, siteBatch } from './sites.js';
+import { backupSite, restoreSiteBackup, siteAction, siteBatch } from './sites.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -125,6 +125,34 @@ registerPlanExecutor({
   async execute({ plan, actor }) {
     const p = plan.params as Record<string, unknown>;
     const result = await updateAcmeAccountEmail(String(p.email ?? ''), actor, 'APPLY');
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.backup.create',
+  kinds: ['sites.backup.create'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const file = String(p.file ?? plan.target ?? '').trim();
+    if (!file || !/^[A-Za-z0-9._-]+\.conf(?:\.disabled)?$/.test(file)) {
+      throw new AppError('FNBOX_BAD_REQUEST', '站点配置文件名不合法', '选择需要备份的站点配置');
+    }
+    const result = await backupSite(file, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.backup.restore',
+  kinds: ['sites.backup.restore'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const id = String(p.id ?? plan.target ?? '').trim();
+    if (!id || !/^[A-Za-z0-9._-]+\.conf$/.test(id)) {
+      throw new AppError('FNBOX_BAD_REQUEST', '备份文件名不合法', '从站点备份列表选择');
+    }
+    const result = await restoreSiteBackup(id, actor, 'APPLY');
     return { result, before: null };
   },
 });

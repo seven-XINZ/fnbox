@@ -1072,3 +1072,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对创建要求账户存在、CA 匹配且非空邮箱匹配，对邮箱更新要求账户存在且邮箱与参数一致。
 - 本切片只迁移 ACME 账户创建/邮箱更新；ACME 证书签发、站点覆盖/备份恢复、统一回滚草稿和前端计划中心切换仍未完成。本地测试不发起真实 CA 注册，成功注册、CA 联系信息更新和网络/限流行为仍需 NAS 真机验收。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法 CA/邮箱 400/failed、执行器注册/领域委托和契约；契约 82/82，完整 `npm test` 459/459，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c16-test.log`。
+
+### 83. D3.14-03c-17 站点备份创建与恢复统一计划
+
+- 新增计划动作 `sites.backup.create`（黄级、`implemented=true`）与 `sites.backup.restore`（红级、`implemented=true`）；恢复执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 备份创建参数包含 `file`，执行器校验 `.conf`/`.conf.disabled` 文件名并复用 `backupSite(file, actor)`；备份只读取容器内站点配置并以 `0600` 写入 FnBox 本地 `site-backups` 目录，不包含证书私钥、数据卷或日志。
+- 备份恢复参数包含 `id`，执行器校验备份文件名并复用 `restoreSiteBackup(id, actor, 'APPLY')`；恢复通过站点保存通道覆盖配置、执行 Nginx 语法检查/reload，失败由领域保存通道回滚。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：备份说明本地新增、权限和范围；恢复说明覆盖当前配置、语法/reload 失败回滚和恢复前应先备份；回滚说明必须区分备份新增不覆盖与恢复成功后需反向备份恢复。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对备份创建调用 `listSiteBackups(file)` 确认新备份存在且字节数大于 0，对恢复调用 `readSiteConfig(file)` 并与 `site-backups/<restoredFrom>` 内容逐字比较。
+- 本切片只迁移站点配置备份/恢复；站点覆盖向导、ACME 签发、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功备份、恢复、reload 和配置内容读回仍需 NAS 真机验收。
+- 自动化测试覆盖计划创建元数据、恢复缺省/错误 `APPLY` 412、非法文件名 400/failed、执行器注册/领域委托和契约；契约 83/83，完整 `npm test` 462/462，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c17-test.log`。

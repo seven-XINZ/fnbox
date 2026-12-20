@@ -1763,6 +1763,64 @@ test('D3.14-03c-16 ACME 账户创建与邮箱更新计划经统一执行器确�
   assert.equal(updateBadApplied.r.status, 400);
   assert.match(updateBadApplied.j.error.code, /FNBOX_BAD_REQUEST/);
 });
+test('D3.14-03c-17 站点备份与恢复计划经统一执行器确认并拒绝非法文件名', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const backupPlan = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.backup.create', target: 'demo.example.conf', params: { file: 'demo.example.conf' } })
+  }, csrf);
+  assert.equal(backupPlan.r.status, 200, JSON.stringify(backupPlan.j));
+  assert.equal(backupPlan.j.data.risk, 'yellow');
+  assert.ok(backupPlan.j.data.impacts.some((item) => item.includes('0600 权限写入 FnBox 本地站点备份目录')));
+  assert.ok(backupPlan.j.data.rollback.includes('备份文件只新增不覆盖'));
+
+  const badBackup = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.backup.create', target: 'bad name.conf', params: { file: 'bad name.conf' } })
+  }, csrf);
+  const badBackupApplied = await req(`/api/v1/plans/${badBackup.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: badBackup.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(badBackupApplied.r.status, 400);
+  assert.match(badBackupApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${badBackup.j.data.id}`)).j.data.state, 'failed');
+
+  const restorePlan = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.backup.restore', target: 'demo-2026-12-20T00-00-00-000Z.conf', params: { id: 'demo-2026-12-20T00-00-00-000Z.conf' } })
+  }, csrf);
+  assert.equal(restorePlan.r.status, 200, JSON.stringify(restorePlan.j));
+  assert.equal(restorePlan.j.data.risk, 'red');
+  assert.ok(restorePlan.j.data.impacts.some((item) => item.includes('覆盖当前 `.conf` 配置')));
+  assert.ok(restorePlan.j.data.rollback.includes('先创建当前配置备份再执行恢复'));
+
+  const applyMissing = await req(`/api/v1/plans/${restorePlan.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: restorePlan.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${restorePlan.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: restorePlan.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const badRestore = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.backup.restore', target: '../evil.conf', params: { id: '../evil.conf' } })
+  }, csrf);
+  const badRestoreApplied = await req(`/api/v1/plans/${badRestore.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: badRestore.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(badRestoreApplied.r.status, 400);
+  assert.match(badRestoreApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

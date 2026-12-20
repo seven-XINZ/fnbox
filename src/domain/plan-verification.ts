@@ -9,7 +9,7 @@ import { listTasks } from './tasks-store.js';
 import { acmeAccountStatus } from './acme.js';
 import { dnsAccounts, managedCertificates } from './certs.js';
 import { listRuntimes, listSiteTemplates } from './site-extras.js';
-import { readSiteConfig, siteAction } from './sites.js';
+import { listSiteBackups, readSiteConfig, siteAction } from './sites.js';
 
 
 export interface PlanVerificationCheck {
@@ -237,6 +237,33 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       `ACME 账户邮箱期望为 ${expectedEmail || '空'}，实际${status.exists ? status.email || '空' : '账户不存在'}`,
       expectedEmail || 'empty',
       status.exists ? { email: status.email, kid: status.kid } : null
+    ));
+  } else if (plan.kind === 'sites.backup.create') {
+    const backupId = String(result?.backup ?? result?.id ?? '');
+    const file = String(result?.file ?? plan.params.file ?? '');
+    const backups = listSiteBackups(file);
+    const found = backups.find((item) => item.id === backupId);
+    const ok = Boolean(found && found.bytes > 0);
+    checks.push(makeCheck(
+      '站点备份列表读回',
+      ok,
+      `备份 ${backupId} 期望出现在 ${file} 的备份列表中且字节数大于 0，实际${found ? `${found.bytes} 字节` : '未找到'}`,
+      backupId,
+      found ?? null
+    ));
+  } else if (plan.kind === 'sites.backup.restore') {
+    const restoredFrom = String(result?.restoredFrom ?? plan.params.id ?? '');
+    const file = String(result?.file ?? plan.params.file ?? '');
+    const backupPath = dataPath('site-backups', path.basename(restoredFrom));
+    const backupContent = fs.existsSync(backupPath) ? fs.readFileSync(backupPath, 'utf8') : '';
+    const config = await readSiteConfig(file);
+    const ok = Boolean(backupContent) && config.content === backupContent;
+    checks.push(makeCheck(
+      '站点备份恢复内容读回',
+      ok,
+      `站点 ${file} 期望与备份 ${restoredFrom} 内容一致，实际${ok ? '一致' : `配置长度 ${config.content.length}，备份长度 ${backupContent.length}`}`,
+      restoredFrom,
+      { file: config.file, bytes: config.content.length }
     ));
   } else if (plan.kind === 'sites.template.delete') {
     const id = String(result?.id ?? plan.target);

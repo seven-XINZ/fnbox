@@ -2476,3 +2476,22 @@ test('D3.14-03c-16 ACME 账户创建与邮箱更新接入统一计划执行器',
   assert.ok(verification.includes("'ACME 账户创建读回'"), '创建读回检查必须命名');
   assert.ok(verification.includes("'ACME 账户邮箱更新读回'"), '邮箱更新读回检查必须命名');
 });
+
+test('D3.14-03c-17 站点备份与恢复接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.backup.create': risk('yellow', true)"), '站点备份必须注册为黄级计划动作');
+  assert.ok(plans.includes("'sites.backup.restore': risk('red', true)"), '站点恢复必须注册为红级计划动作');
+  assert.ok(plans.includes('0600 权限写入 FnBox 本地站点备份目录'), '备份影响必须说明权限和范围');
+  assert.ok(plans.includes('覆盖当前 `.conf` 配置'), '恢复影响必须说明覆盖风险');
+  assert.ok(executors.includes("id: 'sites.backup.create'"), '必须注册备份执行器');
+  assert.ok(executors.includes("id: 'sites.backup.restore'"), '必须注册恢复执行器');
+  assert.ok(executors.includes("backupSite(file, actor)"), '备份执行器必须复用 backupSite');
+  assert.ok(executors.includes("restoreSiteBackup(id, actor, 'APPLY')"), '恢复执行器必须复用 restoreSiteBackup');
+  assert.ok(verification.includes("plan.kind === 'sites.backup.create'"), '必须有备份读回分支');
+  assert.ok(verification.includes("plan.kind === 'sites.backup.restore'"), '必须有恢复读回分支');
+  assert.ok(verification.includes("listSiteBackups(file)"), '备份读回必须复用备份列表');
+  assert.ok(verification.includes("config.content === backupContent"), '恢复读回必须比较配置内容');
+});

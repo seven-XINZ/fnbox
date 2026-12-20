@@ -294,3 +294,31 @@ test('D3.14-03c-16 ACME 账户创建与邮箱更新计划注册到统一执行�
     '非法更新邮箱必须在领域执行前拒绝'
   );
 });
+
+test('D3.14-03c-17 站点备份与恢复计划注册到统一执行器', async () => {
+  const backupExecutor = matchPlanExecutor('sites.backup.create');
+  assert.ok(backupExecutor, '必须注册 sites.backup.create 执行器');
+  assert.equal(backupExecutor.id, 'sites.backup.create');
+
+  await assert.rejects(
+    backupExecutor.execute({
+      plan: { id: 'PL-TEST-SITE-BACKUP-BAD', kind: 'sites.backup.create', target: 'bad name.conf', params: { file: 'bad name.conf' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /站点配置文件名不合法/,
+    '非法备份文件名必须在执行器层拒绝'
+  );
+
+  const restoreExecutor = matchPlanExecutor('sites.backup.restore');
+  assert.ok(restoreExecutor, '必须注册 sites.backup.restore 执行器');
+  assert.equal(restoreExecutor.id, 'sites.backup.restore');
+
+  await assert.rejects(
+    restoreExecutor.execute({
+      plan: { id: 'PL-TEST-SITE-RESTORE-BAD', kind: 'sites.backup.restore', target: '../evil.conf', params: { id: '../evil.conf' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /备份文件名不合法/,
+    '非法恢复备份名必须在执行器层拒绝'
+  );
+});
