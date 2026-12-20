@@ -454,7 +454,10 @@ export function listSiteBackups(fileInput?: string): SiteBackup[] {
     return { id: x, file: m ? `${m[1]}.conf` : x, backup: x, bytes: st.size, createdAt: new Date(st.mtimeMs).toISOString() };
   }).filter((x) => !base || x.file.replace(/\.conf$/, '') === base).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100);
 }
-export async function restoreSiteBackup(id: string, actor: string): Promise<Record<string, unknown>> {
+export async function restoreSiteBackup(id: string, actor: string, confirm?: string): Promise<Record<string, unknown>> {
+  if (confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '恢复站点备份需要输入 APPLY 确认词', '在恢复确认框中输入 APPLY 后重试');
+  }
   const name = path.basename(String(id ?? ''));
   if (!/\.conf$/.test(name) || !/^[A-Za-z0-9._-]+$/.test(name)) throw new AppError('FNBOX_BAD_REQUEST', '备份文件名不合法', '从备份列表选择');
   const p = path.join(BACKUP_DIR(), name);

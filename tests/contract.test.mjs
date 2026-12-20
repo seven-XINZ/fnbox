@@ -1885,9 +1885,11 @@ test('D3.14-02c-2 站点设置备份恢复只读状态与写守卫契约', () =>
   assert.ok(page.includes('variant="empty"'), '必须渲染 empty StateView');
   assert.ok(!page.includes('backupLoading.value = true'), '不得继续手工维护备份加载状态');
   assert.ok(!page.includes('backupRows.value = await fetchSiteBackups'), '备份列表数据必须由异步状态机写入');
-  assert.ok(page.includes('await ui.confirmAction({ title: `确认恢复备份「${item.backup}」？`'), '恢复备份必须保留前端确认');
+  assert.ok(page.includes('title: `确认恢复备份「${item.backup}」？`'), '恢复备份必须保留前端确认');
+  assert.ok(page.includes('requireConfirmWord: true'), '恢复备份必须要求确认词');
+  assert.ok(page.includes("confirmWord: 'APPLY'"), '恢复备份必须使用 APPLY');
   assert.ok(page.includes('await backupSite(file.value)'), '立即备份必须调用受控写 API');
-  assert.ok(page.includes('await restoreSiteBackup(item.id)'), '恢复备份必须调用受控写 API');
+  assert.ok(page.includes("await restoreSiteBackup(item.id, 'APPLY')"), '恢复备份必须携带 APPLY 调用受控写 API');
 
   const backupGetPath = server.indexOf("path: '/api/v1/sites/backups'");
   const backupGetStart = server.lastIndexOf('routeRegistry.add({', backupGetPath);
@@ -1906,7 +1908,7 @@ test('D3.14-02c-2 站点设置备份恢复只读状态与写守卫契约', () =>
   assert.ok(backupPostBlock.includes('csrf: true'), '备份/恢复写路由必须校验 CSRF');
   assert.ok(backupPostBlock.includes('verifyCsrf(req, principal)'), '备份/恢复写处理器必须校验 CSRF');
   assert.ok(backupPostBlock.includes('requireAdmin(principal)'), '备份/恢复写处理器必须纵深校验管理员');
-  assert.ok(backupPostBlock.includes('restoreSiteBackup(String(b.id ?? \'\'), principal.username)'), '恢复必须经领域层并审计');
+  assert.ok(backupPostBlock.includes('restoreSiteBackup(String(b.id ?? \'\'), principal.username, String(b.confirm ?? \'\'))'), '恢复必须透传确认词并经领域层审计');
   assert.ok(backupPostBlock.includes('backupSite(String(b.file ?? \'\'), principal.username)'), '备份必须经领域层并审计');
 });
 
@@ -2019,4 +2021,28 @@ test('D3.14-03a 站点保存与证书应用 APPLY 确认词契约', () => {
   assert.ok(sitesPage.includes("batchApplyCert([configFile.value], configCertDomain.value, 'APPLY')"), '旧站点编辑弹窗证书应用必须发送 APPLY');
   assert.ok(sitesPage.includes("runSiteAction('save', { file: generated.file, content: generated.content, enabled: true, confirm: 'APPLY' })"), '新建站点保存必须发送 APPLY');
   assert.ok(certsPage.includes("batchApplyCert([...applyFiles.value], applyRow.value.domain, 'APPLY')"), '证书页批量应用必须发送 APPLY');
+});
+
+test('D3.14-03b-1 站点备份恢复 APPLY 确认词契约', () => {
+  const panel = fs.readFileSync('web/src/pages/sites/SiteSettingsPanel.vue', 'utf8');
+  const sitesPage = fs.readFileSync('web/src/pages/SitesPage.vue', 'utf8');
+  const sitesApi = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const sitesDomain = fs.readFileSync('src/domain/sites.ts', 'utf8');
+
+  assert.match(sitesDomain, /export async function restoreSiteBackup\(id: string, actor: string, confirm\?: string\)/, '恢复领域函数必须接收 confirm');
+  assert.match(sitesDomain, /if \(confirm !== 'APPLY'\)/, '恢复备份必须在写通道前校验 APPLY');
+  assert.ok(server.includes("restoreSiteBackup(String(b.id ?? ''), principal.username, String(b.confirm ?? ''))"), '备份恢复路由必须透传 confirm');
+  assert.ok(sitesApi.includes('export function restoreSiteBackup(id: string, confirm?: string, signal?: AbortSignal)'), '恢复 API 必须支持 confirm 与 AbortSignal');
+  assert.ok(sitesApi.includes("body: JSON.stringify({ action: 'restore', id, confirm })"), '恢复请求必须发送 confirm');
+
+  assert.ok(panel.includes("requireConfirmWord: true"), '面板恢复备份必须要求确认词');
+  assert.ok(panel.includes("confirmWord: 'APPLY'"), '面板恢复备份必须使用 APPLY');
+  assert.ok(panel.includes("await restoreSiteBackup(item.id, 'APPLY')"), '面板恢复必须发送 APPLY');
+  assert.ok(panel.includes('目标站点：${item.file}'), '面板恢复影响说明必须包含目标站点');
+
+  assert.ok(sitesPage.includes("requireConfirmWord: true"), '旧站点弹窗恢复备份必须要求确认词');
+  assert.ok(sitesPage.includes("confirmWord: 'APPLY'"), '旧站点弹窗恢复备份必须使用 APPLY');
+  assert.ok(sitesPage.includes("await restoreSiteBackup(backup.id, 'APPLY')"), '旧站点弹窗恢复必须发送 APPLY');
+  assert.ok(sitesPage.includes('目标站点：${backupRow.value.file}'), '旧站点弹窗恢复影响说明必须包含目标站点');
 });

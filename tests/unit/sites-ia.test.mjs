@@ -114,7 +114,7 @@ test('站点设置中心按网站管理结构提供完整设置导航', () => {
   assert.match(settingsPanel, /runSiteAction\('save', \{ file: file\.value, content: content\.value, enabled: enabled\.value, confirm: 'APPLY' \}\)/);
   assert.match(settingsPanel, /fetchSiteLogs\(file\.value, logTail\.value, undefined, signal\)/);
   assert.match(settingsPanel, /fetchSiteBackups\(file\.value, signal\)/);
-  assert.match(settingsPanel, /restoreSiteBackup\(item\.id\)/);
+  assert.match(settingsPanel, /restoreSiteBackup\(item\.id, 'APPLY'\)/);
   assert.match(settingsPanel, /saveSiteAccess\(file\.value/);
   assert.match(settingsPanel, /clearSiteAccess\(file\.value\)/);
   assert.match(settingsPanel, /const logFilter = ref<'all' \| 'access' \| 'error'>\('all'\)/);

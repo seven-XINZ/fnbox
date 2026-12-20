@@ -713,14 +713,22 @@ async function restoreBackup(backup: SiteBackup): Promise<void> {
   if (!backupRow.value) return;
   const ok = await ui.confirmAction({
     title: `确认恢复备份「${backup.backup}」？`,
-    detail: '会用备份内容覆盖当前站点配置，后端先执行语法检查，失败自动回滚；恢复成功后自动 reload。',
     tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `备份文件：${backup.backup}`,
+      `目标站点：${backupRow.value.file}`,
+      '会用备份内容覆盖当前站点配置，后端先执行语法检查，失败自动回滚；恢复成功后自动 reload。',
+      '恢复前请确认已保留当前配置备份；恢复动作会写入审计。'
+    ],
     confirmLabel: '确认恢复'
   });
   if (!ok) return;
   backupSaving.value = true;
   try {
-    await restoreSiteBackup(backup.id);
+    await restoreSiteBackup(backup.id, 'APPLY');
     ui.toast('备份已恢复', 'ok');
     backupOpen.value = false;
     await store.load({ soft: true, refresh: true });

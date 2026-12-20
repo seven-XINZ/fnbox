@@ -751,11 +751,24 @@ async function backupNow(): Promise<void> {
 }
 
 async function restoreBackup(item: SiteBackup): Promise<void> {
-  const ok = await ui.confirmAction({ title: `确认恢复备份「${item.backup}」？`, detail: '会覆盖当前站点配置，后端先语法检查，失败自动回滚。', tone: 'danger', confirmLabel: '确认恢复' });
+  const ok = await ui.confirmAction({
+    title: `确认恢复备份「${item.backup}」？`,
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `备份文件：${item.backup}`,
+      `目标站点：${item.file}`,
+      '将覆盖当前站点配置并执行 nginx -t；语法或 reload 失败时后端尝试回滚，成功后会重载 OpenResty。',
+      '恢复前请确认已保留当前配置备份；恢复动作会写入审计。'
+    ],
+    confirmLabel: '确认恢复'
+  });
   if (!ok) return;
   backupSaving.value = true;
   try {
-    await restoreSiteBackup(item.id);
+    await restoreSiteBackup(item.id, 'APPLY');
     ui.toast('备份已恢复', 'ok');
     emit('saved');
     await load(true);

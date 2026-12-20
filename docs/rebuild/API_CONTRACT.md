@@ -812,7 +812,7 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 
 ## 56. D3.14-02c-2 站点设置备份恢复只读状态与写守卫契约
 
-- `GET /api/v1/sites/backups` 当前保持登录可读，处理器调用 `listSiteBackups(file)` 返回备份元数据；`POST /api/v1/sites/backups` 保持 `admin: true`、`csrf: true`、`verifyCsrf(req, principal)`、`requireAdmin(principal)`，并按 `action=backup|restore` 分别调用 `backupSite(file, username)` 或 `restoreSiteBackup(id, username)`，写操作经领域层审计。
+- `GET /api/v1/sites/backups` 当前保持登录可读，处理器调用 `listSiteBackups(file)` 返回备份元数据；`POST /api/v1/sites/backups` 保持 `admin: true`、`csrf: true`、`verifyCsrf(req, principal)`、`requireAdmin(principal)`，并按 `action=backup|restore` 分别调用 `backupSite(file, username)` 或 `restoreSiteBackup(id, username, confirm)`，写操作经领域层审计；D3.14-03b-1 起 restore 必须携带 `confirm=APPLY`。
 - `web/src/api/sites.ts` 的 `fetchSiteBackups(file?, signal?)` 必须支持 AbortSignal；`SiteSettingsPanel.vue` 使用 `useAsyncState<SiteBackup[]>([])`，`backupRows`、`backupLoading`、`backupError` 均从状态机派生，不得手工写入列表或加载标志。非静默加载重置旧列表，备份成功后的静默刷新保留旧快照直到新列表返回。
 - 备份恢复子视图必须覆盖 403、初始错误、初始加载、空备份和成功列表；错误态提供重试，403 态说明缺少备份读取权限。立即备份按钮在 `backupSaving` 期间禁用，恢复按钮在保存/恢复期间禁用，防止重复提交。
 - 恢复备份必须保留前端确认，文案明确“覆盖当前站点配置、后端先语法检查、失败自动回滚”；恢复成功后重新加载站点配置并触发 `saved` 事件。本切片只收敛列表状态和复核既有写守卫，不执行真实备份/恢复、不改变回滚策略。
@@ -844,3 +844,11 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 既有安全边界保持不变：两个路由仍为 `admin: true`、`csrf: true`、`verifyCsrf()`、`requireAdmin()`；`sites.save` 写 `sites.save` 审计，`certs.batch-apply` 写 `certs.batch-apply` 审计。保存和证书应用后的静默读回继续由 D3.14-02c-4 的 `load(true)` 状态链路承担。
 - 自动化测试覆盖缺省/错误确认词返回 412、契约固定后端守卫、内部调用透传、四个前端入口确认框和请求体；完整 `npm test` 393/393、契约 58/58，typecheck/build 随 `npm test` 通过，日志 `/tmp/fnbox-d3-14-03a-test.log`。
 - 本切片只补齐两个高频站点写动作的确认词守卫，不等于 D3.14-03 完成：备份恢复、Basic Auth、日志清空、运行环境生命周期、ACME/DNS、通用 plan/回滚草稿、真机写后读回和 390px 巡检仍需 D3.14-03b/03c 与 NAS 批准后的验收。
+
+## 60. D3.14-03b-1 站点备份恢复 APPLY 确认词契约
+
+- `POST /api/v1/sites/backups` 在 `action=restore` 时必须调用 `restoreSiteBackup(id, principal.username, String(b.confirm ?? ''))`；领域函数在读取备份文件、解析目标站点和调用内部 `siteAction('save')` 前校验 `confirm === 'APPLY'`，缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412）。`action=backup` 仍为非覆盖式备份创建，保持管理员/CSRF/审计，不要求 APPLY。
+- 前端 API 签名为 `restoreSiteBackup(id: string, confirm?: string, signal?: AbortSignal)`，请求体为 `{ action: 'restore', id, confirm }`。`SiteSettingsPanel.vue` 与 `SitesPage.vue` 的恢复入口必须使用危险确认框、`requireConfirmWord: true`、`confirmWord: 'APPLY'`，影响说明至少包含备份文件名、目标站点、覆盖配置、`nginx -t`/reload、失败回滚和审计。
+- 恢复成功后继续复用既有写后读回：面板调用 `load(true)` 并触发 `saved`，旧站点弹窗关闭备份抽屉并刷新站点列表；恢复失败展示 toast，不把失败伪装成成功。后端 `sites.restore` 审计与内部 `sites.save` 审计保持不变。
+- 自动化测试覆盖缺省/错误确认词返回 412、领域函数签名与前置校验、路由透传、API 请求体、两个前端入口的确认词和 `APPLY` 调用；完整 `npm test` 395/395、契约 59/59，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b1-test.log`。
+- 本切片不执行真实备份恢复，也不代表备份恢复域完成：恢复前自动快照、备份文件权限、回滚草稿、恢复后配置/服务状态读回、NAS 真机恢复和 390px 巡检仍为 UNVERIFIED。

@@ -196,8 +196,12 @@ export function fetchSiteBackups(file?: string, signal?: AbortSignal): Promise<S
   return api<SiteBackup[]>(`/api/v1/sites/backups${query}`, { signal });
 }
 
-export function restoreSiteBackup(id: string): Promise<Record<string, unknown>> {
-  return api('/api/v1/sites/backups', { method: 'POST', body: JSON.stringify({ action: 'restore', id }) });
+export function restoreSiteBackup(id: string, confirm?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/backups', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'restore', id, confirm }),
+    signal,
+  });
 }
 
 export interface SiteAccessStatus {

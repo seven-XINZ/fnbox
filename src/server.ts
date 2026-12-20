@@ -1463,7 +1463,7 @@ routeRegistry.add({
     verifyCsrf(req, principal);
     requireAdmin(principal);
     const b = await readJsonBody(req);
-    if (String(b.action ?? 'backup') === 'restore') ok(res, await restoreSiteBackup(String(b.id ?? ''), principal.username));
+    if (String(b.action ?? 'backup') === 'restore') ok(res, await restoreSiteBackup(String(b.id ?? ''), principal.username, String(b.confirm ?? '')));
     else ok(res, await backupSite(String(b.file ?? ''), principal.username));
   },
 });
