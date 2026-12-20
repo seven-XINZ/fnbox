@@ -50,8 +50,8 @@ export function fetchDnsAccounts(signal?: AbortSignal): Promise<DnsAccount[]> {
   return api<DnsAccount[]>('/api/v1/sites/dns', { signal });
 }
 
-export function saveDnsAccount(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
-  return api('/api/v1/sites/dns', { method: 'POST', body: JSON.stringify(payload) });
+export function saveDnsAccount(payload: Record<string, unknown>, confirm?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return api('/api/v1/sites/dns', { method: 'POST', body: JSON.stringify({ ...payload, confirm }), signal });
 }
 
 export function certDownloadUrl(domain: string): string {

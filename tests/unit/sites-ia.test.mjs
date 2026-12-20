@@ -169,7 +169,7 @@ test('DNS 管理页具备账户 CRUD 与正确弹窗状态', () => {
   assert.match(dnsTab, /modalOpen\.value = true/);
   assert.match(dnsTab, /modalOpen\.value = false/);
   assert.match(dnsTab, /saveDnsAccount\(\{[\s\S]*action: editing\.value \? 'update' : 'create'/);
-  assert.match(dnsTab, /saveDnsAccount\(\{ action: 'delete', id: account\.id \}\)/);
+  assert.match(dnsTab, /saveDnsAccount\(\{ action: 'delete', id: account\.id \}, 'APPLY'\)/);
 });
 
 test('模板与运行环境复用同一组件并可定位子页', () => {

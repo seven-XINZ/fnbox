@@ -70,6 +70,22 @@ async function submit(): Promise<void> {
     ui.toast('编辑时也需要重新填写 AccessKey ID 与 Secret', 'bad');
     return;
   }
+  const isUpdate = Boolean(editing.value);
+  const confirmed = await ui.confirmAction({
+    title: isUpdate ? `确认更新 DNS 账户「${name.value.trim()}」？` : `确认创建 DNS 账户「${name.value.trim()}」？`,
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `账户名称：${name.value.trim()}`,
+      `DNS 区域：${zone.value.trim().toLowerCase()}`,
+      isUpdate ? '将替换该账户的 AccessKey ID 与 Secret，并重新密封保存。' : '将把 AccessKey 凭据密封保存到 FnBox 本地凭据库。',
+      '该账户可用于 ACME DNS-01 签发；保存动作会写入审计。'
+    ],
+    confirmLabel: isUpdate ? '保存修改' : '创建账户'
+  });
+  if (!confirmed) return;
   saving.value = true;
   try {
     await saveDnsAccount({
@@ -80,7 +96,7 @@ async function submit(): Promise<void> {
       accessKeyId: accessKeyId.value.trim(),
       accessKeySecret: accessKeySecret.value.trim(),
       enabled: enabled.value
-    });
+    }, 'APPLY');
     ui.toast('DNS 账户已保存', 'ok');
     modalOpen.value = false;
     await load(true);
@@ -94,13 +110,21 @@ async function submit(): Promise<void> {
 async function remove(account: DnsAccount): Promise<void> {
   const ok = await ui.confirmAction({
     title: `确认删除 DNS 账户「${account.name}」？`,
-    detail: '删除后 ACME DNS-01 签发将无法使用该账户；已签发证书不会被删除。',
     tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `账户名称：${account.name}`,
+      `DNS 区域：${account.zone}`,
+      '删除后 ACME DNS-01 签发将无法使用该账户；已签发证书不会被删除。',
+      '删除动作会写入审计。'
+    ],
     confirmLabel: '确认删除'
   });
   if (!ok) return;
   try {
-    await saveDnsAccount({ action: 'delete', id: account.id });
+    await saveDnsAccount({ action: 'delete', id: account.id }, 'APPLY');
     ui.toast('DNS 账户已删除', 'ok');
     await load(true);
   } catch (error) {

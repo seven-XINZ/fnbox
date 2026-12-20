@@ -99,7 +99,7 @@
 | 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；D3.13-04a 已收敛端口转发只读页，活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
 | 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 部分实现/受控 | D3.12-01 已补引擎感知写识别、参数引用、APPLY、超时截断和审计；D3.12-02 已补前端五态、查询反馈并移除页内容器写入口；真机抽样待 NAS |
 | 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`PortForwardTab.vue`、`/firewall` | `fnos-firewall.ts`、`firewall.ts`、`port-forwards.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存；端口转发当前只读 | D3.13-01 已加固 SSH 标准规则 APPLY/读回/审计；D3.13-02 已收敛 SSH Tab 状态；D3.13-03 已加固飞牛原生防火墙与 IP 封禁/自动规则 APPLY/读回/审计；D3.13-04a 已收敛端口转发只读五态，D3.13-04b 已加固 SSH 特权文件 active 校验和审计读回顺序；端口转发写/持久化、统一 plan 迁移和 NAS 真机抽样仍待 D3.13-04c；SSH 仅受控回退 |
-| 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 部分实现/受控；站点、证书、DNS、模板、运行时、日志、备份已有代码，D3.14-01 已收敛模板/运行环境只读状态，D3.14-02a 已收敛日志/变更时间线状态，D3.14-02b 已收敛 DNS 列表状态，D3.14-02c-1 已收敛访问控制状态，D3.14-02c-2 已收敛备份恢复状态，D3.14-02c-3 已收敛面板日志状态，D3.14-02c-4 已收敛主配置/HTTPS/运行环境状态并补齐保存与证书应用读回，D3.14-03a 已为保存与批量证书应用补齐 APPLY 守卫，D3.14-03b-1 已为备份恢复补齐 APPLY 守卫，D3.14-03b-2 已为 Basic Auth 保存/关闭补齐 APPLY 守卫，D3.14-03b-3 已为日志清空补齐前端 APPLY 确认，D3.14-03b-4a 已为运行环境创建/生命周期/扩展/缓存补齐 APPLY 守卫，D3.14-03b-4b 已为模板保存/删除补齐 APPLY 守卫，D3.14-03b-4c 已为站点启停与批量动作补齐 APPLY 守卫 | 继续核验 DNS/ACME 写动作、统一 plan 执行器、接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥、回滚和 NAS 真机验收 |
+| 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 部分实现/受控；站点、证书、DNS、模板、运行时、日志、备份已有代码，D3.14-01 已收敛模板/运行环境只读状态，D3.14-02a 已收敛日志/变更时间线状态，D3.14-02b 已收敛 DNS 列表状态，D3.14-02c-1 已收敛访问控制状态，D3.14-02c-2 已收敛备份恢复状态，D3.14-02c-3 已收敛面板日志状态，D3.14-02c-4 已收敛主配置/HTTPS/运行环境状态并补齐保存与证书应用读回，D3.14-03a 已为保存与批量证书应用补齐 APPLY 守卫，D3.14-03b-1 已为备份恢复补齐 APPLY 守卫，D3.14-03b-2 已为 Basic Auth 保存/关闭补齐 APPLY 守卫，D3.14-03b-3 已为日志清空补齐前端 APPLY 确认，D3.14-03b-4a 已为运行环境创建/生命周期/扩展/缓存补齐 APPLY 守卫，D3.14-03b-4b 已为模板保存/删除补齐 APPLY 守卫，D3.14-03b-4c 已为站点启停与批量动作补齐 APPLY 守卫，D3.14-03b-4d-1 已为 DNS 账户写动作补齐 APPLY 守卫 | 继续核验 ACME 写动作、统一 plan 执行器、接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥、回滚和 NAS 真机验收 |
 | 告警 | `AlertsPage.vue`、`/alerts` | `alerts` 路由、规则/渠道/认领/关闭、`/api/v1/alerts/*` | 已实现 | 规则创建、测试渠道、认领/关闭、通知去重和审计 |
 | 通知中心 | `stores/notifications.ts`、`api/notifications.ts`、顶栏通知 | `notifications.ts`、WebSocket 广播、`/api/v1/notifications/*` | 已实现站内通知；外部渠道需扩展核验 | 现有代码明确有站内/WS/Webhook；ClawBot/Koishi 等渠道在阶段 1 搜索确认，不得凭需求假设已存在 |
 | 联动媒体库 | `MediaLibraryPage.vue`、`/medialib` | `media-library.ts`、`media-stack-inspection.ts`、`media-stack-guides.ts`、`/api/v1/media-library/*` | 已实现巡检/引导/Compose 预览/计划应用 | 保持不读容器密钥、不擅自启停/改写；应用计划需确认和读回 |
@@ -590,3 +590,14 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 测试点：契约增至 64/64，固定后端守卫、路由透传、API 签名/请求体、前端确认框和 `APPLY` 调用；集成测试新增单站点启停与批量动作缺省/错误确认词 412 用例。完整 `npm test` 405/405，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4c-test.log`。
 - 验收说明：本地静态、契约、单元、集成、UI 审计、完整测试和生产构建通过；本切片只完成站点启停/批量写动作确认词与前端影响说明收敛，不代表站点生命周期域完成。
 - 未完成/不得宣称：写后配置状态、reload 结果、批量回滚、`.trash` 残留、DNS/ACME 账户写动作、统一 plan/回滚草稿、NAS 真机 OpenResty 状态和 390px 巡检仍为 UNVERIFIED；真实站点启停或批量写必须等待用户明确批准，自动模式不得代填确认词。
+
+### 10.42 D3.14-03b-4d-1 DNS 账户写动作 APPLY 确认词闭环（2026-12-20）
+
+- 前端入口：`web/src/pages/sites/SiteDnsTab.vue`、`web/src/pages/CertsPage.vue`、`web/src/api/certs.ts`；后端入口：`POST /api/v1/sites/dns`（`create/update/delete`）。
+- 已完成：`dnsSave()` 在读取/写入 DNS 密封凭据文件前强制 `confirm=APPLY`；路由把 `b.confirm` 放入 `input.confirm`。`saveDnsAccount(payload, confirm?, signal?)` 支持 AbortSignal。
+- 前端反馈：DNS 子页和证书页的创建、更新、删除均改为危险确认框并要求 `APPLY`；影响说明包含账户名称、DNS 区域、AccessKey 密封/替换、ACME DNS-01 用途、已签发证书不受影响和审计提示；成功后刷新列表。
+- 权限与错误处理：路由继续保持 `admin/csrf/verifyCsrf/requireAdmin`，领域层确认词守卫作为纵深防御；缺省或错误确认词返回 412，集成测试证明不会进入凭据文件写通道。
+- 审计点：DNS 账户创建/更新/删除继续由 `dnsSave()` 写 `dns.create/update/delete` 审计；本切片未新增审计动作。
+- 测试点：契约增至 65/65，固定后端守卫、路由透传、API 签名/请求体、两个前端入口和 `APPLY` 调用；集成测试新增 DNS 保存/删除缺省/错误确认词 412 用例；单元测试更新删除调用签名。完整 `npm test` 407/407，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4d1-test.log`。
+- 验收说明：本地静态、契约、单元、集成、UI 审计、完整测试和生产构建通过；本切片只完成 DNS 账户写动作确认词与前端影响说明收敛，不代表 DNS/ACME 域完成。
+- 未完成/不得宣称：DNS 服务商 API 验证、凭据轮换、ACME DNS-01 签发、密钥权限、写后读回、ACME 账户写动作、统一 plan/回滚草稿、NAS 真机验收和 390px 巡检仍为 UNVERIFIED；真实 DNS 凭据写入或删除必须等待用户明确批准，自动模式不得代填确认词。

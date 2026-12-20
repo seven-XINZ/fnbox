@@ -903,3 +903,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 既有管理员、CSRF、`requireAdmin()`、`sites.enable/disable` 与 `sites.batch.*` 审计保持不变；单站点删除仍使用既有 `DELETE` 确认词和回收站语义，本切片不改变该契约。
 - 自动化测试覆盖单站点 enable/disable 与批量动作的缺省/错误确认词 412、后端守卫位置、路由透传、API 签名/请求体和前端 `APPLY` 调用；契约 64/64，完整 `npm test` 405/405，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4c-test.log`。
 - 本切片不代表站点生命周期域完成：写后配置状态、reload 结果、批量回滚、`.trash` 残留、NAS 真机 OpenResty 状态和 390px 巡检仍为 UNVERIFIED；DNS/ACME 账户写动作由 D3.14-03b-4d 继续。
+
+## 66. D3.14-03b-4d-1 DNS 账户写动作 APPLY 确认词契约
+
+- `POST /api/v1/sites/dns` 的 `create`、`update`、`delete` 动作必须在读取 DNS 记录、解密/密封凭据或写入 `site-dns.json` 前校验 `confirm === 'APPLY'`；缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412）。
+- 领域签名为 `dnsSave(input: { action?, id?, name?, zone?, accessKeyId?, accessKeySecret?, enabled?, confirm? }, actor: string)`；路由必须把请求体 `b.confirm` 放入 `input.confirm`。
+- 前端 API 签名为 `saveDnsAccount(payload: Record<string, unknown>, confirm?: string, signal?: AbortSignal)`，请求体为 `{ ...payload, confirm }`。
+- `SiteDnsTab.vue` 与 `CertsPage.vue` 的 DNS 创建、更新和删除入口必须使用危险确认框、`requireConfirmWord: true`、`confirmWord: 'APPLY'`；保存影响说明至少包含账户名称、DNS 区域、AccessKey 密封/替换、ACME DNS-01 用途和审计提示，删除影响说明至少包含账户名称、区域、ACME 签发影响、已签发证书不受影响和审计提示。成功后必须刷新 DNS 列表。
+- 既有管理员、CSRF、`requireAdmin()`、`dns.create/update/delete` 审计、密钥密封存储和列表脱敏保持不变；本切片不执行真实 DNS 凭据写入或删除。
+- 自动化测试覆盖 DNS 保存/删除的缺省/错误确认词 412、后端守卫、路由透传、API 签名/请求体、两个前端入口和 `APPLY` 调用；契约 65/65，完整 `npm test` 407/407，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b4d1-test.log`。
+- 本切片不代表 DNS/ACME 域完成：DNS 服务商 API 验证、凭据轮换、ACME DNS-01 签发、密钥权限、写后读回和 390px 巡检仍为 UNVERIFIED；ACME 账户写动作由 D3.14-03b-4d-2 继续。

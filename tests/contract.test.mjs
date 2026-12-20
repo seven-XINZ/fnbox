@@ -2157,3 +2157,25 @@ test('D3.14-03b-4c 站点启停与批量动作 APPLY 确认词契约', () => {
   assert.ok(page.includes('配置文件：${row.file}'), '单站点启停影响说明必须包含配置文件');
   assert.ok(page.includes('目标配置：${files.join(\'、\')}'), '批量动作影响说明必须包含目标文件');
 });
+
+test('D3.14-03b-4d-1 DNS 账户写动作 APPLY 确认词契约', () => {
+  const dnsPage = fs.readFileSync('web/src/pages/sites/SiteDnsTab.vue', 'utf8');
+  const certsPage = fs.readFileSync('web/src/pages/CertsPage.vue', 'utf8');
+  const api = fs.readFileSync('web/src/api/certs.ts', 'utf8');
+  const server = fs.readFileSync('src/server.ts', 'utf8');
+  const domain = fs.readFileSync('src/domain/certs.ts', 'utf8');
+
+  assert.ok(domain.includes('confirm?: string }, actor: string'), 'DNS 保存必须接收 confirm');
+  assert.ok(domain.includes("if (input.confirm !== 'APPLY')"), 'DNS 保存和删除必须在写凭据文件前校验 APPLY');
+  assert.ok(server.includes("confirm: String(b.confirm ?? ''),"), 'DNS 路由必须透传 confirm');
+  assert.ok(api.includes('export function saveDnsAccount(payload: Record<string, unknown>, confirm?: string, signal?: AbortSignal)'), 'DNS API 必须支持 confirm 与 AbortSignal');
+  assert.ok(api.includes("body: JSON.stringify({ ...payload, confirm })"), 'DNS 请求必须发送 confirm');
+
+  assert.ok(dnsPage.includes("await saveDnsAccount({"), 'DNS 子页保存必须调用 API');
+  assert.ok(dnsPage.includes("}, 'APPLY')"), 'DNS 子页保存必须发送 APPLY');
+  assert.ok(dnsPage.includes("await saveDnsAccount({ action: 'delete', id: account.id }, 'APPLY')"), 'DNS 子页删除必须发送 APPLY');
+  assert.ok(certsPage.includes("}, 'APPLY')"), '证书页 DNS 保存必须发送 APPLY');
+  assert.ok(certsPage.includes("await saveDnsAccount({ action: 'delete', id: account.id }, 'APPLY')"), '证书页 DNS 删除必须发送 APPLY');
+  assert.ok(dnsPage.includes('DNS 区域：${zone.value.trim().toLowerCase()}'), 'DNS 保存影响说明必须包含区域');
+  assert.ok(dnsPage.includes('DNS 区域：${account.zone}'), 'DNS 删除影响说明必须包含区域');
+});

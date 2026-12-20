@@ -315,7 +315,10 @@ export function dnsAccounts(): DnsPublic[] {
   });
 }
 
-export function dnsSave(input: { action?: string; id?: string; name?: string; zone?: string; accessKeyId?: string; accessKeySecret?: string; enabled?: boolean }, actor: string): Record<string, unknown> {
+export function dnsSave(input: { action?: string; id?: string; name?: string; zone?: string; accessKeyId?: string; accessKeySecret?: string; enabled?: boolean; confirm?: string }, actor: string): Record<string, unknown> {
+  if (input.confirm !== 'APPLY') {
+    throw new AppError('FNBOX_PRECONDITION', '保存 DNS 账户需要输入 APPLY 确认词', '在 DNS 账户确认框中输入 APPLY 后重试');
+  }
   const list = dnsRecords(); const action = String(input.action ?? 'create');
   if (action === 'delete') {
     const id = String(input.id ?? ''); const i = list.findIndex((x) => x.id === id);

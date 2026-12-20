@@ -820,6 +820,48 @@ test('D3.14-03b-4c sites 启停与批量写动作缺 APPLY 时拒绝', async () 
   assert.equal(batchWrong.r.status, 412);
   assert.match(batchWrong.j.error.code, /FNBOX_PRECONDITION/);
 });
+test('D3.14-03b-4d-1 sites DNS 账户写动作缺 APPLY 时拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const dnsBody = JSON.stringify({
+    action: 'create',
+    name: '负向 DNS',
+    zone: 'example.com',
+    accessKeyId: 'AKIAEXAMPLE',
+    accessKeySecret: 'secret'
+  });
+  const saveMissing = await req('/api/v1/sites/dns', { method: 'POST', body: dnsBody }, csrf);
+  assert.equal(saveMissing.r.status, 412);
+  assert.match(saveMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const saveWrong = await req('/api/v1/sites/dns', {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'create',
+      name: '负向 DNS',
+      zone: 'example.com',
+      accessKeyId: 'AKIAEXAMPLE',
+      accessKeySecret: 'secret',
+      confirm: 'YES'
+    })
+  }, csrf);
+  assert.equal(saveWrong.r.status, 412);
+  assert.match(saveWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const deleteMissing = await req('/api/v1/sites/dns', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'delete', id: 'dns-missing' })
+  }, csrf);
+  assert.equal(deleteMissing.r.status, 412);
+  assert.match(deleteMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const deleteWrong = await req('/api/v1/sites/dns', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'delete', id: 'dns-missing', confirm: 'YES' })
+  }, csrf);
+  assert.equal(deleteWrong.r.status, 412);
+  assert.match(deleteWrong.j.error.code, /FNBOX_PRECONDITION/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

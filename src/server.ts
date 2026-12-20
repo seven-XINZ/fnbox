@@ -1640,6 +1640,7 @@ routeRegistry.add({
       accessKeyId: String(b.accessKeyId ?? ''),
       accessKeySecret: String(b.accessKeySecret ?? ''),
       enabled: b.enabled !== false,
+      confirm: String(b.confirm ?? ''),
     }, principal.username));
   },
 });

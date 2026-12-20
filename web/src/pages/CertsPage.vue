@@ -337,6 +337,22 @@ async function submitAcmeDelete(): Promise<void> {
 async function saveDns(): Promise<void> {
   if (!dnsName.value.trim() || !dnsZone.value.trim()) return ui.toast('名称和 DNS 区域不能为空', 'bad');
   if (!dnsKeyId.value.trim() || !dnsSecret.value.trim()) return ui.toast('更新 DNS 账户也需要重新填写 AccessKey ID 与 Secret', 'bad');
+  const isUpdate = Boolean(dnsEditing.value);
+  const confirmed = await ui.confirmAction({
+    title: isUpdate ? `确认更新 DNS 账户「${dnsName.value.trim()}」？` : `确认创建 DNS 账户「${dnsName.value.trim()}」？`,
+    tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `账户名称：${dnsName.value.trim()}`,
+      `DNS 区域：${dnsZone.value.trim().toLowerCase()}`,
+      isUpdate ? '将替换该账户的 AccessKey ID 与 Secret，并重新密封保存。' : '将把 AccessKey 凭据密封保存到 FnBox 本地凭据库。',
+      '该账户可用于 ACME DNS-01 签发；保存动作会写入审计。'
+    ],
+    confirmLabel: isUpdate ? '保存修改' : '创建账户'
+  });
+  if (!confirmed) return;
   dnsSaving.value = true;
   try {
     await saveDnsAccount({
@@ -347,7 +363,7 @@ async function saveDns(): Promise<void> {
       accessKeyId: dnsKeyId.value.trim(),
       accessKeySecret: dnsSecret.value.trim(),
       enabled: dnsEnabled.value
-    });
+    }, 'APPLY');
     ui.toast('DNS 账户已保存', 'ok');
     dnsOpen.value = false;
     await certs.load({ soft: true });
@@ -361,13 +377,21 @@ async function saveDns(): Promise<void> {
 async function deleteDns(account: DnsAccount): Promise<void> {
   const ok = await ui.confirmAction({
     title: `删除 DNS 账户「${account.name}」？`,
-    detail: '删除后，使用该账户的 ACME 自动签发将无法继续；已有证书不受影响。',
     tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `账户名称：${account.name}`,
+      `DNS 区域：${account.zone}`,
+      '删除后，使用该账户的 ACME 自动签发将无法继续；已有证书不受影响。',
+      '删除动作会写入审计。'
+    ],
     confirmLabel: '确认删除'
   });
   if (!ok) return;
   try {
-    await saveDnsAccount({ action: 'delete', id: account.id });
+    await saveDnsAccount({ action: 'delete', id: account.id }, 'APPLY');
     ui.toast('DNS 账户已删除', 'ok');
     await certs.load({ soft: true });
   } catch (error) {
