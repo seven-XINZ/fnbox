@@ -1622,6 +1622,68 @@ test('D3.14-03c-14 站点启停计划经统一执行器确认并拒绝非法动�
   assert.equal(disablePlan.r.status, 200, JSON.stringify(disablePlan.j));
   assert.ok(disablePlan.j.data.impacts.some((item) => item.includes('`.conf` 改名为 `.conf.disabled`')));
 });
+test('D3.14-03c-15 站点批量动作计划经统一执行器确认并拒绝空选择', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.batch.action',
+      target: '批量启用 2 个站点',
+      params: { action: 'enable', files: ['a.example.conf', 'b.example.conf'] }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.summary.includes('批量启用站点（2 个）'));
+  assert.ok(created.j.data.impacts.some((item) => item.includes('2 个站点配置从 `.conf.disabled` 改名为 `.conf`')));
+  assert.ok(created.j.data.rollback.includes('相反的批量启用/停用计划'));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const invalidAction = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.batch.action', target: 'bad', params: { action: 'restart', files: ['a.conf'] } })
+  }, csrf);
+  const invalidApplied = await req(`/api/v1/plans/${invalidAction.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: invalidAction.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(invalidApplied.r.status, 400);
+  assert.match(invalidApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${invalidAction.j.data.id}`)).j.data.state, 'failed');
+
+  const emptyFiles = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.batch.action', target: 'empty', params: { action: 'enable', files: [] } })
+  }, csrf);
+  const emptyApplied = await req(`/api/v1/plans/${emptyFiles.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: emptyFiles.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(emptyApplied.r.status, 400);
+  assert.match(emptyApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+
+  const deletePlan = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.batch.action', target: '批量删除 2 个站点', params: { action: 'delete', files: ['a.example.conf', 'b.example.conf'] } })
+  }, csrf);
+  assert.equal(deletePlan.r.status, 200, JSON.stringify(deletePlan.j));
+  assert.ok(deletePlan.j.data.impacts.some((item) => item.includes('移动到 OpenResty 容器 `.trash` 目录')));
+  assert.ok(deletePlan.j.data.rollback.includes('容器 `.trash` 按时间戳文件恢复'));
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

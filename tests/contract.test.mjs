@@ -2439,3 +2439,20 @@ test('D3.14-03c-14 站点启停接入统一计划执行器与读回', () => {
   assert.ok(verification.includes("'站点启用状态读回'"), '启用必须有启用状态读回检查');
   assert.ok(verification.includes("'站点停用状态读回'"), '停用必须有停用状态读回检查');
 });
+
+test('D3.14-03c-15 站点批量动作接入统一计划执行器与逐文件读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.batch.action': risk('red', true)"), '批量站点动作必须注册为红级计划动作');
+  assert.ok(plans.includes('批量${String(params.action'), '批量摘要必须按动作和文件数生成');
+  assert.ok(plans.includes('移动到 OpenResty 容器') && plans.includes('.trash'), '批量删除影响必须说明回收站移动');
+  assert.ok(plans.includes('批量停用后这些站点不再由 OpenResty 加载'), '批量停用影响必须说明加载状态');
+  assert.ok(executors.includes("id: 'sites.batch.action'"), '必须注册批量站点执行器');
+  assert.ok(executors.includes("kinds: ['sites.batch.action']"), '执行器必须绑定 sites.batch.action');
+  assert.ok(executors.includes("siteBatch(action as 'enable' | 'disable' | 'delete', files, actor, 'APPLY')"), '执行器必须复用 siteBatch');
+  assert.ok(verification.includes("plan.kind === 'sites.batch.action'"), '必须有批量站点读回分支');
+  assert.ok(verification.includes("批量站点${action === 'delete' ? '删除'"), '读回检查必须按批量动作命名');
+  assert.ok(verification.includes("error.code === 'FNBOX_NOT_FOUND'"), '批量删除必须把不存在读回视为成功');
+});

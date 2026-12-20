@@ -1053,3 +1053,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 通过 `readSiteConfig(result.file)` 读回：启用要求 `enabled=true`，停用要求 `enabled=false`。
 - 本切片只迁移单站点启用/停用；批量启用/停用/删除、站点覆盖/备份恢复、ACME 签发、ACME 账户创建/邮箱更新、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功路径、reload 和配置状态读回仍需 NAS 真机验收。
 - 自动化测试覆盖计划创建元数据、动作化摘要、缺省/错误 `APPLY` 412、非法动作/缺少文件 400/failed、执行器注册/领域委托和契约；契约 80/80，完整 `npm test` 453/453，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c14-test.log`。
+
+### 81. D3.14-03c-15 站点批量启用/停用/删除统一计划
+
+- 新增计划动作 `sites.batch.action`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 参数必须包含 `action=enable|disable|delete` 与非空 `files` 数组；执行器去重、去空并限制最多 50 个文件，复用 `siteBatch(action, files, actor, 'APPLY')`，保留领域层批量改名/移动、Nginx 语法检查、reload、失败恢复和审计。
+- 计划摘要按动作和文件数生成；影响说明必须分别说明批量启用从 `.conf.disabled` 改为 `.conf`、批量停用从 `.conf` 改为 `.conf.disabled`、批量删除移动到容器 `.trash` 并追加时间戳；回滚说明必须说明语法/reload 失败自动恢复，成功删除后可从 `.trash` 时间戳文件恢复。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `result.files` 逐个读回：启用要求 `enabled=true`，停用要求 `enabled=false`，删除要求 `readSiteConfig()` 返回 `FNBOX_NOT_FOUND`。
+- 本切片只迁移批量启用/停用/删除；站点覆盖/备份恢复、ACME 签发、ACME 账户创建/邮箱更新、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功路径、reload、`.trash` 恢复和逐文件读回仍需 NAS 真机验收。
+- 自动化测试覆盖计划创建元数据、批量摘要、缺省/错误 `APPLY` 412、非法动作/空文件列表 400/failed、执行器注册/领域委托和契约；契约 81/81，完整 `npm test` 456/456，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c15-test.log`。

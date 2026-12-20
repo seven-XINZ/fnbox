@@ -242,3 +242,27 @@ test('D3.14-03c-14 站点启停计划注册到统一执行器', async () => {
     '缺少站点文件必须在执行器层拒绝'
   );
 });
+
+test('D3.14-03c-15 站点批量动作计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.batch.action');
+  assert.ok(executor, '必须注册 sites.batch.action 执行器');
+  assert.equal(executor.id, 'sites.batch.action');
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-SITE-BATCH-BADACTION', kind: 'sites.batch.action', target: 'bad', params: { action: 'restart', files: ['a.conf'] }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /批量站点动作不合法/,
+    '非法批量动作必须在执行器层拒绝'
+  );
+
+  await assert.rejects(
+    executor.execute({
+      plan: { id: 'PL-TEST-SITE-BATCH-EMPTY', kind: 'sites.batch.action', target: 'empty', params: { action: 'enable', files: [] }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /没有选中站点/,
+    '空文件列表必须在执行器层拒绝'
+  );
+});

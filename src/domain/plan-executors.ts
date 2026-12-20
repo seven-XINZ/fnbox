@@ -4,7 +4,7 @@ import { dataPath, readJson, writeJson } from '../core/store.js';
 import { deleteAcmeAccount } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
 import { createRuntime, deleteSiteTemplate, runtimeAction, saveSiteTemplate } from './site-extras.js';
-import { siteAction } from './sites.js';
+import { siteAction, siteBatch } from './sites.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -225,6 +225,24 @@ registerPlanExecutor({
     const file = String(p.file ?? plan.target ?? '').trim();
     if (!file) throw new AppError('FNBOX_BAD_REQUEST', '缺少站点配置文件', '选择需要启用或停用的站点');
     const result = await siteAction(action as 'enable' | 'disable', { file, confirm: 'APPLY' }, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.batch.action',
+  kinds: ['sites.batch.action'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const action = String(p.action ?? '').trim();
+    if (!['enable', 'disable', 'delete'].includes(action)) {
+      throw new AppError('FNBOX_BAD_REQUEST', '批量站点动作不合法', '使用 enable、disable 或 delete');
+    }
+    const files = Array.isArray(p.files)
+      ? [...new Set(p.files.map((item) => String(item ?? '').trim()).filter(Boolean))].slice(0, 50)
+      : [];
+    if (!files.length) throw new AppError('FNBOX_BAD_REQUEST', '没有选中站点', '先勾选至少一个站点');
+    const result = await siteBatch(action as 'enable' | 'disable' | 'delete', files, actor, 'APPLY');
     return { result, before: null };
   },
 });

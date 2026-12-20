@@ -308,6 +308,43 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       expectedEnabled ? 'enabled' : 'disabled',
       { file: config.file, enabled: config.enabled }
     ));
+  } else if (plan.kind === 'sites.batch.action') {
+    const action = String(result?.action ?? plan.params.action ?? 'enable');
+    const files = Array.isArray(result?.files)
+      ? result.files.map(String)
+      : Array.isArray(plan.params.files) ? plan.params.files.map(String) : [];
+    const outcomes: Array<{ file: string; ok: boolean; detail: string }> = [];
+    for (const file of files) {
+      try {
+        const config = await readSiteConfig(file);
+        if (action === 'delete') {
+          outcomes.push({ file, ok: false, detail: `删除后仍可读取 ${config.file}` });
+        } else {
+          const expectedEnabled = action === 'enable';
+          outcomes.push({
+            file,
+            ok: Boolean(config.enabled) === expectedEnabled,
+            detail: `期望${expectedEnabled ? '启用' : '停用'}，实际${config.enabled ? '启用' : '停用'}`
+          });
+        }
+      } catch (error) {
+        if (action === 'delete' && error instanceof AppError && error.code === 'FNBOX_NOT_FOUND') {
+          outcomes.push({ file, ok: true, detail: '配置已不存在' });
+        } else {
+          throw error;
+        }
+      }
+    }
+    const failed = outcomes.filter((item) => !item.ok);
+    checks.push(makeCheck(
+      `批量站点${action === 'delete' ? '删除' : action === 'disable' ? '停用' : '启用'}读回`,
+      files.length > 0 && failed.length === 0,
+      failed.length
+        ? `${failed.length}/${files.length} 个站点读回不符合预期：${failed.map((item) => `${item.file}(${item.detail})`).join('；')}`
+        : `${files.length} 个站点均已读回符合预期`,
+      action,
+      outcomes
+    ));
   } else if (plan.kind === 'settings.update') {
     const settings = asRecord(result);
     const keys = ['theme', 'accessMode', 'port'] as const;
