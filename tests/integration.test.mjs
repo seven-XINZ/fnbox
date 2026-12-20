@@ -1154,6 +1154,73 @@ test('D3.14-03c-6 sites ACME 账户删除计划经统一执行器确认并读回
   assert.equal(verified.j.data.ok, true);
   assert.ok(verified.j.data.checks.some((check) => check.name === 'ACME 账户删除读回' && check.ok === true));
 });
+test('D3.14-03c-7 sites DNS 账户保存计划经统一执行器确认并读回', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.dns.save',
+      target: 'dns-plan-example',
+      params: {
+        action: 'create',
+        name: '计划测试 DNS',
+        zone: 'dns-plan.example',
+        accessKeyId: 'AKIAEXAMPLE',
+        accessKeySecret: 'secret-example-value',
+        enabled: true
+      }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.equal(created.j.data.params.accessKeySecret.__fnboxPlanSecretRedacted, true);
+  assert.ok(created.j.data.impacts.some((item) => item.includes('AccessKey Secret 使用密封存储')));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applied = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(applied.r.status, 200, JSON.stringify(applied.j));
+  assert.equal(applied.j.data.state, 'applied');
+  assert.equal(applied.j.data.result.zone, 'dns-plan.example');
+
+  const verified = await req(`/api/v1/plans/${created.j.data.id}/verify`);
+  assert.equal(verified.r.status, 200, JSON.stringify(verified.j));
+  assert.equal(verified.j.data.ok, true);
+  assert.ok(verified.j.data.checks.some((check) => check.name === 'DNS 账户保存读回' && check.ok === true));
+
+  const invalid = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.dns.save',
+      target: 'invalid-zone',
+      params: { action: 'create', name: '无效区域', zone: 'not-a-domain', accessKeyId: 'AK', accessKeySecret: 'SK' }
+    })
+  }, csrf);
+  const invalidApplied = await req(`/api/v1/plans/${invalid.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: invalid.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(invalidApplied.r.status, 400);
+  assert.match(invalidApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  const invalidReadBack = await req(`/api/v1/plans/${invalid.j.data.id}`);
+  assert.equal(invalidReadBack.j.data.state, 'failed');
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

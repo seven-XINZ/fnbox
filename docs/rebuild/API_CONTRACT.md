@@ -978,3 +978,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.acme-account.delete` 通过 `acmeAccountStatus()` 确认本地账户不存在。
 - 本切片只迁移 ACME 账户本地删除；ACME 账户创建/邮箱更新、证书签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成，不能宣称 ACME 生命周期已全部 plan 化。
 - 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、正确执行 applied、核验读回、执行器注册/领域委托和契约；契约 72/72，完整 `npm test` 429/429，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c6-test.log`。
+
+## 74. D3.14-03c-7 DNS 账户保存统一计划执行器契约
+
+- 新增计划动作 `sites.dns.save`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须包含本地 DNS 账户库创建/更新、AccessKey Secret 密封存储、ACME DNS-01 用途、错误凭据导致签发/续期失败和审计；回滚说明必须说明更新覆盖旧密封凭据且无自动旧值回滚，需重新填写原 AccessKey 或走 DNS 删除计划。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.dns.save`，执行时复用 `dnsSave({ action, id, name, zone, accessKeyId, accessKeySecret, enabled, confirm: 'APPLY' }, actor)`；计划层 `APPLY` 与 DNS 领域层 `APPLY` 双重确认不可绕过，不得跳过名称/区域/凭据校验和 `dns.create`/`dns.update` 审计。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `sites.dns.save` 通过 `dnsAccounts()` 确认返回账户 ID 存在。
+- 本切片只迁移 DNS 账户创建/更新保存；DNS 删除已在 c-1 接入，ACME 签发、ACME 账户创建/邮箱更新、批量应用、统一回滚草稿和前端计划中心切换仍未完成。
+- 自动化测试覆盖计划创建元数据、密钥参数 API 脱敏、缺省/错误 `APPLY` 412、合法保存 applied 与 verify、非法区域 400/failed、执行器注册/领域委托和契约；契约 73/73，完整 `npm test` 432/432，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c7-test.log`。

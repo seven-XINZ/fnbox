@@ -80,3 +80,24 @@ test('D3.14-03c-6 站点 ACME 账户删除计划注册到统一执行器', async
   });
   assert.equal(typeof output.result.deleted, 'boolean');
 });
+
+test('D3.14-03c-7 站点 DNS 账户保存计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.dns.save');
+  assert.ok(executor, '必须注册 sites.dns.save 执行器');
+  assert.equal(executor.id, 'sites.dns.save');
+
+  await assert.rejects(
+    executor.execute({
+      plan: {
+        id: 'PL-TEST-DNS-SAVE',
+        kind: 'sites.dns.save',
+        target: 'invalid-zone',
+        params: { action: 'create', name: '无效区域', zone: 'not-a-domain', accessKeyId: 'AK', accessKeySecret: 'SK' },
+        actor: 'seven'
+      },
+      actor: 'seven'
+    }),
+    /DNS 区域|域名/,
+    '非法 DNS 区域必须由领域层拒绝，不能伪造保存成功'
+  );
+});

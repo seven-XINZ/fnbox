@@ -2299,3 +2299,19 @@ test('D3.14-03c-6 站点 ACME 账户删除接入统一计划执行器与读回',
   assert.ok(verification.includes("plan.kind === 'sites.acme-account.delete'"), '必须有 ACME 账户删除读回分支');
   assert.ok(verification.includes("'ACME 账户删除读回'"), '读回检查必须命名 ACME 账户删除');
 });
+
+test('D3.14-03c-7 站点 DNS 账户保存接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.dns.save': risk('red', true)"), 'DNS 账户保存必须注册为红级已实现计划动作');
+  assert.ok(plans.includes("'sites.dns.save': `保存 DNS 账户 ${target}`"), 'DNS 账户保存必须有计划摘要');
+  assert.ok(plans.includes('AccessKey Secret 使用密封存储'), 'DNS 账户保存计划必须有密封影响说明');
+  assert.ok(plans.includes('更新会覆盖本地密封凭据且无自动旧值回滚'), 'DNS 账户保存计划必须说明回滚边界');
+  assert.ok(executors.includes("id: 'sites.dns.save'"), '必须注册 DNS 账户保存执行器');
+  assert.ok(executors.includes("kinds: ['sites.dns.save']"), '执行器必须绑定 sites.dns.save');
+  assert.ok(executors.includes("dnsSave({"), '计划执行器必须复用 DNS 账户保存领域函数与审计');
+  assert.ok(verification.includes("plan.kind === 'sites.dns.save'"), '必须有 DNS 账户保存读回分支');
+  assert.ok(verification.includes("'DNS 账户保存读回'"), '读回检查必须命名 DNS 账户保存');
+});

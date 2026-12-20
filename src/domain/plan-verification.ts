@@ -179,6 +179,17 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       'absent',
       exists ? 'present' : 'absent'
     ));
+  } else if (plan.kind === 'sites.dns.save') {
+    const id = String(result?.id ?? plan.target);
+    const accounts = dnsAccounts();
+    const exists = accounts.some((account) => account.id === id);
+    checks.push(makeCheck(
+      'DNS 账户保存读回',
+      exists,
+      `DNS 账户 ${id} 期望已写入账户列表，实际${exists ? '已存在' : '缺失'}`,
+      'present',
+      exists ? 'present' : 'absent'
+    ));
   } else if (plan.kind === 'sites.cert.selfsign' || plan.kind === 'sites.cert.upload') {
     const domain = String(result?.domain ?? plan.target);
     const certificates = await managedCertificates();

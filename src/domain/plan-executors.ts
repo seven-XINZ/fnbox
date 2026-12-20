@@ -32,6 +32,24 @@ registerPlanExecutor({
 });
 
 registerPlanExecutor({
+  id: 'sites.dns.save',
+  kinds: ['sites.dns.save'],
+  async execute({ plan, actor }) {
+    const result = dnsSave({
+      action: String(plan.params.action ?? 'create'),
+      id: String(plan.params.id ?? plan.target ?? ''),
+      name: String(plan.params.name ?? ''),
+      zone: String(plan.params.zone ?? ''),
+      accessKeyId: String(plan.params.accessKeyId ?? ''),
+      accessKeySecret: String(plan.params.accessKeySecret ?? ''),
+      enabled: plan.params.enabled !== false,
+      confirm: 'APPLY'
+    }, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
   id: 'sites.cert.delete',
   kinds: ['sites.cert.delete'],
   async execute({ plan, actor }) {
