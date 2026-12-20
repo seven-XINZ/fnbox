@@ -214,6 +214,30 @@ export async function verifyAppliedPlan(planId: string): Promise<PlanVerificatio
       'absent',
       status.exists ? 'present' : 'absent'
     ));
+  } else if (plan.kind === 'sites.acme-account.create') {
+    const requestedCa = String(plan.params.ca ?? 'letsencrypt').trim().toLowerCase();
+    const expectedCa = requestedCa === 'letsencrypt-staging' || requestedCa === 'staging' ? 'letsencrypt-staging' : 'letsencrypt';
+    const expectedEmail = String(plan.params.email ?? '').trim();
+    const status = acmeAccountStatus();
+    const ok = status.exists && status.ca === expectedCa && (!expectedEmail || status.email === expectedEmail);
+    checks.push(makeCheck(
+      'ACME 账户创建读回',
+      ok,
+      `ACME 账户期望存在于 ${expectedCa}${expectedEmail ? ` 且邮箱为 ${expectedEmail}` : ''}，实际${status.exists ? `${status.ca}/${status.email || '无邮箱'}` : '不存在'}`,
+      expectedCa,
+      status.exists ? { ca: status.ca, email: status.email, kid: status.kid } : null
+    ));
+  } else if (plan.kind === 'sites.acme-account.email-update') {
+    const expectedEmail = String(plan.params.email ?? '').trim();
+    const status = acmeAccountStatus();
+    const ok = status.exists && status.email === expectedEmail;
+    checks.push(makeCheck(
+      'ACME 账户邮箱更新读回',
+      ok,
+      `ACME 账户邮箱期望为 ${expectedEmail || '空'}，实际${status.exists ? status.email || '空' : '账户不存在'}`,
+      expectedEmail || 'empty',
+      status.exists ? { email: status.email, kid: status.kid } : null
+    ));
   } else if (plan.kind === 'sites.template.delete') {
     const id = String(result?.id ?? plan.target);
     const exists = listSiteTemplates().some((template) => template.id === id);

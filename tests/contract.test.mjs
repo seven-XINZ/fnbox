@@ -2456,3 +2456,23 @@ test('D3.14-03c-15 站点批量动作接入统一计划执行器与逐文件读�
   assert.ok(verification.includes("批量站点${action === 'delete' ? '删除'"), '读回检查必须按批量动作命名');
   assert.ok(verification.includes("error.code === 'FNBOX_NOT_FOUND'"), '批量删除必须把不存在读回视为成功');
 });
+
+test('D3.14-03c-16 ACME 账户创建与邮箱更新接入统一计划执行器', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.acme-account.create': risk('red', true)"), 'ACME 创建必须注册为红级计划动作');
+  assert.ok(plans.includes("'sites.acme-account.email-update': risk('red', true)"), 'ACME 邮箱更新必须注册为红级计划动作');
+  assert.ok(plans.includes('EC P-256 账户密钥'), '创建影响必须说明密钥生成');
+  assert.ok(plans.includes('acme-account.backup-*.json'), '创建回滚必须说明旧账户备份');
+  assert.ok(plans.includes('向 ACME CA 提交新的账户联系邮箱'), '邮箱更新影响必须说明 CA 提交');
+  assert.ok(executors.includes("id: 'sites.acme-account.create'"), '必须注册 ACME 创建执行器');
+  assert.ok(executors.includes("id: 'sites.acme-account.email-update'"), '必须注册 ACME 邮箱更新执行器');
+  assert.ok(executors.includes("createAcmeAccount({"), '创建执行器必须复用 createAcmeAccount');
+  assert.ok(executors.includes("updateAcmeAccountEmail(String(p.email ?? ''), actor, 'APPLY')"), '邮箱更新执行器必须复用领域函数');
+  assert.ok(verification.includes("plan.kind === 'sites.acme-account.create'"), '必须有 ACME 创建读回分支');
+  assert.ok(verification.includes("plan.kind === 'sites.acme-account.email-update'"), '必须有 ACME 邮箱更新读回分支');
+  assert.ok(verification.includes("'ACME 账户创建读回'"), '创建读回检查必须命名');
+  assert.ok(verification.includes("'ACME 账户邮箱更新读回'"), '邮箱更新读回检查必须命名');
+});

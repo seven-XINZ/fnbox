@@ -1684,6 +1684,85 @@ test('D3.14-03c-15 站点批量动作计划经统一执行器确认并拒绝空�
   assert.ok(deletePlan.j.data.impacts.some((item) => item.includes('移动到 OpenResty 容器 `.trash` 目录')));
   assert.ok(deletePlan.j.data.rollback.includes('容器 `.trash` 按时间戳文件恢复'));
 });
+test('D3.14-03c-16 ACME 账户创建与邮箱更新计划经统一执行器确认并拒绝非法参数', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.acme-account.create',
+      target: 'letsencrypt',
+      params: { email: 'admin@example.com', ca: 'letsencrypt', force: false }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.risk, 'red');
+  assert.ok(created.j.data.impacts.some((item) => item.includes('EC P-256 账户密钥')));
+  assert.ok(created.j.data.rollback.includes('acme-account.backup-*.json'));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const badCa = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.acme-account.create', target: 'bad-ca', params: { email: 'admin@example.com', ca: 'bad-ca' } })
+  }, csrf);
+  const badCaApplied = await req(`/api/v1/plans/${badCa.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: badCa.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(badCaApplied.r.status, 400);
+  assert.match(badCaApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+  assert.equal((await req(`/api/v1/plans/${badCa.j.data.id}`)).j.data.state, 'failed');
+
+  const badEmail = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.acme-account.create', target: 'bad-email', params: { email: 'not-an-email', ca: 'letsencrypt' } })
+  }, csrf);
+  const badEmailApplied = await req(`/api/v1/plans/${badEmail.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: badEmail.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(badEmailApplied.r.status, 400);
+  assert.match(badEmailApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+
+  const updated = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.acme-account.email-update', target: 'admin@example.com', params: { email: 'admin@example.com' } })
+  }, csrf);
+  assert.equal(updated.r.status, 200, JSON.stringify(updated.j));
+  assert.ok(updated.j.data.impacts.some((item) => item.includes('向 ACME CA 提交新的账户联系邮箱')));
+  assert.ok(updated.j.data.rollback.includes('再次执行邮箱更新计划'));
+
+  const updateMissing = await req(`/api/v1/plans/${updated.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: updated.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(updateMissing.r.status, 412);
+  assert.match(updateMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const updateBadEmail = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'sites.acme-account.email-update', target: 'bad', params: { email: 'bad' } })
+  }, csrf);
+  const updateBadApplied = await req(`/api/v1/plans/${updateBadEmail.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: updateBadEmail.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(updateBadApplied.r.status, 400);
+  assert.match(updateBadApplied.j.error.code, /FNBOX_BAD_REQUEST/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

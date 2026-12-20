@@ -1062,3 +1062,13 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对 `result.files` 逐个读回：启用要求 `enabled=true`，停用要求 `enabled=false`，删除要求 `readSiteConfig()` 返回 `FNBOX_NOT_FOUND`。
 - 本切片只迁移批量启用/停用/删除；站点覆盖/备份恢复、ACME 签发、ACME 账户创建/邮箱更新、统一回滚草稿和前端计划中心切换仍未完成。本地测试不连接真实 OpenResty，成功路径、reload、`.trash` 恢复和逐文件读回仍需 NAS 真机验收。
 - 自动化测试覆盖计划创建元数据、批量摘要、缺省/错误 `APPLY` 412、非法动作/空文件列表 400/failed、执行器注册/领域委托和契约；契约 81/81，完整 `npm test` 456/456，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c15-test.log`。
+
+### 82. D3.14-03c-16 ACME 账户创建与邮箱更新统一计划
+
+- 新增计划动作 `sites.acme-account.create` 与 `sites.acme-account.email-update`，风险等级均为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 创建动作参数包含 `email`、`ca`、`force`；执行器复用 `createAcmeAccount({ email, ca, force, confirm: 'APPLY' }, actor)`，保留 EC P-256 密钥生成、CA 注册、旧账户备份、审计和 `acmeAccountStatus()` 读回。
+- 邮箱更新动作参数包含 `email`；执行器复用 `updateAcmeAccountEmail(email, actor, 'APPLY')`，保留 ACME CA 联系信息提交、本地账户更新、审计和邮箱读回。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：创建说明密钥/注册/本地私钥/force 备份和网络失败不伪造成功；邮箱更新说明 CA 提交、本地更新和再次更新恢复；回滚说明必须区分 force 重建旧账户备份与邮箱更新无自动旧值快照。
+- 成功后由统一计划尾部写 `plan.apply` 审计和变更账本；`GET /api/v1/plans/:id/verify` 对创建要求账户存在、CA 匹配且非空邮箱匹配，对邮箱更新要求账户存在且邮箱与参数一致。
+- 本切片只迁移 ACME 账户创建/邮箱更新；ACME 证书签发、站点覆盖/备份恢复、统一回滚草稿和前端计划中心切换仍未完成。本地测试不发起真实 CA 注册，成功注册、CA 联系信息更新和网络/限流行为仍需 NAS 真机验收。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法 CA/邮箱 400/failed、执行器注册/领域委托和契约；契约 82/82，完整 `npm test` 459/459，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c16-test.log`。

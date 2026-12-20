@@ -266,3 +266,31 @@ test('D3.14-03c-15 站点批量动作计划注册到统一执行器', async () =
     '空文件列表必须在执行器层拒绝'
   );
 });
+
+test('D3.14-03c-16 ACME 账户创建与邮箱更新计划注册到统一执行器', async () => {
+  const createExecutor = matchPlanExecutor('sites.acme-account.create');
+  assert.ok(createExecutor, '必须注册 sites.acme-account.create 执行器');
+  assert.equal(createExecutor.id, 'sites.acme-account.create');
+
+  await assert.rejects(
+    createExecutor.execute({
+      plan: { id: 'PL-TEST-ACME-CREATE-BAD', kind: 'sites.acme-account.create', target: 'bad', params: { email: 'bad', ca: 'letsencrypt' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /ACME 邮箱格式不正确/,
+    '非法 ACME 邮箱必须在领域执行前拒绝'
+  );
+
+  const updateExecutor = matchPlanExecutor('sites.acme-account.email-update');
+  assert.ok(updateExecutor, '必须注册 sites.acme-account.email-update 执行器');
+  assert.equal(updateExecutor.id, 'sites.acme-account.email-update');
+
+  await assert.rejects(
+    updateExecutor.execute({
+      plan: { id: 'PL-TEST-ACME-EMAIL-BAD', kind: 'sites.acme-account.email-update', target: 'bad', params: { email: 'bad' }, actor: 'seven' },
+      actor: 'seven'
+    }),
+    /ACME 邮箱格式不正确/,
+    '非法更新邮箱必须在领域执行前拒绝'
+  );
+});

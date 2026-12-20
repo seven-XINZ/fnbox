@@ -110,6 +110,8 @@ const RISK: Record<string, RiskDef> = {
   'sites.cert.selfsign': risk('red', true),
   'sites.cert.upload': risk('red', true),
   'sites.acme-account.delete': risk('red', true),
+  'sites.acme-account.create': risk('red', true),
+  'sites.acme-account.email-update': risk('red', true),
 };
 const KINDS = new Set(Object.keys(RISK));
 const READ_ONLY_DENIED_PREFIXES = ['storage.', 'power.'];
@@ -212,6 +214,8 @@ function summaryOf(kind: string, target: string, params: Record<string, unknown>
     'sites.cert.selfsign': `生成自签证书 ${target}`,
     'sites.cert.upload': `上传证书 ${target}`,
     'sites.acme-account.delete': `删除 ACME 账户 ${target}`,
+    'sites.acme-account.create': `创建/重建 ACME 账户 ${target}`,
+    'sites.acme-account.email-update': `更新 ACME 账户邮箱 ${target}`,
   };
   return map[kind] ?? `${kind} ${target}`;
 }
@@ -261,6 +265,8 @@ function impactsOf(kind: string, target: string, params: Record<string, unknown>
   if (kind === 'sites.cert.selfsign') return ['会在 OpenResty 容器内生成 EC P-256 自签证书与私钥', '若选择应用到站点，会替换站点证书配置并执行语法检查/重载', '自签证书不被公共 CA 信任，仅适合内网或测试；动作会写入审计'];
   if (kind === 'sites.cert.upload') return ['会把证书链与私钥 PEM 临时传入 OpenResty 容器并校验域名、SAN 与密钥匹配', '校验通过后安装到容器证书目录、写入 FnBox 证书库；若选择站点会替换站点证书并 reload', '私钥参数已在计划中密封，执行期仅在内存解密；动作会写入审计'];
   if (kind === 'sites.acme-account.delete') return ['会删除 FnBox 本地保存的 ACME 账户配置、KID 与账户私钥', '不会删除已签发证书，也不会向 ACME CA 注销账户；后续 DNS-01 签发需要重新创建账户', '删除动作会写入审计，执行后会读回 ACME 账户状态'];
+  if (kind === 'sites.acme-account.create') return ['会生成 EC P-256 账户密钥并向 ACME CA 注册新账户，本地保存 KID、JWK、私钥和联系邮箱', '若已有账户且 force=true，旧账户文件会先重命名为带时间戳的备份；force=false 且账户已存在时不会覆盖', '创建动作会写入审计，执行后会读回 ACME 账户存在状态、CA 和邮箱；网络或 CA 拒绝时计划失败且不伪造成功'];
+  if (kind === 'sites.acme-account.email-update') return ['会向 ACME CA 提交新的账户联系邮箱，并更新 FnBox 本地账户记录', '邮箱仅用于证书到期和账户通知；留空表示清除本地联系邮箱，CA 侧联系信息以 CA 返回为准', '更新动作会写入审计，执行后会读回 ACME 账户邮箱'];
   return [`目标：${target}`];
 }
 function rollbackOf(kind: string, target: string, params: Record<string, unknown> = {}): string {
@@ -300,6 +306,8 @@ function rollbackOf(kind: string, target: string, params: Record<string, unknown
   if (kind === 'sites.cert.selfsign') return '可通过证书删除计划把新证书移入回收站；若已应用到站点，需先切换站点证书并 reload';
   if (kind === 'sites.cert.upload') return '可通过证书删除计划把新证书移入回收站；若已应用到站点，需先切换站点证书并 reload；上传前应保留原证书备份';
   if (kind === 'sites.acme-account.delete') return '本地 ACME 账户私钥删除后无自动回滚；需重新创建账户并完成 CA 注册，已签发证书不受影响';
+  if (kind === 'sites.acme-account.create') return 'force=true 重建前旧账户文件会保留为 acme-account.backup-*.json，可手工恢复；force=false 且账户已存在时不覆盖，新注册失败不会替换旧账户';
+  if (kind === 'sites.acme-account.email-update') return '邮箱更新成功后不自动保存旧邮箱；可再次执行邮箱更新计划恢复，CA 侧联系信息变更以 ACME 服务为准';
   return '无自动回滚点；结果会写变更账本';
 }
 

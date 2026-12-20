@@ -1,7 +1,7 @@
 import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { AppError } from '../core/errors.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
-import { deleteAcmeAccount } from './acme.js';
+import { createAcmeAccount, deleteAcmeAccount, updateAcmeAccountEmail } from './acme.js';
 import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
 import { createRuntime, deleteSiteTemplate, runtimeAction, saveSiteTemplate } from './site-extras.js';
 import { siteAction, siteBatch } from './sites.js';
@@ -100,6 +100,31 @@ registerPlanExecutor({
   kinds: ['sites.acme-account.delete'],
   async execute({ plan, actor }) {
     const result = deleteAcmeAccount(actor, 'APPLY');
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.acme-account.create',
+  kinds: ['sites.acme-account.create'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const result = await createAcmeAccount({
+      email: String(p.email ?? ''),
+      ca: String(p.ca ?? 'letsencrypt'),
+      force: p.force === true || p.force === 'YES',
+      confirm: 'APPLY'
+    }, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.acme-account.email-update',
+  kinds: ['sites.acme-account.email-update'],
+  async execute({ plan, actor }) {
+    const p = plan.params as Record<string, unknown>;
+    const result = await updateAcmeAccountEmail(String(p.email ?? ''), actor, 'APPLY');
     return { result, before: null };
   },
 });
