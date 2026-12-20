@@ -236,8 +236,8 @@ export function clearSiteAccess(file: string, confirm?: string, signal?: AbortSi
   return runSiteAction('access-clear', { file, confirm: confirm ?? 'APPLY' }, signal) as Promise<SiteAccessStatus>;
 }
 
-export function clearSiteLog(file: string, logPath: string): Promise<Record<string, unknown>> {
-  return runSiteAction('logs-clear', { file, logPath, confirm: 'APPLY' });
+export function clearSiteLog(file: string, logPath: string, confirm?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return runSiteAction('logs-clear', { file, logPath, confirm: confirm ?? 'APPLY' }, signal);
 }
 
 export function fetchDefaultSite(): Promise<DefaultSiteStatus> {

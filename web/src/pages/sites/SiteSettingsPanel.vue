@@ -727,14 +727,22 @@ async function copyLog(log: SiteLogsResponse['logs'][number]): Promise<void> {
 async function clearLog(log: SiteLogsResponse['logs'][number]): Promise<void> {
   const ok = await ui.confirmAction({
     title: `确认清空日志「${log.path}」？`,
-    detail: '该操作会截断容器内当前日志文件，不可恢复；建议先下载留存。站点配置不会被删除。',
     tone: 'danger',
+    requireConfirmWord: true,
+    confirmWord: 'APPLY',
+    confirmWordLabel: '确认词',
+    impact: [
+      `目标站点：${file.value}`,
+      `日志文件：${log.path}`,
+      '将截断容器内当前日志文件，历史内容不可恢复；建议先下载留存。',
+      '站点配置不会被删除，清空动作会写入审计。'
+    ],
     confirmLabel: '确认清空'
   });
   if (!ok) return;
   clearingLogPath.value = log.path;
   try {
-    await clearSiteLog(file.value, log.path);
+    await clearSiteLog(file.value, log.path, 'APPLY');
     ui.toast('日志已清空', 'ok');
     await loadLogs(true);
   } catch (error_) {

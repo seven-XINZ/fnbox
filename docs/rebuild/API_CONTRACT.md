@@ -861,3 +861,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 既有管理员、CSRF、`requireAdmin()`、`sites.access`/`sites.access-clear` 审计和保存/关闭后的静默读回保持不变；本切片不改变 Basic Auth 密码哈希、文件权限或回滚脚本语义。
 - 自动化测试覆盖保存/关闭缺省与错误确认词返回 412、领域前置守卫、API 签名和请求体、两个前端入口的确认词与 `APPLY` 调用；完整 `npm test` 397/397、契约 60/60，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b2-test.log`。
 - 本切片不执行真实 Basic Auth 写入或关闭；密码文件权限、容器内 htpasswd 格式、reload 后鉴权读回、NAS 真机验收和 390px 巡检仍为 UNVERIFIED。
+
+## 62. D3.14-03b-3 站点日志清空 APPLY 确认词契约
+
+- `POST /api/v1/sites/action` 的 `logs-clear` 动作必须在 `ensureContainer()` 和日志截断脚本前校验 `input.confirm === 'APPLY'`；缺失或错误返回 `FNBOX_PRECONDITION`（HTTP 412）。该后端守卫在 D3.14-03b-3 前已存在，本切片补齐前端显式确认和 API 签名。
+- 前端 API 签名为 `clearSiteLog(file: string, logPath: string, confirm?: string, signal?: AbortSignal)`，请求体为 `{ action: 'logs-clear', file, logPath, confirm }`；`confirm` 缺省时发送 `APPLY`，并支持 AbortSignal。
+- `SiteSettingsPanel.vue` 的日志清空入口必须使用危险确认框、`requireConfirmWord: true`、`confirmWord: 'APPLY'`，影响说明至少包含目标站点、日志文件路径、截断不可恢复、建议先下载和审计提示。清空成功后必须调用 `loadLogs(true)` 静默读回日志列表，失败展示 toast，不把请求成功等同于日志内容已验证。
+- 既有管理员、CSRF、`requireAdmin()`、`sites.logs-clear` 审计和容器内日志路径白名单保持不变；本切片不改变日志保留策略，也不执行真实截断。
+- 自动化测试覆盖缺省/错误确认词返回 412、API 签名/请求体、面板确认框、`APPLY` 调用和清空后静默读回；完整 `npm test` 399/399、契约 61/61，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b3-test.log`。
+- 本切片不代表日志域完成：容器内日志文件权限、截断后文件句柄/服务状态、NAS 真机日志读回、下载审计和 390px 巡检仍为 UNVERIFIED。

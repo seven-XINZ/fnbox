@@ -127,7 +127,7 @@ test('站点设置中心按网站管理结构提供完整设置导航', () => {
   assert.match(settingsPanel, /function downloadLog\(/);
   assert.match(settingsPanel, /async function copyLog\(/);
   assert.match(settingsPanel, /async function clearLog\(/);
-  assert.match(settingsPanel, /clearSiteLog\(file\.value, log\.path\)/);
+  assert.match(settingsPanel, /clearSiteLog\(file\.value, log\.path, 'APPLY'\)/);
   assert.match(settingsPanel, /function applyLoadBalance\(/);
   assert.match(settingsPanel, /function applyPhp\(/);
   assert.match(sitesApi, /export interface SiteBackup/);

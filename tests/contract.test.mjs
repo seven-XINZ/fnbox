@@ -1932,8 +1932,10 @@ test('D3.14-02c-3 站点设置面板日志只读状态与清空守卫契约', ()
   assert.ok(page.includes('variant="empty"'), '必须渲染 empty StateView');
   assert.ok(!page.includes('logsLoading.value = true'), '不得继续手工维护面板日志加载状态');
   assert.ok(!page.includes('siteLogs.value = await fetchSiteLogs'), '面板日志数据必须由异步状态机写入');
-  assert.ok(page.includes('await ui.confirmAction({'), '清空日志必须保留前端确认');
-  assert.ok(page.includes('await clearSiteLog(file.value, log.path)'), '清空日志必须调用受控写 API');
+  assert.ok(page.includes("title: `确认清空日志「${log.path}」？`"), '清空日志必须保留前端确认');
+  assert.ok(page.includes("requireConfirmWord: true"), '清空日志必须要求确认词');
+  assert.ok(page.includes("confirmWord: 'APPLY'"), '清空日志必须使用 APPLY');
+  assert.ok(page.includes("await clearSiteLog(file.value, log.path, 'APPLY')"), '清空日志必须携带 APPLY 调用受控写 API');
   assert.ok(page.includes('await loadLogs(true)'), '清空日志后必须静默刷新列表');
 });
 
@@ -2069,4 +2071,22 @@ test('D3.14-03b-2 站点 Basic Auth 保存与关闭 APPLY 确认词契约', () =
   assert.ok(sitesPage.includes("title: `确认关闭「${accessRow.value.domain}」访问控制？`"), '旧站点弹窗关闭 Basic Auth 必须保留危险确认');
   assert.ok(sitesPage.includes("saveSiteAccess(accessRow.value.file, username, password, 'APPLY')"), '旧站点弹窗保存 Basic Auth 必须发送 APPLY');
   assert.ok(sitesPage.includes("clearSiteAccess(accessRow.value.file, 'APPLY')"), '旧站点弹窗关闭 Basic Auth 必须发送 APPLY');
+});
+
+test('D3.14-03b-3 站点日志清空 APPLY 确认词契约', () => {
+  const panel = fs.readFileSync('web/src/pages/sites/SiteSettingsPanel.vue', 'utf8');
+  const sitesApi = fs.readFileSync('web/src/api/sites.ts', 'utf8');
+  const sitesDomain = fs.readFileSync('src/domain/sites.ts', 'utf8');
+
+  assert.match(sitesDomain, /if \(action === 'logs-clear'\) \{\s*if \(input\.confirm !== 'APPLY'\)/, '日志清空必须在截断前校验 APPLY');
+  assert.ok(sitesApi.includes('export function clearSiteLog(file: string, logPath: string, confirm?: string, signal?: AbortSignal)'), '日志清空 API 必须支持 confirm 与 AbortSignal');
+  assert.ok(sitesApi.includes('{ file, logPath, confirm: confirm ?? \'APPLY\' }'), '日志清空请求必须发送 confirm');
+
+  assert.ok(panel.includes("title: `确认清空日志「${log.path}」？`"), '日志清空必须保留危险确认');
+  assert.ok(panel.includes("requireConfirmWord: true"), '日志清空必须要求确认词');
+  assert.ok(panel.includes("confirmWord: 'APPLY'"), '日志清空必须使用 APPLY');
+  assert.ok(panel.includes("目标站点：${file.value}"), '日志清空影响说明必须包含目标站点');
+  assert.ok(panel.includes("日志文件：${log.path}"), '日志清空影响说明必须包含日志路径');
+  assert.ok(panel.includes("await clearSiteLog(file.value, log.path, 'APPLY')"), '日志清空必须发送 APPLY');
+  assert.ok(panel.includes('await loadLogs(true)'), '日志清空后必须静默读回');
 });

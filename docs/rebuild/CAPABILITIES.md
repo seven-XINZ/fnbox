@@ -99,7 +99,7 @@
 | 网络 | `NetworkPage.vue`、`/network`、`AccessMapTab.vue`、`/map` | T2、`network-overview.ts`、`access-map`、`port-forwards`、native `network` | 部分实现/受控 | D3.11-01 已完成接口/流量/端口/路由/DNS 概览、降级和专用五态页；D3.13-04a 已收敛端口转发只读页，活动连接、NAT 真机抽样、IPDB/端口转发写路径分开验收 |
 | 数据库 | `DatabasesPage.vue`、`/databases` | `databases.ts`、Docker exec、`/api/v1/databases/*` | 部分实现/受控 | D3.12-01 已补引擎感知写识别、参数引用、APPLY、超时截断和审计；D3.12-02 已补前端五态、查询反馈并移除页内容器写入口；真机抽样待 NAS |
 | 宿主防火墙 | `FirewallPage.vue`、`FnosFirewallTab.vue`、`IpBlockerTab.vue`、`PortForwardTab.vue`、`/firewall` | `fnos-firewall.ts`、`firewall.ts`、`port-forwards.ts`、native/T5/T1/SSH 回退、`/api/v1/firewall/*` | 受控写；官方通道和 SSH 回退并存；端口转发当前只读 | D3.13-01 已加固 SSH 标准规则 APPLY/读回/审计；D3.13-02 已收敛 SSH Tab 状态；D3.13-03 已加固飞牛原生防火墙与 IP 封禁/自动规则 APPLY/读回/审计；D3.13-04a 已收敛端口转发只读五态，D3.13-04b 已加固 SSH 特权文件 active 校验和审计读回顺序；端口转发写/持久化、统一 plan 迁移和 NAS 真机抽样仍待 D3.13-04c；SSH 仅受控回退 |
-| 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 部分实现/受控；站点、证书、DNS、模板、运行时、日志、备份已有代码，D3.14-01 已收敛模板/运行环境只读状态，D3.14-02a 已收敛日志/变更时间线状态，D3.14-02b 已收敛 DNS 列表状态，D3.14-02c-1 已收敛访问控制状态，D3.14-02c-2 已收敛备份恢复状态，D3.14-02c-3 已收敛面板日志状态，D3.14-02c-4 已收敛主配置/HTTPS/运行环境状态并补齐保存与证书应用读回，D3.14-03a 已为保存与批量证书应用补齐 APPLY 守卫，D3.14-03b-1 已为备份恢复补齐 APPLY 守卫，D3.14-03b-2 已为 Basic Auth 保存/关闭补齐 APPLY 守卫 | 继续核验日志清空、运行环境生命周期、统一 plan 执行器、接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥、回滚和 NAS 真机验收 |
+| 站点接管 | `SitesPage.vue`、`CertsPage.vue`、`/sites`、`/certs` | `sites.ts`、`certs.ts`、`site-extras.ts`、`/api/v1/sites/*` | 部分实现/受控；站点、证书、DNS、模板、运行时、日志、备份已有代码，D3.14-01 已收敛模板/运行环境只读状态，D3.14-02a 已收敛日志/变更时间线状态，D3.14-02b 已收敛 DNS 列表状态，D3.14-02c-1 已收敛访问控制状态，D3.14-02c-2 已收敛备份恢复状态，D3.14-02c-3 已收敛面板日志状态，D3.14-02c-4 已收敛主配置/HTTPS/运行环境状态并补齐保存与证书应用读回，D3.14-03a 已为保存与批量证书应用补齐 APPLY 守卫，D3.14-03b-1 已为备份恢复补齐 APPLY 守卫，D3.14-03b-2 已为 Basic Auth 保存/关闭补齐 APPLY 守卫，D3.14-03b-3 已为日志清空补齐前端 APPLY 确认 | 继续核验运行环境生命周期、统一 plan 执行器、接管扫描、配置快照、覆盖站点、证书私钥、ACME/DNS 密钥、回滚和 NAS 真机验收 |
 | 告警 | `AlertsPage.vue`、`/alerts` | `alerts` 路由、规则/渠道/认领/关闭、`/api/v1/alerts/*` | 已实现 | 规则创建、测试渠道、认领/关闭、通知去重和审计 |
 | 通知中心 | `stores/notifications.ts`、`api/notifications.ts`、顶栏通知 | `notifications.ts`、WebSocket 广播、`/api/v1/notifications/*` | 已实现站内通知；外部渠道需扩展核验 | 现有代码明确有站内/WS/Webhook；ClawBot/Koishi 等渠道在阶段 1 搜索确认，不得凭需求假设已存在 |
 | 联动媒体库 | `MediaLibraryPage.vue`、`/medialib` | `media-library.ts`、`media-stack-inspection.ts`、`media-stack-guides.ts`、`/api/v1/media-library/*` | 已实现巡检/引导/Compose 预览/计划应用 | 保持不读容器密钥、不擅自启停/改写；应用计划需确认和读回 |
@@ -547,3 +547,13 @@ NAS 只读巡查清单（恢复/安装 fnbox 后执行；当前不得自动安�
 - 测试点：契约增至 60/60，固定领域前置守卫、API 签名/请求体、两个前端入口和 APPLY 调用；集成测试新增保存/关闭缺省与错误确认词 412 用例；单元测试更新面板调用签名。完整 `npm test` 397/397，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b2-test.log`。
 - 验收说明：本地静态、契约、单元、集成、UI 审计、完整测试和生产构建通过；本切片只完成 Basic Auth 写动作确认词守卫，不代表访问控制域完成。
 - 未完成/不得宣称：密码文件权限、htpasswd 格式、reload 后鉴权读回、NAS 真机验收和 390px 巡检仍为 UNVERIFIED；真实 Basic Auth 写入或关闭必须等待用户明确批准，自动模式不得代填确认词。
+
+### 10.38 D3.14-03b-3 站点日志清空 APPLY 确认词收敛（2026-12-20）
+
+- 前端入口：`web/src/pages/sites/SiteSettingsPanel.vue`、`web/src/api/sites.ts`；后端入口：`POST /api/v1/sites/action`（`logs-clear`）。
+- 已完成：`clearSiteLog(file, logPath, confirm?, signal?)` 显式支持 `APPLY` 与 AbortSignal；面板清空确认框要求输入 `APPLY`，影响说明包含目标站点、日志路径、不可恢复、建议下载和审计，清空成功后 `loadLogs(true)` 静默读回。
+- 权限与错误处理：后端 `logs-clear` 已在 `ensureContainer()` 和截断脚本前强制 `APPLY`，路由继续保持 `admin/csrf/verifyCsrf/requireAdmin`；缺省或错误确认词返回 412，集成测试证明不会进入日志截断。
+- 审计点：日志清空继续由 `clearSiteLog()`/`siteAction()` 写 `sites.logs-clear` 审计；本切片未新增审计动作。
+- 测试点：契约增至 61/61，固定 API 签名/请求体、面板确认框、`APPLY` 调用和清空后读回；集成测试新增缺省/错误确认词 412 用例；单元测试更新调用签名。完整 `npm test` 399/399，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03b3-test.log`。
+- 验收说明：本地静态、契约、单元、集成、UI 审计、完整测试和生产构建通过；本切片只完成日志清空确认词与读回反馈收敛，不代表日志域完成。
+- 未完成/不得宣称：容器内日志文件权限、截断后文件句柄/服务状态、NAS 真机日志读回、下载审计和 390px 巡检仍为 UNVERIFIED；真实日志截断必须等待用户明确批准，自动模式不得代填确认词。

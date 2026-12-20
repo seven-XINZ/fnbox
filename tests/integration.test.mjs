@@ -703,6 +703,21 @@ test('D3.14-03b-2 sites Basic Auth 保存与关闭缺 APPLY 时在写通道前�
   assert.equal(clearWrong.r.status, 412);
   assert.match(clearWrong.j.error.code, /FNBOX_PRECONDITION/);
 });
+test('D3.14-03b-3 sites logs-clear 缺 APPLY 时在截断前拒绝', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const body = JSON.stringify({ action: 'logs-clear', file: 'example.conf', logPath: '/var/log/nginx/access.log' });
+  const missing = await req('/api/v1/sites/action', { method: 'POST', body }, csrf);
+  assert.equal(missing.r.status, 412);
+  assert.match(missing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const wrong = await req('/api/v1/sites/action', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'logs-clear', file: 'example.conf', logPath: '/var/log/nginx/access.log', confirm: 'YES' })
+  }, csrf);
+  assert.equal(wrong.r.status, 412);
+  assert.match(wrong.j.error.code, /FNBOX_PRECONDITION/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;
