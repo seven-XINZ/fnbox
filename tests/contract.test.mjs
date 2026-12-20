@@ -2267,3 +2267,19 @@ test('D3.14-03c-4 计划参数密钥密封与 API 脱敏', () => {
   assert.ok(plans.includes('return publicPlan(p)'), '计划创建/执行/列表必须返回脱敏对象');
   assert.ok(server.includes('publicPlan(getPlan'), '单计划 GET 必须返回脱敏对象');
 });
+
+test('D3.14-03c-5 站点证书上传接入统一计划执行器与读回', () => {
+  const plans = fs.readFileSync('src/domain/plans.ts', 'utf8');
+  const executors = fs.readFileSync('src/domain/plan-executors.ts', 'utf8');
+  const verification = fs.readFileSync('src/domain/plan-verification.ts', 'utf8');
+
+  assert.ok(plans.includes("'sites.cert.upload': risk('red', true)"), '证书上传必须注册为红级已实现计划动作');
+  assert.ok(plans.includes("'sites.cert.upload': `上传证书 ${target}`"), '证书上传必须有计划摘要');
+  assert.ok(plans.includes('会把证书链与私钥 PEM 临时传入 OpenResty 容器'), '证书上传计划必须有影响说明');
+  assert.ok(plans.includes('可通过证书删除计划把新证书移入回收站'), '证书上传计划必须说明回滚边界');
+  assert.ok(executors.includes("id: 'sites.cert.upload'"), '必须注册证书上传执行器');
+  assert.ok(executors.includes("kinds: ['sites.cert.upload']"), '执行器必须绑定 sites.cert.upload');
+  assert.ok(executors.includes('certUpload({'), '计划执行器必须复用证书上传领域函数与审计');
+  assert.ok(verification.includes("plan.kind === 'sites.cert.selfsign' || plan.kind === 'sites.cert.upload'"), '必须有上传证书入库读回分支');
+  assert.ok(verification.includes("'上传证书入库读回'"), '读回检查必须命名上传证书入库');
+});

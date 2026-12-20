@@ -1,6 +1,6 @@
 import { registerPlanExecutor } from '../core/plan-executor-registry.js';
 import { dataPath, readJson, writeJson } from '../core/store.js';
-import { certDelete, certSelfSign, dnsSave } from './certs.js';
+import { certDelete, certSelfSign, certUpload, dnsSave } from './certs.js';
 
 registerPlanExecutor({
   id: 'alerts.status',
@@ -51,6 +51,23 @@ registerPlanExecutor({
       altNames: String(plan.params.altNames ?? ''),
       days: Number(plan.params.days ?? 365),
       site: String(plan.params.site ?? '')
+    }, actor);
+    return { result, before: null };
+  },
+});
+
+registerPlanExecutor({
+  id: 'sites.cert.upload',
+  kinds: ['sites.cert.upload'],
+  async execute({ plan, actor }) {
+    const domain = String(plan.target || plan.params.domain || '');
+    const result = await certUpload({
+      domain,
+      altNames: String(plan.params.altNames ?? ''),
+      cert: String(plan.params.cert ?? ''),
+      key: String(plan.params.key ?? ''),
+      site: String(plan.params.site ?? ''),
+      source: 'upload'
     }, actor);
     return { result, before: null };
   },

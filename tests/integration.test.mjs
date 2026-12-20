@@ -1064,6 +1064,53 @@ test('D3.14-03c-4 计划参数密钥落盘密封且 API 脱敏', async () => {
   assert.equal(row.diff.params.cert.__fnboxPlanSecret, true);
   assert.doesNotMatch(JSON.stringify(row), /SECRET-CERT-BODY-FOR-PLAN|SECRET-KEY-BODY-FOR-PLAN/);
 });
+test('D3.14-03c-5 sites 证书上传计划经统一执行器确认并失败留痕', async () => {
+  const session = await req('/api/v1/session');
+  const csrf = session.j.data.csrf;
+  const created = await req('/api/v1/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'sites.cert.upload',
+      target: 'upload-missing.example',
+      params: {
+        domain: 'upload-missing.example',
+        cert: 'not-a-valid-certificate',
+        key: 'not-a-valid-private-key'
+      }
+    })
+  }, csrf);
+  assert.equal(created.r.status, 200, JSON.stringify(created.j));
+  assert.equal(created.j.data.state, 'planned');
+  assert.equal(created.j.data.risk, 'red');
+  assert.equal(created.j.data.params.cert.__fnboxPlanSecretRedacted, true);
+  assert.ok(created.j.data.impacts.some((item) => item.includes('证书链与私钥 PEM')));
+
+  const applyMissing = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion })
+  }, csrf);
+  assert.equal(applyMissing.r.status, 412);
+  assert.match(applyMissing.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyWrong = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'YES' })
+  }, csrf);
+  assert.equal(applyWrong.r.status, 412);
+  assert.match(applyWrong.j.error.code, /FNBOX_PRECONDITION/);
+
+  const applyInvalidPem = await req(`/api/v1/plans/${created.j.data.id}/apply`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedVersion: created.j.data.resourceVersion, confirm: 'APPLY' })
+  }, csrf);
+  assert.equal(applyInvalidPem.r.status, 400);
+  assert.match(applyInvalidPem.j.error.code, /FNBOX_BAD_REQUEST/);
+
+  const readBack = await req(`/api/v1/plans/${created.j.data.id}`);
+  assert.equal(readBack.r.status, 200);
+  assert.equal(readBack.j.data.state, 'failed');
+  assert.match(readBack.j.data.error.code, /FNBOX_BAD_REQUEST/);
+});
 test('P2-01 plans 执行与回滚草案写路由经注册器保留管理员门禁', async () => {
   const session = await req('/api/v1/session');
   const csrf = session.j.data.csrf;

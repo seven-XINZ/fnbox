@@ -47,3 +47,24 @@ test('D3.14-03c-3 站点自签证书计划注册到统一执行器', async () =>
     '缺少 OpenResty 或证书校验失败时必须拒绝，不能伪造成功'
   );
 });
+
+test('D3.14-03c-5 站点证书上传计划注册到统一执行器', async () => {
+  const executor = matchPlanExecutor('sites.cert.upload');
+  assert.ok(executor, '必须注册 sites.cert.upload 执行器');
+  assert.equal(executor.id, 'sites.cert.upload');
+
+  await assert.rejects(
+    executor.execute({
+      plan: {
+        id: 'PL-TEST-UPLOAD',
+        kind: 'sites.cert.upload',
+        target: 'upload-missing.example',
+        params: { domain: 'upload-missing.example', cert: 'bad-cert', key: 'bad-key' },
+        actor: 'seven'
+      },
+      actor: 'seven'
+    }),
+    /PEM|证书|私钥/,
+    '非法 PEM 必须由领域层拒绝，不能伪造上传成功'
+  );
+});

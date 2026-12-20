@@ -960,3 +960,12 @@ plan → 影响说明 → 确认词 → 执行 → 读回 → 审计
 - 计划创建、取消、执行、列表和单计划 GET 均通过 `publicPlan()`/`redactPlanParams()` 返回 `{ __fnboxPlanSecretRedacted: true, alg: 'aes-256-gcm' }`，API 响应不得包含 PEM、令牌或密文本体。
 - 密封密钥复用 `src/core/secrets.ts` 的 `secrets.key`（AES-256-GCM，应用数据目录 0600）；密钥文件丢失会导致历史密封计划参数不可解密，需重新填写敏感参数，不能伪造恢复。
 - 自动化测试覆盖敏感字段识别、密封/解密/脱敏、数组与嵌套对象、HTTP 创建/GET 不泄漏、`plans.json` 落盘为 `v1:` 密文；契约 70/70，完整 `npm test` 423/423，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c4-test.log`。
+
+## 72. D3.14-03c-5 站点证书上传统一计划执行器契约
+
+- 新增计划动作 `sites.cert.upload`，风险等级为 `red`、`implemented=true`；计划执行必须通过统一 plan 的红级 `APPLY`、管理员、CSRF、TTL、乐观锁和能力检查。
+- 计划摘要、影响说明和回滚说明由 `plans.ts` 统一生成：影响必须包含证书链/私钥 PEM 临时传入 OpenResty 容器、域名/SAN/密钥匹配校验、安装到容器证书目录、写入 FnBox 证书库、可选站点应用与 reload、计划参数密封和审计；回滚说明必须说明可通过证书删除计划移入回收站，若已应用站点需先切换证书并 reload，上传前应保留原证书备份。
+- 统一执行器注册在 `src/domain/plan-executors.ts`，动作 ID 为 `sites.cert.upload`，执行时复用 `certUpload({ domain, altNames, cert, key, site, source: 'upload' }, actor)`；计划层 `APPLY` 与领域层 PEM/容器/域名/SAN/密钥匹配校验不可绕过，不得跳过 `certs.upload` 审计。
+- 注册执行器失败时计划进入 `failed` 并持久化错误；成功后由统一计划尾部写 `plan.apply` 审计和变更账本。`GET /api/v1/plans/:id/verify` 对 `sites.cert.upload` 通过 `managedCertificates()` 做证书库入库读回。
+- 本切片只迁移证书上传动作；ACME 签发、批量应用、统一回滚草稿和前端计划中心切换仍未完成，不能宣称证书生命周期已全部 plan 化。
+- 自动化测试覆盖计划创建元数据、缺省/错误 `APPLY` 412、非法 PEM 返回 400、计划 failed 读回、执行器注册/领域委托和读回契约；契约 71/71，完整 `npm test` 426/426，typecheck/build 通过，日志 `/tmp/fnbox-d3-14-03c5-test.log`。
